@@ -1,0 +1,284 @@
+"use strict";
+const K16UI = (() => {
+  function element(tag, text) {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function button(text, run) {
+    const b = element("button",text); b.type = "button"; b.className = "svetle"; b.onclick = run;
+    return b;
+  }
+  function panel(dialog, title, close, helpText, onClose = () => dialog.close()) {
+    const heading = element("h2",title);
+    heading.id = dialog.id+"-title";
+    dialog.setAttribute("aria-labelledby",heading.id);
+    const help=element("p",helpText);
+    help.id=dialog.id+"-help";
+    help.hidden=true;
+    const info=button("i",()=>{
+      help.hidden=!help.hidden;
+      info.setAttribute("aria-expanded",String(!help.hidden));
+    });
+    info.setAttribute("aria-label",document.documentElement.lang==="en"?"Help":"Nápoveda");
+    info.setAttribute("aria-controls",help.id);
+    info.setAttribute("aria-expanded","false");
+    const header=element("header");header.append(heading,info,button(close,onClose));
+    dialog.replaceChildren(header,help);
+    if (!dialog.open) dialog.showModal();
+  }
+  return {element,button,panel};
+})();
+function prepareHouse({read,write,goHome}) {
+  const $ = id => document.getElementById(id);
+  const {element,button,panel} = K16UI;
+  const tr = (sk,en) => read().nastavenia.jazyk === "en" ? en : sk;
+  const view = $("izba-kresba"), canvas = $("dom-platno"), ctx = canvas.getContext("2d");
+  const selector = $("izba-volba"), dialog = $("dom-dialog"), caption = $("izba-veci");
+  const roomsEn = ["Living room","Children’s room","Bedroom","Hall","Kitchen","Garden"];
+  const namesEn = {
+    obyvacka:["Bookshelf","Globe","Houseplant","Chess set","Wall clock","Upright piano","Map rug","Television","Games console"],
+    detska:["Desk lamp","Microscope","Telescope","Solar system model","Chalkboard","Learning poster","Building blocks"],
+    spalna:["Alarm clock","Bedtime books","Starry sky","Family tree","Mirror","Room thermometer","Lavender"],
+    predsien:["Seasonal calendar","Timetable","Barometer","Rock collection","Backpack with a map","Helmet and scooter","First aid kit"],
+    kuchyna:["Kitchen scales","Cookbook","Measuring cups","Herbs","Fridge magnets","Fruit bowl","Sprouting seeds"],
+    zahrada:["Vegetable bed","Apple tree","Birdhouse","Insect hotel","Rain gauge","Sundial","Frog pond"],
+    balkon:["Flower box","Weather station","Potted tomatoes","Strawberries","Bird feeder","Bird atlas","Solar light"]
+  };
+  const petsEn = {skrecok:"Hamster", rybicky:"Aquarium fish",macka:"Cat",psik:"Dog",papagaj:"Parrot"};
+  const colorsEn = ["Sea","Peach","Sage","Sky","Sand","Rose","Lavender","Mint","Honey","Azure","Rust","Olive","Lilac","Pearl","Teal","Apricot","Slate blue","Amber","Jade","Plum"];
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  let room=null, key="", images=new Map(), layers=[], filled=null, sceneVersion=0, frame=0, selected=0;
+  let preview=null, mode="", busy=false, lastNotice=0;
+  const detailButton=$("dom-detail");
+  let detailed=false;
+  const positions = new Map();
+  function name(o) {
+    const i = room.veci.indexOf(o);
+    return i >= 0 ? tr(o.nazov,namesEn[room.id][i]) : tr(room.zvieratko.nazov,petsEn[room.zvieratko.id]);
+  }
+  function layout(reset=false) {
+    if (!room || !view.clientWidth || !view.clientHeight) return;
+    const w=view.clientWidth, h=view.clientHeight;
+    const overview=Math.min(w/room.sirka,h/room.vyska);
+    const detailScale=Math.min(h/room.vyska,overview*2.5);
+    const canEnlarge=detailScale>overview*1.02;
+    const scale=detailed && canEnlarge ? detailScale : overview;
+    canvas.style.width=(room.sirka*scale)+"px";
+    canvas.style.height=(room.vyska*scale)+"px";
+    detailButton.hidden=!canEnlarge;
+    detailButton.textContent=detailed ? tr("Celá izba","Whole room") : tr("Priblížiť","Zoom in");
+    detailButton.setAttribute("aria-pressed",String(detailed && canEnlarge));
+    if (reset && scale>overview) {
+      const focus=positions.get(room.pozadie) ?? (room.vyrez.x+room.vyrez.sirka/2)*room.vyska/room.vyrez.vyskaPlatna;
+      view.scrollLeft=focus*scale-w/2;
+    }
+  }
+  view.onscroll=()=>{
+    if(room && detailed && view.scrollWidth>view.clientWidth+1){
+      const scale=canvas.getBoundingClientRect().width/room.sirka;
+      if(scale)positions.set(room.pozadie,(view.scrollLeft+view.clientWidth/2)/scale);
+    }
+  };
+  detailButton.onclick=()=>{detailed=!detailed;layout(true);};
+  function paint() {
+    if(!filled || !room || document.hidden) return;
+    ctx.drawImage(filled,0,0);
+    const t=performance.now()/1000;
+    for(const layer of layers) {
+      const o=layer.o, p=room.zvieratko;
+      let x=o.x,y=o.y,w=o.w,h=o.h;
+      if(p && o===p.zviera && !media.matches) {
+        const v=Math.sin(t*1.7);
+        if(p.pohyb==="swim"){x+=Math.sin(t*.85)*6;y+=Math.sin(t*1.3)*2;}
+        else {const scale=1+v*(p.pohyb==="perch"?.02:.012);y+=h*(1-scale);h*=scale;}
+      }
+      layer.bounds=[x,y,w,h];ctx.drawImage(images.get(o.subor),x,y,w,h);
+    }
+  }
+  function animate() {
+    cancelAnimationFrame(frame);
+    if(!room || !filled || document.hidden) return;
+    let last=-Infinity;
+    const moves=room.zvieratko && layers.some(l=>l.o===room.zvieratko.zviera) && !media.matches;
+    function tick(now){if(now-last>=50){paint();last=now;}if(moves)frame=requestAnimationFrame(tick);}
+    tick(performance.now());
+  }
+  function load(src) {
+    return new Promise((ok,fail)=>{
+      const im=new Image();im.onload=()=>ok([src,im]);im.onerror=()=>fail(Error(src));
+      im.src=window.K16_IMAGES?.[src] || "dom/"+src;
+    });
+  }
+  async function scene(night) {
+    const p=read().priebeh,h=HouseRules.home(p);
+    const items=room.veci.filter(o=>p.veci?.includes(o.idUlozenia));
+    const pet=room.zvieratko;
+    if(pet && h.activated && h.pets.includes(pet.id)) items.push(pet.domov,pet.zviera);
+    const bg=night && room.noc ? room.noc : room.pozadie;
+    const color=preview ?? h.paint[room.id] ?? "";
+    const nextKey=JSON.stringify([bg,color,items.map(i=>i.subor)]);
+    if(nextKey===key) return;
+    key=nextKey;
+    const version=++sceneVersion;
+    filled=null;cancelAnimationFrame(frame);layers=[];
+    canvas.width=room.sirka;canvas.height=room.vyska;
+    const needs=[bg,...(color && room.maska?[room.maska]:[]),...items.map(i=>i.subor)];
+    try {
+      const loaded=await Promise.all(needs.map(f=>images.has(f)?[f,images.get(f)]:load(f)));
+      if(version!==sceneVersion) return;
+      images=new Map(loaded);filled=images.get(bg);
+      if(color && room.maska) {
+        const dest=element("canvas"),mask=element("canvas");dest.width=mask.width=room.sirka;dest.height=mask.height=room.vyska;
+        const m=mask.getContext("2d");m.fillStyle=color;m.fillRect(0,0,mask.width,mask.height);m.globalCompositeOperation="destination-in";m.drawImage(images.get(room.maska),0,0);
+        const d=dest.getContext("2d");d.drawImage(filled,0,0);d.globalCompositeOperation="color";d.globalAlpha=.88;d.drawImage(mask,0,0);filled=dest;
+      }
+      layers=items.sort((a,b)=>a.z-b.z).map(o=>({o,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]}));
+      animate();
+    } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
+  }
+  function renderHouse(detail) {
+    const p=read().priebeh,h=HouseRules.home(p);
+    if(detail.obrazovka!=="dom") {
+      if(room){++sceneVersion;cancelAnimationFrame(frame);room=null;key="";images.clear();filled=null;}
+    } else {
+      const entries=K16_ART.miestnosti.filter(r=>r.uroven===h.level);
+      const next=entries[selected], changed=room!==next;
+      if(changed){caption.textContent="";preview=null;detailed=false;}
+      room=next;
+      selector.replaceChildren(...entries.map((r,i)=>new Option(tr(r.nazov,r.id==="balkon"?"Balcony":roomsEn[i]),i)));
+      selector.value=String(selected);
+      $("dom-level").textContent="L"+h.level+" · "+HouseRules.collection(p).length+"/44";
+      $("dom-level").setAttribute("aria-label",tr("Úroveň domu","House level")+" "+h.level+", "+HouseRules.collection(p).length+" "+tr("vecí zo 44","of 44 items"));
+      $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
+      $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
+      $("dom-zoznam").textContent=tr("Veci v izbe","Items in this room");
+      scene(detail.mesto?.osvetlenie==="noc");layout(changed);
+    }
+    if(h.notice && lastNotice!==h.level && !dialog.open && !$("rodic-dialog").open){
+      lastNotice=h.level;offer(true);
+    }
+  }
+  const rerender=()=>renderHouse({obrazovka:room?"dom":"hra",mesto:MestoStavba.view(read().priebeh)});
+  function focusItem(o){
+    const visible=canvas.getBoundingClientRect().width;
+    if(view.scrollWidth>view.clientWidth) view.scrollLeft=(o.x+o.w/2)*visible/room.sirka-view.clientWidth/2;
+    caption.textContent=name(o);
+  }
+  canvas.onclick=e=>{
+    const b=canvas.getBoundingClientRect();
+    for(const l of [...layers].reverse()){
+      const [x,y,w,h]=l.bounds,o=l.o;
+      const cx=Math.floor(((e.clientX-b.left)*canvas.width/b.width-x)*o.w/w);
+      const cy=Math.floor(((e.clientY-b.top)*canvas.height/b.height-y)*o.h/h),i=cy*o.w+cx;
+      if(cx>=0 && cy>=0 && cx<o.w && cy<o.h && (l.bits[i>>3]&(1<<(i%8)))){caption.textContent=name(o);return;}
+    }
+    caption.textContent="";
+  };
+  function open(title,type,helpText) {
+    mode=type;
+    const onClose=type==="celebrate" ? ()=>finishCelebration(false) : undefined;
+    panel(dialog,title,tr("Zavrieť","Close"),helpText,onClose);
+  }
+  async function finishCelebration(showPrice) {
+    if(busy || mode!=="celebrate") return;
+    busy=true;
+    const level=lastNotice;
+    try {
+      await write(st=>{
+        const h=HouseRules.home(st.priebeh);
+        if(!h.notice || h.level!==level) return null;
+        st.priebeh.dom06={...h,notice:false};
+        return st.priebeh;
+      });
+      if(showPrice && HouseRules.eligible(read().priebeh)) offer(false);
+      else dialog.close();
+    } finally {
+      busy=false;
+    }
+  }
+  function offer(first=false) {
+    const p=read().priebeh,h=HouseRules.home(p);
+    if(!HouseRules.eligible(p))return;
+    const level=h.level,price=HOUSE_SETTINGS.renovation[level-1];
+    if(first){
+      open(tr("Máš už 31 vecí!","You have 31 items!"),"celebrate",
+        tr("Ak chceš doplniť zbierku až na 44 vecí, vyber Zbierať ďalej. Tlačidlo Prerobiť dom ti najprv ukáže cenu. Nájdeš ho v dome aj neskôr.",
+           "Choose Keep collecting if you want to find all 44 items. Renovate my house shows you the price first. You can also find it in your house later."));
+      dialog.append(element("p",tr("Môžeš zbierať ďalej alebo prerobiť svoj dom.","You can keep collecting or renovate your house.")),
+        button(tr("Zbierať ďalej","Keep collecting"),()=>finishCelebration(false)),button(tr("Prerobiť dom","Renovate my house"),()=>finishCelebration(true)));
+      return;
+    }
+    const title=tr("Prerobiť dom","Renovate my house");
+    if(!Number.isInteger(price)){
+      open(title,"offer",tr("Ponuku môžeš zavrieť a ďalej zbierať veci do domu.",
+                           "You can close this offer and keep collecting items for your house."));
+      dialog.append(element("p",tr("Cena prerábky ešte čaká na schválenie.","The renovation price is awaiting approval.")));return;
+    }
+    const missing=price-(p.mince || 0);
+    open(title,"offer",missing>0
+      ? tr("Pri položke Chýbajúce mince vidíš, koľko ešte potrebuješ. Ponuku môžeš zavrieť a vrátiť sa, keď budeš mať dosť mincí.",
+           "Coins still needed shows how much more you need. You can close the offer and come back when you have enough coins.")
+      : tr("Tlačidlom Potvrdiť prerábku zaplatíš uvedenú cenu a dom sa posunie o jednu úroveň. Veci na novej úrovni začneš zbierať od nuly. Ak chceš zbierať ďalej na tejto úrovni, vyber Zavrieť.",
+           "Choose Confirm renovation to pay the price shown and move your house up one level. You'll start collecting items from zero on the new level. Choose Close to keep collecting on this level."));
+    dialog.append(element("p",tr("Cena prerábky","Renovation price")+" · "+price+" "+tr("mincí","coins")),
+      element("p",tr("Všetky veci tejto úrovne sa stratia. Na novej úrovni začneš s prázdnym domom. Kúpené farby ostanú.","All items from this level will be lost. Your next level starts with an empty house. Purchased colours stay.")));
+    if(h.pets.length)dialog.append(element("p",tr("Získané zvieratká ti ostanú.","You keep your pets.")));
+    if(missing>0)dialog.append(element("p",tr("Chýbajúce mince","Coins still needed")+" · "+missing));
+    else dialog.append(button(tr("Potvrdiť prerábku","Confirm renovation"),async()=>{
+      if(busy)return;busy=true;
+      try{await write(st=>HouseRules.renovate(st,level,price));if(HouseRules.home(read().priebeh).level>level){dialog.close();goHome();}else offer();}
+      finally{busy=false;}
+    }));
+  }
+  function palette() {
+    const p=read().priebeh,h=HouseRules.home(p),level=h.level,id=room.id;
+    let chosen=preview ?? h.paint[id] ?? "";
+    open(tr("Farby stien","Wall colours"),"paint",
+      tr("Vyber farbu a pozri sa na steny. Náhľad je zadarmo. Novú farbu kúpiš do tejto izby za 100 mincí. Pôvodnú farbu aj farby, ktoré už v tejto izbe máš kúpené, môžeš použiť zadarmo. Tlačidlom Zavrieť náhľad zrušíš.",
+         "Choose a colour to see it on the walls. The preview is free. A new colour costs 100 coins for this room. You can apply the original colour or a colour you already own for this room for free. Choose Close to cancel the preview."));
+    const select=element("select");select.setAttribute("aria-label",tr("Farba","Colour"));
+    select.add(new Option(tr("Pôvodná farba","Original colour"),""));
+    K16_ART.paleta.slice(0,5+3*level).forEach(([label,color],i)=>select.add(new Option(tr(label,colorsEn[i]),color)));
+    select.value=chosen;const note=element("p");
+    const apply=button("",async()=>{if(busy)return;busy=true;try{await write(st=>HouseRules.applyColor(st,level,id,chosen));if((HouseRules.home(read().priebeh).paint[id] || "")===chosen)dialog.close();else update();}finally{busy=false;}});
+    function update(){
+      chosen=select.value;preview=chosen;rerender();
+      const paid=chosen && !(h.bought[id]||[]).includes(chosen);
+      note.textContent=paid?tr("Náhľad je zadarmo. Nová farba do tejto izby stojí 100 mincí.","Preview is free. A new colour for this room costs 100 coins."):tr("Použitie tejto farby je zadarmo.","You can use this colour for free.");
+      const wallet=read().priebeh.mince || 0;
+      note.textContent+=" "+tr("V peňaženke máš "+wallet+" mincí.","Your balance is "+wallet+" coins.");
+      apply.disabled=Boolean(paid && wallet<100);
+      apply.textContent=apply.disabled?tr("Chýba mincí","Coins needed")+" · "+(100-wallet):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
+    }
+    select.onchange=update;dialog.append(select,note,apply);update();
+  }
+  $("dom-zoznam").onclick=()=>{
+    const p=read().priebeh;const items=room.veci.filter(o=>p.veci?.includes(o.idUlozenia));const pet=room.zvieratko,h=HouseRules.home(p);
+    if(pet && h.activated && h.pets.includes(pet.id))items.push(pet.zviera);
+    open(tr("Veci v izbe","Items in this room"),"items",items.length
+      ? tr("Vyber zo zoznamu názov. Zoznam sa zavrie a názov uvidíš pod izbou. V priblíženom pohľade sa izba posunie k vybratej veci.",
+           "Choose a name from the list. The list will close and the name will appear below the room. If you're zoomed in, the view will move to the item.")
+      : tr("Keď získaš prvú vec do tejto izby, nájdeš ju v tomto zozname. Zatiaľ môžeš zoznam zavrieť a pozrieť si inú izbu.",
+           "When you earn your first item for this room, you'll find it in this list. For now, you can close the list and explore another room."));
+    if(!items.length)dialog.append(element("p",tr("Za správny bonus môžeš získať vec do tejto izby.","A correct bonus answer can earn you an item for this room.")));
+    items.forEach(o=>dialog.append(button(name(o),()=>{dialog.close();focusItem(o);})));
+  };
+  dialog.addEventListener("cancel",event=>{
+    if(mode==="celebrate") {
+      event.preventDefault();
+      finishCelebration(false);
+    }
+  });
+  dialog.addEventListener("close",()=>{
+    if(dialog.open) return;
+    mode="";preview=null;
+    if(room)rerender();
+  });
+  $("dom-farby").onclick=palette;$("dom-prerob").onclick=()=>offer(false);
+  selector.onchange=()=>{selected=Number(selector.value);rerender();};
+  $("stavba-panel").addEventListener("close",()=>{if(read())rerender();});
+  document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
+  new ResizeObserver(()=>layout(true)).observe(view);
+  document.addEventListener("mestecko:stav",e=>renderHouse(e.detail));
+}

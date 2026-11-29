@@ -2,7 +2,7 @@
 
 const KLUC_ULOZENIA_HRY = "mestecko-vedomosti-stav";
 const KLUC_ULOZENIA_K02 = "mestecko-vedomosti-k02";
-const VERZIA_ULOZENIA_HRY = 4;
+const VERZIA_ULOZENIA_HRY = 6;
 const DRUHY_POKUSOV = Object.freeze(["otazka", "bonus", "skuska", "nakup"]);
 
 function jeZaznamUlozenia(hodnota) {
@@ -47,6 +47,8 @@ function jeIdPokusu(id) {
 
 function platneNastaveniaHry(nastavenia) {
   return platneNastaveniaUlozenia(nastavenia) &&
+    (nastavenia.rocnik === undefined || (Number.isInteger(nastavenia.rocnik) && nastavenia.rocnik>=1 && nastavenia.rocnik<=9)) &&
+    [nastavenia.fyzikaOd,nastavenia.chemiaOd].every(v=>v===undefined || v===6 || v===7) &&
     typeof nastavenia.zvolenyJazyk === "boolean" &&
     (nastavenia.vek === null ||
       (nastavenia.zvolenyJazyk && Number.isSafeInteger(nastavenia.vek) && nastavenia.vek > 0));
@@ -192,6 +194,21 @@ function vytvoritUlozenieHry({
         stav = { ...data, verzia: VERZIA_ULOZENIA_HRY, priebeh: migrovatSerieMatematiky(priebeh) };
         return { migrovane: true };
       }
+      if (povolitMigraciu && data?.verzia===4 && platnyHernyStav(data,4)) {
+        stav={...data, verzia:VERZIA_ULOZENIA_HRY, priebeh:MestoPredmety.migrate(data.priebeh)};
+        return {migrovane:true};
+      }
+      if (povolitMigraciu && data?.verzia === 5 && platnyHernyStav(data,5)) {
+        const settings=data.nastavenia;
+        const grade=settings.rocnik || MestoUcivo.grade(settings.vek);
+        const previous=data.priebeh.ucivo?.fyzika;
+        if(previous && grade<5){
+          data.priebeh.ucivo.prirodoveda=previous;
+          delete data.priebeh.ucivo.fyzika;
+        }
+        stav = {...data, verzia: VERZIA_ULOZENIA_HRY};
+        return {migrovane: true};
+      }
       if (!platnyHernyStav(data)) throw new Error("Neplatný herný stav.");
       stav = data;
       return { migrovane: false };
@@ -250,7 +267,7 @@ function vytvoritUlozenieHry({
   }
 
   function pripravitRaz() {
-    inicializacia ??= pripravitUlozenie();
+    if (inicializacia == null) inicializacia = pripravitUlozenie();
     return inicializacia;
   }
 
@@ -313,7 +330,7 @@ function vytvoritUlozenieHry({
     nacitat: () => vykonat(),
 
     nastavit(zmeny) {
-      const kluce = ["jazyk", "zvuk", "zvolenyJazyk", "vek"];
+      const kluce = ["jazyk", "zvuk", "zvolenyJazyk", "vek","rocnik","fyzikaOd","chemiaOd"];
       const zmenene = Object.entries(zmeny).filter(([, hodnota]) => hodnota !== undefined);
       if (zmenene.some(([kluc]) => !kluce.includes(kluc))) throw new TypeError("Neznáme nastavenie hry.");
       return vykonat((navrh) => {
@@ -323,6 +340,11 @@ function vytvoritUlozenieHry({
         navrh.nastavenia = nove;
         return { uspech: "ulozene" };
       });
+    },
+
+    // Keep settings, parent credentials and affected lesson attempts in one revision.
+    zmenitDom(uprava) {
+      return vykonat(navrh => uprava(navrh) ? {uspech: "ulozene"} : null);
     },
 
     upravitPriebeh(vypocitat) {

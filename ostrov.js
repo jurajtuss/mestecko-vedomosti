@@ -1,0 +1,373 @@
+"use strict";
+(() => {
+  const data = window.MESTO_DATA;
+  const {w,h,objects,parts,main} = data;
+  const orderedKeys = [...main,...Object.keys(data.neighbor)];
+  const publicNames = {fontana:"Fontána",stojan:"Stojan na bicykle",bicykel:"Bicykel","strom-zapad":"Strom","strom-vychod":"Strom","zahony-01-02":"Spoločný záhon"};
+  const art = new Map();
+  const masks = new Map();
+  const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+  function picture(key) {
+    if (!art.has(key)) {
+      const image=new Image();
+      const promise=new Promise((resolve,reject)=>{
+        image.onload=()=>resolve(image);
+        image.onerror=()=>{ art.delete(key); reject(new Error("Nepodarilo sa načítať kresbu "+key)); };
+      });
+      image.src=window.MESTO_IMAGES?.[key] || (window.MESTO_ASSET_ROOT || "assets/")+key+".webp";
+      art.set(key,promise);
+    }
+    return art.get(key);
+  }
+  // Mouth coordinates measured within each painted factory. The first four facades include the plume above this row.
+  const chimneyMouths=[[12,16],[14,18],[15,14],[11.5,10],[12.5,0]];
+  function paintedSmoke(factory,level,night,sheet){
+    const [mouthX,mouthY]=chimneyMouths[level-1];
+    const bare=level===5;
+    const u=bare?0:factory.u,v=bare?(night?14:0):factory.v;
+    const width=bare?35:factory.w,height=bare?14:mouthY;
+    const origin=bare?15:mouthX;
+    return (ctx,seconds)=>{
+      ctx.save();ctx.translate(factory.x+mouthX,factory.y+mouthY);
+      // The foot stays on the rim while the upper brushstrokes lift and drift.
+      ctx.transform(1,0,-.14*Math.sin(seconds*1.09),1+.095*Math.sin(seconds*1.64),0,0);
+      ctx.drawImage(sheet,u,v,width,height,-origin,-height,width,height);
+      ctx.restore();
+    };
+  }
+  function levelOf(id,levels){
+    const owner=data.neighbor[id];
+    if(!owner)return levels[id]||0;
+    const loc=objects[id].anchor;
+    const candidates=(data.edges[owner]||[]).filter(n=>Number(n)>=1 && Number(n)<=10);
+    const distance=n=>Math.hypot(objects[n].anchor[0]-loc[0],objects[n].anchor[1]-loc[1]);
+    const neighbor=candidates.sort((a,b)=>distance(a)-distance(b))[0];
+    return levels[owner] && levels[neighbor] ? Math.min(levels[owner],levels[neighbor]) : 0;
+  }
+  function entries(levels,parks) {
+    const ground=[], front=[];
+    function append(list,key,id=null) {
+      if (parts[key]) list.push({key,id,...parts[key]});
+    }
+    const squareLevel=Math.min(...["01","02","06","07"].map(id=>levels[id]||1));
+    for (const k of data.public) {
+      const variant=k+"-L"+squareLevel;
+      append(front,parts[variant]?variant:k,k);
+    }
+    if (levels["01"] && levels["02"]) append(front,"zahony-01-02","zahony-01-02");
+    for (const id of orderedKeys) {
+      const level=levelOf(id,levels);
+      if (!level) continue;
+      const key=id+"/"+level;
+      const pilot=level===1 && ["01","02","06"].includes(id);
+      if (pilot) {
+        append(ground,id+"-vstup"); append(ground,id+"-kontakt");
+      } else {
+        append(ground,key+"/garden");
+        for(const neighbor of data.edges[id]||[]) {
+          if (levels[neighbor]) append(ground,id+"/"+Math.min(level,levels[neighbor])+"/edge/"+neighbor);
+        }
+        append(ground,key+"/path");
+      }
+      append(front,pilot?id+"-pilot":key+"/body",id);
+    }
+    for(const [park,level] of Object.entries(parks||{})) append(ground,park+"/"+level);
+    front.sort((a,b)=>a.z-b.z || (objects[a.id]?.rank||0)-(objects[b.id]?.rank||0) || a.key.localeCompare(b.key));
+    return {ground,front};
+  }
+  function hit(item,x,y) {
+    const dx=Math.floor(x)-item.x,dy=Math.floor(y)-item.y;
+    if(dx<0||dy<0||dx>=item.w||dy>=item.h) return false;
+    if(!masks.has(item.key)) masks.set(item.key,atob(data.hits[item.key]||""));
+    const i=dy*item.w+dx;
+    return !!(masks.get(item.key).charCodeAt(i>>3)&(128>>(i%8)));
+  }
+  function blocksReference(item,x,y) {
+    const dx=Math.floor(x)-item.x,dy=Math.floor(y)-item.y;
+    if(dx<0||dy<0||dx>=item.w||dy>=item.h)return false;
+    if(!item.bytes)item.bytes=atob(item.bits);
+    const i=dy*item.w+dx;
+    return !!(item.bytes.charCodeAt(i>>3)&(128>>(i%8)));
+  }
+  function unsettled(levels) {
+    const guards=orderedKeys.filter(id=>levelOf(id,levels)!==5);
+    if(["01","02","06","07"].some(k=>levels[k]!==5))guards.push("namestie");
+    return guards.map(id=>data.guards[id]);
+  }
+  function create(canvas,onSelect=()=>{}, fit="contain") {
+    const ctx=canvas.getContext("2d",{alpha:false});
+    const pointers=new Map();
+    let version=0, active=null, savedKey="", pending;
+    let zoom=1, x=w/2, y=h/2, moved=false, pinch=null, initial=null, drag=null;
+    let automaticView=true;
+    const mobileView=matchMedia("(orientation:portrait) and (max-width:800px), (orientation:landscape) and (max-height:550px)");
+    function geometry() {
+      const rect=canvas.getBoundingClientRect(), cw=rect.width,ch=rect.height;
+      const sw=active?.scene.width || w, sh=active?.scene.height || h;
+      const base=Math.min(cw/sw,ch/sh);
+      return {rect,cw,ch,base,s:base*zoom};
+    }
+    let frame=0,previous=0,clock=0,flareUntil=0;
+    const motion=matchMedia("(prefers-reduced-motion: reduce)");
+    let townVisible=document.body.dataset.pohlad==="hra";
+    function moving(){return !document.hidden && townVisible && !motion.matches && active?.options;}
+    function animate(now){
+      frame=0;if(!moving()){previous=0;return;}
+      if(!previous || now-previous>=32){clock+=previous?Math.min(100,now-previous)/1000:0;previous=now;paint();}
+      frame=requestAnimationFrame(animate);
+    }
+    function resume(){if(frame)cancelAnimationFrame(frame);frame=0;previous=0;if(motion.matches)flareUntil=0;if(moving())frame=requestAnimationFrame(animate);else if(active)paint();}
+    document.addEventListener("visibilitychange",resume);
+    document.addEventListener("mestecko:stav",event=>{
+      townVisible=event.detail.obrazovka==="hra";
+      resume();
+    });
+    motion.addListener(resume);
+    document.addEventListener("mesto:ohnostroj",()=>{flareUntil=motion.matches?0:clock+2.6;paint();});
+    function paint() {
+      const {cw,ch,base}=geometry();
+      if(!base)return;
+      const sw=active?.scene.width || w,sh=active?.scene.height || h;
+      if(automaticView){
+        if(fit==="cover" && mobileView.matches){
+          // Keep the mailbox and square in view as the playable area changes shape.
+          const squareScale=Math.min(cw/500,ch/340);
+          zoom=clamp(Math.max(cw/sw,ch/sh,squareScale)/base,1,7);
+          x=804;y=399;
+        }else {zoom=1;x=sw/2;y=sh/2;}
+      }
+      const s=base*zoom;
+      const dpr=Math.min(window.devicePixelRatio||1,3);
+      const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
+      if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+      const halfX=Math.min(sw/2,cw/(2*s)),halfY=Math.min(sh/2,ch/(2*s));
+      x=clamp(x,halfX,sw-halfX); y=clamp(y,halfY,sh-halfY);
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
+      if(active){
+        const left=cw/2-x*s, top=ch/2-y*s, right=left+sw*s, bottom=top+sh*s;
+        if(fit==="cover" && (top>.5 || bottom<ch-.5 || left>.5 || right<cw-.5)){
+          const sky=ctx.createLinearGradient(0,0,0,Math.max(1,top));
+          sky.addColorStop(0,active.night?"#12213b":"#a5d4f5");
+          sky.addColorStop(1,active.night?"#263b59":"#79b9ed");
+          ctx.fillStyle=sky;ctx.fillRect(0,0,cw,ch);
+          const seaTop=Math.max(0,Math.min(ch,bottom));
+          const sea=active.sea;
+          if(sea && seaTop<ch){
+            const factor=Math.max(cw/sea.width,(ch-seaTop)/sea.height);
+            ctx.drawImage(sea,(sea.width-cw/factor)/2,0,cw/factor,(ch-seaTop)/factor,0,seaTop,cw,ch-seaTop);
+          }
+        }
+        ctx.drawImage(active.scene,left,top,sw*s,sh*s);
+        if(active.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,active,clock,flareUntil-clock,motion.matches);ctx.restore();}
+      }
+    }
+    function world(cx,cy) {
+      const {rect,cw,ch,s}=geometry();
+      return [x+(cx-rect.left-cw/2)/s,y+(cy-rect.top-ch/2)/s];
+    }
+    function setZoom(f,cx,cy) {
+      const {rect,cw,ch}=geometry();
+      if(cx==null)cx=rect.left+cw/2;
+      if(cy==null)cy=rect.top+ch/2;
+      const before=world(cx,cy);
+      automaticView=false;zoom=clamp(f,1,7);
+      const after=world(cx,cy);x+=before[0]-after[0];y+=before[1]-after[1];paint();
+    }
+    function pick(wx,wy) {
+      if(!active || wx<0 || wy<0 || wx>=active.scene.width || wy>=active.scene.height) return null;
+      const decoration=active.squareItems && MestoKresba.pickSquare(active,wx,wy);
+      if(decoration)return decoration;
+      for (let j=active.regions.length-1;j>=0;j--){
+        const r=active.regions[j];
+        const dx=Math.floor(wx)-r.left,dy=Math.floor(wy)-r.top;
+        if(dx>=0 && dy>=0 && dx<r.width && dy<r.height){
+          const i=dy*r.width+dx;if(r.mask[i>>3] & (1<<(i&7)))return r.id;
+        }
+      }
+      if(wx>=w || wy>=h)return null;
+      if(active.final || (active.local && !active.guards.some(mask=>blocksReference(mask,wx,wy)))) {
+        const run=data.finalHits[Math.floor(wy)].find(r=>wx>=r[0]&&wx<r[1]);
+        if(run)return data.finalNames[run[2]-1];
+        return null;
+      }
+      for(let i=active.front.length-1;i>=0;i--) if(hit(active.front[i],wx,wy))return active.front[i].id;
+      return null;
+    }
+    async function compose(requested,light="den",parks={},growth=null,options=null) {
+      const key=JSON.stringify([requested,light,parks,growth,options]);
+      const levels=requested;
+      if(key===savedKey) return pending;
+      savedKey=key;
+      const tick=++version;canvas.setAttribute("aria-busy","true");
+      pending=(async()=>{
+        if(options)await MestoKresba.load();
+        const list=entries(levels,parks);
+        const factory=list.front.find(e=>e.id==="F1");
+        const smokeLevel=factory && (options?.stages?.F1 || growth?.stages?.F1) ? levels.F1 : 0;
+        const final=main.every(id=>levels[id]===5);
+        const local=!final && main.some(k=>levels[k]===5);
+        const guards=local?unsettled(levels):[];
+        const parksOnly=list.ground.filter(e=>e.bank==="park");
+        const normal=final?[]:[...list.ground.filter(e=>e.bank!=="park"),...list.front];
+        const banks=[...new Set([...normal,...parksOnly].map(e=>e.bank))];
+        const northStreet=Boolean(levels["07"] || levels["08"] || levels["09"]);
+        const home=levels["06"] || 0;
+        const northComplete=main.slice(0,10).every(id=>levels[id]===5);
+        const courtyard=home>0 && !northComplete && (northStreet || home>1);
+        if(courtyard)banks.push("predpolie-06");
+        if(growth?.land.some(plot=>plot.id==="pristav"))banks.push("pristav");
+        if(growth?.land.some(plot=>plot.id==="breh"))banks.push("breh");
+        const [background,canonical,guardSheet,sea,finalPlume,...sheets]=await Promise.all([
+          picture((final?"final":"ground")+"-"+light),local?picture("final-"+light):null,
+          local?picture("guard"):null,fit==="cover"?picture("more-"+light):null,smokeLevel===5?picture("dym-L5"):null,
+          ...banks.map(b=>picture(b+"-"+light))]);
+        if(tick!==version)return;
+        const scene=document.createElement("canvas");scene.width=w;scene.height=h;
+        const g=scene.getContext("2d");g.drawImage(background,0,0);
+        const drawSmoke=smokeLevel ? paintedSmoke(factory,smokeLevel,light==="noc",finalPlume || sheets[banks.indexOf(factory.bank)]) : null;
+        const draw=e=>{
+          const top=e===factory && drawSmoke ? chimneyMouths[smokeLevel-1][1] : 0;
+          g.drawImage(sheets[banks.indexOf(e.bank)],e.u,e.v+top,e.w,e.h-top,e.x,e.y+top,e.w,e.h-top);
+        };
+        // The registered K10 paving belongs below all facades and public furniture.
+        // The earliest house keeps its stepping stones on the unbuilt meadow.
+        for(const item of list.ground){
+          if(final || item.bank==="park")continue;
+          if(courtyard && (item.key.startsWith("06/") || item.key.startsWith("06-")))continue;
+          draw(item);
+        }
+        if(courtyard){
+          const street=sheets[banks.indexOf("predpolie-06")];
+          const height=street.height/2;
+          g.drawImage(street,0,northStreet?height:0,street.width,height,705,201,street.width,height);
+        }
+        for(const item of final ? [] : list.front){
+          draw(item);
+          if(growth && item.id && growth.stages[item.id]){
+            MestoPobrezie.milestones(g,item,levels[item.id],growth.stages[item.id],light==="noc");
+          }
+        }
+        if(local){
+          const surface=document.createElement("canvas");surface.width=w;surface.height=h;
+          const layer=surface.getContext("2d");layer.drawImage(canonical,0,0);
+          layer.globalCompositeOperation="destination-out";
+          for(const e of guards)layer.drawImage(guardSheet,e.u,e.v,e.w,e.h,e.x,e.y,e.w,e.h);
+          g.drawImage(surface,0,0);
+        }
+        parksOnly.forEach(draw);
+        const expanded=growth
+          ? MestoPobrezie.compose(scene,growth,light,b=>sheets[banks.indexOf(b)],!!options)
+          : {scene,regions:[]};
+        if(!active || zoom===1){x=expanded.scene.width/2;y=expanded.scene.height/2;}
+        if(drawSmoke && !options)drawSmoke(expanded.scene.getContext("2d"),0);
+        active={...expanded,sea,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
+        if(options){MestoKresba.recolor(active.scene,options,list.front,pick,active.night);MestoKresba.prepare(active,hit);}
+        paint();resume();
+        canvas.removeAttribute("aria-busy");
+        canvas.dispatchEvent(new Event("mesto:hotovo"));
+      })().catch(err=>{if(version===tick){savedKey="";canvas.removeAttribute("aria-busy");}throw err;});
+      return pending;
+    }
+    // Find a real hit in each painted object's bounds. Fully covered objects
+    // have no selectable pixels. Build this list only when the keyboard needs it.
+    function objectTargets() {
+      if (!active) return new Map();
+      if (active.objectTargets) return active.objectTargets;
+      const targets = new Map();
+      function locate(id, left, top, width, height) {
+        if (targets.has(id)) return;
+        const right = Math.ceil(left + width), bottom = Math.ceil(top + height);
+        const centreX = Math.floor(left + width / 2), centreY = Math.floor(top + height / 2);
+        function tryPoint(px, py) {
+          if (pick(px, py) !== id) return false;
+          targets.set(id, [px, py]);
+          return true;
+        }
+        if (tryPoint(centreX, centreY)) return;
+        for (const step of [8, 1]) {
+          for (let py = Math.floor(top); py < bottom; py += step) {
+            for (let px = Math.floor(left); px < right; px += step) {
+              if (tryPoint(px, py)) return;
+            }
+          }
+        }
+      }
+      for (const item of active.front) locate(item.id, item.x, item.y, item.w, item.h);
+      for (const r of active.regions) locate(r.id, r.left, r.top, r.width, r.height);
+      for (const item of active.squareItems || []) {
+        locate("ozdoba/" + item.id, item.x - item.width/2, item.y - item.height, item.width, item.height);
+      }
+      active.objectTargets = targets;
+      return targets;
+    }
+    function selectObject(id) {
+      const point = objectTargets().get(id);
+      if (!point) return;
+      const {cw, ch, s} = geometry();
+      if (Math.abs(point[0] - x) * s > cw * .45 || Math.abs(point[1] - y) * s > ch * .45) {
+        automaticView = false;
+        [x, y] = point;
+        paint();
+      }
+      notifySelection(id, false);
+    }
+    function objectName(id) { return objects[id]?.name || publicNames[id]; }
+    function notifySelection(id, mailbox) {
+      const level = id && active ? levelOf(id, active.levels) : 0;
+      onSelect(id, id && objectName(id), {level, mailbox});
+    }
+    function activation(cx,cy) {
+      const [wx,wy]=world(cx,cy), id=pick(wx,wy);
+      const level=id&&active?levelOf(id,active.levels):0;
+      // Flag, letter box and post in each of the five registered house drawings.
+      const mailboxes=[[875,361,889,378],[872,348,889,369],[868,350,886,369],[864,350,882,372],[867,353,887,374]];
+      const box=id==="06" && mailboxes[level-1];
+      const mailbox=!!box && wx>=box[0] && wy>=box[1] && wx<=box[2] && wy<=box[3];
+      notifySelection(id, mailbox);
+    }
+    function pair() {
+      const [a,b]=pointers.values();
+      return {d:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])),cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2};
+    }
+    canvas.addEventListener("pointerdown",e=>{
+      if(e.button!==0)return;
+      canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pointers.size===1){initial=[e.clientX,e.clientY];drag=initial;moved=false;}
+      if(pointers.size===2){pinch=pair();moved=true;}
+    });
+    canvas.addEventListener("pointermove",e=>{
+      if(!pointers.has(e.pointerId))return;
+      pointers.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pointers.size===2 && pinch) {
+        const next=pair();setZoom(zoom*next.d/pinch.d,pinch.cx,pinch.cy);
+        const {s}=geometry();x-=(next.cx-pinch.cx)/s;y-=(next.cy-pinch.cy)/s;pinch=next;paint();
+      }else if(pointers.size===1 && drag) {
+        if(!moved&&Math.hypot(e.clientX-initial[0],e.clientY-initial[1])>5)moved=true;
+        if(moved){automaticView=false;const {s}=geometry();x-=(e.clientX-drag[0])/s;y-=(e.clientY-drag[1])/s;drag=[e.clientX,e.clientY];paint();}
+      }
+    });
+    function finish(e,cancel) {
+      if(!pointers.has(e.pointerId))return;
+      pointers.delete(e.pointerId);
+      if(!cancel && !moved && pointers.size===0)activation(e.clientX,e.clientY);
+      pinch=pointers.size===2?pair():null;drag=pointers.size===1?[...pointers.values()][0]:null;
+    }
+    canvas.addEventListener("pointerup",e=>finish(e,false));
+    canvas.addEventListener("pointercancel",e=>finish(e,true));
+    canvas.addEventListener("lostpointercapture",e=>finish(e,true));
+    canvas.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);},{passive:false});
+    function reset(){automaticView=true;paint();}
+    canvas.addEventListener("keydown",e=>{
+      if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","-","=","Home"].includes(e.key))return;
+      e.preventDefault();
+      const unit=60/geometry().s;
+      if(e.key==="Home")reset();
+      else if(["+","=","-"].includes(e.key))setZoom(zoom*(e.key==="-"?.8:1.25));
+      else {automaticView=false;x+=({"ArrowLeft":-unit,"ArrowRight":unit}[e.key]||0);y+=({"ArrowUp":-unit,"ArrowDown":unit}[e.key]||0);paint();}
+    });
+    new ResizeObserver(paint).observe(canvas);
+    return {compose,pick,world,reset,paint,selectableObjects:()=>Array.from(objectTargets().keys(),id=>({id,name:objectName(id)})),selectObject,
+      changeZoom:f=>setZoom(zoom*f),snapshot:()=>active?.scene,geometry:()=>({x,y,zoom,...geometry()})};
+  }
+  window.MestoOstrov={create,entries,picture};
+})();

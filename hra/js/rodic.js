@@ -1,0 +1,223 @@
+"use strict";
+function prepareParent({read,update}) {
+  const dialog=document.getElementById("rodic-dialog"),{element,button,panel}=K16UI;
+  const tr=(sk,en)=>read().nastavenia.jazyk==="en"?en:sk;
+  const parent=state=>state.priebeh.rodic || {};
+  const fingerprint=state=>parent(state).pin?.digest || "";
+  const lang=()=>read().nastavenia.jazyk;
+  let grant=null, epoch=0, retryTimer=0, saving=false;
+  const subjectNames={matematika:["Matematika","Mathematics"],slovencina:["Slovenčina","English"],anglictina:["Angličtina","English vocabulary (SK)"],logika:["Logika","Logic"],prirodoveda:["Prírodoveda","Science"],fyzika:["Fyzika","Physics"],chemia:["Chémia","Chemistry"]};
+  const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+  async function pinDigest(pin,salt) {
+    const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+    const bytes=Uint8Array.from(salt.match(/../g),s=>parseInt(s,16));
+    return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:bytes,iterations:100000},key,256));
+  }
+  function field(target,title,input) {
+    const label=element("label");label.append(element("span",title),input);target.append(label);return input;
+  }
+  function input(type="text"){
+    const el=element("input");el.type=type;el.autocomplete="off";el.required=true;return el;
+  }
+  function pinInput() {const el=input("password");el.inputMode="numeric";el.pattern="[0-9]{4}";el.maxLength=4;return el;}
+  function select(options,value){const s=element("select");for(const [key,label] of options)s.add(new Option(label,key));s.value=String(value);return s;}
+  function selectNumber(min,max,value){return select(Array.from({length:max-min+1},(_,i)=>[i+min,String(i+min)]),value);}
+  function form(target,submit,action){
+    const f=element("form");target.append(f);const next=element("button",submit);next.type="submit";next.className="hlavne";
+    f.onsubmit=async e=>{e.preventDefault();if(saving)return;saving=true;next.disabled=true;try{await action();}catch{notice(tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));}finally{saving=false;next.disabled=false;}};
+    return [f,next];
+  }
+  function notice(msg){let n=dialog.querySelector('[role="status"]');if(!n){n=element("p");n.setAttribute("role","status");dialog.append(n);}n.textContent=msg;}
+  function start(title,helpText){clearTimeout(retryTimer);panel(dialog,title,tr("Zavrieť","Close"),helpText);}
+  function valid(s){return dialog.open && grant && grant.fingerprint===fingerprint(s);}
+  function change(action){
+    const stamp=epoch;
+    return update(st=>stamp===epoch && valid(st) && action(st));
+  }
+  function authentication(message="") {
+    grant=null;
+    const current=read(),auth=parent(current),isPin=Boolean(auth.pin),kind=isPin?"pin":"gate";
+    const mark=fingerprint(current),stamp=epoch;
+    const title=tr("Pre rodičov","For parents");
+    const until=auth[kind+"Until"] || 0;
+    if(until>Date.now()){
+      start(title,isPin
+        ? tr("Po skončení odpočtu môžete znova zadať svoj štvormiestny PIN.",
+             "When the countdown ends, you can enter your four-digit PIN again.")
+        : tr("Po skončení odpočtu sa zobrazia dva nové príklady. Vyriešte oba a zvoľte Pokračovať.",
+             "When the countdown ends, two new problems will appear. Solve both and choose Continue."));
+      const timer=element("p");
+      timer.setAttribute("role","timer");
+      dialog.append(timer);
+      function updateCountdown(){
+        if(!dialog.open || stamp!==epoch)return;
+        const latest=read(), remaining=until-Date.now();
+        if(remaining<=0 || fingerprint(latest)!==mark || parent(latest)[kind+"Until"]!==until){
+          authentication();return;
+        }
+        timer.textContent=tr("Ďalší pokus o","Try again in")+" "+Math.ceil(remaining/1000)+" s.";
+        retryTimer=setTimeout(updateCountdown,Math.min(1000,remaining));
+      }
+      updateCountdown();return;
+    }
+    start(title,isPin
+      ? tr("Zadajte štvormiestny PIN nastavený pre túto hru a zvoľte Pokračovať.",
+           "Enter the four-digit PIN you set for this game and choose Continue.")
+      : tr("Do prvého poľa napíšte výsledok násobenia a do druhého výsledok odčítania. Potom zvoľte Pokračovať.",
+           "Enter the multiplication result in the first box and the subtraction result in the second. Then choose Continue."));
+    const rnd=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+    const a=rnd(13,29),b=rnd(6,9),c=rnd(312,894),d=rnd(57,198);
+    let first,second;
+    const [f,submit]=form(dialog,tr("Pokračovať","Continue"),async()=>{
+      const ok=isPin?(await pinDigest(first.value,auth.pin.salt))===mark:Number(first.value)===a*b && Number(second.value)===c-d;
+      if(!dialog.open || epoch!==stamp)return;
+      let accepted=false;
+      const saved=await update(st=>{
+        const data={...parent(st)};
+        if(fingerprint(st)!==mark || (data[kind+"Until"]||0)>Date.now())return false;
+        const count=ok?0:(data[kind+"Bad"]||0)+1, blocked=count>=(isPin?5:3);
+        data[kind+"Bad"]=blocked?0:count;data[kind+"Until"]=blocked?Date.now()+(isPin?30000:300000):0;
+        st.priebeh.rodic=data;accepted=ok;return true;
+      });
+      if(!dialog.open || epoch!==stamp)return;
+      if(accepted && saved && fingerprint(read())===mark){grant={fingerprint:mark};overview();}
+      else authentication(tr("Overenie neprešlo.","Verification was unsuccessful."));
+    });
+    if(isPin)first=field(f,tr("Štvormiestny PIN","Four-digit PIN"),pinInput());
+    else{
+      f.append(element("p",tr("Pre vstup vyriešte oba príklady.","Solve both problems to enter.")));
+      first=field(f,a+" × "+b,input("number"));second=field(f,c+" − "+d,input("number"));
+      first.inputMode=second.inputMode="numeric";
+    }
+    f.append(submit);if(message)notice(message);first.focus();
+  }
+  function manual(st,id,level){
+    const math=id==="matematika";
+    const rec=math?stavMatematiky(st.priebeh):MestoPredmety.stateFor(st.priebeh,id);
+    if(rec.uroven===level)return;
+    obnovitPocitadlaUrovne(rec,level);
+    // Previously earned bonuses and exams retain their attempt; ordinary tasks use the new level.
+    if(math){st.cakajuce.otazka=null;if(rec.pokracovanie?.druh==="otazka")rec.pokracovanie=null;st.priebeh.matematika=rec;}
+    else {
+      if(rec.pending?.kind==="regular")rec.pending=null;
+      if(rec.feedback?.kind==="regular")rec.feedback=null;
+      st.priebeh.ucivo={...st.priebeh.ucivo,[id]:rec};
+    }
+  }
+  function settings() {
+    if(!valid(read()))return authentication();
+    const st=read(),n=MestoPredmety.settings(st);
+    start(tr("Nastavenia učenia","Learning settings"),
+      tr("Po zmene veku skontrolujte navrhnutý ročník. Môžete zmeniť jazyk hry, začiatok fyziky a chémie aj úroveň učiva od 1 do 9 pre každý školský predmet. Zmeny potvrďte tlačidlom Uložiť.",
+         "After changing the age, check the suggested school grade. You can change the game language, when physics and chemistry begin, and the learning level from 1 to 9 for each subject. Choose Save to apply your changes."));
+    const fields={};const [f,save]=form(dialog,tr("Uložiť","Save"),async()=>{
+      const changes={jazyk:language.value,vek:Number(age.value),rocnik:Number(grade.value),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value)};
+      if(!Number.isSafeInteger(changes.vek) || changes.vek<1)return;
+      const levels=Object.entries(fields).filter(([,v])=>v.input.value!==v.initial);
+      // Merge only fields changed by this parent with the latest locked state.
+      const applied=await change(s=>{
+        for(const [k,v] of Object.entries(changes))if(v!==initial[k])s.nastavenia[k]=v;
+        for(const [id,v] of levels)manual(s,id,Number(v.input.value));
+        return true;
+      });
+      if(applied)overview(tr("Nastavenia sú uložené.","Settings saved."));else authentication();
+    });
+    const language=field(f,tr("Jazyk hry","Game language"),select([["sk","Slovenčina"],["en","English"]],n.jazyk));
+    const age=field(f,tr("Vek","Age"),input("number"));age.min=1;age.step=1;age.value=n.vek;
+    const grade=field(f,tr("Školský ročník","School grade"),selectNumber(1,9,n.rocnik));
+    age.oninput=()=>{if(+age.value>0)grade.value=MestoUcivo.grade(+age.value);};
+    const phy=field(f,tr("Fyzika od ročníka a úrovne","Physics from grade and level"),selectNumber(6,7,n.fyzikaOd || 6));
+    const chem=field(f,tr("Chémia od ročníka a úrovne","Chemistry from grade and level"),selectNumber(6,7,n.chemiaOd || 7));
+    const initial={jazyk:n.jazyk,vek:n.vek,rocnik:n.rocnik,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
+    f.append(element("h3",tr("Úroveň učiva podľa školského predmetu","Learning level by subject")));
+    for(const [id,pair] of Object.entries(subjectNames)){
+      const l=(id==="matematika"?stavMatematiky(st.priebeh):MestoPredmety.stateFor(st.priebeh,id)).uroven;
+      const el=field(f,tr(...pair),selectNumber(1,9,l));fields[id]={input:el,initial:String(l)};
+    }
+    f.append(save);
+  }
+  function pinSettings() {
+    if(!valid(read()))return authentication();
+    const had=Boolean(parent(read()).pin);
+    start(had?tr("Zmeniť PIN","Change PIN"):tr("Nastaviť PIN","Set PIN"),had
+      ? tr("Nový štvormiestny PIN napíšte do oboch polí a zvoľte Uložiť PIN. Pri ďalšom vstupe už použijete nový PIN.",
+           "Enter the new four-digit PIN in both boxes and choose Save PIN. Use the new PIN the next time you enter.")
+      : tr("Vyberte si štvormiestny PIN, napíšte ho do oboch polí a zvoľte Uložiť PIN. Nabudúce ním otvoríte rodičovskú zónu.",
+           "Choose a four-digit PIN, enter it in both boxes and choose Save PIN. Next time, use it to open the parent zone."));
+    const [f,save]=form(dialog,tr("Uložiť PIN","Save PIN"),async()=>{
+      if(code.value!==again.value){notice(tr("Obidva zadania PIN-u musia byť rovnaké.","Both PIN entries must match."));return;}
+      const stamp=epoch,salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+      const digest=await pinDigest(code.value,salt);
+      if(stamp!==epoch || !grant)return;
+      const done=await change(st=>{st.priebeh.rodic={...parent(st),pin:{salt,digest},pinBad:0,pinUntil:0};return true;});
+      if(done && dialog.open && stamp===epoch){grant={fingerprint:digest};overview(tr("PIN je uložený.","PIN saved."));}
+    });
+    const code=field(f,tr("Nový štvormiestny PIN","New four-digit PIN"),pinInput());
+    const again=field(f,tr("Zopakovať PIN","Repeat PIN"),pinInput());f.append(save);
+    if(had) dialog.append(button(tr("Zrušiť PIN","Remove PIN"),()=>{
+      start(tr("Zrušiť PIN?","Remove PIN?"),
+        tr("Tlačidlo Potvrdiť zrušenie odstráni PIN a zatvorí rodičovskú zónu. Získané zvieratká vám zostanú. Ak ste aktivovali kód zvieratiek, ostane aktívny.",
+           "Choose Confirm removal to remove the PIN and close the parent zone. You keep any pets you have earned. If you have activated the pet code, it stays active."));
+      dialog.append(element("p",tr("Pri ďalšom vstupe budete riešiť dva príklady.","Next time you will enter by solving two problems.")),
+        button(tr("Potvrdiť zrušenie","Confirm removal"),async()=>{
+          if(await change(st=>{st.priebeh.rodic={...parent(st),pin:null,pinBad:0,pinUntil:0};return true;})){
+            grant=null;dialog.close();
+          }
+        }));
+    }));
+  }
+  function stats(weekly) {
+    if(!valid(read()))return authentication();
+    const p=read().priebeh;
+    start(weekly?tr("Posledných 7 dní","Last 7 days"):tr("Miestne štatistiky","Local statistics"),weekly
+      ? tr("Prehľad zahŕňa dnešok a šesť predchádzajúcich dní. Pri každom školskom predmete s bežnými odpoveďami vidíte, koľko ich bolo správnych a koľko ich bolo spolu.",
+           "This report covers today and the previous six days. For each subject with regular answers, it shows how many were correct and how many were answered in total.")
+      : tr("Tu vidíte celkový počet správnych bežných odpovedí, úroveň domu a počet vecí na tejto úrovni. Tlačidlom Zobraziť týždenný prehľad otvoríte výsledky podľa školských predmetov.",
+           "Here you can see the total number of correct regular answers, the house level and the number of items on that level. Choose Show weekly report to see results by subject."));
+    if(weekly){
+      const rows=HouseRules.week(p);
+      if(!Object.keys(rows).length)dialog.append(element("p",tr("Za toto obdobie ešte nie sú zaznamenané bežné odpovede.","No regular answers have been recorded for this period yet.")));
+      else{
+        const table=element("table");const head=element("tr");[tr("Školský predmet","Subject"),tr("Správne","Correct"),tr("Odpovede","Answers")].forEach(v=>head.append(element("th",v)));table.append(head);
+        for(const [id,row] of Object.entries(rows)){const r=element("tr");r.append(element("td",tr(...subjectNames[id])),element("td",row.correct),element("td",row.answered));table.append(r);}dialog.append(table);
+      }
+    } else {
+      dialog.append(element("p",tr("Správne bežné odpovede spolu","Total correct regular answers")+" · "+(p.hviezdy || 0)),
+        element("p",tr("Úroveň domu","House level")+" · L"+HouseRules.home(p).level),
+        element("p",tr("Veci na tejto úrovni","Items on this level")+" · "+HouseRules.collection(p).length+"/44"),
+        button(tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
+    }
+    dialog.append(button(tr("Späť","Back"),()=>overview()));
+  }
+  function overview(message="") {
+    if(!valid(read()))return authentication();
+    const st=read(),hasPin=Boolean(parent(st).pin);
+    start(tr("Pre rodičov","For parents"),
+      tr("V Nastaveniach učenia upravíte učivo dieťaťa. V Miestnych štatistikách nájdete jeho výsledky aj týždenný prehľad. Tu môžete spravovať aj PIN pre vstup.",
+         "Open Learning settings to adjust what your child practises. Local statistics shows their results and weekly report. You can also manage the PIN for the parent zone here."));
+    dialog.append(button(tr("Nastavenia učenia","Learning settings"),settings),
+      button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
+      button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),pinSettings));
+    const link=element("a",tr("Dobrovoľná podpora cez Ko-fi","Voluntary support on Ko-fi"));link.href="https://ko-fi.com/jurajtuss";link.target="_blank";link.rel="noopener noreferrer";dialog.append(link);
+    if(hasPin){
+      if(HouseRules.home(st.priebeh).activated)dialog.append(element("p",tr("Kód zvieratiek je aktívny.","The pet code is active.")));
+      else {
+        const [f,submit]=form(dialog,tr("Aktivovať kód","Activate code"),async()=>{
+          if(!HOUSE_SETTINGS.activationDigest){notice(tr("Aktivačný kód pre túto zostavu zatiaľ nebol nastavený.","An activation code has not yet been configured for this build."));return;}
+          const stamp=epoch;
+          const digest=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code.value.trim())));
+          if(stamp!==epoch || !valid(read()))return;
+          if(digest!==HOUSE_SETTINGS.activationDigest){notice(tr("Kód sa nezhoduje.","The code did not match."));return;}
+          const saved=await change(s=>{const h=HouseRules.home(s.priebeh);if(!parent(s).pin || h.activated)return false;s.priebeh.dom06={...h,activated:true};return true;});
+          if(saved)overview();
+        });
+        const code=field(f,tr("Kód z poďakovania Ko-fi","Code from your Ko-fi thank-you message"),input());f.append(submit);
+      }
+    }
+    if(message)notice(message);
+  }
+  dialog.addEventListener("close",()=>{grant=null;epoch++;clearTimeout(retryTimer);dialog.replaceChildren();});
+  document.getElementById("otvor-rodic").onclick=()=>{epoch++;authentication();};
+  document.getElementById("zmenit-vek").onclick=()=>{document.getElementById("napoveda").close();epoch++;authentication();};
+  return {sync(){if(dialog.open && grant && !valid(read())) authentication();}};
+}

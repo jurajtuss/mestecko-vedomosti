@@ -16,8 +16,6 @@ const textyEn = {
   dom: "A new house is ready.",
   novaVec: "★ Well done! Something new has appeared in your house.",
   bonusMince: "★ Well done! You earned 10 coins.",
-  mince: "coins",
-  odmeny: (odmena, krok) => `Correct +${odmena} coins · Incorrect −2 coins · Building step +${krok} coins`,
   koniecSkusky: (spravne, uroven) => `Test score ${spravne}/10. Mathematics level ${uroven}.`,
   ponukaUrovne: (uroven) => `Would you like to try level ${uroven}?`,
   odmietnute: "Your browser has blocked saving. Unsaved changes will be lost when you close this tab.",

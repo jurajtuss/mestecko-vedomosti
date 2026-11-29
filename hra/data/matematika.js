@@ -132,7 +132,7 @@ function vytvoritMatematickyPriklad(uroven, nahodne) {
         const druhe = plus ? b : Math.min(a, b);
         const text = `${prve / 10} ${plus ? "+" : "−"} ${druhe / 10} = ?`;
         return priklad("desatinne", 2, (plus ? prve + druhe : prve - druhe) / 10,
-          text.replaceAll(".", ","), text,
+          text.split(".").join(","), text,
           "Desatinné čiarky napíš pod seba a počítaj ako s celými číslami.",
           "Line up the decimal points and calculate as you would with whole numbers.");
       }
