@@ -35,8 +35,8 @@ function pripravitMestoPanel({read,write}){
     sync();
   }
   const titles={shop:["Obchod","Shop"],city:["Moje mesto","My town"],games:["Minihry","Minigames"]};
-  const help={shop:["Vyber si ozdobu. Po nákupe ju môžeš kedykoľvek vypnúť a znova zapnúť.","Choose a decoration. Once bought, you can turn it off and on any time."],
-    city:["Pomenuj mesto, vyber farbu domov a pozri sa na ostrov cez deň alebo v noci. Tieto zmeny sú zadarmo.","Name your town, choose house colours and see the island by day or night. All these changes are free."]};
+  const help={shop:["Kúpené sezónne témy sa striedajú podľa dátumu. Ostatné ozdoby môžeš zapínať a vypínať.","Purchased season themes follow the date. You can turn other decorations on or off."],
+    city:["Svetlo sleduje miestny čas. Ročné obdobie určuje dátum a pologuľa. Ak túto tému ešte nemáš, ostrov má pôvodný vzhľad.","The light follows local time. The date and hemisphere determine the season. Until you own its theme, the island keeps its original colours."]};
   function wallet(){
     if(!dialog.open)return;
     const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
@@ -44,13 +44,18 @@ function pripravitMestoPanel({read,write}){
   }
   function shop(body,p){
     const balance=el("output");balance.dataset.balance="";body.append(balance);
+    const time=MestoCas.here();
     for(const [i,group] of MestoTovar.groups.entries()){
       body.append(el("h3",tr(...group.slice(0,2))));
       const grid=el("div",undefined,"market-grid");body.append(grid);
       for(const item of MestoTovar.items.filter(o=>o.group===i)){
         const card=el("article"),c=el("canvas");c.width=120;c.height=82;c.setAttribute("aria-hidden","true");
-        MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{moonlight:p.mesto?.osvetlenie==="noc",season:MestoTovar.selectedSeason(p.ozdoby)})).catch(()=>{c.hidden=true;});
+        MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{moonlight:time.night>=.5,season:MestoCas.theme(p.ozdoby,time.season)})).catch(()=>{c.hidden=true;});
         const owned=Object.hasOwn(p.ozdoby || {},item.id),on=p.ozdoby?.[item.id];
+        if(owned && MestoTovar.seasons.includes(item.id)){
+          card.append(c,el("h4",tr(...item.name)),el("small",tr("Kúpené","Owned")),el("strong",item.id===time.season?tr("Práve v meste","In town now"):tr("Aktivuje sa v sezóne","Active in season")));
+          grid.append(card);continue;
+        }
         const a=btn(owned?(on?tr("Vypnúť","Turn off"):tr("Zapnúť","Turn on")):tr("Kúpiť","Buy"),()=>save(st=>MestoObchod.change(st.priebeh,item.id,owned?!on:"buy")),item.id);
         if(owned)a.setAttribute("aria-pressed",String(on));else a.dataset.cost=item.price;
         a.setAttribute("aria-label",a.textContent+" · "+tr(...item.name));card.append(c,el("h4",tr(...item.name)),el("small",owned?tr("Kúpené","Owned"):coin(item.price)),a);grid.append(card);
@@ -69,10 +74,15 @@ function pripravitMestoPanel({read,write}){
       a.setAttribute("aria-label",names[i]);a.title=names[i];a.setAttribute("aria-pressed",String(p.mesto?.farba===color));palette.append(a);
     });
     body.append(palette,btn(tr("Pôvodné farby","Original colours"),()=>save(st=>MestoObchod.town(st.priebeh,"farba",null)),"povodne"),el("h3",tr("Pohľad na ostrov","Island view")));
-    for(const [k,name] of [["den",tr("Deň","Day")],["noc",tr("Noc","Night")]]){
-      const a=btn(name,()=>save(st=>MestoObchod.town(st.priebeh,"osvetlenie",k)),k);a.setAttribute("aria-pressed",String((p.mesto?.osvetlenie || "den")===k));body.append(a);
-    }
+    const status=el("p");status.dataset.obloha="";body.append(status);
+    updateSky();
     body.append(el("hr"),btn(tr("Hrať minihry","Play minigames"),()=>open("games"),"games"));
+  }
+  function updateSky(){
+    const node=body.querySelector("[data-obloha]");if(!node)return;
+    const sky=MestoCas.here();
+    const source=sky.place?sky.place.name:tr("podľa zariadenia","from device settings");
+    node.textContent=tr(...MestoCas.labels[sky.phase])+" · "+source;
   }
   function scene(body,kind,city,p,result){
     const c=el("canvas");c.width=480;c.height=144;c.className="game-banner";c.setAttribute("aria-hidden","true");body.append(c);
@@ -112,23 +122,24 @@ function pripravitMestoPanel({read,write}){
     const play=el("div",undefined,"minihra-uloha");
     body.append(context,play);
     const k=MestoMini.kinds[g.kind];
-    context.append(el("h3",tr(...k.name)));
+    title.textContent=tr(...k.name)+" · "+g.score.toLocaleString(st.nastavenia.jazyk)+"/3";
     scene(context,g.kind,city,p,g.index===3);
     if(g.index){
       let feedback=tr("Správne!","Correct!");
       if(!g.lastGood){
         const correction=g.correction;
         const switched=correction && correction.lang!==st.nastavenia.jazyk;
-        let label=tr("Správna odpoveď","Correct answer");
+        let label=g.lastRequired===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer");
         if(switched && correction.translated==null){
           label=correction.lang==="sk"?tr("Odpoveď v slovenčine","Answer in Slovak"):tr("Odpoveď v angličtine","Answer in English");
         }
+        if(g.lastPartial)label=tr("Jedna z dvoch správne","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
         feedback=label+" · "+((switched && correction.translated!=null)?correction.translated:g.lastAnswer);
       }
       const notice=el("p",feedback);notice.setAttribute("role","status");context.append(notice);
     }
     if(g.index===3){
-      play.append(el("h3",g.won?tr("Výhra!","You won!"):tr("Skús to znova","Try again")),el("p",g.score+"/3 · +"+coin(g.coins)),btn(tr("Späť na minihry","Back to minigames"),()=>save(s=>MestoMini.finish(s.priebeh,g.id)),"finish"));
+      play.append(el("h3",g.won?tr("Výhra!","You won!"):tr("Skús to znova","Try again")),el("p",g.score.toLocaleString(st.nastavenia.jazyk)+"/3 · +"+coin(g.coins)),btn(tr("Späť na minihry","Back to minigames"),()=>save(s=>MestoMini.finish(s.priebeh,g.id)),"finish"));
       if(g.coinLimit)play.append(el("p",tr("Odmenu obmedzil denný limit ","The reward was limited by the daily cap of ")+coin(g.coinLimit)+"."));
       return tr("Pri skóre vidíš počet správnych odpovedí z troch a získané mince. Za správnu odpoveď môžeš získať až 5 mincí a za každú z prvých piatich výhier dňa až 15 navyše. Stlač Späť na minihry a vyber si ďalšiu hru.",
         "Your score shows how many of the three questions you got right. Next to it are the coins you earned. You can earn up to 5 coins per correct answer and up to 15 extra for each of your first five wins of the day. Select Back to minigames to choose another game.");
@@ -137,27 +148,21 @@ function pripravitMestoPanel({read,write}){
     const goal=MestoMini.wins(g.kind,2,city)
       ? tr("Na výhru stačia 2 správne odpovede z 3.","Answer at least 2 of 3 questions correctly to win.")
       : tr("Na výhru potrebuješ všetky 3 správne odpovede.","Answer all 3 questions correctly to win.");
-    context.append(el("p",goal));
+    const goalText=el("p",goal,"minihra-ciel");context.append(goalText);
     play.append(el("small",(g.index+1)+"/3 · "+tr(...MestoPredmety.names[q.school])),el("h4",q.prompt));
     const answer=value=>save(s=>MestoMini.answer(s,g.id,g.index,q.task.idOtazky,value,miestnyDatum(),st.nastavenia.jazyk),()=>{
       const next=read().priebeh.minihra;
       if(next?.id!==g.id)return;
-      document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:next.won?"vyhra":next.lastGood?"spravne":"chyba"}));
+      document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:next.won?"vyhra":(next.lastGood || next.lastPartial)?"spravne":"chyba"}));
       if(next.won && next.kind==="zapas" && read().priebeh.ozdoby?.ohnostroj){
         celebration=g.id;lastKey="";sync();document.dispatchEvent(new Event("mesto:ohnostroj"));
       }
     });
-    if(q.options.length){
-      const list=el("div",undefined,"stavba-odpovede");
-      for(const v of q.options)list.append(btn(v,()=>answer(v)));
-      play.append(list);
-      return tr("Vyber jednu z odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away.")+" "+goal;
-    }
-    const f=el("form"),a=el("input"),send=el("button",tr("Odpovedať","Answer"));
-    a.required=true;a.setAttribute("aria-label",tr("Tvoja odpoveď","Your answer"));a.dataset.key="answer";
-    f.onsubmit=e=>{e.preventDefault();if(a.value.trim())answer(a.value);};
-    f.append(a,send);play.append(f);
-    return tr("Napíš odpoveď do poľa. Potom stlač Odpovedať alebo kláves Enter.","Type your answer in the box. Then select Answer or press Enter.")+" "+goal;
+    const choices=el("div");
+    play.append(choices);
+    MestoOdpovede.render(choices,q,st.nastavenia.jazyk,g.id+"/"+g.index,answer);
+    return (q.required===2 ? tr("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
+      : tr("Vyber jednu odpoveď.","Choose one answer."))+" "+goal;
   }
   function sync(){
     if(!dialog.open)return;
@@ -165,7 +170,8 @@ function pripravitMestoPanel({read,write}){
     const p=st.priebeh,buildings=p.vystavba;
     const gameStats=mode==="games" && buildings
       ? [buildings.steps,buildings.carUp,buildings.players,buildings.levels?.STD] : null;
-    const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,p.minihra,gameStats]);
+    const sky=mode==="shop"?MestoCas.here():null;
+    const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,p.minihra,gameStats,sky?.season,sky?sky.night>=.5:null]);
     if(key===lastKey){wallet();return;}lastKey=key;
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
     title.textContent=tr(...titles[mode]);
@@ -182,5 +188,10 @@ function pripravitMestoPanel({read,write}){
   document.getElementById("otvor-obchod").onclick=()=>open("shop");
   document.getElementById("otvor-mesto").onclick=()=>open("city");
   document.addEventListener("mesto:mini",e=>open("games",({GAR:"vystava",TR:"preteky",STD:"zapas"})[e.detail]));
+  document.addEventListener("mesto:cas",()=>{
+    if(!dialog.open)return;
+    if(mode==="shop")sync();
+    if(mode==="city")updateSky();
+  });
   return {sync,wallet};
 }

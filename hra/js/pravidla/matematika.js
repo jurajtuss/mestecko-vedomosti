@@ -37,8 +37,7 @@ function pravidlaOdmenMatematiky(matematika) {
 }
 
 function miestnyDatum(datum = new Date()) {
-  return [datum.getFullYear(), datum.getMonth() + 1, datum.getDate()]
-    .map((hodnota) => String(hodnota).padStart(2, "0")).join("-");
+  return MestoCas.day(datum);
 }
 
 function vyberNahodne(zoznam, nahodne) {
@@ -70,7 +69,10 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
 
   const sada = matematickeOtazky(mat.uroven);
   const nove = sada.filter((otazka) => !mat.nedavne.includes(otazka.idOtazky));
-  return vyberNahodne(nove.length ? nove : sada, nahodne);
+  const task=vyberNahodne(nove.length ? nove : sada, nahodne);
+  const starsi=(stav.nastavenia.rocnik || MestoUcivo.grade(stav.nastavenia.vek))>=5;
+  return starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
+    ? {...task,dveMoznosti:true} : task;
 }
 
 function vytvoritBonusoveZadanie(mat, nahodne, pool = matematickeOtazky) {
@@ -183,7 +185,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   }
   Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", predmet.lang || "sk", spravna, pravidla, datum, {
     badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
-    retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
+    partial: vysledok.ciastocna === true, retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
   }));
   const branch = MestoStavba.branch(predmet.subject || "matematika", predmet.lang || "sk");
   mat.kroky = priebeh.vystavba.steps[branch];
@@ -248,10 +250,13 @@ function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), na
   const { druh, id, stav, zadanie } = pokus;
   const aktualna = aktivnaMatematika(stav);
   if (stav.nastavenia.vek === null || aktualna?.id !== id || aktualna.druh !== druh) return null;
-  const spravna = spravnaMatematickaOdpoved(odpoved, zadanie.spravnaOdpoved);
+  const q = MestoOdpovede.math(zadanie,stav.nastavenia.jazyk,id,MestoPredmety.settings(stav).rocnik);
+  const credit = MestoOdpovede.grade(q,odpoved);
+  if(credit===null)return null;
+  const spravna = credit===1;
   const priebeh = { ...stav.priebeh };
   const mat = stavMatematiky(priebeh);
-  const vysledok = { id, druh, odpoved, zadanie, spravna };
+  const vysledok = { id, druh, odpoved:[].concat(odpoved).join(" · "), zadanie:zadanie.dveMoznosti && q.required===1 ? {...zadanie,dveMoznosti:false} : zadanie, spravna, ciastocna:credit===0.5 };
   let dalsiePokusy = [];
 
   if (druh !== "otazka") MestoPrijem.update(priebeh, Date.now(), "answer", null);

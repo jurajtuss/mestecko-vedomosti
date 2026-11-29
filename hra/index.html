@@ -7,6 +7,8 @@
   <title>Mestečko vedomostí</title>
   <link rel="stylesheet" href="css/styl.css">
   <script defer src="js/kompatibilita.js"></script>
+  <script defer src="data/casove-pasma.js"></script>
+  <script defer src="js/miestny-cas.js"></script>
   <script defer src="otazky.js"></script>
   <script defer src="lang/en.js"></script>
   <script defer src="lang/rozhranie.js"></script>
@@ -16,6 +18,9 @@
   <script defer src="data/vystavba.js"></script>
   <script defer src="js/pravidla/vystavba.js"></script>
   <script defer src="data/materinsky.js"></script>
+  <script defer src="data/volby-slovnik.js"></script>
+  <script defer src="data/dvojice.js"></script>
+  <script defer src="js/odpovede.js"></script>
   <script defer src="data/ucivo.js"></script>
   <script defer src="js/pravidla/prijem.js"></script>
   <script defer src="js/pravidla/predmety.js"></script>
@@ -36,6 +41,7 @@
   <script defer src="data/dom-config.js"></script>
   <script defer src="js/pravidla/dom.js"></script>
   <script defer src="js/dom.js"></script>
+  <script defer src="data/miesta.js"></script>
   <script defer src="js/rodic.js"></script>
   <script defer src="js/scena.js"></script>
   <script defer src="data/obchod.js"></script>
@@ -59,6 +65,7 @@
       </div>
     </div>
     <div class="okraj"></div>
+    <div class="uvod-cas"><time class="miestny-cas"><strong></strong><span></span><small></small></time></div>
     <p id="ulozenie-varovanie" role="alert" hidden></p>
     <section class="uvod" data-obrazovka="jazyk" hidden>
       <div class="uvod-obsah">
@@ -82,6 +89,7 @@
     </section>
     <section data-obrazovka="hra" hidden>
       <header class="hlavicka">
+        <time class="miestny-cas"><strong></strong><span></span><small></small></time>
         <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov" data-sk="Mestečko vedomostí" data-en="Know-It Town">Mestečko vedomostí</h1></div>
         <div class="penazenka"><span class="minca" aria-hidden="true">✦</span><span class="sr-only" data-sk="Mince" data-en="Coins">Mince</span><strong id="mince">0</strong></div>
       </header>
@@ -103,10 +111,10 @@
         <div class="otazka-list">
           <div class="otazka-hlava"><span class="nadpis-maly" id="uroven"></span><button class="zavri" type="button" data-akcia="mesto" aria-label="Späť do mesta" data-label-sk="Späť do mesta" data-label-en="Back to town">×</button></div>
           <h2 id="otazka-nazov"></h2>
-          <form id="otazka-form">
-            <label id="otazka-text" for="odpoved"></label>
-            <div class="riadok"><input id="odpoved" inputmode="decimal" autocomplete="off" required><button class="hlavne" id="odpovedat" type="submit" data-sk="Odpovedať" data-en="Answer">Odpovedať</button></div>
-          </form>
+          <div id="otazka-form">
+            <h3 id="otazka-text"></h3>
+            <div id="mat-volby"></div>
+          </div>
           <p id="vysledok" role="status" aria-live="polite"></p>
           <div class="volby"><button type="button" class="hlavne" data-akcia="prijat-uroven" data-sk="Vyskúšať úroveň" data-en="Try this level" hidden>Vyskúšať úroveň</button><button type="button" class="svetle" data-akcia="ostat-na-urovni" data-sk="Ešte zostať" data-en="Stay here" hidden>Ešte zostať</button></div>
           <p class="pravidlo" id="cena"></p>
@@ -118,7 +126,7 @@
       </section>
     </section>
     <section id="interier" class="interier" data-obrazovka="dom" hidden>
-      <header class="dom-hlava"><h1 data-sk="Môj dom" data-en="My house">Môj dom</h1><span id="dom-level"></span><button type="button" data-akcia="mesto" class="svetle" data-sk="Späť do mesta" data-en="Back to town">Späť do mesta</button></header>
+      <header class="dom-hlava"><time class="miestny-cas"><strong></strong><span></span><small></small></time><h1 data-sk="Môj dom" data-en="My house">Môj dom</h1><span id="dom-level"></span><button type="button" data-akcia="mesto" class="svetle" data-sk="Späť do mesta" data-en="Back to town">Späť do mesta</button></header>
       <div id="izba-kresba" tabindex="0"><canvas id="dom-platno"></canvas></div>
       <div class="dom-ovladanie"><button id="dom-detail" type="button" aria-pressed="false" hidden></button><select id="izba-volba" aria-label="Izba / Room"></select><button id="dom-farby" type="button"></button><button id="dom-prerob" type="button" hidden></button><button id="dom-zoznam" type="button"></button></div>
       <output id="izba-veci" aria-live="polite"></output>

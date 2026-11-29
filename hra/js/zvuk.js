@@ -18,4 +18,4 @@ function pripravitZvuk(music,enabled){
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(permitted && enabled())play();});
   return {prehrat:play,zastavit:stop,effect};
 }
-function zvukOdpovede(f){return f.vec||f.zvieratko?"vec":f.krok?"stavba":f.spravna?"spravne":"chyba";}
+function zvukOdpovede(f){return f.vec||f.zvieratko?"vec":f.krok?"stavba":(f.spravna || f.ciastocna)?"spravne":"chyba";}

@@ -3,9 +3,9 @@
 const MestoPrijem = (() => {
   const minute=60000;
   function update(p, now, event, tab) {
-    const previous=p.prijemBudov;
+    const previous=p.prijemBudov,place=p.rodic?.miesto || null;
     const state=previous ? {...previous,tabs:{...previous.tabs}} :
-      {time:now,lastAnswer:0,day:miestnyDatum(new Date(now)),earned:0,fraction:0,tabs:{}};
+      {time:now,lastAnswer:0,day:MestoCas.day(new Date(now),place),earned:0,fraction:0,tabs:{}};
     now=Math.max(now,state.time);
     const rate=Math.min(0.03,0.002*Object.values(MestoStavba.city(p).steps).reduce((a,b)=>a+b,0));
     // A foreground heartbeat keeps the town open. A new visit after a silent crash
@@ -18,15 +18,15 @@ const MestoPrijem = (() => {
       if(date>state.day) {state.day=date;state.earned=0;}
     }
     for(let from=state.time;from<end && allowance>0;) {
-      const d=new Date(from), midnight=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();
+      const d=new Date(from), midnight=MestoCas.boundary(from,end,place);
       const to=Math.min(midnight,end), gross=Math.min(allowance,(to-from)/1000*rate*(offline?0.5:1));
-      rollover(miestnyDatum(d));
+      rollover(MestoCas.day(d,place));
       allowance-=gross;
       const total=Math.min(100-state.earned,state.fraction+gross);
       const whole=Math.floor(total+1e-9);
       state.earned+=whole;paid+=whole;state.fraction=Math.max(0,total-whole);from=to;
     }
-    rollover(miestnyDatum(new Date(now)));
+    rollover(MestoCas.day(new Date(now),place));
     for(const [key,time] of Object.entries(state.tabs)) if(now-time>75000) delete state.tabs[key];
     if(tab && event==='leave') delete state.tabs[tab];
     else if(tab) state.tabs[tab]=now;

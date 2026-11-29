@@ -4,10 +4,11 @@ const MestoKresba = (() => {
   let sheet,loading;
   const cache=new Map();
   function load(){
-    if(!loading)loading=new Promise((resolve,reject)=>{
-      const img=new Image();img.onload=()=>{sheet=img;resolve();};img.onerror=()=>{loading=null;reject(new Error("Ozdoby / Decorations"));};
-      img.src=window.MESTO_IMAGES?.ozdoby || "../assets/ozdoby.webp";
-    });return loading;
+    if (!loading) {
+      loading = MestoOstrov.picture("ozdoby").then(image => { sheet = image; })
+        .catch(error => { loading = null; throw error; });
+    }
+    return loading;
   }
   function oval(c,x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();

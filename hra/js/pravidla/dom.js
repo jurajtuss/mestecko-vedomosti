@@ -69,9 +69,10 @@ const HouseRules = (() => {
   }
   function week(progress,today = new Date()) {
     const summary = {};
+    const first=Date.parse(MestoCas.day(today,progress.rodic?.miesto || null)+"T00:00:00Z");
     for (let i = 0; i < 7; i++) {
-      const d = new Date(today.getFullYear(),today.getMonth(),today.getDate() - i);
-      for (const [subject,count] of Object.entries(progress.dniUcenia?.[miestnyDatum(d)] || {})) {
+      const key=new Date(first-i*86400000).toISOString().slice(0,10);
+      for (const [subject,count] of Object.entries(progress.dniUcenia?.[key] || {})) {
         if (!summary[subject]) summary[subject] = {answered:0,correct:0};
         const row = summary[subject];
         row.answered += count.answered; row.correct += count.correct;

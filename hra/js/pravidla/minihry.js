@@ -11,7 +11,11 @@ const MestoMini = (() => {
     if(!k || p.minihra || city.steps[k.branch]<k.need)return null;
     const conf=MestoPredmety.settings(st),school=subject(kind,conf),rec=MestoPredmety.stateFor(p,school);
     const pool=MestoUcivo.pool(school,rec.uroven,rec.uroven,conf).slice(),questions=[];
+    const pairs=MestoDvojice.pool(school,rec.uroven,conf.rocnik);
     for(let i=0;i<3;i++){
+      if(pairs.length && Math.random()<0.15){
+        questions.push(pairs.splice(Math.floor(Math.random()*pairs.length),1)[0]);continue;
+      }
       if(!pool.length)pool.push(...MestoUcivo.pool(school,rec.uroven,rec.uroven,conf));
       questions.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
     }
@@ -29,16 +33,18 @@ const MestoMini = (() => {
     return {...MestoPredmety.shown({task,shuffle:(game.seed+game.index*.317)%1},school,rec,conf),school};
   }
   function wins(kind,score,city){
-    return score===3 || (score===2 && (kind==="vystava" || (kind==="preteky" && city.carUp>0) || (kind==="zapas" && MestoStavba.teamStrength(city)>7)));
+    return score===3 || (score>=2 && (kind==="vystava" || (kind==="preteky" && city.carUp>0) || (kind==="zapas" && MestoStavba.teamStrength(city)>7)));
   }
   function answer(st,id,index,taskId,value,day=miestnyDatum(),lang=null){
     const p=st.priebeh,g=p.minihra;
     if(lang && st.nastavenia.jazyk!==lang)return null;
     if(!g || g.id!==id || g.index!==index || index>=3 || !String(value).trim())return null;
     const q=question(st);if(q.task.idOtazky!==taskId)return null;
-    const good=q.answers.some(a=>MestoPredmety.matches(value,a));
+    const credit=MestoOdpovede.grade(q,value);
+    if(credit===null)return null;
+    const good=credit===1;
     const daily=p.denneOdmeny?.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
-    const next={...g,index:index+1,score:g.score+Number(good),lastGood:good,lastAnswer:q.answers[0]};
+    const next={...g,index:index+1,score:g.score+credit,lastGood:good,lastPartial:credit===0.5,lastRequired:q.required,lastAnswer:q.answers.join(" · ")};
     if(!good){
       const original=st.nastavenia.jazyk;
       const other=original==="sk"?"en":"sk";
@@ -47,12 +53,13 @@ const MestoMini = (() => {
     }else{
       delete next.correction;
     }
-    let award=good?5:0;
+    let award=5*credit;
     if(next.index===3){
       next.won=wins(g.kind,next.score,MestoStavba.city(p));
       if(next.won && (daily.vyhry || 0)<5){award+=15;daily.vyhry=(daily.vyhry || 0)+1;}
     }
     const cap=pravidlaOdmenMatematiky(MestoPredmety.stateFor(p,q.school)).stropMinci;
+    next.lastQuestionCoins=Math.min(5*credit,Math.max(0,cap-daily.mince));
     next.lastCoins=Math.min(award,Math.max(0,cap-daily.mince));next.coins+=next.lastCoins;
     if(next.lastCoins<award)next.coinLimit=cap;
     daily.mince+=next.lastCoins;

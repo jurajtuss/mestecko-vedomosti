@@ -99,16 +99,20 @@
     });
     return refreshPicker;
   }
-  function renderTown(ids) {
+  function renderTown(ids,fromClock=false) {
     const city=current.mesto||{};
     const allowed=new Set([...ids,...(Array.isArray(city.postaveneObjekty)?city.postaveneObjekty:[])]);
     const level=n=>Number.isInteger(n) && n>=1 && n<=5 ? n : 1;
     const levels=Object.fromEntries(window.MESTO_DATA.main.filter(k=>allowed.has(k)).map(k=>[k,level(city.urovneObjektov?.[k])]));
     const parks={};
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
-    const light=city.osvetlenie==="noc"?"noc":"den";
-    document.getElementById("ostrov-popis").hidden=true;
-    window.aktivnyOstrov.compose(levels,light,parks,city.rozvoj,city.vzhlad).catch(error=>{
+    const sky=MestoCas.here();
+    const appearance=city.vzhlad && {...city.vzhlad,items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
+    ostrov.dataset.svetlo=sky.phase;
+    ostrov.dataset.tema=MestoCas.theme(city.vzhlad?.items,sky.season) || "";
+    if(!fromClock)document.getElementById("ostrov-popis").hidden=true;
+    window.aktivnyOstrov.compose(levels,light,parks,city.rozvoj,appearance,sky.night).catch(error=>{
       const message=document.getElementById("ulozenie-varovanie");
       message.textContent=error.message;message.hidden=false;
     });
@@ -125,7 +129,7 @@
     jazyk:["Vyber si jazyk, v ktorom chceš hrať.","Choose the language you would like to play in."],
     vek:["Zadaj svoj vek a skontroluj školský ročník. V každom predmete začínaš na úrovni 1.","Enter your age and check your school grade. Each subject starts at level 1."],
     hra:["Ťukni na Úroveň, vyber si školský predmet a stlač Precvičovať. V matematike za prvých desať správnych bežných odpovedí postavíš nový dom. Každých desať správnych bežných odpovedí ti prinesie bonusovú otázku. Pri chybe ostane počet správnych odpovedí do bonusu rovnaký. Do svojho domu vstúpiš cez schránku s vlajočkou alebo cez Môj dom.","Tap Level, choose a school subject and tap Practise. In mathematics, your first ten correct answers to regular questions build a new house. Every ten correct answers to regular questions earn a bonus question. If you make a mistake, you keep your progress towards the bonus. Open your house using the mailbox with a flag or the My house button."],
-    otazka:["Napíš odpoveď a potvrď ju. Po chybe si prečítaj vysvetlenie a zvoľ Ďalšia otázka. Správny bonus ti môže priniesť vec do domu.","Type your answer and submit it. After a mistake, read the explanation and choose Next question. A correct bonus can earn an item for your house."],
+    otazka:["Vyber odpoveď A, B, C alebo D. Ak máš vybrať dve možnosti, označ ich a potvrď výber. Po chybe si prečítaj vysvetlenie a zvoľ Ďalšia otázka. Správny bonus ti môže priniesť vec do domu.","Choose A, B, C or D. When asked for two choices, select them and confirm. After a mistake, read the explanation and choose Next question. A correct bonus can earn an item for your house."],
     dom:["Vyber si izbu. Uvidíš v nej veci, ktoré si získal za správne bonusové odpovede.","Choose a room to see the items you have earned by answering bonus questions correctly."]
   };
   function showHelp() {
@@ -158,5 +162,6 @@
   ostrov.setAttribute("inert","");
   document.getElementById("pomoc").addEventListener("click",showHelp);
   document.getElementById("zmenit-vek").addEventListener("click",()=>info.close());
+  document.addEventListener("mesto:cas",()=>{if(current.obrazovka!=="dom")renderTown(current.postaveneDomy||["06"],true);});
   window.addEventListener("resize",camera);
 })();
