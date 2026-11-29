@@ -1,0 +1,186 @@
+"use strict";
+function pripravitMestoPanel({read,write}){
+  const dialog=document.getElementById("mesto-dialog");
+  const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
+  const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
+  let mode="shop",saving=false,lastKey="",focusGame=null,celebration=null;
+  const tr=(sk,en)=>read().nastavenia.jazyk==="en"?en:sk;
+  function el(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
+  function btn(title,fn,key){const a=el("button",title);a.type="button";a.onclick=fn;if(key)a.dataset.key=key;return a;}
+  function coin(n){return pocetMinci(n,read().nastavenia.jazyk);}
+  async function save(fn,after){
+    if(saving)return;saving=true;
+    try{if(await write(fn))after?.();}finally{saving=false;}
+  }
+  function close(){dialog.close();}
+  function setHelpOpen(open){
+    helpBox.hidden=!open;
+    info.setAttribute("aria-expanded",String(open));
+  }
+  info.onclick=()=>setHelpOpen(helpBox.hidden);
+  function dismiss(){
+    const g=read()?.priebeh.minihra;
+    if(mode==="games" && g?.index===3){
+      save(s=>MestoMini.finish(s.priebeh,g.id),close);
+    } else close();
+  }
+  document.getElementById("extra-close").onclick=dismiss;
+  dialog.addEventListener("cancel",event=>{event.preventDefault();dismiss();});
+  function open(which,chosen=null){
+    if(!read()?.nastavenia?.vek)return;
+    mode=which;focusGame=chosen;lastKey="";
+    title.textContent=tr(...titles[mode]);
+    setHelpOpen(false);
+    if(!dialog.open)dialog.showModal();
+    sync();
+  }
+  const titles={shop:["Obchod","Shop"],city:["Moje mesto","My town"],games:["Minihry","Minigames"]};
+  const help={shop:["Vyber si ozdobu. Po nákupe ju môžeš kedykoľvek vypnúť a znova zapnúť.","Choose a decoration. Once bought, you can turn it off and on any time."],
+    city:["Pomenuj mesto, vyber farbu domov a pozri sa na ostrov cez deň alebo v noci. Tieto zmeny sú zadarmo.","Name your town, choose house colours and see the island by day or night. All these changes are free."]};
+  function wallet(){
+    if(!dialog.open)return;
+    const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
+    for(const a of dialog.querySelectorAll("button[data-cost]"))a.disabled=(p.mince || 0)<Number(a.dataset.cost);
+  }
+  function shop(body,p){
+    const balance=el("output");balance.dataset.balance="";body.append(balance);
+    for(const [i,group] of MestoTovar.groups.entries()){
+      body.append(el("h3",tr(...group.slice(0,2))));
+      const grid=el("div",undefined,"market-grid");body.append(grid);
+      for(const item of MestoTovar.items.filter(o=>o.group===i)){
+        const card=el("article"),c=el("canvas");c.width=120;c.height=82;c.setAttribute("aria-hidden","true");
+        MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{moonlight:p.mesto?.osvetlenie==="noc",season:MestoTovar.selectedSeason(p.ozdoby)})).catch(()=>{c.hidden=true;});
+        const owned=Object.hasOwn(p.ozdoby || {},item.id),on=p.ozdoby?.[item.id];
+        const a=btn(owned?(on?tr("Vypnúť","Turn off"):tr("Zapnúť","Turn on")):tr("Kúpiť","Buy"),()=>save(st=>MestoObchod.change(st.priebeh,item.id,owned?!on:"buy")),item.id);
+        if(owned)a.setAttribute("aria-pressed",String(on));else a.dataset.cost=item.price;
+        a.setAttribute("aria-label",a.textContent+" · "+tr(...item.name));card.append(c,el("h4",tr(...item.name)),el("small",owned?tr("Kúpené","Owned"):coin(item.price)),a);grid.append(card);
+      }
+    }
+    wallet();
+  }
+  function city(body,p){
+    const form=el("form"),label=el("label",tr("Názov mesta","Town name")),input=el("input");
+    input.maxLength=40;input.value=p.mesto?.meno || "";input.placeholder=tr("Mestečko vedomostí","Know-It Town");input.dataset.key="meno";
+    const apply=el("button",tr("Uložiť názov","Save name"));form.onsubmit=e=>{e.preventDefault();save(st=>MestoObchod.town(st.priebeh,"meno",input.value));};
+    label.append(input);form.append(label,apply);body.append(form,el("h3",tr("Farba domov","House colour")));
+    const palette=el("div",undefined,"palette"),names=tr(["Piesková","Ružová","Zlatá","Zelená","Mätová","Modrá","Fialová","Sivá"],["Sand","Rose","Gold","Green","Mint","Blue","Violet","Grey"]);
+    MestoTovar.colors.forEach((color,i)=>{
+      const a=btn("",()=>save(st=>MestoObchod.town(st.priebeh,"farba",color)),color);a.style.background=color;
+      a.setAttribute("aria-label",names[i]);a.title=names[i];a.setAttribute("aria-pressed",String(p.mesto?.farba===color));palette.append(a);
+    });
+    body.append(palette,btn(tr("Pôvodné farby","Original colours"),()=>save(st=>MestoObchod.town(st.priebeh,"farba",null)),"povodne"),el("h3",tr("Pohľad na ostrov","Island view")));
+    for(const [k,name] of [["den",tr("Deň","Day")],["noc",tr("Noc","Night")]]){
+      const a=btn(name,()=>save(st=>MestoObchod.town(st.priebeh,"osvetlenie",k)),k);a.setAttribute("aria-pressed",String((p.mesto?.osvetlenie || "den")===k));body.append(a);
+    }
+    body.append(el("hr"),btn(tr("Hrať minihry","Play minigames"),()=>open("games"),"games"));
+  }
+  function scene(body,kind,city,p,result){
+    const c=el("canvas");c.width=480;c.height=144;c.className="game-banner";c.setAttribute("aria-hidden","true");body.append(c);
+    const m=p.ozdoby || {},g=c.getContext("2d");
+    MestoKresba.load().then(()=>{
+      const pitch=kind==="zapas";const grad=g.createLinearGradient(0,0,0,144);grad.addColorStop(0,pitch?"#b3ceaf":"#e3d3ab");grad.addColorStop(1,pitch?"#6e986b":"#bba887");g.fillStyle=grad;g.fillRect(0,0,480,144);
+      if(pitch){
+        g.strokeStyle="#ecedcd";g.lineWidth=2;g.strokeRect(13,15,454,113);g.beginPath();g.arc(240,72,28,0,2*Math.PI);g.stroke();g.fillRect(239,15,1,113);
+        MestoKresba.sprite(g,15,230,127,50,m);if(m.maskot)MestoKresba.sprite(g,14,78,125,49,m);
+        if(result && celebration===p.minihra?.id && m.ohnostroj)MestoKresba.bursts(g,287,40,.43);
+      }else{
+        g.fillStyle="#a28f77";g.fillRect(0,107,480,4);
+        const nitro=kind==="preteky" && p.minihra?.lastGood;
+        if(nitro){g.fillStyle="#f3b053";g.beginPath();g.moveTo(143,93);g.lineTo(72,104);g.lineTo(148,105);g.fill();}
+        if(kind==="vystava")MestoKresba.exhibit(g,245,114,200,Math.min(10,city.steps.auto),m);
+        else MestoKresba.sprite(g,m.karoseria?11:10,245,114,200,m);
+      }
+    });
+    if(kind==="vystava"){const n=Math.min(10,city.steps.auto);body.append(el("p",tr("Diely auta","Car parts")+" · "+n+"/10 · "+CASTI_AUTA.slice(0,n).map(a=>tr(...a)).join(", ")));}
+    if(kind==="preteky")body.append(el("p",(90+12*city.carUp)+" km/h"+(p.minihra?.lastGood?" · Nitro!":"")));
+    if(kind==="zapas")body.append(el("p",tr("Tvoj tím","Your team")+" "+MestoStavba.teamStrength(city)+" · "+tr("Sila súpera","Opponent strength")+" 7"));
+  }
+  function games(body,st){
+    const p=st.priebeh,g=p.minihra,city=MestoStavba.city(p);
+    if(!g){
+      const entries=Object.entries(MestoMini.kinds).sort(([a],[b])=>Number(b===focusGame)-Number(a===focusGame));
+      for(const [id,k] of entries){
+        const n=city.steps[k.branch],a=btn(tr("Hrať","Play"),()=>save(s=>MestoMini.start(s,id)),id);
+        a.setAttribute("aria-label",a.textContent+" · "+tr(...k.name));
+        a.disabled=n<k.need;const row=el("section",undefined,"stavba-riadok");
+        row.append(el("strong",tr(...k.name)),el("small",podmienkaChemie(st,tr("Stavebné kroky","Building steps")+" "+Math.min(n,k.need)+"/"+k.need,id==="zapas" && n<k.need)),a);body.append(row);
+      }
+      return tr("Stavebnými krokmi odomykáš minihry. Pri každej vidíš svoj postup. Vyber si dostupnú hru a stlač Hrať. Čakajú ťa tri otázky.",
+        "Building steps unlock minigames. You can see your progress next to each one. Choose an unlocked game and select Play. Each game has three questions.");
+    }
+    const context=el("div",undefined,"minihra-scena");
+    const play=el("div",undefined,"minihra-uloha");
+    body.append(context,play);
+    const k=MestoMini.kinds[g.kind];
+    context.append(el("h3",tr(...k.name)));
+    scene(context,g.kind,city,p,g.index===3);
+    if(g.index){
+      let feedback=tr("Správne!","Correct!");
+      if(!g.lastGood){
+        const correction=g.correction;
+        const switched=correction && correction.lang!==st.nastavenia.jazyk;
+        let label=tr("Správna odpoveď","Correct answer");
+        if(switched && correction.translated==null){
+          label=correction.lang==="sk"?tr("Odpoveď v slovenčine","Answer in Slovak"):tr("Odpoveď v angličtine","Answer in English");
+        }
+        feedback=label+" · "+((switched && correction.translated!=null)?correction.translated:g.lastAnswer);
+      }
+      const notice=el("p",feedback);notice.setAttribute("role","status");context.append(notice);
+    }
+    if(g.index===3){
+      play.append(el("h3",g.won?tr("Výhra!","You won!"):tr("Skús to znova","Try again")),el("p",g.score+"/3 · +"+coin(g.coins)),btn(tr("Späť na minihry","Back to minigames"),()=>save(s=>MestoMini.finish(s.priebeh,g.id)),"finish"));
+      if(g.coinLimit)play.append(el("p",tr("Odmenu obmedzil denný limit ","The reward was limited by the daily cap of ")+coin(g.coinLimit)+"."));
+      return tr("Pri skóre vidíš počet správnych odpovedí z troch a získané mince. Za správnu odpoveď môžeš získať až 5 mincí a za každú z prvých piatich výhier dňa až 15 navyše. Stlač Späť na minihry a vyber si ďalšiu hru.",
+        "Your score shows how many of the three questions you got right. Next to it are the coins you earned. You can earn up to 5 coins per correct answer and up to 15 extra for each of your first five wins of the day. Select Back to minigames to choose another game.");
+    }
+    const q=MestoMini.question(st);
+    const goal=MestoMini.wins(g.kind,2,city)
+      ? tr("Na výhru stačia 2 správne odpovede z 3.","Answer at least 2 of 3 questions correctly to win.")
+      : tr("Na výhru potrebuješ všetky 3 správne odpovede.","Answer all 3 questions correctly to win.");
+    context.append(el("p",goal));
+    play.append(el("small",(g.index+1)+"/3 · "+tr(...MestoPredmety.names[q.school])),el("h4",q.prompt));
+    const answer=value=>save(s=>MestoMini.answer(s,g.id,g.index,q.task.idOtazky,value,miestnyDatum(),st.nastavenia.jazyk),()=>{
+      const next=read().priebeh.minihra;
+      if(next?.id!==g.id)return;
+      document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:next.won?"vyhra":next.lastGood?"spravne":"chyba"}));
+      if(next.won && next.kind==="zapas" && read().priebeh.ozdoby?.ohnostroj){
+        celebration=g.id;lastKey="";sync();document.dispatchEvent(new Event("mesto:ohnostroj"));
+      }
+    });
+    if(q.options.length){
+      const list=el("div",undefined,"stavba-odpovede");
+      for(const v of q.options)list.append(btn(v,()=>answer(v)));
+      play.append(list);
+      return tr("Vyber jednu z odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away.")+" "+goal;
+    }
+    const f=el("form"),a=el("input"),send=el("button",tr("Odpovedať","Answer"));
+    a.required=true;a.setAttribute("aria-label",tr("Tvoja odpoveď","Your answer"));a.dataset.key="answer";
+    f.onsubmit=e=>{e.preventDefault();if(a.value.trim())answer(a.value);};
+    f.append(a,send);play.append(f);
+    return tr("Napíš odpoveď do poľa. Potom stlač Odpovedať alebo kláves Enter.","Type your answer in the box. Then select Answer or press Enter.")+" "+goal;
+  }
+  function sync(){
+    if(!dialog.open)return;
+    const st=read();if(!st?.nastavenia.vek){close();return;}
+    const p=st.priebeh,buildings=p.vystavba;
+    const gameStats=mode==="games" && buildings
+      ? [buildings.steps,buildings.carUp,buildings.players,buildings.levels?.STD] : null;
+    const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,p.minihra,gameStats]);
+    if(key===lastKey){wallet();return;}lastKey=key;
+    const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
+    title.textContent=tr(...titles[mode]);
+    body.replaceChildren();
+    dialog.classList.toggle("aktivna-minihra",mode==="games" && Boolean(p.minihra));
+    if(mode==="games"){
+      helpBox.textContent=games(body,st);
+    }else{
+      helpBox.textContent=tr(...help[mode]);
+      if(mode==="shop")shop(body,p);else city(body,p);
+    }
+    if(focused)[...dialog.querySelectorAll("[data-key]")].find(a=>a.dataset.key===focused)?.focus({preventScroll:true});dialog.scrollTop=scroll;
+  }
+  document.getElementById("otvor-obchod").onclick=()=>open("shop");
+  document.getElementById("otvor-mesto").onclick=()=>open("city");
+  document.addEventListener("mesto:mini",e=>open("games",({GAR:"vystava",TR:"preteky",STD:"zapas"})[e.detail]));
+  return {sync,wallet};
+}

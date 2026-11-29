@@ -17,8 +17,6 @@
     dom: "Pribudol nový dom.",
     novaVec: "★ Výborne! Niečo nové pribudlo v tvojom dome.",
     bonusMince: "★ Výborne! Získavaš 10 mincí.",
-    mince: "mincí",
-    odmeny: (odmena, krok) => `Správne +${odmena} mincí · Chyba −2 mince · Stavebný krok +${krok} mincí`,
     koniecSkusky: (spravne, uroven) => `Výsledok skúšky ${spravne}/10. Matematika je na úrovni ${uroven}.`,
     ponukaUrovne: (uroven) => `Chceš skúsiť úroveň ${uroven}?`,
     odmietnute: "Prehliadač odmietol uloženie. Neuložené zmeny sa po zatvorení tejto karty stratia.",
@@ -30,7 +28,7 @@
   const prvok = (id) => document.getElementById(id);
   const sAkciou = (akcia) => document.querySelectorAll('[data-akcia="' + akcia + '"]');
   const ulozenie = vytvoritUlozenieHry({ docasnaUkazka: true });
-  const zvuk = pripravitSkusobnyZvuk(prvok("skusobny-zvuk"));
+  const zvuk = pripravitZvuk(prvok("hudba"),()=>menenyZvuk ?? stav?.nastavenia.zvuk);
   const prepinac = prvok("zvuk");
   const volbaJazyka = prvok("jazyk");
   const vek = prvok("vek");
@@ -46,6 +44,20 @@
   let rozpisanyPokus = null;
   let oneskorenyVysledok = null;
   let casovac;
+  const stavebnyPanel=pripravitStavebnyPanel({
+    read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
+    math:()=>sAkciou("matematika")[0].click()
+  });
+  async function changeHome(change){
+    const snap=await ulozenie.upravitPriebeh(change);
+    vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
+  }
+  const parentZone=prepareParent({read:()=>stav,update:async change=>{
+    const snap=await ulozenie.zmenitDom(change);vykreslit(snap);
+    return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
+  }});
+  prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
+  const extra=pripravitMestoPanel({read:()=>stav,write:changeHome});
   let zvukSkusany = false;
   let menenyZvuk = null;
 
@@ -67,7 +79,7 @@
       (zadanie.idOtazky === "mat-ukazka-01" ? "2 + 3 = 5." : "");
     const vety = [];
     if (spravna) {
-      if (vysledok.vec) vety.push(texty.novaVec);
+      if (vysledok.vec || vysledok.zvieratko) vety.push(texty.novaVec);
       else if (druh === "bonus" && zmenaMinci === 10) vety.push(texty.bonusMince);
       else vety.push(texty.spravne);
       if (vysledok.odznak) vety.push(texty.odznak);
@@ -78,7 +90,7 @@
       if (druh === "otazka") vety.push(texty.zopakovanie);
     }
     if (druh === "otazka" && zmenaMinci) {
-      vety.push((zmenaMinci > 0 ? "+" : "−") + Math.abs(zmenaMinci) + " " + texty.mince + ".");
+      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,jazyk) + ".");
     }
     if (koniecSkusky) vety.push(texty.koniecSkusky(koniecSkusky.spravne, koniecSkusky.uroven));
     return vety.join(" ");
@@ -92,6 +104,7 @@
     prvok("otazka-panel").hidden = !otvorena;
     const aktivna = zobrazenaMatematika();
     const vysledok = aktivna?.vysledok;
+    prvok("otazka-panel").classList.toggle("ma-vysledok",Boolean(vysledok));
     const zadanie = aktivna?.zadanie ?? vysledok?.zadanie;
     const druh = vysledok?.druh ?? aktivna?.druh;
     const moznoOdpovedat = otvorena && Boolean(aktivna?.zadanie);
@@ -169,12 +182,14 @@
     prvok("krok-postup").textContent = mat.spravneDoKroku + "/" + pravidla.prahKroku;
     const bonusPostup = stav.cakajuce.bonus ? SPRAVNE_NA_BONUS : mat.spravneDoBonusu;
     prvok("bonus-postup").textContent = bonusPostup + "/" + SPRAVNE_NA_BONUS;
-    prvok("cena").textContent = texty.odmeny(pravidla.odmena, 25 + 2 * (priebeh.parcely?.length ?? 0));
+    prvok("cena").textContent = textOdmeny(priebeh,pravidla,jazyk);
     vykreslitMatematiku(texty, jazyk, otvorena);
 
+    parentZone.sync();extra.sync();
+    stavebnyPanel.render();
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, veci, zbierka },
+        postaveneDomy, meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
     }));
   }
 
@@ -226,23 +241,21 @@
     vykreslit(await nastavit({ jazyk: volbaJazyka.value }));
   });
 
+  vek.addEventListener("input", () => {
+    if (+vek.value>0) prvok("rocnik").value=String(MestoUcivo.grade(+vek.value));
+  });
   prvok("vek-form").addEventListener("submit", async (udalost) => {
     udalost.preventDefault();
-    if (!stav?.nastavenia.zvolenyJazyk) return;
+    if (!stav?.nastavenia.zvolenyJazyk || stav.nastavenia.vek !== null) return;
     const cislo = Number(vek.value);
     if (!Number.isSafeInteger(cislo) || cislo <= 0) return;
-    const prehlad = await nastavit({ vek: cislo });
+    const prehlad = await nastavit({vek:cislo, rocnik:+prvok("rocnik").value});
     upravaVeku = false;
     miesto = "hra";
     vykreslit(prehlad);
+    await income("enter");
   });
 
-  nastavitAkciu("upravit-vek", () => {
-    mestoBezMatematiky();
-    upravaVeku = true;
-    vek.value = String(stav.nastavenia.vek ?? "");
-    vykreslit();
-  });
   nastavitAkciu("mesto", () => ukazatMiesto("hra"));
   nastavitAkciu("moj-dom", () => ukazatMiesto("dom"));
   nastavitAkciu("schranka", () => ukazatMiesto("dom"));
@@ -259,7 +272,7 @@
   }
 
   function prehratPriGeste(udalost, ovladaZvuk) {
-    if (udalost.isTrusted && !ovladaZvuk && !zvukSkusany &&
+    if (udalost.isTrusted && !ovladaZvuk && (!zvukSkusany || prvok("hudba").paused) &&
         (menenyZvuk ?? stav?.nastavenia.zvuk)) skusitZvuk();
   }
 
@@ -315,6 +328,7 @@
         (pokus) => vyhodnotitMatematickuOdpoved(pokus, zadana));
       if (prehlad.vysledok === "potvrdene" || prehlad.vysledok === "docasne") {
         const vysledok = prehlad.stav.posledne[aktivna.druh].vysledok;
+        zvuk.effect(zvukOdpovede(vysledok));
         const mat = stavMatematiky(prehlad.stav.priebeh);
         if (matematikaOtvorena && vysledok.spravna && mat.pokracovanie === null) {
           zobrazitSpravnuOdpoved(vysledok);
@@ -347,15 +361,53 @@
     });
   }
 
+  function obnovitPenazenky() {
+    const {priebeh,nastavenia}=stav;
+    prvok("mince").textContent=String(priebeh.mince || 0);
+    if(!prvok("otazka-panel").hidden){
+      const rules=pravidlaOdmenMatematiky(stavMatematiky(priebeh));
+      prvok("cena").textContent=textOdmeny(priebeh,rules,nastavenia.jazyk);
+    }
+    stavebnyPanel.wallet();extra.wallet();
+  }
+
   const priprava = ulozenie.inicializovat();
   window.addEventListener("storage", async (udalost) => {
     if (udalost.key === KLUC_ULOZENIA_HRY || udalost.key === null) {
       await priprava;
-      vykreslit(await ulozenie.nacitat());
+      const snapshot=await ulozenie.nacitat();
+      if(stav && snapshot.stav.revizia>=stav.revizia) {
+        const relevant=s=>{
+          const {prijemBudov,mince,...pokrok}=s.priebeh;
+          return JSON.stringify([s.nastavenia,s.cakajuce,s.posledne,pokrok]);
+        };
+        if(relevant(snapshot.stav)===relevant(stav)){
+          stav=snapshot.stav;obnovitPenazenky();return;
+        }
+      }
+      vykreslit(snapshot);
       await otvoritOtazkuAkTreba();
     }
   });
   vykreslit(await priprava);
+  const incomeTab=vytvoritIdPokusu();
+  async function income(event) {
+    if(!stav || stav.nastavenia.vek===null || (event==="tick" && document.hidden))return;
+    const snapshot=await ulozenie.upravitPriebeh(current=>{
+      const p=current.priebeh;
+      MestoPrijem.update(p,Date.now(),event,incomeTab);
+      return p;
+    });
+    if (!stav || snapshot.stav.revizia>=stav.revizia) {
+      stav=snapshot.stav;
+      obnovitPenazenky();
+    }
+  }
+  if(!document.hidden) await income("enter");
+  setInterval(()=>income("tick"),20000);
+  document.addEventListener("visibilitychange",()=>income(document.hidden?"leave":"enter"));
+  window.addEventListener("pagehide",()=>income("leave"));
+  window.addEventListener("pageshow",e=>{if(e.persisted)income("enter");});
   volbaJazyka.disabled = false;
   prepinac.disabled = false;
 })();
