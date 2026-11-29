@@ -116,6 +116,10 @@ const MestoUcivo = (() => {
   }
   function view(q, lang) {
     if (q.legacy) return q.legacy;
+    const revised=MestoUpravyOtazok[lang+":"+q.idOtazky];
+    if(revised)return revised;
+    const pair = MestoDvojice.view(q.idOtazky,lang);
+    if (pair) return pair;
     const [subject, group, idx] = q.idOtazky.split('/');
     if (group.startsWith('common')) return MestoMaterinsky.view(q.uroven,+idx,lang);
     const table = lang === 'sk' ? window.OTAZKY : window.OTAZKY_EN;
@@ -131,6 +135,8 @@ const MestoUcivo = (() => {
   function translatedFeedback(subject, feedback, questionId, lang) {
     const subjectKey = slot(subject);
     function render(id) {
+      const pair=MestoDvojice.view(id,lang);
+      if(pair)return {answer:pair.answers.join(' · '),why:pair.why};
       const [key, group, index] = id.split('/');
       if (key !== subjectKey || !/^\d+$/.test(index)) return null;
       const level = (key === 'slovencina' ? /^common([1-9])$/ : /^l([1-9])$/).exec(group);

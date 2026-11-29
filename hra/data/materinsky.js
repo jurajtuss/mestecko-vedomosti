@@ -39,24 +39,24 @@ const MestoMaterinsky = (() => {
     if(level===1 || level===2) {
       const first=level===1;
       const answer=(first?name[0]:name[name.length-1]).toLowerCase();
-      return q(t('Napíš '+(first?'prvé':'posledné')+' písmeno mena ','Write the '+(first?'first':'last')+' letter of the name ')+name+'.',answer,
-        t('Prečítaj meno po písmenách: ','Read the name letter by letter: ')+[...name].join(' · ')+'.');
+      return q(t('Vyber '+(first?'prvé':'posledné')+' písmeno mena ','Choose the '+(first?'first':'last')+' letter of the name ')+name+'.',answer,
+        t('Prečítaj meno po písmenách: ','Read the name letter by letter: ')+[...name].join(' · ')+'.', [...new Set((name.toLowerCase()+'abekmnor').split(''))].filter(c=>c!==answer).slice(0,3));
     }
     const sentence=t(name+' '+adv+' '+v+' '+adj+' '+obj+'.',name+' '+w+' '+(/^(a|an) /.test(enObj)?(/^[aeiou]/.test(enAdj)?'an ':'a '):'')+enAdj+' '+word+' '+enAdv+'.');
     const lead=t('Vo vete „','In the sentence “')+sentence+t('“ ','” ');
     if(level===3)return q(lead+t('nájdi všeobecné podstatné meno.','find the common noun.'),word,
-      t('Slovo pomenúva vec. '+name+' je vlastné meno.','This word names a thing. '+name+' is a proper noun.'),[t(adj,enAdj),t(adv,enAdv)]);
-    if(level===4)return q(lead+t('nájdi sloveso.','find the verb.'),t(v,w),t('Sloveso pomenúva činnosť.','The verb tells us the action.'),[word,t(adv,enAdv)]);
-    if(level===5)return q(lead+t('urči podmet.','identify the subject.'),name,t('Spýtaj sa, kto vykonáva činnosť.','Ask who performs the action.'),[word,t(adj,enAdj)]);
-    if(level===6)return q(lead+t('nájdi prídavné meno.','find the adjective.'),t(adj,enAdj),t('Prídavné meno označuje vlastnosť veci.','The adjective describes the thing.'),[word,t(adv,enAdv)]);
-    if(level===7)return q(lead+t('nájdi príslovku spôsobu.','find the adverb of manner.'),t(adv,enAdv),t('Spýtaj sa, ako činnosť prebieha.','Ask how the action is performed.'),[t(adj,enAdj),word]);
+      t('Slovo pomenúva vec. '+name+' je vlastné meno.','This word names a thing. '+name+' is a proper noun.'),[t(adj,enAdj),t(adv,enAdv),name]);
+    if(level===4)return q(lead+t('nájdi sloveso.','find the verb.'),t(v,w),t('Sloveso pomenúva činnosť.','The verb tells us the action.'),[word,t(adv,enAdv),name]);
+    if(level===5)return q(lead+t('urči podmet.','identify the subject.'),name,t('Spýtaj sa, kto vykonáva činnosť.','Ask who performs the action.'),[word,t(adj,enAdj),t(v,w)]);
+    if(level===6)return q(lead+t('nájdi prídavné meno.','find the adjective.'),t(adj,enAdj),t('Prídavné meno označuje vlastnosť veci.','The adjective describes the thing.'),[word,t(adv,enAdv),name]);
+    if(level===7)return q(lead+t('nájdi príslovku spôsobu.','find the adverb of manner.'),t(adv,enAdv),t('Spýtaj sa, ako činnosť prebieha.','Ask how the action is performed.'),[t(adj,enAdj),word,t(v,w)]);
     const [skPart,enPart,skMain,enMain,skType,enType]=clauses[i], part=t(skPart,enPart),main=t(skMain,enMain);
     const context='„'+part+', '+main+'“. ';
     if(level===8) return q(context+t('Vyber vedľajšiu vetu.','Choose the subordinate clause.'),part,
-      t('Vedľajšiu vetu uvádza spojka '+skPart.split(' ')[0].toLowerCase()+'.','The subordinate clause begins with '+enPart.split(' ')[0].toLowerCase()+'.'),[main]);
+      t('Vedľajšiu vetu uvádza spojka '+skPart.split(' ')[0].toLowerCase()+'.','The subordinate clause begins with '+enPart.split(' ')[0].toLowerCase()+'.'),[main,part.split(' ')[0],main.split(' ').slice(-1)[0]]);
     return q(context+t('Čo vyjadruje prvá veta súvetia?','What does the first clause express?'),t(skType,enType),
       skType==='čas'?t('Spojka keď určuje, kedy sa druhý dej stane.','When indicates the time of the second event.'):t('Spojka ak určuje, za akej podmienky nastane druhý dej.','If states a condition for the second event.'),
-      [skType==='čas'?t('podmienku','condition'):t('čas','time'),t('príčinu','cause')]);
+      [skType==='čas'?t('podmienku','condition'):t('čas','time'),t('príčinu','cause'),t('účel','purpose')]);
   }
   function pool(level){return people.map((_,i)=>({idOtazky:'slovencina/common'+level+'/'+i,uroven:level,narocnost:level<3?2:1}));}
   return {pool,view};
