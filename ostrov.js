@@ -7,17 +7,42 @@
   const art = new Map();
   const masks = new Map();
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+  // A local script can supply an origin-clean image even in an unpacked file:// game.
+  const waitingAtlases = new Map();
+  function atlasData(key, source) {
+    const image = waitingAtlases.get(key);
+    if (image) image.src = source;
+  }
   function picture(key) {
-    if (!art.has(key)) {
-      const image=new Image();
-      const promise=new Promise((resolve,reject)=>{
-        image.onload=()=>resolve(image);
-        image.onerror=()=>{ art.delete(key); reject(new Error("Nepodarilo sa načítať kresbu "+key)); };
-      });
-      image.src=window.MESTO_IMAGES?.[key] || (window.MESTO_ASSET_ROOT || "assets/")+key+".webp";
-      art.set(key,promise);
-    }
-    return art.get(key);
+    if (art.has(key)) return art.get(key);
+    const promise = new Promise((resolve, reject) => {
+      const image = new Image();
+      let script;
+      function finish(error) {
+        if (script) script.remove();
+        waitingAtlases.delete(key);
+        if (error) {
+          art.delete(key);
+          reject(new Error("Nepodarilo sa načítať kresbu " + key));
+        } else {
+          resolve(image);
+        }
+      }
+      image.onload = () => finish(false);
+      image.onerror = () => finish(true);
+      if (window.MESTO_IMAGES?.[key]) {
+        image.src = window.MESTO_IMAGES[key];
+        return;
+      }
+      waitingAtlases.set(key, image);
+      script = document.createElement("script");
+      script.src = (window.MESTO_ASSET_ROOT || "assets/") + encodeURIComponent(key) + ".webp.js";
+      script.onerror = () => finish(true);
+      script.onload = () => { if (!image.src) finish(true); };
+      document.head.append(script);
+    });
+    art.set(key, promise);
+    return promise;
   }
   // Mouth coordinates measured within each painted factory. The first four facades include the plume above this row.
   const chimneyMouths=[[12,16],[14,18],[15,14],[11.5,10],[12.5,0]];
@@ -100,6 +125,9 @@
     let version=0, active=null, savedKey="", pending;
     let zoom=1, x=w/2, y=h/2, moved=false, pinch=null, initial=null, drag=null;
     let automaticView=true;
+    let twilightScene=null,nightFraction=0;
+    const twilightLayer=document.createElement("canvas");
+    const twilightContext=twilightLayer.getContext("2d",{alpha:false});
     const mobileView=matchMedia("(orientation:portrait) and (max-width:800px), (orientation:landscape) and (max-height:550px)");
     function geometry() {
       const rect=canvas.getBoundingClientRect(), cw=rect.width,ch=rect.height;
@@ -142,23 +170,32 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const halfX=Math.min(sw/2,cw/(2*s)),halfY=Math.min(sh/2,ch/(2*s));
       x=clamp(x,halfX,sw-halfX); y=clamp(y,halfY,sh-halfY);
-      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
-      if(active){
-        const left=cw/2-x*s, top=ch/2-y*s, right=left+sw*s, bottom=top+sh*s;
-        if(fit==="cover" && (top>.5 || bottom<ch-.5 || left>.5 || right<cw-.5)){
-          const sky=ctx.createLinearGradient(0,0,0,Math.max(1,top));
-          sky.addColorStop(0,active.night?"#12213b":"#a5d4f5");
-          sky.addColorStop(1,active.night?"#263b59":"#79b9ed");
-          ctx.fillStyle=sky;ctx.fillRect(0,0,cw,ch);
-          const seaTop=Math.max(0,Math.min(ch,bottom));
-          const sea=active.sea;
-          if(sea && seaTop<ch){
-            const factor=Math.max(cw/sea.width,(ch-seaTop)/sea.height);
-            ctx.drawImage(sea,(sea.width-cw/factor)/2,0,cw/factor,(ch-seaTop)/factor,0,seaTop,cw,ch-seaTop);
+      function drawScene(ctx,model){
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
+        if(model){
+          const left=cw/2-x*s, top=ch/2-y*s, right=left+sw*s, bottom=top+sh*s;
+          if(fit==="cover" && (top>.5 || bottom<ch-.5 || left>.5 || right<cw-.5)){
+            const sky=ctx.createLinearGradient(0,0,0,Math.max(1,top));
+            sky.addColorStop(0,model.night?"#12213b":"#a5d4f5");
+            sky.addColorStop(1,model.night?"#263b59":"#79b9ed");
+            ctx.fillStyle=sky;ctx.fillRect(0,0,cw,ch);
+            const seaTop=Math.max(0,Math.min(ch,bottom));
+            const sea=model.sea;
+            if(sea && seaTop<ch){
+              const factor=Math.max(cw/sea.width,(ch-seaTop)/sea.height);
+              ctx.drawImage(sea,(sea.width-cw/factor)/2,0,cw/factor,(ch-seaTop)/factor,0,seaTop,cw,ch-seaTop);
+            }
           }
+          ctx.drawImage(model.scene,left,top,sw*s,sh*s);
+          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,flareUntil-clock,motion.matches);ctx.restore();}
         }
-        ctx.drawImage(active.scene,left,top,sw*s,sh*s);
-        if(active.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,active,clock,flareUntil-clock,motion.matches);ctx.restore();}
+      }
+      drawScene(ctx,active);
+      if(twilightScene){
+        if(twilightLayer.width!==pw || twilightLayer.height!==ph){twilightLayer.width=pw;twilightLayer.height=ph;}
+        drawScene(twilightContext,twilightScene);
+        ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=nightFraction;
+        ctx.drawImage(twilightLayer,0,0);ctx.restore();
       }
     }
     function world(cx,cy) {
@@ -173,30 +210,32 @@
       automaticView=false;zoom=clamp(f,1,7);
       const after=world(cx,cy);x+=before[0]-after[0];y+=before[1]-after[1];paint();
     }
-    function pick(wx,wy) {
-      if(!active || wx<0 || wy<0 || wx>=active.scene.width || wy>=active.scene.height) return null;
-      const decoration=active.squareItems && MestoKresba.pickSquare(active,wx,wy);
+    function pick(wx,wy,model=active) {
+      if(!model || wx<0 || wy<0 || wx>=model.scene.width || wy>=model.scene.height) return null;
+      const decoration=model.squareItems && MestoKresba.pickSquare(model,wx,wy);
       if(decoration)return decoration;
-      for (let j=active.regions.length-1;j>=0;j--){
-        const r=active.regions[j];
+      for (let j=model.regions.length-1;j>=0;j--){
+        const r=model.regions[j];
         const dx=Math.floor(wx)-r.left,dy=Math.floor(wy)-r.top;
         if(dx>=0 && dy>=0 && dx<r.width && dy<r.height){
           const i=dy*r.width+dx;if(r.mask[i>>3] & (1<<(i&7)))return r.id;
         }
       }
       if(wx>=w || wy>=h)return null;
-      if(active.final || (active.local && !active.guards.some(mask=>blocksReference(mask,wx,wy)))) {
+      if(model.final || (model.local && !model.guards.some(mask=>blocksReference(mask,wx,wy)))) {
         const run=data.finalHits[Math.floor(wy)].find(r=>wx>=r[0]&&wx<r[1]);
         if(run)return data.finalNames[run[2]-1];
         return null;
       }
-      for(let i=active.front.length-1;i>=0;i--) if(hit(active.front[i],wx,wy))return active.front[i].id;
+      for(let i=model.front.length-1;i>=0;i--) if(hit(model.front[i],wx,wy))return model.front[i].id;
       return null;
     }
-    async function compose(requested,light="den",parks={},growth=null,options=null) {
+    async function compose(requested,light="den",parks={},growth=null,options=null,fraction=0) {
+      const changed=nightFraction!==fraction;
+      nightFraction=fraction;
       const key=JSON.stringify([requested,light,parks,growth,options]);
       const levels=requested;
-      if(key===savedKey) return pending;
+      if(key===savedKey){if(changed && twilightScene)paint();return pending;}
       savedKey=key;
       const tick=++version;canvas.setAttribute("aria-busy","true");
       pending=(async()=>{
@@ -217,51 +256,58 @@
         if(courtyard)banks.push("predpolie-06");
         if(growth?.land.some(plot=>plot.id==="pristav"))banks.push("pristav");
         if(growth?.land.some(plot=>plot.id==="breh"))banks.push("breh");
-        const [background,canonical,guardSheet,sea,finalPlume,...sheets]=await Promise.all([
-          picture((final?"final":"ground")+"-"+light),local?picture("final-"+light):null,
-          local?picture("guard"):null,fit==="cover"?picture("more-"+light):null,smokeLevel===5?picture("dym-L5"):null,
-          ...banks.map(b=>picture(b+"-"+light))]);
-        if(tick!==version)return;
-        const scene=document.createElement("canvas");scene.width=w;scene.height=h;
-        const g=scene.getContext("2d");g.drawImage(background,0,0);
-        const drawSmoke=smokeLevel ? paintedSmoke(factory,smokeLevel,light==="noc",finalPlume || sheets[banks.indexOf(factory.bank)]) : null;
-        const draw=e=>{
-          const top=e===factory && drawSmoke ? chimneyMouths[smokeLevel-1][1] : 0;
-          g.drawImage(sheets[banks.indexOf(e.bank)],e.u,e.v+top,e.w,e.h-top,e.x,e.y+top,e.w,e.h-top);
-        };
-        // The registered K10 paving belongs below all facades and public furniture.
-        // The earliest house keeps its stepping stones on the unbuilt meadow.
-        for(const item of list.ground){
-          if(final || item.bank==="park")continue;
-          if(courtyard && (item.key.startsWith("06/") || item.key.startsWith("06-")))continue;
-          draw(item);
-        }
-        if(courtyard){
-          const street=sheets[banks.indexOf("predpolie-06")];
-          const height=street.height/2;
-          g.drawImage(street,0,northStreet?height:0,street.width,height,705,201,street.width,height);
-        }
-        for(const item of final ? [] : list.front){
-          draw(item);
-          if(growth && item.id && growth.stages[item.id]){
-            MestoPobrezie.milestones(g,item,levels[item.id],growth.stages[item.id],light==="noc");
+        async function buildScene(light){
+          const [background,canonical,guardSheet,sea,finalPlume,...sheets]=await Promise.all([
+            picture((final?"final":"ground")+"-"+light),local?picture("final-"+light):null,
+            local?picture("guard"):null,fit==="cover"?picture("more-"+light):null,smokeLevel===5?picture("dym-L5"):null,
+            ...banks.map(b=>picture(b+"-"+light))]);
+          if(tick!==version)return;
+          const scene=document.createElement("canvas");scene.width=w;scene.height=h;
+          const g=scene.getContext("2d");g.drawImage(background,0,0);
+          const drawSmoke=smokeLevel ? paintedSmoke(factory,smokeLevel,light==="noc",finalPlume || sheets[banks.indexOf(factory.bank)]) : null;
+          const draw=e=>{
+            const top=e===factory && drawSmoke ? chimneyMouths[smokeLevel-1][1] : 0;
+            g.drawImage(sheets[banks.indexOf(e.bank)],e.u,e.v+top,e.w,e.h-top,e.x,e.y+top,e.w,e.h-top);
+          };
+          // The registered K10 paving belongs below all facades and public furniture.
+          // The earliest house keeps its stepping stones on the unbuilt meadow.
+          for(const item of list.ground){
+            if(final || item.bank==="park")continue;
+            if(courtyard && (item.key.startsWith("06/") || item.key.startsWith("06-")))continue;
+            draw(item);
           }
+          if(courtyard){
+            const street=sheets[banks.indexOf("predpolie-06")];
+            const height=street.height/2;
+            g.drawImage(street,0,northStreet?height:0,street.width,height,705,201,street.width,height);
+          }
+          for(const item of final ? [] : list.front){
+            draw(item);
+            if(growth && item.id && growth.stages[item.id]){
+              MestoPobrezie.milestones(g,item,levels[item.id],growth.stages[item.id],light==="noc");
+            }
+          }
+          if(local){
+            const surface=document.createElement("canvas");surface.width=w;surface.height=h;
+            const layer=surface.getContext("2d");layer.drawImage(canonical,0,0);
+            layer.globalCompositeOperation="destination-out";
+            for(const e of guards)layer.drawImage(guardSheet,e.u,e.v,e.w,e.h,e.x,e.y,e.w,e.h);
+            g.drawImage(surface,0,0);
+          }
+          parksOnly.forEach(draw);
+          const expanded=growth
+            ? MestoPobrezie.compose(scene,growth,light,b=>sheets[banks.indexOf(b)],!!options)
+            : {scene,regions:[]};
+          if(drawSmoke && !options)drawSmoke(expanded.scene.getContext("2d"),0);
+          const model={...expanded,sea,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
+          if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
+          return model;
         }
-        if(local){
-          const surface=document.createElement("canvas");surface.width=w;surface.height=h;
-          const layer=surface.getContext("2d");layer.drawImage(canonical,0,0);
-          layer.globalCompositeOperation="destination-out";
-          for(const e of guards)layer.drawImage(guardSheet,e.u,e.v,e.w,e.h,e.x,e.y,e.w,e.h);
-          g.drawImage(surface,0,0);
-        }
-        parksOnly.forEach(draw);
-        const expanded=growth
-          ? MestoPobrezie.compose(scene,growth,light,b=>sheets[banks.indexOf(b)],!!options)
-          : {scene,regions:[]};
-        if(!active || zoom===1){x=expanded.scene.width/2;y=expanded.scene.height/2;}
-        if(drawSmoke && !options)drawSmoke(expanded.scene.getContext("2d"),0);
-        active={...expanded,sea,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
-        if(options){MestoKresba.recolor(active.scene,options,list.front,pick,active.night);MestoKresba.prepare(active,hit);}
+        const scenes=await Promise.all((light==="prechod"?["den","noc"]:[light]).map(buildScene));
+        if(tick!==version)return;
+        if(!active || zoom===1){x=scenes[0].scene.width/2;y=scenes[0].scene.height/2;}
+        active=scenes[0];twilightScene=scenes[1] || null;
+        if(!twilightScene && twilightLayer.width>1){twilightLayer.width=1;twilightLayer.height=1;}
         paint();resume();
         canvas.removeAttribute("aria-busy");
         canvas.dispatchEvent(new Event("mesto:hotovo"));
@@ -369,5 +415,5 @@
     return {compose,pick,world,reset,paint,selectableObjects:()=>Array.from(objectTargets().keys(),id=>({id,name:objectName(id)})),selectObject,
       changeZoom:f=>setZoom(zoom*f),snapshot:()=>active?.scene,geometry:()=>({x,y,zoom,...geometry()})};
   }
-  window.MestoOstrov={create,entries,picture};
+  window.MestoOstrov={create,entries,picture,atlasData};
 })();
