@@ -119,15 +119,6 @@
     if(["01","02","06","07"].some(k=>levels[k]!==5))guards.push("namestie");
     return guards.map(id=>data.guards[id]);
   }
-  // These rectangles contain only open sky or open water in every building
-  // stage. Move the brushwork inside a feathered window, leaving the original
-  // ground, skyline, moon and all picking coordinates fixed.
-  const movingPaint = [
-    {x:16,y:1,w:350,h:71,dx:8,dy:1.4,rate:.10},
-    {x:1130,y:46,w:310,h:87,dx:9,dy:1.2,rate:.078},
-    {x:550,y:912,w:216,h:24,dx:2.8,dy:.9,rate:.56},
-    {x:1270,y:907,w:232,h:28,dx:3.2,dy:1.1,rate:.48}
-  ];
   function paintLayer(width,height){
     const layer=document.createElement("canvas");
     layer.width=width;layer.height=height;
@@ -135,36 +126,50 @@
   }
   function landscapePaint(model,source) {
     const night=model.night;
-    const middle={x:666,y:54,w:260,h:71,dx:9,dy:1.1,rate:.093};
-    const occupied=model.final || model.local || model.front.some(item =>
-      item.x<middle.x+middle.w+10 && item.x+item.w>middle.x-10 &&
-      item.y<middle.y+middle.h+3 && item.y+item.h>middle.y-3);
-    const regions=occupied ? movingPaint : [...movingPaint,middle];
-    const patches=regions.map(({x,y,w,h,...movement})=>{
-      const layer=paintLayer(w,h), ink=layer.getContext("2d");
-      ink.drawImage(model.scene,x,y,w,h,0,0,w,h);
-      const im=ink.getImageData(0,0,w,h);
-      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-        const fx=clamp(Math.min(i,w-1-i)/(w*.16),0,1);
-        const fy=clamp(Math.min(j,h-1-j)/(h*.24),0,1);
-        im.data[(j*w+i)*4+3]=Math.round(255*fx*fy);
+    // Mask the town against its empty sky once, including towers in the finished painting.
+    const skyHeight=145, skyFront=paintLayer(w,skyHeight), skyInk=skyFront.getContext("2d");
+    skyInk.drawImage(source,0,0);
+    const reference=skyInk.getImageData(0,0,w,skyHeight).data;
+    skyInk.drawImage(model.scene,0,0);
+    const front=skyInk.getImageData(0,0,w,skyHeight), rgba=front.data;
+    for(let k=0;k<rgba.length;k+=4){
+      const difference=Math.max(Math.abs(reference[k]-rgba[k]),Math.abs(reference[k+1]-rgba[k+1]),Math.abs(reference[k+2]-rgba[k+2]));
+      rgba[k+3]=Math.round(255*clamp((difference-4)/14,0,1));
+    }
+    skyInk.putImageData(front,0,0);
+    // Sample only open water. The near strip follows the curved southern beach;
+    // the other two stay clear of the harbour, boats, lighthouse and rocks.
+    function water(x,y,width,height,shore){
+      const layer=paintLayer(width,height),c=layer.getContext("2d");
+      c.drawImage(model.scene,x,y,width,height,0,0,width,height);
+      const image=c.getImageData(0,0,width,height);
+      for(let col=0;col<width;col++){
+        const upper=shore(col/width);
+        for(let row=0;row<height;row++){
+          const fade=clamp(Math.min(col,width-1-col)/18,0,1)*clamp((row-upper)/5,0,1)*clamp((height-row)/5,0,1);
+          image.data[(row*width+col)*4+3]=Math.round(255*fade);
+        }
+      }
+      c.putImageData(image,0,0);
+      return {x,y,width,height,layer};
+    }
+    const waters=[water(606,748,376,h-748,u=>4+35*(u-.48)**2*4),
+      water(995,859,490,h-859,()=>2),water(866,153,464,30,()=>3)];
+    // Lift two different painted cloud shapes, retaining the day or night palette.
+    function cloudCutout(sourceX,sourceY){
+      const layer=paintLayer(224,64), ink=layer.getContext("2d");
+      ink.drawImage(source,sourceX,sourceY,224,64,0,0,224,64);
+      const im=ink.getImageData(0,0,224,64), px=im.data;
+      for(let j=0;j<64;j++)for(let i=0;i<224;i++){
+        const k=(j*224+i)*4;
+        const brush=night ? clamp((px[k]-5)/20,0,1) : clamp((px[k]-px[k+2]+62)/60,0,1);
+        const edge=clamp(Math.min(i/24,(223-i)/24,j/9,(63-j)/9),0,1);
+        px[k+3]=Math.round(255*brush*edge);
       }
       ink.putImageData(im,0,0);
-      return {layer,x,y,...movement};
-    });
-    // A small cloud crossing the upper edge comes from an actual cloud in
-    // this time-of-day painting. Its transparent edge follows the brush marks.
-    const cloud=paintLayer(224,64), ink=cloud.getContext("2d");
-    const sourceX=night?75:239,sourceY=night?12:3;
-    ink.drawImage(source,sourceX,sourceY,224,64,0,0,224,64);
-    const im=ink.getImageData(0,0,224,64), px=im.data;
-    for(let j=0;j<64;j++)for(let i=0;i<224;i++){
-      const k=(j*224+i)*4;
-      const brush=night ? clamp((px[k]-5)/20,0,1) : clamp((px[k]-px[k+2]+62)/60,0,1);
-      const edge=clamp(Math.min(i/24,(223-i)/24,j/9,(63-j)/9),0,1);
-      px[k+3]=Math.round(255*brush*brush*edge);
+      return layer;
     }
-    ink.putImageData(im,0,0);
+    const clouds=[cloudCutout(night?75:239,night?12:3),cloudCutout(night?1140:675,night?3:52)];
     // Only the few pixels directly bordering the print continue into the
     // surround. The feather samples real sky and water from that very edge.
     function edge(top) {
@@ -177,15 +182,27 @@
       fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
       c.fillStyle=fade;c.fillRect(0,0,strip.width,40);return strip;
     }
-    return {patches,cloud,skyEdge:edge(true),waterEdge:edge(false)};
+    return {waters,clouds,skyFront,skyEdge:edge(true),waterEdge:edge(false)};
   }
   function drawWeather(ink,paint,time){
-    for(const {layer,x,y,dx,dy,rate} of paint.patches){
-      ink.drawImage(layer,x+dx*Math.sin(time*rate),y+dy*Math.sin(time*rate*.74));
+    // Two drifting banks remain in view over the square and the distant sea.
+    // All placements sit above the terrain. Restore just the facades crossing this band.
+    ink.drawImage(paint.clouds[0],535+82*Math.sin(time*.13),17+4*Math.sin(time*.19),293,62);
+    ink.drawImage(paint.clouds[1],815+77*Math.sin(time*.16+.6),61+3*Math.sin(time*.22+1),240,54);
+    ink.drawImage(paint.clouds[0],1155+59*Math.sin(time*.12+2),-14,198,42);
+    ink.drawImage(paint.skyFront,0,0);
+    for(const water of paint.waters){
+      const distant=water.height<40, band=distant?3:5;
+      for(let row=0;row<water.height;row+=band){
+        const size=Math.min(band,water.height-row);
+        const phase=row*(distant?.13:.069)-time*(distant?1.1:1.5);
+        const drift=Math.sin(phase)*(distant?3:6)+Math.sin(phase*.59-time*.42);
+        const lift=distant?0:1.5*Math.sin(phase);
+        // Adjacent bands meet exactly, even as a swell compresses the brushwork.
+        const nextLift=distant?0:1.5*Math.sin(phase+size*.069);
+        ink.drawImage(water.layer,0,row,water.width,size,water.x+drift,water.y+row+lift,water.width,size+nextLift-lift+.4);
+      }
     }
-    // The entire drift stays above the tallest roof. It continues across the
-    // edge of the print when the player zooms out to the whole-island view.
-    ink.drawImage(paint.cloud,652+22*Math.sin(time*.074),-17+1.7*Math.sin(time*.108),248,48);
   }
   function overviewMount(scene){
     // In the full-map view, use a soft impression of the original painting
@@ -233,7 +250,7 @@
     }
     function animate(now){
       frame=0;if(!moving()){previous=0;return;}
-      if(!previous || now-previous>=32){clock+=previous?Math.min(100,now-previous)/1000:0;previous=now;paint();}
+      if(!previous || now-previous>=32){clock+=previous?Math.min(250,now-previous)/1000:0;previous=now;paint();}
       frame=requestAnimationFrame(animate);
     }
     function resume(){if(frame)cancelAnimationFrame(frame);frame=0;previous=0;if(motion.matches)flareUntil=0;if(moving())frame=requestAnimationFrame(animate);else if(active)paint();}
@@ -250,16 +267,14 @@
       const sw=active?.scene.width || w,sh=active?.scene.height || h;
       if(automaticView){
         if(fit==="cover" && mobileView.matches){
-          // Keep the mailbox and square in view as the playable area changes shape.
-          const squareScale=Math.min(cw/500,ch/340);
-          zoom=clamp(Math.max(cw/sw,ch/sh,squareScale)/base,1,7);
-          x=804;y=399;
+          // Frame the sky, square and southern surf together on the first visit.
+          // Pinch or pan still gives a close view of the player's house.
+          const scale=Math.min(cw/500,ch/890);
+          zoom=clamp(scale/base,1,7);
+          x=804;y=457;
         }else if(fit==="cover"){
-          zoom=Math.max(cw/sw,ch/sh)/base;
-          x=sw/2;
-          // A panoramic window keeps the skyline as well as the town square.
-          const visibleHeight=ch/(base*zoom);
-          y=Math.max(visibleHeight/2+Math.min(7,(sh-visibleHeight)*.06),420-visibleHeight*.30);
+          zoom=clamp(Math.min(Math.max(cw/sw,ch/sh),ch/814)/base,1,7);
+          x=sw/2;y=456;
         }else {zoom=1;x=sw/2;y=sh/2;}
       }
       const s=base*zoom;
@@ -400,7 +415,7 @@
           const model={...expanded,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
           if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
           if(fit==="cover"){
-            model.weather=landscapePaint(model,background);
+            model.weather=landscapePaint(model,final ? await picture("ground-"+light) : background);
             model.mount=overviewMount(model.scene);
           }
           return model;
