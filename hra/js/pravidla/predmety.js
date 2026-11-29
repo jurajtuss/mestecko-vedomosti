@@ -22,38 +22,21 @@ const MestoPredmety = (() => {
     const conf=settings(state);
     return conf.vek!==null && offered(conf.jazyk,conf.rocnik).includes(subject);
   }
-  function allowedTask(task,subject,rec,conf) {
-    if (task.idOtazky.includes('/dvojice/')) {
-      const available=MestoDvojice.pool(subject,task.uroven,conf.rocnik);
-      if(available.some(q=>q.idOtazky===task.idOtazky))return task;
-      return {...task,...MestoUcivo.pool(subject,task.uroven,rec.uroven,conf)[0]};
-    }
-    if (task.legacy || subject === 'logika' || task.idOtazky.includes('/common')) return task;
-    const bucket = MestoUcivo.bucket(subject,task.uroven,rec.uroven,conf);
-    const [,original,index] = task.idOtazky.split('/');
-    // Finish questions already saved before primary science gained grade-specific sets.
-    if (original === bucket) return task;
-    if (subject === 'prirodoveda' && original === 'zaklad' &&
-        (!task.skupinaUciva || task.skupinaUciva === bucket)) return task;
-    const pool = MestoUcivo.pool(subject,task.uroven,rec.uroven,conf);
-    // If a parent changes the gate during a test, preserve the answer index and
-    // use every question in the admissible set before cycling through it.
-    const position=task.skuska ? task.skuska.odpovede.length : Number(index);
-    return {...task, ...pool[position%pool.length]};
+  function allowedTask(task,subject,rec,conf,kind='regular') {
+    const level = Math.min(9,rec.uroven + (kind === 'bonus' ? 1 : 0));
+    const pool = MestoUcivo.pool(subject,level,rec.uroven,conf,kind !== "regular");
+    const pairs = kind === 'regular' ? MestoDvojice.pool(subject,level,conf.rocnik,conf) : [];
+    const same = pool.find(q=>q.idOtazky === task.idOtazky) || pairs.find(q=>q.idOtazky === task.idOtazky);
+    const position = task.skuska?.odpovede.length ?? MestoOdpovede.seed(task.idOtazky);
+    const result = {...(same || pool[position % pool.length])};
+    if (same && task.navrat) result.navrat = task.navrat;
+    if (task.skuska) result.skuska = task.skuska;
+    return result;
   }
   function shown(pending,subject,rec,conf) {
-    const task = allowedTask(pending.task,subject,rec,conf);
-    const lang=conf.jazyk;
-    const text=MestoUcivo.view(task,lang);
-    let item=MestoOdpovede.question(text,task.idOtazky,lang,pending.shuffle);
-    if(task.legacy && item.options.length<4){
-      // Earlier saves can contain free-text tasks from a retired question set.
-      const pool=MestoUcivo.pool(subject,task.uroven,rec.uroven,conf);
-      const matching=pool.find(t=>MestoUcivo.view(t,lang).prompt===text.prompt);
-      const replacement=matching || pool[Math.floor((pending.shuffle || 0)*pool.length)];
-      item=MestoOdpovede.question(MestoUcivo.view(replacement,lang),replacement.idOtazky,lang,pending.shuffle);
-    }
-    return {...item,task};
+    const task = allowedTask(pending.task,subject,rec,conf,pending.kind);
+    const text = MestoUcivo.view(task,conf.jazyk);
+    return {...MestoOdpovede.question(text,task.idOtazky,conf.jazyk,pending.shuffle), task};
   }
   function open(state,subject,feedbackId=null,day=miestnyDatum()) {
     if(!available(state,subject)) return null;
@@ -76,7 +59,7 @@ const MestoPredmety = (() => {
       let task;
       if (soon || later) task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
       else {
-        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik)
+        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf)
           .filter(q=>!rec.nedavne.slice(-8).includes(q.idOtazky));
         const pool=pairs.length && Math.random()<0.15 ? pairs : MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
         const avoid=new Set([...rec.nedavne.slice(-Math.min(20,pool.length-1 || 1)),...rec.skoro.filter(e=>e.otazka.uroven===rec.uroven).map(e=>e.otazka.idOtazky)]);
@@ -108,7 +91,7 @@ const MestoPredmety = (() => {
     if(pending.kind==='regular') {
       const key=MestoUcivo.slot(subject);
       const rules={subject,lang:conf.jazyk,band:MestoUcivo.band(subject,rec.uroven),badgeKey:key==='fyzika'?'priroda':key,
-        pool:level=>subject==="slovencina" ? MestoMaterinsky.pool(level) : MestoUcivo.pool(subject,level,rec.uroven,conf)};
+        pool:level=>MestoUcivo.pool(subject,level,rec.uroven,conf,true)};
       for(const next of vyhodnotitBezneZadanie(p,rec,task,result,day,Math.random,rules)) {
         const kind=next.druh==='skuska'?'exam':'bonus';
         rec[kind]=pack(next.zadanie,kind);
@@ -139,7 +122,10 @@ const MestoPredmety = (() => {
     if(!offer || offer.id!==id || rec.pending || rec.feedback || rec.bonus || rec.exam) return null;
     if(yes) obnovitPocitadlaUrovne(rec,offer.ciel);
     else {
-      if(offer.ciel>rec.uroven) rec.odmietnutePostupy++;
+      if(offer.ciel>rec.uroven) {
+        rec.odmietnutePostupy++;
+        rec.dalsiaPonukaOd = rec.odpovedeUrovne + 30;
+      }
       rec.ponukaUrovne=null;
     }
     return store(p,subject,rec);
