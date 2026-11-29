@@ -123,7 +123,9 @@ const MestoStavba = (() => {
         }
       }
     }else{
-      s.tasks.streak=0;if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
+      s.tasks.streak=0;
+      if(flags.partial)credit(rules.odmena/2);
+      else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
     p.vystavba=s;p.denneOdmeny=daily;p.mince=coins;
     p.postaveneDomy=["06",...houses.slice(0,s.steps.domy)];
@@ -139,7 +141,7 @@ const MestoStavba = (() => {
     return {postaveneObjekty:Object.keys(levels),urovneObjektov:levels,parky:parks,
       vzhlad:{items:{...p.ozdoby},color:p.mesto?.farba || null,carUp:s.carUp,land,stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))},
       rozvoj:{land,
-        stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))},osvetlenie:p.mesto?.osvetlenie || "den"};
+        stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
   return {city,branch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
 })();

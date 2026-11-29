@@ -9,18 +9,14 @@ const MestoObchod = (() => {
       if(owned || coins<item.price)return null;
       coins-=item.price;items[id]=true;
     }else{
-      if(!owned || typeof action!=="boolean" || items[id]===action)return null;
+      if(MestoTovar.seasons.includes(id) || !owned || typeof action!=="boolean" || items[id]===action)return null;
       items[id]=action;
-    }
-    if(items[id] && MestoTovar.seasons.includes(id)){
-      for(const other of MestoTovar.seasons)if(other!==id && items[other])items[other]=false;
     }
     return {...p,mince:coins,ozdoby:items};
   }
   function town(p,key,value){
     if(key==="meno" && typeof value==="string")value=Array.from(value.trim()).slice(0,40).join("");
     else if(key==="farba" && (value===null || MestoTovar.colors.includes(value))) {}
-    else if(key==="osvetlenie" && ["den","noc"].includes(value)) {}
     else return null;
     return {...p,mesto:{...p.mesto,[key]:value}};
   }

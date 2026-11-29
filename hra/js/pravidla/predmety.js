@@ -23,6 +23,11 @@ const MestoPredmety = (() => {
     return conf.vek!==null && offered(conf.jazyk,conf.rocnik).includes(subject);
   }
   function allowedTask(task,subject,rec,conf) {
+    if (task.idOtazky.includes('/dvojice/')) {
+      const available=MestoDvojice.pool(subject,task.uroven,conf.rocnik);
+      if(available.some(q=>q.idOtazky===task.idOtazky))return task;
+      return {...task,...MestoUcivo.pool(subject,task.uroven,rec.uroven,conf)[0]};
+    }
     if (task.legacy || subject === 'logika' || task.idOtazky.includes('/common')) return task;
     const bucket = MestoUcivo.bucket(subject,task.uroven,rec.uroven,conf);
     const [,original,index] = task.idOtazky.split('/');
@@ -38,15 +43,17 @@ const MestoPredmety = (() => {
   }
   function shown(pending,subject,rec,conf) {
     const task = allowedTask(pending.task,subject,rec,conf);
-    const text = MestoUcivo.view(task,conf.jazyk);
-    const options = text.options.slice();
-    let seed = Math.floor(pending.shuffle*4294967296);
-    for(let i=options.length-1;i>0;i--) {
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const j=Math.floor(seed/4294967296*(i+1));
-      [options[i],options[j]]=[options[j],options[i]];
+    const lang=conf.jazyk;
+    const text=MestoUcivo.view(task,lang);
+    let item=MestoOdpovede.question(text,task.idOtazky,lang,pending.shuffle);
+    if(task.legacy && item.options.length<4){
+      // Earlier saves can contain free-text tasks from a retired question set.
+      const pool=MestoUcivo.pool(subject,task.uroven,rec.uroven,conf);
+      const matching=pool.find(t=>MestoUcivo.view(t,lang).prompt===text.prompt);
+      const replacement=matching || pool[Math.floor((pending.shuffle || 0)*pool.length)];
+      item=MestoOdpovede.question(MestoUcivo.view(replacement,lang),replacement.idOtazky,lang,pending.shuffle);
     }
-    return {...text,options,task};
+    return {...item,task};
   }
   function open(state,subject,feedbackId=null,day=miestnyDatum()) {
     if(!available(state,subject)) return null;
@@ -69,7 +76,9 @@ const MestoPredmety = (() => {
       let task;
       if (soon || later) task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
       else {
-        const pool=MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
+        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik)
+          .filter(q=>!rec.nedavne.slice(-8).includes(q.idOtazky));
+        const pool=pairs.length && Math.random()<0.15 ? pairs : MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
         const avoid=new Set([...rec.nedavne.slice(-Math.min(20,pool.length-1 || 1)),...rec.skoro.filter(e=>e.otazka.uroven===rec.uroven).map(e=>e.otazka.idOtazky)]);
         const fresh=pool.filter(q=>!avoid.has(q.idOtazky));
         task=vyberNahodne(fresh.length?fresh:pool,Math.random);
@@ -88,9 +97,12 @@ const MestoPredmety = (() => {
     const pending=rec.pending;
     if(!pending || pending.token!==token || !String(value).trim())return null;
     if(pending.kind==="regular" && pending.task.uroven!==rec.uroven)return null;
-    const {task,answers,why}=shown(pending,subject,rec,conf);
+    const q=shown(pending,subject,rec,conf);
+    const {task,answers,why}=q;
+    const credit=MestoOdpovede.grade(q,value);
+    if(credit===null)return null;
     if(expected && task.idOtazky!==expected)return null;
-    const result={id:token,spravna:answers.some(a=>matches(value,a)),odpoved:String(value),zadanie:task};
+    const result={id:token,spravna:credit===1,ciastocna:credit===0.5,odpoved:[].concat(value).join(" · "),zadanie:task};
     rec.pending=null;
     if(pending.kind!=='regular') MestoPrijem.update(p, Date.now(), 'answer', null);
     if(pending.kind==='regular') {
@@ -107,7 +119,7 @@ const MestoPredmety = (() => {
       if(next) rec.exam=pack(next.zadanie,'exam');
     }
     const {zadanie, ...feedback}=result;
-    rec.feedback={...feedback,kind:pending.kind,questionId:task.idOtazky,answer:answers[0],why,lang:conf.jazyk};
+    rec.feedback={...feedback,kind:pending.kind,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:conf.jazyk};
     return store(p,subject,rec);
   }
   function feedbackFor(rec, subject, lang) {
