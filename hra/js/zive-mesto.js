@@ -550,11 +550,6 @@ const MestoKresba = (() => {
     drawSeaMist(c,active.seaMist,reducedMotion ? 0 : t);
     for(let i=0;i<23;i++){const x=(i*349+39)%1650,y=842+i*13%88+Math.sin(t*.45+i)*2;
       stroke(c,[[x,y],[x+3,y+.6],[x+9+2*sway,y]],night?"rgba(126,195,212,.25)":"rgba(239,252,242,.48)",.85);}
-    for(let i=0;i<3;i++){
-      const x=(268+i*420+t*(1+i*.2))%1740-35,y=59+i*20;
-      const grad=c.createRadialGradient(x,y,1,x,y,48);grad.addColorStop(0,night?"rgba(169,185,204,.08)":"rgba(255,249,228,.27)");grad.addColorStop(1,"rgba(255,255,255,0)");
-      c.save();c.translate(0,y*.77);c.scale(1,.23);c.fillStyle=grad;c.fillRect(x-52,y-52,104,104);c.restore();
-    }
     for(let i=0;i<5;i++){const x=400+i*39+move*58,y=138+i%3*8+2*Math.sin(t+i);stroke(c,[[x-3,y-1.6*sway],[x,y+.7],[x+3,y-1.6*sway]],"#4a5d61",.9);}
     for(let i=0;i<9;i++){const a=(t*.68+i/9)%1, x=803+(i%3-1)*2.8;
       oval(c,x+Math.sin(a*3+i)*1.7,443-a*45,1,2.6,night?"rgba(170,228,246,.6)":"rgba(231,251,255,.76)");}

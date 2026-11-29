@@ -119,6 +119,95 @@
     if(["01","02","06","07"].some(k=>levels[k]!==5))guards.push("namestie");
     return guards.map(id=>data.guards[id]);
   }
+  // These rectangles contain only open sky or open water in every building
+  // stage. Move the brushwork inside a feathered window, leaving the original
+  // ground, skyline, moon and all picking coordinates fixed.
+  const movingPaint = [
+    {x:16,y:1,w:350,h:71,dx:8,dy:1.4,rate:.10},
+    {x:1130,y:46,w:310,h:87,dx:9,dy:1.2,rate:.078},
+    {x:550,y:912,w:216,h:24,dx:2.8,dy:.9,rate:.56},
+    {x:1270,y:907,w:232,h:28,dx:3.2,dy:1.1,rate:.48}
+  ];
+  function paintLayer(width,height){
+    const layer=document.createElement("canvas");
+    layer.width=width;layer.height=height;
+    return layer;
+  }
+  function landscapePaint(model,source) {
+    const night=model.night;
+    const middle={x:666,y:54,w:260,h:71,dx:9,dy:1.1,rate:.093};
+    const occupied=model.final || model.local || model.front.some(item =>
+      item.x<middle.x+middle.w+10 && item.x+item.w>middle.x-10 &&
+      item.y<middle.y+middle.h+3 && item.y+item.h>middle.y-3);
+    const regions=occupied ? movingPaint : [...movingPaint,middle];
+    const patches=regions.map(({x,y,w,h,...movement})=>{
+      const layer=paintLayer(w,h), ink=layer.getContext("2d");
+      ink.drawImage(model.scene,x,y,w,h,0,0,w,h);
+      const im=ink.getImageData(0,0,w,h);
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+        const fx=clamp(Math.min(i,w-1-i)/(w*.16),0,1);
+        const fy=clamp(Math.min(j,h-1-j)/(h*.24),0,1);
+        im.data[(j*w+i)*4+3]=Math.round(255*fx*fy);
+      }
+      ink.putImageData(im,0,0);
+      return {layer,x,y,...movement};
+    });
+    // A small cloud crossing the upper edge comes from an actual cloud in
+    // this time-of-day painting. Its transparent edge follows the brush marks.
+    const cloud=paintLayer(224,64), ink=cloud.getContext("2d");
+    const sourceX=night?75:239,sourceY=night?12:3;
+    ink.drawImage(source,sourceX,sourceY,224,64,0,0,224,64);
+    const im=ink.getImageData(0,0,224,64), px=im.data;
+    for(let j=0;j<64;j++)for(let i=0;i<224;i++){
+      const k=(j*224+i)*4;
+      const brush=night ? clamp((px[k]-5)/20,0,1) : clamp((px[k]-px[k+2]+62)/60,0,1);
+      const edge=clamp(Math.min(i/24,(223-i)/24,j/9,(63-j)/9),0,1);
+      px[k+3]=Math.round(255*brush*brush*edge);
+    }
+    ink.putImageData(im,0,0);
+    // Only the few pixels directly bordering the print continue into the
+    // surround. The feather samples real sky and water from that very edge.
+    function edge(top) {
+      const strip=paintLayer(model.scene.width,40), c=strip.getContext("2d");
+      c.translate(0,40);c.scale(1,-1);
+      c.drawImage(model.scene,0,top?0:model.scene.height-18,model.scene.width,18,0,0,strip.width,40);
+      c.setTransform(1,0,0,1,0,0);
+      c.globalCompositeOperation="destination-in";
+      const fade=c.createLinearGradient(0,top?40:0,0,top?0:40);
+      fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
+      c.fillStyle=fade;c.fillRect(0,0,strip.width,40);return strip;
+    }
+    return {patches,cloud,skyEdge:edge(true),waterEdge:edge(false)};
+  }
+  function drawWeather(ink,paint,time){
+    for(const {layer,x,y,dx,dy,rate} of paint.patches){
+      ink.drawImage(layer,x+dx*Math.sin(time*rate),y+dy*Math.sin(time*rate*.74));
+    }
+    // The entire drift stays above the tallest roof. It continues across the
+    // edge of the print when the player zooms out to the whole-island view.
+    ink.drawImage(paint.cloud,652+22*Math.sin(time*.074),-17+1.7*Math.sin(time*.108),248,48);
+  }
+  function overviewMount(scene){
+    // In the full-map view, use a soft impression of the original painting
+    // as a surround. It contains no additional terrain or selectable objects.
+    const thumb=paintLayer(12,8), ink=thumb.getContext("2d");
+    ink.imageSmoothingQuality="high";
+    ink.drawImage(scene,0,0,12,8);
+    ink.fillStyle="rgba(17,37,47,.52)";ink.fillRect(0,0,12,8);
+    function border(top){
+      // The edge colour anchors the join; a clean patch supplies the original
+      // brush texture beyond it. Neither patch contains land or the moon.
+      const panel=paintLayer(400,84), c=panel.getContext("2d");
+      const row=paintLayer(28,1), band=row.getContext("2d");
+      band.drawImage(scene,0,top?0:scene.height-5,scene.width,5,0,0,row.width,1);
+      c.drawImage(row,0,0,panel.width,panel.height);
+      c.globalAlpha=top ? .46 : .58;
+      if(top)c.drawImage(scene,1090,0,385,80,0,0,panel.width,panel.height);
+      else c.drawImage(scene,635,scene.height-35,405,35,0,0,panel.width,panel.height);
+      return panel;
+    }
+    return {surround:thumb,sky:border(true),water:border(false)};
+  }
   function create(canvas,onSelect=()=>{}, fit="contain") {
     const ctx=canvas.getContext("2d",{alpha:false});
     const pointers=new Map();
@@ -137,8 +226,11 @@
     }
     let frame=0,previous=0,clock=0,flareUntil=0;
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
-    let townVisible=document.body.dataset.pohlad==="hra";
-    function moving(){return !document.hidden && townVisible && !motion.matches && active?.options;}
+    let screen=document.body.dataset.pohlad;
+    function moving(){
+      const shown=screen==="hra" || ((screen==="jazyk" || screen==="vek") && active?.weather);
+      return !document.hidden && shown && !motion.matches && (active?.weather || active?.options);
+    }
     function animate(now){
       frame=0;if(!moving()){previous=0;return;}
       if(!previous || now-previous>=32){clock+=previous?Math.min(100,now-previous)/1000:0;previous=now;paint();}
@@ -147,7 +239,7 @@
     function resume(){if(frame)cancelAnimationFrame(frame);frame=0;previous=0;if(motion.matches)flareUntil=0;if(moving())frame=requestAnimationFrame(animate);else if(active)paint();}
     document.addEventListener("visibilitychange",resume);
     document.addEventListener("mestecko:stav",event=>{
-      townVisible=event.detail.obrazovka==="hra";
+      screen=event.detail.obrazovka;
       resume();
     });
     motion.addListener(resume);
@@ -162,6 +254,12 @@
           const squareScale=Math.min(cw/500,ch/340);
           zoom=clamp(Math.max(cw/sw,ch/sh,squareScale)/base,1,7);
           x=804;y=399;
+        }else if(fit==="cover"){
+          zoom=Math.max(cw/sw,ch/sh)/base;
+          x=sw/2;
+          // A panoramic window keeps the skyline as well as the town square.
+          const visibleHeight=ch/(base*zoom);
+          y=Math.max(visibleHeight/2+Math.min(7,(sh-visibleHeight)*.06),420-visibleHeight*.30);
         }else {zoom=1;x=sw/2;y=sh/2;}
       }
       const s=base*zoom;
@@ -174,19 +272,19 @@
         ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
         if(model){
           const left=cw/2-x*s, top=ch/2-y*s, right=left+sw*s, bottom=top+sh*s;
-          if(fit==="cover" && (top>.5 || bottom<ch-.5 || left>.5 || right<cw-.5)){
-            const sky=ctx.createLinearGradient(0,0,0,Math.max(1,top));
-            sky.addColorStop(0,model.night?"#12213b":"#a5d4f5");
-            sky.addColorStop(1,model.night?"#263b59":"#79b9ed");
-            ctx.fillStyle=sky;ctx.fillRect(0,0,cw,ch);
-            const seaTop=Math.max(0,Math.min(ch,bottom));
-            const sea=model.sea;
-            if(sea && seaTop<ch){
-              const factor=Math.max(cw/sea.width,(ch-seaTop)/sea.height);
-              ctx.drawImage(sea,(sea.width-cw/factor)/2,0,cw/factor,(ch-seaTop)/factor,0,seaTop,cw,ch-seaTop);
-            }
+          if(model.mount && (top>0.01 || bottom<ch-.01 || left>.01 || right<cw-.01)){
+            ctx.drawImage(model.mount.surround,0,0,cw,ch);
+            if(top>0)ctx.drawImage(model.mount.sky,0,0,cw,top+.5);
+            if(bottom<ch)ctx.drawImage(model.mount.water,0,bottom-.5,cw,ch-bottom+.5);
+            if(top>0)ctx.drawImage(model.weather.skyEdge,left,top-40*s,sw*s,40*s+0.5);
+            if(bottom<ch)ctx.drawImage(model.weather.waterEdge,left,bottom-.5,sw*s,40*s+.5);
           }
           ctx.drawImage(model.scene,left,top,sw*s,sh*s);
+          if(model.weather){
+            ctx.save();ctx.translate(left,top);ctx.scale(s,s);
+            drawWeather(ctx,model.weather,motion.matches?0:clock);
+            ctx.restore();
+          }
           if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,flareUntil-clock,motion.matches);ctx.restore();}
         }
       }
@@ -257,9 +355,9 @@
         if(growth?.land.some(plot=>plot.id==="pristav"))banks.push("pristav");
         if(growth?.land.some(plot=>plot.id==="breh"))banks.push("breh");
         async function buildScene(light){
-          const [background,canonical,guardSheet,sea,finalPlume,...sheets]=await Promise.all([
+          const [background,canonical,guardSheet,finalPlume,...sheets]=await Promise.all([
             picture((final?"final":"ground")+"-"+light),local?picture("final-"+light):null,
-            local?picture("guard"):null,fit==="cover"?picture("more-"+light):null,smokeLevel===5?picture("dym-L5"):null,
+            local?picture("guard"):null,smokeLevel===5?picture("dym-L5"):null,
             ...banks.map(b=>picture(b+"-"+light))]);
           if(tick!==version)return;
           const scene=document.createElement("canvas");scene.width=w;scene.height=h;
@@ -299,8 +397,12 @@
             ? MestoPobrezie.compose(scene,growth,light,b=>sheets[banks.indexOf(b)],!!options)
             : {scene,regions:[]};
           if(drawSmoke && !options)drawSmoke(expanded.scene.getContext("2d"),0);
-          const model={...expanded,sea,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
+          const model={...expanded,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
           if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
+          if(fit==="cover"){
+            model.weather=landscapePaint(model,background);
+            model.mount=overviewMount(model.scene);
+          }
           return model;
         }
         const scenes=await Promise.all((light==="prechod"?["den","noc"]:[light]).map(buildScene));

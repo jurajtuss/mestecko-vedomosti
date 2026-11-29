@@ -9,6 +9,7 @@ function stavMatematiky(priebeh) {
     uroven: 1,
     poradie: 0,
     odpovedeUrovne: 0,
+    dalsiaPonukaOd: 100,
     spravneDoKroku: 0,
     spravneDoBonusu: 0,
     kroky: 0,
@@ -51,31 +52,44 @@ function aktivnaMatematika(stav) {
     const posledny = stav.posledne[pokracovanie.druh];
     if (posledny?.id === pokracovanie.id) return { druh: "vysledok", ...posledny };
   }
-  if (stav.cakajuce.bonus) return { druh: "bonus", ...stav.cakajuce.bonus };
-  if (stav.cakajuce.skuska) return { druh: "skuska", ...stav.cakajuce.skuska };
-  if (ponukaUrovne) return { druh: "ponuka", ...ponukaUrovne };
-  return stav.cakajuce.otazka ? { druh: "otazka", ...stav.cakajuce.otazka } : null;
+  const druh = stav.cakajuce.bonus ? "bonus" : stav.cakajuce.skuska ? "skuska" : "otazka";
+  if (druh === "otazka" && ponukaUrovne) return { druh: "ponuka", ...ponukaUrovne };
+  const pokus = stav.cakajuce[druh];
+  if (!pokus) return null;
+  const rocnik = MestoPredmety.settings(stav).rocnik;
+  const stupen = Math.min(9, matematika.uroven + (druh === "bonus" ? 1 : 0));
+  const sada = matematikaPreRocnik(stupen, rocnik);
+  const povodne = pokus.zadanie;
+  const index = povodne.skuska?.odpovede.length ?? MestoOdpovede.seed(pokus.id);
+  const vybrane = sada.find(q => q.idOtazky === povodne.idOtazky) || sada[index % sada.length];
+  const zadanie = {...vybrane};
+  if (povodne.skuska) zadanie.skuska = povodne.skuska;
+  if (povodne.navrat && vybrane.idOtazky === povodne.idOtazky) zadanie.navrat = povodne.navrat;
+  if (druh === "otazka" && povodne.dveMoznosti && rocnik >= 5 && /^\d+$/.test(zadanie.spravnaOdpoved) && Number(zadanie.spravnaOdpoved) >= 6) zadanie.dveMoznosti = true;
+  return { druh, id:pokus.id, zadanie };
 }
 
 function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random) {
   if (stav.nastavenia.vek === null || aktivnaMatematika(stav)) return null;
   const mat = stavMatematiky(stav.priebeh);
   const poradove = mat.poradie + 1;
-  const skora = mat.skoro.find((chyba) => chyba.otazka.uroven === mat.uroven && chyba.po <= poradove);
+  const rocnik = MestoPredmety.settings(stav).rocnik;
+  const sada = matematikaPreRocnik(mat.uroven, rocnik);
+  const povolena = q => q.uroven === mat.uroven && sada.some(item => item.idOtazky === q.idOtazky);
+  const skora = mat.skoro.find((chyba) => povolena(chyba.otazka) && chyba.po <= poradove);
   if (skora) return { ...skora.otazka, navrat: "skoro" };
 
-  const starsia = mat.dalsiDen.find((chyba) => chyba.otazka.uroven === mat.uroven && chyba.datum < dnes);
+  const starsia = mat.dalsiDen.find((chyba) => povolena(chyba.otazka) && chyba.datum < dnes);
   if (starsia) return { ...starsia.otazka, navrat: "dalsiDen" };
 
-  const sada = matematickeOtazky(mat.uroven);
   const nove = sada.filter((otazka) => !mat.nedavne.includes(otazka.idOtazky));
   const task=vyberNahodne(nove.length ? nove : sada, nahodne);
-  const starsi=(stav.nastavenia.rocnik || MestoUcivo.grade(stav.nastavenia.vek))>=5;
+  const starsi = rocnik >= 5;
   return starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
     ? {...task,dveMoznosti:true} : task;
 }
 
-function vytvoritBonusoveZadanie(mat, nahodne, pool = matematickeOtazky) {
+function vytvoritBonusoveZadanie(mat, nahodne, pool) {
   const ciel = Math.min(mat.uroven + 1, 9);
   for (let uroven = ciel; uroven >= 1; uroven -= 1) {
     const sada = pool(uroven);
@@ -89,17 +103,6 @@ function vytvoritBonusoveZadanie(mat, nahodne, pool = matematickeOtazky) {
     return vyberNahodne(sada.filter(({ idOtazky }) => mat.chybyOtazok[idOtazky] === najstarsia), nahodne);
   }
   throw new Error("Chýba základná sada matematiky.");
-}
-
-function vytvoritSkuskoveZadanie(uroven, nahodne, pool = matematickeOtazky) {
-  const ciel = Math.min(uroven + 2, 9);
-  const sada = pool(ciel);
-  let dostupne = [...sada];
-  const otazky = Array.from({ length: 10 }, () => {
-    if (!dostupne.length) dostupne = [...sada];
-    return dostupne.splice(Math.floor(nahodne() * dostupne.length), 1)[0];
-  });
-  return { ...otazky[0], skuska: { otazky, odpovede: [], povodnaUroven: uroven } };
 }
 
 function ciselneHodnoty(odpoved) {
@@ -128,6 +131,7 @@ function obnovitPocitadlaUrovne(mat, uroven) {
   Object.assign(mat, {
     uroven,
     odpovedeUrovne: 0,
+    dalsiaPonukaOd: 100,
     blok20: [],
     blok30: [],
     poslednych40: [],
@@ -192,24 +196,17 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   mat.spravneDoKroku = priebeh.vystavba.partial[branch] || 0;
 
   mat.blok20 = [...mat.blok20, spravna];
-  let vzniklaSkuska = false;
   if (mat.blok20.length === 20) {
     const spravne = mat.blok20.filter(Boolean).length;
     mat.blok20 = [];
-    if (spravne >= 19 && mat.uroven < 9) {
-      vzniklaSkuska = true;
-      dalsiePokusy.push({ druh: "skuska", zadanie: vytvoritSkuskoveZadanie(mat.uroven, nahodne, predmet.pool) });
-    }
     if (spravne < 10 && mat.uroven > 1) mat.ponukaUrovne = { id: vysledok.id, ciel: mat.uroven - 1 };
   }
 
-  mat.blok30 = [...mat.blok30, spravna];
-  if (mat.blok30.length === 30) {
-    const spravne = mat.blok30.filter(Boolean).length;
-    mat.blok30 = [];
-    if (!vzniklaSkuska && mat.odpovedeUrovne >= 100 && spravne >= 26 && mat.uroven < 9) {
-      mat.ponukaUrovne = { id: vysledok.id, ciel: mat.uroven + 1 };
-    }
+  mat.blok30 = mat.poslednych40.slice(-30);
+  if (mat.uroven < 9 && mat.odpovedeUrovne >= Math.max(100, mat.dalsiaPonukaOd) &&
+      mat.blok30.length === 30 && mat.blok30.filter(Boolean).length >= 26) {
+    mat.ponukaUrovne = { id: vysledok.id, ciel: mat.uroven + 1 };
+    mat.dalsiaPonukaOd = mat.odpovedeUrovne + 30;
   }
 
   if (mat.spravneDoBonusu === SPRAVNE_NA_BONUS) {
@@ -239,18 +236,18 @@ function vyhodnotitSkuskoveZadanie(mat, zadanie, vysledok) {
   }
 
   const spravne = odpovede.filter(({ spravna }) => spravna).length;
-  const posun = spravne >= 8 ? 2 : spravne >= 6 ? 1 : 0;
-  const uroven = Math.min(skuska.povodnaUroven + posun, 9);
-  if (mat.uroven === skuska.povodnaUroven && uroven > mat.uroven) obnovitPocitadlaUrovne(mat, uroven);
   vysledok.koniecSkusky = { spravne, uroven: mat.uroven, odpovede };
   return [];
 }
 
-function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), nahodne = Math.random) {
-  const { druh, id, stav, zadanie } = pokus;
+function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), nahodne = Math.random, zobrazeneId = null) {
+  const { druh, id, stav } = pokus;
   const aktualna = aktivnaMatematika(stav);
   if (stav.nastavenia.vek === null || aktualna?.id !== id || aktualna.druh !== druh) return null;
-  const q = MestoOdpovede.math(zadanie,stav.nastavenia.jazyk,id,MestoPredmety.settings(stav).rocnik);
+  const zadanie = aktualna.zadanie;
+  if (zobrazeneId && zadanie.idOtazky !== zobrazeneId) return null;
+  const rocnik = MestoPredmety.settings(stav).rocnik;
+  const q = MestoOdpovede.math(zadanie,stav.nastavenia.jazyk,id,rocnik);
   const credit = MestoOdpovede.grade(q,odpoved);
   if(credit===null)return null;
   const spravna = credit===1;
@@ -261,7 +258,7 @@ function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), na
 
   if (druh !== "otazka") MestoPrijem.update(priebeh, Date.now(), "answer", null);
   if (druh === "otazka") {
-    dalsiePokusy = vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne);
+    dalsiePokusy = vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne, {pool:stupen => matematikaPreRocnik(stupen,rocnik)});
   } else if (druh === "bonus") {
     vyhodnotitBonusoveZadanie(priebeh, mat, vysledok, nahodne);
   } else if (druh === "skuska") {
@@ -288,7 +285,10 @@ function rozhodnutOUrovni(stav, id, prijat) {
   if (prijat) {
     obnovitPocitadlaUrovne(mat, aktivna.ciel);
   } else {
-    if (aktivna.ciel > mat.uroven) mat.odmietnutePostupy += 1;
+    if (aktivna.ciel > mat.uroven) {
+      mat.odmietnutePostupy += 1;
+      mat.dalsiaPonukaOd = mat.odpovedeUrovne + 30;
+    }
     mat.ponukaUrovne = null;
   }
   return { ...stav.priebeh, matematika: mat };

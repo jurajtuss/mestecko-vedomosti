@@ -307,3 +307,60 @@ function matematickeOtazky(uroven) {
   }
   return sadyMatematickychOtazok.get(uroven);
 }
+
+// The old generator levels identify saved examples. A topic can belong to a
+// later school grade than the generator that originally supplied it.
+const matematikaPodlaRocnika = new Map();
+function matematikaPreRocnik(stupen, rocnik) {
+  const kluc = stupen + "/" + rocnik;
+  if (matematikaPodlaRocnika.has(kluc)) return matematikaPodlaRocnika.get(kluc);
+  const ciel = rocnik;
+  const temy = {
+    desatinne:6, zlomky:7, cast:7, percenta:7, zaporne:8,
+    "rovnice-scitanie":9, "rovnice-nasobenie":9, rovnice:9, mocnina:9, odmocnina:9, exponent:9
+  };
+  const sada = [];
+  for (let povodna = 1; povodna <= 9; povodna++) {
+    for (const q of matematickeOtazky(povodna)) {
+      let od = temy[q.tema] || povodna;
+      if (povodna === 4 && ["nasobenie","delenie"].includes(q.tema)) od = 5;
+      if (od !== ciel) continue;
+      if (ciel === 1 && (q.narocnost > stupen || (stupen === 1 && q.tema === "porovnanie" && Number(q.spravnaOdpoved) > 10))) continue;
+      sada.push({...q, uroven:stupen});
+    }
+  }
+  if (rocnik === 8) {
+    for (let a=2;a<=12;a++) {
+      for (let b=2;b<=8;b++) {
+        sada.push({
+          idOtazky:`mat-8-vyraz-${a}-${b}`, skolskyPredmet:"matematika", tema:"vyraz",
+          uroven:stupen, narocnost:2, spravnaOdpoved:String(2*a+b),
+          texty:{sk:`Ak x = ${a}, koľko je 2 · x + ${b}?`, en:`If x = ${a}, what is 2 × x + ${b}?`},
+          vysvetlenie:{sk:`Dosaď ${a} za x. Najprv vynásob 2 · ${a}, potom pripočítaj ${b}.`,
+            en:`Replace x with ${a}. First multiply 2 × ${a}, then add ${b}.`}
+        });
+      }
+    }
+  }
+  // Start with simpler operations and smaller operands in this grade.
+  // Later stages widen the selection while keeping some familiar examples.
+  function obtiaznost(q) {
+    const cisla = (q.texty.en.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    return q.narocnost * 100 + Math.log2(1 + Math.max(0,...cisla));
+  }
+  sada.sort((a,b) => obtiaznost(a) - obtiaznost(b));
+  const podiel = 0.30 + (stupen-1)*0.0875;
+  let rozsah;
+  if (rocnik === 1) {
+    // Include each newly unlocked type immediately, with more varied numbers
+    // as practice advances. Older examples remain valid for spaced repetition.
+    rozsah = [1,2,3].flatMap(n => {
+      const skupina = sada.filter(q => q.narocnost === n);
+      return skupina.slice(0, Math.max(20, Math.ceil(skupina.length * podiel)));
+    });
+  } else {
+    rozsah = sada.slice(0,Math.max(20,Math.ceil(sada.length * podiel)));
+  }
+  matematikaPodlaRocnika.set(kluc,rozsah);
+  return rozsah;
+}

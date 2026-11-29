@@ -16,7 +16,7 @@ const MestoDvojice = (() => {
           ["Which changes are changes of state of water?", "ice melting", "water freezing", "iron rusting", "paper burning", "Melting and freezing change the state of water."]],
       [6, ["Ktoré z uvedených látok sú zmesi?", "vzduch", "slaná voda", "čisté zlato", "čistý kyslík", "Vzduch obsahuje viac plynov. V slanej vode je rozpustená soľ."],
           ["Which of these are mixtures?", "air", "salt water", "pure gold", "pure oxygen", "Air contains several gases. Salt water contains both salt and water."]],
-      [7, ["Ktoré značky označujú chemické prvky?", "Fe", "Na", "CO₂", "H₂O", "Fe je železo a Na je sodík. Ďalšie dva vzorce označujú zlúčeniny."],
+      [8, ["Ktoré značky označujú chemické prvky?", "Fe", "Na", "CO₂", "H₂O", "Fe je železo a Na je sodík. Ďalšie dva vzorce označujú zlúčeniny."],
           ["Which symbols stand for chemical elements?", "Fe", "Na", "CO₂", "H₂O", "Fe is iron and Na is sodium. The other two formulas stand for compounds."]]
     ],
     fyzika: [
@@ -24,7 +24,7 @@ const MestoDvojice = (() => {
           ["Which tools could you use to measure the length of a notebook?", "a ruler", "a tape measure", "a stopwatch", "a thermometer", "A ruler and a tape measure both have scales for measuring length."]],
       [5, ["Ktoré veličiny vyčítaš zo záznamu „jazda trvala 2 minúty a merala 300 metrov“?", "čas", "dráhu", "hmotnosť", "teplotu", "Minúty sú jednotkou času a metre jednotkou dĺžky."],
           ["A ride lasted 2 minutes and covered 300 metres. Which quantities does this record give directly?", "time", "distance", "mass", "temperature", "Minutes measure time and metres measure distance."]],
-      [7, ["Ktoré jednotky vyjadrujú rýchlosť?", "m/s", "km/h", "m²", "kg", "Pri rýchlosti delíme dráhu časom."],
+      [8, ["Ktoré jednotky vyjadrujú rýchlosť?", "m/s", "km/h", "m²", "kg", "Pri rýchlosti delíme dráhu časom."],
           ["Which units measure speed?", "m/s", "km/h", "m²", "kg", "Speed is distance divided by time."]]
     ],
     anglictina: [
@@ -42,8 +42,11 @@ const MestoDvojice = (() => {
           ["Which sentences contain a verb in the past tense?", "It snowed yesterday.", "Luna arrived early.", "We will leave tomorrow.", "The bells ring.", "Snowed and arrived both describe past events."]]
     ]
   };
-  function pool(subject, level, grade) {
-    return (bank[subject] || []).flatMap(([min], i) => grade >= min
+  function pool(subject, level, grade, settings={}) {
+    const threshold = subject === "fyzika" ? settings.fyzikaOd || 6 : settings.chemiaOd || 7;
+    const science = subject === "fyzika" || subject === "chemia";
+    return (bank[subject] || []).flatMap(([min], i) => grade >= min &&
+      (!science || min === 5 || (level >= threshold && grade >= threshold))
       ? [{idOtazky:subject + "/dvojice/" + i, uroven:level, narocnost:2}] : []);
   }
   function view(id, lang) {

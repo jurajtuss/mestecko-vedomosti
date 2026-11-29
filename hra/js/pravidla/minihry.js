@@ -5,13 +5,13 @@ const MestoMini = (() => {
     preteky:{name:["Preteky","Race"],branch:"draha",need:5,subject:"fyzika"},
     zapas:{name:["Futbalový zápas","Football match"],branch:"stadion",need:5,subject:"chemia"}
   };
-  function subject(kind,conf){return kind==="preteky" && conf.rocnik<5?"prirodoveda":kinds[kind].subject;}
+  function subject(kind,conf){return (kind==="preteky" || kind==="zapas") && conf.rocnik<5?"prirodoveda":kinds[kind].subject;}
   function start(st,kind){
     const p=st.priebeh,k=kinds[kind],city=MestoStavba.city(p);
     if(!k || p.minihra || city.steps[k.branch]<k.need)return null;
     const conf=MestoPredmety.settings(st),school=subject(kind,conf),rec=MestoPredmety.stateFor(p,school);
     const pool=MestoUcivo.pool(school,rec.uroven,rec.uroven,conf).slice(),questions=[];
-    const pairs=MestoDvojice.pool(school,rec.uroven,conf.rocnik);
+    const pairs=MestoDvojice.pool(school,rec.uroven,conf.rocnik,conf);
     for(let i=0;i<3;i++){
       if(pairs.length && Math.random()<0.15){
         questions.push(pairs.splice(Math.floor(Math.random()*pairs.length),1)[0]);continue;
