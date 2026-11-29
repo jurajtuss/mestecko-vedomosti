@@ -136,6 +136,92 @@ function prepareParent({read,update}) {
     }
     f.append(save);
   }
+  function placeSettings(){
+    if(!valid(read()))return authentication();
+    const heading=tr("Miesto a čas","Place and time");
+    const why=tr(
+      "Vyberte obec, kde sa dieťa nachádza. Podľa nej hra nastaví hodiny, dátum, svitanie, súmrak aj ročné obdobie. VPN môže ukazovať inú krajinu. Hra preto používa váš výber. Nezisťuje IP adresu ani polohu cez GPS.",
+      "Choose the town where your child is. It sets the clock, date, dawn, dusk and season. A VPN can show a different country, so the game uses your choice. It does not look up your IP address or use GPS.");
+    start(heading,tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
+    dialog.append(element("p",why));
+    const previous=parent(read()).miesto;
+    function zoneLabel(zone) {
+      const supported = MestoCas.supportedZone(zone);
+      if (!supported) return "";
+      const formatter = new Intl.DateTimeFormat(lang(), {timeZone:supported,timeZoneName:"long"});
+      return formatter.formatToParts(new Date()).find(part => part.type==="timeZoneName")?.value || "";
+    }
+    dialog.append(element("p",previous?tr("Používané miesto","Current place")+" · "+previous.name+" · "+zoneLabel(previous.zone):
+      tr("Zatiaľ sa používa čas a dátum zariadenia.","Currently using the device's time and date.")));
+    let rows=[],byId=new Map();
+    const [f,apply]=form(dialog,tr("Uložiť miesto","Save place"),async()=>{
+      const place=byId.get(results.value);if(!place || !MestoCas.supportedZone(place.zone))return;
+      const saved=await change(st=>{st.priebeh.rodic={...parent(st),miesto:place};return true;});
+      if(saved)overview(tr("Miesto je uložené","Place saved")+" · "+place.name);
+    });
+    const langIndex=lang()==="en"?1:0;
+    const countries=Object.entries(MESTA_KRAJINY).map(([code,names])=>[code,names[langIndex]]).sort((a,b)=>a[1].localeCompare(b[1],lang()));
+    const country=field(f,tr("Krajina","Country"),select([["",tr("Vyberte krajinu","Choose a country")],...countries],previous?.country || (langIndex===0?"SK":"")));
+    country.id="miesto-krajina";
+    const search=field(f,tr("Názov obce alebo mesta","Town or city name"),input("search"));
+    search.id="miesto-hladanie";search.required=false;
+    const results=field(f,tr("Vyberte miesto","Choose a place"),select([],""));
+    results.id="miesto-vysledky";results.required=true;
+    const hint=element("small");
+    hint.textContent=tr("Ak svoju obec nenájdete, vyberte najbližšie mesto v rovnakom časovom pásme. Stačí názov obce, adresu nezadávajte.",
+      "If your town is missing, choose a nearby town in the same time zone. Only the town is needed, so leave out your street address.");
+    const detail=element("output");f.append(hint,detail,apply);
+    const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+    function selected(){
+      const place=byId.get(results.value);
+      const zone=place && MestoCas.supportedZone(place.zone);
+      apply.disabled=!zone;
+      detail.textContent=place?(zone?place.name+" · "+zoneLabel(place.zone):tr("Toto pásmo prehliadač nepodporuje. Skúste ho aktualizovať.","Your browser does not support this time zone. Try updating it.")):"";
+    }
+    function filter(){
+      const q=fold(search.value),matches=[],near=[];
+      for(const row of rows){
+        if(!q || row.match.startsWith(q)){matches.push(row);if(matches.length===60)break;}
+        else if(near.length<60 && (row.match.includes(q) || row.areaMatch.includes(q)))near.push(row);
+      }
+      const visible=matches.concat(near).slice(0,60);
+      results.replaceChildren(new Option(visible.length?tr("Zvoľte zo zoznamu","Select from the list"):tr("Žiadna zhoda","No match"),""));
+      const counts=new Map();
+      for(const r of visible)counts.set(r.match,(counts.get(r.match) || 0)+1);
+      for (const r of visible) {
+        const parts=[r.name];
+        if (r.districtPart) parts.push(tr("mestská časť","city district"));
+        if (r.municipality || counts.get(r.match)>1) {
+          if (r.municipality) parts.push(r.municipality);
+          if (r.district) parts.push(tr("okres ","district of ")+r.district);
+          if (!r.municipality && !r.district) parts.push(r.lat+"°, "+r.lon+"°");
+        }
+        results.add(new Option(parts.join(" · "),r.id));
+      }
+      results.disabled=!visible.length;
+      if (visible.length===1 && q) results.value=visible[0].id;
+      selected();
+    }
+    function loadCountry(){
+      rows=[];byId=new Map();
+      const raw=MESTA_OBCI[country.value];
+      if(raw)for(const line of raw.split("\n")){
+        const [id,name,lat,lon,zone,municipality,district,districtPart]=line.split("\t");
+        const place={id,name,country:country.value,lat:Number(lat),lon:Number(lon),zone:MESTA_PASMA[Number(zone)]};
+        byId.set(id,place);rows.push({...place,municipality,district,districtPart,match:fold(name),areaMatch:municipality?.startsWith("Bratislava-") ? fold(municipality) : ""});
+      }
+      search.disabled=!raw;search.value="";filter();
+    }
+    country.onchange=loadCountry;search.oninput=filter;results.onchange=selected;
+    loadCountry();
+    if(previous && previous.country===country.value){search.value=previous.name;filter();results.value=String(previous.id);selected();}
+    const credits=element("small",tr("Údaje o mestách","City data")+" · ");
+    const source=element("a","GeoNames");source.href="https://www.geonames.org/";source.target="_blank";source.rel="noopener noreferrer";
+    const license=element("a","CC BY 4.0");license.href="https://creativecommons.org/licenses/by/4.0/";license.target="_blank";license.rel="noopener noreferrer";
+    credits.className="miesto-zdroj";
+    credits.append(source," · ",license);
+    dialog.append(button(tr("Späť","Back"),()=>overview()),credits);
+  }
   function pinSettings() {
     if(!valid(read()))return authentication();
     const had=Boolean(parent(read()).pin);
@@ -195,7 +281,7 @@ function prepareParent({read,update}) {
     start(tr("Pre rodičov","For parents"),
       tr("V Nastaveniach učenia upravíte učivo dieťaťa. V Miestnych štatistikách nájdete jeho výsledky aj týždenný prehľad. Tu môžete spravovať aj PIN pre vstup.",
          "Open Learning settings to adjust what your child practises. Local statistics shows their results and weekly report. You can also manage the PIN for the parent zone here."));
-    dialog.append(button(tr("Nastavenia učenia","Learning settings"),settings),
+    dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
       button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),pinSettings));
     const link=element("a",tr("Dobrovoľná podpora cez Ko-fi","Voluntary support on Ko-fi"));link.href="https://ko-fi.com/jurajtuss";link.target="_blank";link.rel="noopener noreferrer";dialog.append(link);

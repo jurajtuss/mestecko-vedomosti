@@ -70,20 +70,14 @@ function pripravitStavebnyPanel({read,write,math}) {
         if(pending.kind==="bonus")task.append(node("strong",tr("★ Bonusová otázka","★ Bonus question")));
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));
         task.append(node("h3",q.prompt));
-        if(q.options.length){
-          hint="vyberOdpoved";
-          const list=node("div",undefined,"stavba-odpovede");
-          q.options.forEach(v=>list.append(action(v,()=>answer(v))));task.append(list);
-        } else {
-          hint="napisOdpoved";
-          const form=node("form"),input=node("input");input.required=true;input.placeholder=tr("Tvoja odpoveď","Your answer");input.setAttribute("aria-label",input.placeholder);
-          if(q.answers.some(a=>ciselneHodnoty(a).length))input.inputMode="decimal";
-          const send=node("button",tr("Odpovedať","Answer"),"stavba-akcia");form.onsubmit=e=>{e.preventDefault();if(input.value.trim())answer(input.value.trim());};
-          form.append(input,send);task.append(form);
-        }
+        hint=q.required===2?"dveOdpovede":"vyberOdpoved";
+        const choices=node("div");
+        task.append(choices);
+        MestoOdpovede.render(choices,q,lang,pending.token,answer);
       } else if(f) {
         const msg=node("div");msg.setAttribute("role","status");
-        msg.append(node("h3",f.spravna?tr("Správne!","Correct!"):tr("Správna odpoveď","Correct answer")+" · "+f.answer));
+        if(f.ciastocna)msg.append(node("strong",tr("Jedna z dvoch správne · polovica odmeny","One of two correct · half reward")));
+        msg.append(node("h3",f.spravna?tr("Správne!","Correct!"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer"))+" · "+f.answer));
         if(!f.spravna) {
           if(f.why)hint="oprava";
           msg.append(node("p",f.why));
@@ -238,7 +232,7 @@ function pripravitStavebnyPanel({read,write,math}) {
   }
   const hints={ucenie:["Pri každom predmete vidíš svoju úroveň. Vyber si predmet a stlač Precvičovať.","You can see your level in each subject. Choose a subject and select Practise."],
     vyberOdpoved:["Vyber jednu z ponúknutých odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away."],
-    napisOdpoved:["Napíš odpoveď do poľa. Potom stlač Odpovedať alebo kláves Enter.","Type your answer in the box. Then select Answer or press Enter."],
+    dveOdpovede:["Označ dve možnosti a potvrď výber. Za jednu správnu získaš polovicu odmeny.","Select two choices and confirm. One correct choice earns half the reward."],
     oprava:["Pozri si správnu odpoveď a vysvetlenie. Potom stlač Ďalšia otázka.","Read the correct answer and its explanation. Then select Next question."],
     pokracovanie:["O chvíľu hra pokračuje sama.","The game will continue on its own in a moment."],
     dalsia:["Keď chceš pokračovať, stlač Ďalšia otázka.","Select Next question when you’re ready to continue."],

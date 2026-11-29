@@ -153,7 +153,7 @@ function prepareHouse({read,write,goHome}) {
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
       $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
       $("dom-zoznam").textContent=tr("Veci v izbe","Items in this room");
-      scene(detail.mesto?.osvetlenie==="noc");layout(changed);
+      scene(MestoCas.here().night>=.5);layout(changed);
     }
     if(h.notice && lastNotice!==h.level && !dialog.open && !$("rodic-dialog").open){
       lastNotice=h.level;offer(true);
@@ -279,6 +279,7 @@ function prepareHouse({read,write,goHome}) {
   selector.onchange=()=>{selected=Number(selector.value);rerender();};
   $("stavba-panel").addEventListener("close",()=>{if(read())rerender();});
   document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
+  document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night>=.5);});
   new ResizeObserver(()=>layout(true)).observe(view);
   document.addEventListener("mestecko:stav",e=>renderHouse(e.detail));
 }
