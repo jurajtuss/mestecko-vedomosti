@@ -36,6 +36,7 @@ function prepareHouse({read,write,goHome}) {
   const view = $("izba-kresba"), canvas = $("dom-platno"), ctx = canvas.getContext("2d");
   const selector = $("izba-volba"), dialog = $("dom-dialog"), caption = $("izba-veci");
   const roomsEn = ["Living room","Children’s room","Bedroom","Hall","Kitchen","Garden"];
+  const roomIcons = {obyvacka:"🛋️", detska:"🧸", spalna:"🛏️", predsien:"🚪", kuchyna:"🍽️", zahrada:"🌻", balkon:"🪴"};
   const namesEn = {
     obyvacka:["Bookshelf","Globe","Houseplant","Chess set","Wall clock","Upright piano","Map rug","Television","Games console"],
     detska:["Desk lamp","Microscope","Telescope","Solar system model","Chalkboard","Learning poster","Building blocks"],
@@ -146,8 +147,19 @@ function prepareHouse({read,write,goHome}) {
       const next=entries[selected], changed=room!==next;
       if(changed){caption.textContent="";preview=null;detailed=false;}
       room=next;
-      selector.replaceChildren(...entries.map((r,i)=>new Option(tr(r.nazov,r.id==="balkon"?"Balcony":roomsEn[i]),i)));
-      selector.value=String(selected);
+      entries.forEach((entry,i)=>{
+        let choice=selector.children[i];
+        if(!choice){
+          choice=button("",()=>{selected=i;rerender();});
+          const icon=element("span");
+          icon.setAttribute("aria-hidden","true");
+          choice.append(icon,element("span"));
+          selector.append(choice);
+        }
+        choice.firstChild.textContent=roomIcons[entry.id];
+        choice.lastChild.textContent=tr(entry.nazov,entry.id==="balkon"?"Balcony":roomsEn[i]);
+        choice.setAttribute("aria-pressed",String(i===selected));
+      });
       $("dom-level").textContent="L"+h.level+" · "+HouseRules.collection(p).length+"/44";
       $("dom-level").setAttribute("aria-label",tr("Úroveň domu","House level")+" "+h.level+", "+HouseRules.collection(p).length+" "+tr("vecí zo 44","of 44 items"));
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
@@ -276,7 +288,6 @@ function prepareHouse({read,write,goHome}) {
     if(room)rerender();
   });
   $("dom-farby").onclick=palette;$("dom-prerob").onclick=()=>offer(false);
-  selector.onchange=()=>{selected=Number(selector.value);rerender();};
   $("stavba-panel").addEventListener("close",()=>{if(read())rerender();});
   document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
   document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night>=.5);});

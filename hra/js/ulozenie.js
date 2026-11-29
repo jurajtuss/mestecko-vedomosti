@@ -47,6 +47,7 @@ function jeIdPokusu(id) {
 
 function platneNastaveniaHry(nastavenia) {
   return platneNastaveniaUlozenia(nastavenia) &&
+    (nastavenia.vlastnyRocnik === undefined || typeof nastavenia.vlastnyRocnik === "boolean") &&
     (nastavenia.rocnik === undefined || (Number.isInteger(nastavenia.rocnik) && nastavenia.rocnik>=1 && nastavenia.rocnik<=9)) &&
     [nastavenia.fyzikaOd,nastavenia.chemiaOd].every(v=>v===undefined || v===6 || v===7) &&
     typeof nastavenia.zvolenyJazyk === "boolean" &&
@@ -173,6 +174,25 @@ function vytvoritUlozenieHry({
   }
 
   function nacitatHernyStav(zapis, povolitMigraciu = false) {
+    const result=dekodovatHernyStav(zapis,povolitMigraciu);
+    if (!result) return result;
+    const n=stav.nastavenia;
+    if (n.vek>14 && n.rocnik && n.rocnik!==9 && !n.vlastnyRocnik) {
+      n.rocnik=9;
+      n.vlastnyRocnik=false;
+      obnovitPocitadlaRocnika(stav.priebeh);
+      result.migrovane=true;
+    }
+    return result;
+  }
+
+  function obnovitPocitadlaRocnika(priebeh) {
+    for (const rec of [priebeh.matematika,...Object.values(priebeh.ucivo || {})]) {
+      if (rec) obnovitPocitadlaUrovne(rec,rec.uroven || 1);
+    }
+  }
+
+  function dekodovatHernyStav(zapis, povolitMigraciu) {
     try {
       const data = JSON.parse(zapis);
       if (jeZaznamUlozenia(data) && Number.isInteger(data.verzia) && data.verzia > VERZIA_ULOZENIA_HRY) {
@@ -285,10 +305,7 @@ function vytvoritUlozenieHry({
     // Evidence for the next promotion must come from the new curriculum.
     if (stav.nastavenia.vek !== null &&
         MestoPredmety.settings(stav).rocnik !== MestoPredmety.settings(navrh).rocnik) {
-      const p = navrh.priebeh;
-      for (const rec of [p.matematika,...Object.values(p.ucivo || {})]) {
-        if (rec) obnovitPocitadlaUrovne(rec,rec.uroven || 1);
-      }
+      obnovitPocitadlaRocnika(navrh.priebeh);
     }
     navrh.revizia += 1;
     if (!platnyHernyStav(navrh)) throw new TypeError("Neplatný návrh uloženia.");
@@ -339,7 +356,7 @@ function vytvoritUlozenieHry({
     nacitat: () => vykonat(),
 
     nastavit(zmeny) {
-      const kluce = ["jazyk", "zvuk", "zvolenyJazyk", "vek","rocnik","fyzikaOd","chemiaOd"];
+      const kluce = ["jazyk", "zvuk", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
       const zmenene = Object.entries(zmeny).filter(([, hodnota]) => hodnota !== undefined);
       if (zmenene.some(([kluc]) => !kluce.includes(kluc))) throw new TypeError("Neznáme nastavenie hry.");
       return vykonat((navrh) => {
