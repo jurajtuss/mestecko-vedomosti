@@ -55,6 +55,15 @@ const MestoOdpovede = (() => {
   function math(task,lang,key,grade=9) {
     const answer = lang==="sk" ? task.spravnaOdpoved.replace(".",",") : task.spravnaOdpoved;
     const q={prompt:task.texty[lang].replace(/−/g,"-"),answers:[answer],options:[],why:task.vysvetlenie?.[lang] || ""};
+    if (grade === 1 && /^\d+$/.test(answer)) {
+      const max = task.uroven === 1 ? 10 : 20;
+      const n = Number(answer);
+      for (let d=1; q.options.length<3; d++) {
+        for (const candidate of [n+d,n-d]) {
+          if (candidate >= 0 && candidate <= max) q.options.push(String(candidate));
+        }
+      }
+    }
     if (task.dveMoznosti && grade>=5) {
       const n=Number(answer), delta=2+seed(task.idOtazky)%5;
       const plus=(a,b)=>a+" + "+b, minus=(a,b)=>a+" - "+b;
@@ -115,5 +124,5 @@ const MestoOdpovede = (() => {
     }
     host.replaceChildren(group);
   }
-  return {question,math,grade,render};
+  return {seed,question,math,grade,render};
 })();

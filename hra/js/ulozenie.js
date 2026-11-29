@@ -281,6 +281,15 @@ function vytvoritUlozenieHry({
     if (!vysledok) return prehlad("bezZmeny");
     if (typeof vysledok === "string") return prehlad(vysledok);
 
+    // After changing school year, keep the town and the practice levels.
+    // Evidence for the next promotion must come from the new curriculum.
+    if (stav.nastavenia.vek !== null &&
+        MestoPredmety.settings(stav).rocnik !== MestoPredmety.settings(navrh).rocnik) {
+      const p = navrh.priebeh;
+      for (const rec of [p.matematika,...Object.values(p.ucivo || {})]) {
+        if (rec) obnovitPocitadlaUrovne(rec,rec.uroven || 1);
+      }
+    }
     navrh.revizia += 1;
     if (!platnyHernyStav(navrh)) throw new TypeError("Neplatný návrh uloženia.");
     if (trvalo && !zapisat(KLUC_ULOZENIA_HRY, JSON.stringify(navrh))) {

@@ -108,8 +108,8 @@ function prepareParent({read,update}) {
     if(!valid(read()))return authentication();
     const st=read(),n=MestoPredmety.settings(st);
     start(tr("Nastavenia učenia","Learning settings"),
-      tr("Po zmene veku skontrolujte navrhnutý ročník. Môžete zmeniť jazyk hry, začiatok fyziky a chémie aj úroveň učiva od 1 do 9 pre každý školský predmet. Zmeny potvrďte tlačidlom Uložiť.",
-         "After changing the age, check the suggested school grade. You can change the game language, when physics and chemistry begin, and the learning level from 1 to 9 for each subject. Choose Save to apply your changes."));
+      tr("Po zmene veku skontrolujte navrhnutý ročník. Ročník určuje, aké učivo dieťa dostane. Stupeň precvičovania 1 až 9 mení náročnosť v jeho rámci. Postup o jeden stupeň si dieťa môže vybrať po 100 bežných odpovediach na aktuálnom stupni v predmete, ak z posledných 30 zvládne aspoň 26. Zmeny potvrďte tlačidlom Uložiť.",
+         "After changing the age, check the suggested school grade. The school grade sets the scope of the lessons. Practice levels 1 to 9 adjust difficulty within that scope. After 100 regular answers at the current level in a subject, a child can move up one level with at least 26 correct in the last 30. Choose Save to apply your changes."));
     const fields={};const [f,save]=form(dialog,tr("Uložiť","Save"),async()=>{
       const changes={jazyk:language.value,vek:Number(age.value),rocnik:Number(grade.value),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value)};
       if(!Number.isSafeInteger(changes.vek) || changes.vek<1)return;
@@ -129,7 +129,7 @@ function prepareParent({read,update}) {
     const phy=field(f,tr("Fyzika od ročníka a úrovne","Physics from grade and level"),selectNumber(6,7,n.fyzikaOd || 6));
     const chem=field(f,tr("Chémia od ročníka a úrovne","Chemistry from grade and level"),selectNumber(6,7,n.chemiaOd || 7));
     const initial={jazyk:n.jazyk,vek:n.vek,rocnik:n.rocnik,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
-    f.append(element("h3",tr("Úroveň učiva podľa školského predmetu","Learning level by subject")));
+    f.append(element("h3",tr("Stupeň precvičovania podľa predmetu","Practice level by subject")));
     for(const [id,pair] of Object.entries(subjectNames)){
       const l=(id==="matematika"?stavMatematiky(st.priebeh):MestoPredmety.stateFor(st.priebeh,id)).uroven;
       const el=field(f,tr(...pair),selectNumber(1,9,l));fields[id]={input:el,initial:String(l)};

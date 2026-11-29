@@ -52,7 +52,7 @@ function pripravitStavebnyPanel({read,write,math}) {
       const current=change=>commit(st=>st.nastavenia.jazyk===lang?change(st):null);
       const ask=(feedback=null)=>current(st=>MestoPredmety.open(st,id,feedback));
       body.append(action(tr("‹ Školské predmety","‹ School subjects"),()=>{subject=null;render();}));
-      const header=node("p",name(MestoPredmety.names[id])+" · "+tr("Úroveň","Level")+" "+rec.uroven);
+      const header=node("p",name(MestoPredmety.names[id])+" · "+tr("Ročník","Grade")+" "+conf.rocnik+" · "+tr("Stupeň","Practice level")+" "+rec.uroven);
       body.append(header);
       if(rules.odmena===3) body.append(node("p",tr("Opakovanie zvládnutého učiva","Review of mastered topics")));
       const pending=rec.pending, f=MestoPredmety.feedbackFor(rec,id,lang);
@@ -88,7 +88,7 @@ function pripravitStavebnyPanel({read,write,math}) {
         if(f.kind==="regular" && f.zmenaMinci)msg.append(node("p",(f.zmenaMinci>0?"+":"")+money(f.zmenaMinci)));
         if(f.vec || f.zvieratko)msg.append(node("p",tr("★ Výborne! Niečo nové pribudlo v tvojom dome.","★ Well done! Something new has appeared in your house.")));
         if(f.kind==="bonus" && f.zmenaMinci===10)msg.append(node("p",tr("★ Výborne! Získavaš 10 mincí.","★ Well done! You earn 10 coins.")));
-        if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Úroveň","Level")+" "+f.koniecSkusky.uroven));
+        if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
         task.append(msg);
         if(f.spravna && f.kind!=="bonus" && !f.koniecSkusky) {
           hint="pokracovanie";
@@ -96,7 +96,7 @@ function pripravitStavebnyPanel({read,write,math}) {
         } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask(f.id)));
       } else if(rec.ponukaUrovne) {
         hint="ponukaUrovne";
-        task.append(node("h3",tr("Vyskúšať úroveň","Try level")+" "+rec.ponukaUrovne.ciel+"?"));
+        task.append(node("h3",tr("Vyskúšať stupeň","Try level")+" "+rec.ponukaUrovne.ciel+"?"));
         for(const [yes,title] of [[true,tr("Vyskúšať","Try it")],[false,tr("Ešte zostať","Stay here")]]) {
           task.append(action(title,()=>current(st=>{
             const p=MestoPredmety.decide(st,id,rec.ponukaUrovne.id,yes);
@@ -112,7 +112,7 @@ function pripravitStavebnyPanel({read,write,math}) {
     }
     body.append(node("p",tr("Školský ročník","School grade")+" "+conf.rocnik+" · ★ "+(state.priebeh.hviezdy || 0)));
     function subjectRow(label, level, detail, start) {
-      const title = label + " · " + tr("Úroveň", "Level") + " " + level;
+      const title = label + " · " + tr("Stupeň", "Practice level") + " " + level;
       const practice = action(tr("Precvičovať", "Practise"), start);
       practice.setAttribute("aria-label", practice.textContent + " · " + title);
       row(title, detail, practice);
@@ -230,13 +230,13 @@ function pripravitStavebnyPanel({read,write,math}) {
     if(active && container.dataset.aktivny!==active)showSelectedSubject(container);
     container.dataset.aktivny=active||"";
   }
-  const hints={ucenie:["Pri každom predmete vidíš svoju úroveň. Vyber si predmet a stlač Precvičovať.","You can see your level in each subject. Choose a subject and select Practise."],
+  const hints={ucenie:["Pri každom predmete vidíš svoj stupeň precvičovania. Vyber si predmet a stlač Precvičovať.","You can see your level in each subject. Choose a subject and select Practise."],
     vyberOdpoved:["Vyber jednu z ponúknutých odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away."],
     dveOdpovede:["Označ dve možnosti a potvrď výber. Za jednu správnu získaš polovicu odmeny.","Select two choices and confirm. One correct choice earns half the reward."],
     oprava:["Pozri si správnu odpoveď a vysvetlenie. Potom stlač Ďalšia otázka.","Read the correct answer and its explanation. Then select Next question."],
     pokracovanie:["O chvíľu hra pokračuje sama.","The game will continue on its own in a moment."],
     dalsia:["Keď chceš pokračovať, stlač Ďalšia otázka.","Select Next question when you’re ready to continue."],
-    ponukaUrovne:["Stlač Vyskúšať, ak chceš skúsiť ponúknutú úroveň. Ak chceš pokračovať na svojej úrovni, stlač Ešte zostať.","Select Try it to try the level on offer. To keep practising at your current level, select Stay here."],
+    ponukaUrovne:["Stlač Vyskúšať, ak chceš skúsiť ponúknutý stupeň. Ak chceš pokračovať na svojom stupni, stlač Ešte zostať.","Select Try it to try the level on offer. To keep practising at your current level, select Stay here."],
     stavby:["Pozri si získané diely, hraj minihry a vylepšuj auto a tím.","View your parts, play minigames and upgrade the car and team."],
     uzemia:["Podmienky pri každej parcele ukazujú, kedy ju môžeš získať za mince alebo povolenie.","Each plot lists its requirements and price in coins or a permit."],
     urovne:["Pri budove uvidíš potrebné kroky a cenu jej ďalšej úrovne.","Each building shows the steps and price needed for its next level."]};

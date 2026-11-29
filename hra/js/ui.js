@@ -16,8 +16,8 @@
     dom: "Pribudol nový dom.",
     novaVec: "★ Výborne! Niečo nové pribudlo v tvojom dome.",
     bonusMince: "★ Výborne! Získavaš 10 mincí.",
-    koniecSkusky: (spravne, uroven) => `Výsledok skúšky ${spravne}/10. Matematika je na úrovni ${uroven}.`,
-    ponukaUrovne: (uroven) => `Chceš skúsiť úroveň ${uroven}?`,
+    koniecSkusky: (spravne, uroven) => `Výsledok skúšky ${spravne}/10. Stupeň precvičovania v matematike je ${uroven}.`,
+    ponukaUrovne: (uroven) => `Chceš skúsiť stupeň ${uroven}?`,
     odmietnute: "Prehliadač odmietol uloženie. Neuložené zmeny sa po zatvorení tejto karty stratia.",
     bezZamku: "Prehliadač nevie bezpečne uložiť hru pri viacerých kartách. Neuložené zmeny sa po zatvorení tejto karty stratia.",
     poskodene: "Uloženú hru sa nepodarilo načítať. Neuložené zmeny sa po zatvorení tejto karty stratia.",
@@ -129,7 +129,7 @@
     if(moznoOdpovedat){
       const q=MestoOdpovede.math(zadanie,jazyk,aktivna.id,MestoPredmety.settings(stav).rocnik);
       prvok("otazka-text").textContent=q.prompt;
-      MestoOdpovede.render(host,q,jazyk,aktivna.id,value=>odoslat(aktivna.id,value,jazyk));
+      MestoOdpovede.render(host,q,jazyk,aktivna.id,value=>odoslat(aktivna.id,value,jazyk,zadanie.idOtazky));
     }else host.replaceChildren();
     prvok("cena").hidden = druh === "bonus" || druh === "skuska";
     skrytAkcie("dalsia", !otvorena || aktivna?.druh !== "vysledok" || Boolean(oneskorenyVysledok));
@@ -180,7 +180,7 @@
     const veci = priebeh.veci ?? [];
     const zbierka = veci.map((id) => katalogVeciL1.find((vec) => vec.id === id)).filter(Boolean);
     prvok("mince").textContent = mince.toLocaleString(jazyk);
-    prvok("uroven").textContent = texty.urovenNazov + " " + mat.uroven;
+    prvok("uroven").textContent = (jazyk === "sk" ? "Ročník " : "Grade ") + MestoPredmety.settings(stav).rocnik + (jazyk === "sk" ? " · Stupeň " : " · Practice level ") + mat.uroven;
     prvok("krok-postup").textContent = mat.spravneDoKroku + "/" + pravidla.prahKroku;
     const bonusPostup = stav.cakajuce.bonus ? SPRAVNE_NA_BONUS : mat.spravneDoBonusu;
     prvok("bonus-postup").textContent = bonusPostup + "/" + SPRAVNE_NA_BONUS;
@@ -312,13 +312,13 @@
     }, trvanie);
   }
 
-  async function odoslat(id,zadana,jazyk){
+  async function odoslat(id,zadana,jazyk,zobrazeneId){
     const aktivna=zobrazenaMatematika();
     if(odosiela || !matematikaOtvorena || aktivna?.id!==id || !aktivna.zadanie)return;
     odosiela = true;
     try {
       const prehlad = await ulozenie.potvrditPokus(aktivna.id,
-        (pokus) => pokus.stav.nastavenia.jazyk===jazyk ? vyhodnotitMatematickuOdpoved(pokus, zadana) : null);
+        (pokus) => pokus.stav.nastavenia.jazyk===jazyk ? vyhodnotitMatematickuOdpoved(pokus, zadana, miestnyDatum(), Math.random, zobrazeneId) : null);
       if (prehlad.vysledok === "potvrdene" || prehlad.vysledok === "docasne") {
         const vysledok = prehlad.stav.posledne[aktivna.druh].vysledok;
         zvuk.effect(zvukOdpovede(vysledok));
