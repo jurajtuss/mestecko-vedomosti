@@ -58,7 +58,18 @@ const MestoPredmety = (() => {
       const later=rec.dalsiDen.find(e=>e.datum<day && eligible(e.otazka));
       let task;
       if (soon || later) task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
-      else {
+      else if (subject==='logika') {
+        const history=rec.historiaLogiky || rec.nedavne;
+        const waiting=new Set(rec.skoro.filter(e=>e.otazka.uroven===rec.uroven).map(e=>e.otazka.idOtazky));
+        const pool=MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
+        const fresh=pool.filter(q=>!waiting.has(q.idOtazky));
+        const recentFamilies=history.slice(-2).map(MestoUcivo.logicFamily);
+        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf).filter(q=>
+          !waiting.has(q.idOtazky) && !history.slice(-8).includes(q.idOtazky) &&
+          !recentFamilies.includes(MestoUcivo.logicFamily(q.idOtazky)));
+        const ordinary=fresh.length ? fresh : pool;
+        task=MestoUcivo.pickLogic(pairs.length && Math.random()<0.15 ? pairs : ordinary,history,Math.random);
+      } else {
         const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf)
           .filter(q=>!rec.nedavne.slice(-8).includes(q.idOtazky));
         const pool=pairs.length && Math.random()<0.15 ? pairs : MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
@@ -87,11 +98,13 @@ const MestoPredmety = (() => {
     if(expected && task.idOtazky!==expected)return null;
     const result={id:token,spravna:credit===1,ciastocna:credit===0.5,odpoved:[].concat(value).join(" · "),zadanie:task};
     rec.pending=null;
+    if (subject==='logika') rec.historiaLogiky=[...(rec.historiaLogiky || rec.nedavne),task.idOtazky].slice(-20);
     if(pending.kind!=='regular') MestoPrijem.update(p, Date.now(), 'answer', null);
     if(pending.kind==='regular') {
       const key=MestoUcivo.slot(subject);
       const rules={subject,lang:conf.jazyk,band:MestoUcivo.band(subject,rec.uroven),badgeKey:key==='fyzika'?'priroda':key,
         pool:level=>MestoUcivo.pool(subject,level,rec.uroven,conf,true)};
+      if (subject==='logika') rules.pickBonus=(pool,random)=>MestoUcivo.pickLogic(pool,rec.historiaLogiky,random);
       for(const next of vyhodnotitBezneZadanie(p,rec,task,result,day,Math.random,rules)) {
         const kind=next.druh==='skuska'?'exam':'bonus';
         rec[kind]=pack(next.zadanie,kind);
