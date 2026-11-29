@@ -243,15 +243,13 @@
     vykreslit(await nastavit({ jazyk: volbaJazyka.value }));
   });
 
-  vek.addEventListener("input", () => {
-    if (+vek.value>0) prvok("rocnik").value=String(MestoUcivo.grade(+vek.value));
-  });
+  const selectedGrade=MestoUcivo.bindGrade(vek,prvok("rocnik"));
   prvok("vek-form").addEventListener("submit", async (udalost) => {
     udalost.preventDefault();
     if (!stav?.nastavenia.zvolenyJazyk || stav.nastavenia.vek !== null) return;
     const cislo = Number(vek.value);
     if (!Number.isSafeInteger(cislo) || cislo <= 0) return;
-    const prehlad = await nastavit({vek:cislo, rocnik:+prvok("rocnik").value});
+    const prehlad = await nastavit({vek:cislo,...selectedGrade()});
     upravaVeku = false;
     miesto = "hra";
     vykreslit(prehlad);

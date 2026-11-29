@@ -89,7 +89,7 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
     ? {...task,dveMoznosti:true} : task;
 }
 
-function vytvoritBonusoveZadanie(mat, nahodne, pool) {
+function vytvoritBonusoveZadanie(mat, nahodne, pool, pick=vyberNahodne) {
   const ciel = Math.min(mat.uroven + 1, 9);
   for (let uroven = ciel; uroven >= 1; uroven -= 1) {
     const sada = pool(uroven);
@@ -97,10 +97,10 @@ function vytvoritBonusoveZadanie(mat, nahodne, pool) {
     const bezChyby = sada.filter((otazka) => !Object.hasOwn(mat.chybyOtazok, otazka.idOtazky));
     if (bezChyby.length) {
       const najlahsia = Math.min(...bezChyby.map(({ narocnost }) => narocnost));
-      return vyberNahodne(bezChyby.filter(({ narocnost }) => narocnost === najlahsia), nahodne);
+      return pick(bezChyby.filter(({ narocnost }) => narocnost === najlahsia), nahodne);
     }
     const najstarsia = Math.min(...sada.map(({ idOtazky }) => mat.chybyOtazok[idOtazky]));
-    return vyberNahodne(sada.filter(({ idOtazky }) => mat.chybyOtazok[idOtazky] === najstarsia), nahodne);
+    return pick(sada.filter(({ idOtazky }) => mat.chybyOtazok[idOtazky] === najstarsia), nahodne);
   }
   throw new Error("Chýba základná sada matematiky.");
 }
@@ -211,7 +211,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
 
   if (mat.spravneDoBonusu === SPRAVNE_NA_BONUS) {
     mat.spravneDoBonusu = 0;
-    dalsiePokusy.push({ druh: "bonus", zadanie: vytvoritBonusoveZadanie(mat, nahodne, predmet.pool) });
+    dalsiePokusy.push({ druh: "bonus", zadanie: vytvoritBonusoveZadanie(mat, nahodne, predmet.pool, predmet.pickBonus) });
   }
   return dalsiePokusy;
 }

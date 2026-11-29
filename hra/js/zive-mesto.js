@@ -261,6 +261,34 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  function fountainWater(c,f,t,night){
+    c.save();
+    c.translate(f.x+f.w/2,f.y+f.h*.60);
+    c.scale(f.w/175,f.h/111);
+    c.lineCap="round";
+    const lit=night?"rgba(157,211,236,.77)":"rgba(240,253,255,.9)";
+    const shade=night?"rgba(89,158,192,.55)":"rgba(91,176,190,.64)";
+    for(const side of [-1,1]){
+      for(let stream=0;stream<2;stream++){
+        const reach=side*(15+stream*10),peak=18+stream*9+2*Math.sin(t*2.4+stream);
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(reach*.48,-peak*2,reach,2);
+        c.strokeStyle=shade;c.lineWidth=1.6;c.stroke();
+        for(let j=0;j<4;j++){
+          const u=(t*.85+j/4+stream*.13)%1;
+          oval(c,reach*u,-4*peak*u*(1-u)+2*u,.9,1.4,lit);
+        }
+        const phase=(t*.79+stream*.46+(side+1)*.12)%1;
+        c.save();c.globalAlpha*=1-phase;c.beginPath();
+        c.ellipse(reach,2,2+phase*10,1+phase*2.6,0,0,2*Math.PI);
+        c.strokeStyle=lit;c.lineWidth=.95;c.stroke();c.restore();
+      }
+    }
+    for(let j=0;j<9;j++){
+      const u=(t*.95+j/9)%1,peak=48+3*Math.sin(t*2.1);
+      oval(c,Math.sin(j*2.4+t)*(.7+u*1.7),-peak*u,1.3-.55*u,2.3,lit);
+    }
+    c.restore();
+  }
   function lampLight(c,x,y,width){
     c.save();c.translate(x,y);c.scale(width/10,width/10);
     c.globalCompositeOperation="screen";
@@ -431,14 +459,18 @@ const MestoKresba = (() => {
   }
   // The central public fountain has its own map ID; purchases carry a separate pick ID.
   const squareLayout=[
-    ["ovocny_strom",3,674,426,33],["socha",5,901,429,20],["lampa",1,703,426,10],
-    ["lampa",1,909,455,10],["lavicka",0,702,458,32],["zahon",2,888,482,24],["fontana",4,751,506,33]
+    ["ovocny_strom",3,674,426,33],["socha",5,901,429,20],["lampa",1,739,375,10],
+    ["lampa",1,830,375,10],["lavicka",0,702,458,32],["zahon",2,888,482,24],["fontana",4,751,506,33]
   ];
+  // Foot of each standard on the verge of the painted street, in island coordinates.
+  const roadLights=[[761,536],[861,544],[751,591],[863,606],[743,639],[867,641],
+    [597,533],[1007,567],[488,558],[1222,582],[736,344],[810,302]];
   const squareMasks=new Map();
   function prepareSquare(active,c){
     const mods=active.squareDecorations;
     active.squareItems=[];
-    for(const [id,i,x,y,width] of squareLayout){
+    const layout=mods.noc ? squareLayout.concat(roadLights.map(([x,y])=>["noc",1,x,y,10])) : squareLayout;
+    for(const [id,i,x,y,width] of layout){
       if(!mods[id])continue;
       const image=tile(i,mods),height=width*image.height/image.width;
       if(!squareMasks.has(i)){
@@ -449,7 +481,7 @@ const MestoKresba = (() => {
         squareMasks.set(i,MestoPobrezie.paintedMask(id,left,top,ink,id==="lavicka"?8:64));
       }
       active.squareItems.push({id,image,x,y,width,height,hit:squareMasks.get(i)});
-      if(id==="lampa" && active.night)lampLight(c,x,y,width);
+      if(i===1 && active.night)lampLight(c,x,y,width);
     }
   }
   function pickSquare(active,wx,wy){
@@ -551,8 +583,7 @@ const MestoKresba = (() => {
     for(let i=0;i<23;i++){const x=(i*349+39)%1650,y=842+i*13%88+Math.sin(t*.45+i)*2;
       stroke(c,[[x,y],[x+3,y+.6],[x+9+2*sway,y]],night?"rgba(126,195,212,.25)":"rgba(239,252,242,.48)",.85);}
     for(let i=0;i<5;i++){const x=400+i*39+move*58,y=138+i%3*8+2*Math.sin(t+i);stroke(c,[[x-3,y-1.6*sway],[x,y+.7],[x+3,y-1.6*sway]],"#4a5d61",.9);}
-    for(let i=0;i<9;i++){const a=(t*.68+i/9)%1, x=803+(i%3-1)*2.8;
-      oval(c,x+Math.sin(a*3+i)*1.7,443-a*45,1,2.6,night?"rgba(170,228,246,.6)":"rgba(231,251,255,.76)");}
+    fountainWater(c,window.MESTO_DATA.parts.fontana,reducedMotion?0:t,night);
     for(const {item:f,leaf} of active.trees || []){
       c.save();c.translate(f.x+f.w*.5,f.y+f.h*.72);c.rotate(.014*Math.sin(t*.66+f.x));c.drawImage(leaf,-f.w*.5,-leaf.height);c.restore();
     }

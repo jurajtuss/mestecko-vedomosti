@@ -71,16 +71,22 @@ function prepareParent({read,update}) {
     const [f,submit]=form(dialog,tr("Pokračovať","Continue"),async()=>{
       const ok=isPin?(await pinDigest(first.value,auth.pin.salt))===mark:Number(first.value)===a*b && Number(second.value)===c-d;
       if(!dialog.open || epoch!==stamp)return;
-      let accepted=false;
+      let accepted=false,offerPin=false;
       const saved=await update(st=>{
         const data={...parent(st)};
         if(fingerprint(st)!==mark || (data[kind+"Until"]||0)>Date.now())return false;
         const count=ok?0:(data[kind+"Bad"]||0)+1, blocked=count>=(isPin?5:3);
         data[kind+"Bad"]=blocked?0:count;data[kind+"Until"]=blocked?Date.now()+(isPin?30000:300000):0;
+        offerPin=ok && !isPin && !data.pinSetupOffered;
+        if(offerPin)data.pinSetupOffered=true;
         st.priebeh.rodic=data;accepted=ok;return true;
       });
       if(!dialog.open || epoch!==stamp)return;
-      if(accepted && saved && fingerprint(read())===mark){grant={fingerprint:mark};overview();}
+      if(accepted && saved && fingerprint(read())===mark){
+        grant={fingerprint:mark};
+        if(offerPin)pinSettings(true);
+        else overview();
+      }
       else authentication(tr("Overenie neprešlo.","Verification was unsuccessful."));
     });
     if(isPin)first=field(f,tr("Štvormiestny PIN","Four-digit PIN"),pinInput());
@@ -111,12 +117,15 @@ function prepareParent({read,update}) {
       tr("Po zmene veku skontrolujte navrhnutý ročník. Ročník určuje, aké učivo dieťa dostane. Stupeň precvičovania 1 až 9 mení náročnosť v jeho rámci. Postup o jeden stupeň si dieťa môže vybrať po 100 bežných odpovediach na aktuálnom stupni v predmete, ak z posledných 30 zvládne aspoň 26. Zmeny potvrďte tlačidlom Uložiť.",
          "After changing the age, check the suggested school grade. The school grade sets the scope of the lessons. Practice levels 1 to 9 adjust difficulty within that scope. After 100 regular answers at the current level in a subject, a child can move up one level with at least 26 correct in the last 30. Choose Save to apply your changes."));
     const fields={};const [f,save]=form(dialog,tr("Uložiť","Save"),async()=>{
-      const changes={jazyk:language.value,vek:Number(age.value),rocnik:Number(grade.value),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value)};
+      const changes={jazyk:language.value,vek:Number(age.value),...selectedGrade(),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value)};
       if(!Number.isSafeInteger(changes.vek) || changes.vek<1)return;
       const levels=Object.entries(fields).filter(([,v])=>v.input.value!==v.initial);
       // Merge only fields changed by this parent with the latest locked state.
       const applied=await change(s=>{
-        for(const [k,v] of Object.entries(changes))if(v!==initial[k])s.nastavenia[k]=v;
+        if(changes.vek!==initial.vek || changes.rocnik!==initial.rocnik || changes.vlastnyRocnik!==initial.vlastnyRocnik){
+          Object.assign(s.nastavenia,{vek:changes.vek,rocnik:changes.rocnik,vlastnyRocnik:changes.vlastnyRocnik});
+        }
+        for(const k of ["jazyk","fyzikaOd","chemiaOd"])if(changes[k]!==initial[k])s.nastavenia[k]=changes[k];
         for(const [id,v] of levels)manual(s,id,Number(v.input.value));
         return true;
       });
@@ -125,10 +134,11 @@ function prepareParent({read,update}) {
     const language=field(f,tr("Jazyk hry","Game language"),select([["sk","Slovenčina"],["en","English"]],n.jazyk));
     const age=field(f,tr("Vek","Age"),input("number"));age.min=1;age.step=1;age.value=n.vek;
     const grade=field(f,tr("Školský ročník","School grade"),selectNumber(1,9,n.rocnik));
-    age.oninput=()=>{if(+age.value>0)grade.value=MestoUcivo.grade(+age.value);};
+    const custom=n.vlastnyRocnik ?? n.rocnik!==MestoUcivo.grade(n.vek);
+    const selectedGrade=MestoUcivo.bindGrade(age,grade,custom);
     const phy=field(f,tr("Fyzika od ročníka a úrovne","Physics from grade and level"),selectNumber(6,7,n.fyzikaOd || 6));
     const chem=field(f,tr("Chémia od ročníka a úrovne","Chemistry from grade and level"),selectNumber(6,7,n.chemiaOd || 7));
-    const initial={jazyk:n.jazyk,vek:n.vek,rocnik:n.rocnik,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
+    const initial={jazyk:n.jazyk,vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
     f.append(element("h3",tr("Stupeň precvičovania podľa predmetu","Practice level by subject")));
     for(const [id,pair] of Object.entries(subjectNames)){
       const l=(id==="matematika"?stavMatematiky(st.priebeh):MestoPredmety.stateFor(st.priebeh,id)).uroven;
@@ -222,7 +232,7 @@ function prepareParent({read,update}) {
     credits.append(source," · ",license);
     dialog.append(button(tr("Späť","Back"),()=>overview()),credits);
   }
-  function pinSettings() {
+  function pinSettings(firstVisit=false) {
     if(!valid(read()))return authentication();
     const had=Boolean(parent(read()).pin);
     start(had?tr("Zmeniť PIN","Change PIN"):tr("Nastaviť PIN","Set PIN"),had
@@ -230,27 +240,109 @@ function prepareParent({read,update}) {
            "Enter the new four-digit PIN in both boxes and choose Save PIN. Use the new PIN the next time you enter.")
       : tr("Vyberte si štvormiestny PIN, napíšte ho do oboch polí a zvoľte Uložiť PIN. Nabudúce ním otvoríte rodičovskú zónu.",
            "Choose a four-digit PIN, enter it in both boxes and choose Save PIN. Next time, use it to open the parent zone."));
+    if(firstVisit)dialog.append(element("p",tr("Príklady ste vyriešili. Nastavte si štvormiestny PIN a nabudúce ním otvoríte rodičovskú zónu.",
+      "You solved both problems. Set a four-digit PIN to open the parent zone next time.")));
     const [f,save]=form(dialog,tr("Uložiť PIN","Save PIN"),async()=>{
       if(code.value!==again.value){notice(tr("Obidva zadania PIN-u musia byť rovnaké.","Both PIN entries must match."));return;}
       const stamp=epoch,salt=hex(crypto.getRandomValues(new Uint8Array(16)));
       const digest=await pinDigest(code.value,salt);
       if(stamp!==epoch || !grant)return;
-      const done=await change(st=>{st.priebeh.rodic={...parent(st),pin:{salt,digest},pinBad:0,pinUntil:0};return true;});
+      const done=await change(st=>{st.priebeh.rodic={...parent(st),pin:{salt,digest},pinSetupOffered:true,pinBad:0,pinUntil:0};return true;});
       if(done && dialog.open && stamp===epoch){grant={fingerprint:digest};overview(tr("PIN je uložený.","PIN saved."));}
     });
     const code=field(f,tr("Nový štvormiestny PIN","New four-digit PIN"),pinInput());
     const again=field(f,tr("Zopakovať PIN","Repeat PIN"),pinInput());f.append(save);
+    if(firstVisit)dialog.append(button(tr("Teraz nie","Not now"),()=>overview()));
+    code.focus();
     if(had) dialog.append(button(tr("Zrušiť PIN","Remove PIN"),()=>{
       start(tr("Zrušiť PIN?","Remove PIN?"),
         tr("Tlačidlo Potvrdiť zrušenie odstráni PIN a zatvorí rodičovskú zónu. Získané zvieratká vám zostanú. Ak ste aktivovali kód zvieratiek, ostane aktívny.",
            "Choose Confirm removal to remove the PIN and close the parent zone. You keep any pets you have earned. If you have activated the pet code, it stays active."));
       dialog.append(element("p",tr("Pri ďalšom vstupe budete riešiť dva príklady.","Next time you will enter by solving two problems.")),
         button(tr("Potvrdiť zrušenie","Confirm removal"),async()=>{
-          if(await change(st=>{st.priebeh.rodic={...parent(st),pin:null,pinBad:0,pinUntil:0};return true;})){
+          if(await change(st=>{st.priebeh.rodic={...parent(st),pin:null,pinSetupOffered:true,pinBad:0,pinUntil:0};return true;})){
             grant=null;dialog.close();
           }
         }));
     }));
+  }
+  function errorTrend(){
+    const section=element("section");
+    section.className="graf-chybovosti";
+    const title=element("h3",tr("Chybovosť v čase","Error rate over time"));
+    const filters=element("div");
+    filters.className="graf-volby";
+    const period=field(filters,tr("Obdobie","Period"),select([
+      ["7",tr("7 dní","7 days")],["30",tr("30 dní","30 days")]],"7"));
+    const subjects=[["",tr("Všetky predmety","All subjects")],
+      ...Object.entries(subjectNames).map(([id,name])=>[id,tr(...name)])];
+    const subject=field(filters,tr("Školský predmet","Subject"),select(subjects,""));
+    const result=element("div");
+    section.append(title,filters,result);
+
+    const dates=new Intl.DateTimeFormat(lang(),{day:"numeric",month:"numeric",timeZone:"UTC"});
+    function draw(){
+      const days=HouseRules.daysInPeriod(read().priebeh,Number(period.value)).map(({day,subjects})=>{
+        const counts=subject.value ? [subjects[subject.value]].filter(Boolean) : Object.values(subjects);
+        const answered=counts.reduce((n,row)=>n+row.answered,0);
+        const wrong=answered-counts.reduce((n,row)=>n+row.correct,0);
+        return {label:dates.format(new Date(day+"T00:00:00Z")),answered,wrong};
+      });
+      const played=days.filter(d=>d.answered>0);
+      result.replaceChildren();
+      if(!played.length){
+        result.append(element("p",tr("Za zvolené obdobie tu ešte nie sú zaznamenané bežné odpovede.",
+          "There are no recorded regular answers for this selection yet.")));
+        return;
+      }
+      const wrong=played.reduce((n,d)=>n+d.wrong,0),answered=played.reduce((n,d)=>n+d.answered,0);
+      const percent=new Intl.NumberFormat(lang(),{style:"percent",maximumFractionDigits:1});
+      result.append(element("p",tr("Chybné odpovede","Incorrect answers")+" · "+wrong+" / "+answered+" ("+percent.format(wrong/answered)+")"));
+
+      function svgNode(tag,attributes,text){
+        const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+        for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+        if(text!==undefined)node.textContent=text;
+        return node;
+      }
+      const chart=svgNode("svg",{viewBox:"0 0 360 148",role:"img","aria-label":title.textContent});
+      const left=56,right=342,top=14,bottom=116;
+      for(const tick of [0,50,100]){
+        const y=bottom-(bottom-top)*tick/100;
+        chart.append(svgNode("line",{x1:left,x2:right,y1:y,y2:y,class:"graf-os"}),
+          svgNode("text",{x:left-6,y:y+4,"text-anchor":"end"},tick+" %"));
+      }
+      let path="",previous=false;
+      const dots=[];
+      days.forEach((day,i)=>{
+        const x=left+(right-left)*i/(days.length-1);
+        if(i===0 || i===Math.floor(days.length/2) || i===days.length-1)
+          chart.append(svgNode("text",{x,y:139,"text-anchor":i===0?"start":i===days.length-1?"end":"middle"},day.label));
+        if(!day.answered){previous=false;return;}
+        const y=bottom-(bottom-top)*day.wrong/day.answered;
+        path+=(previous?" L":" M")+x+" "+y;
+        previous=true;
+        dots.push(svgNode("circle",{cx:x,cy:y,r:days.length===7?3.6:2.6}));
+      });
+      chart.append(svgNode("path",{d:path,class:"graf-ciara"}),...dots);
+      const explanation=element("p",tr("Každý bod ukazuje podiel chybných bežných odpovedí za deň. Medzera znamená deň bez zaznamenaných odpovedí.",
+        "Each dot shows the share of regular answers that were incorrect that day. A gap means no answers were recorded."));
+      const details=element("details"),table=element("table");
+      const head=table.createTHead().insertRow();
+      for(const label of [tr("Dátum","Date"),tr("Chyby","Errors"),tr("Odpovede","Answers"),tr("Chybovosť","Error rate")]){
+        const cell=element("th",label);cell.scope="col";head.append(cell);
+      }
+      const rows=table.createTBody();
+      for(const day of played){
+        const row=rows.insertRow();
+        for(const value of [day.label,day.wrong,day.answered,percent.format(day.wrong/day.answered)])
+          row.insertCell().textContent=value;
+      }
+      details.append(element("summary",tr("Denné výsledky v číslach","Daily results in numbers")),table);
+      result.append(chart,explanation,details);
+    }
+    period.onchange=subject.onchange=draw;
+    draw();return section;
   }
   function stats(weekly) {
     if(!valid(read()))return authentication();
@@ -258,8 +350,8 @@ function prepareParent({read,update}) {
     start(weekly?tr("Posledných 7 dní","Last 7 days"):tr("Miestne štatistiky","Local statistics"),weekly
       ? tr("Prehľad zahŕňa dnešok a šesť predchádzajúcich dní. Pri každom školskom predmete s bežnými odpoveďami vidíte, koľko ich bolo správnych a koľko ich bolo spolu.",
            "This report covers today and the previous six days. For each subject with regular answers, it shows how many were correct and how many were answered in total.")
-      : tr("Tu vidíte celkový počet správnych bežných odpovedí, úroveň domu a počet vecí na tejto úrovni. Tlačidlom Zobraziť týždenný prehľad otvoríte výsledky podľa školských predmetov.",
-           "Here you can see the total number of correct regular answers, the house level and the number of items on that level. Choose Show weekly report to see results by subject."));
+      : tr("Tu vidíte celkový počet správnych bežných odpovedí, úroveň domu a počet vecí na tejto úrovni. V grafe si môžete vybrať obdobie aj školský predmet.",
+           "Here you can see the total number of correct regular answers, the house level and the number of items on that level. Choose a period and a subject in the chart."));
     if(weekly){
       const rows=HouseRules.week(p);
       if(!Object.keys(rows).length)dialog.append(element("p",tr("Za toto obdobie ešte nie sú zaznamenané bežné odpovede.","No regular answers have been recorded for this period yet.")));
@@ -271,7 +363,7 @@ function prepareParent({read,update}) {
       dialog.append(element("p",tr("Správne bežné odpovede spolu","Total correct regular answers")+" · "+(p.hviezdy || 0)),
         element("p",tr("Úroveň domu","House level")+" · L"+HouseRules.home(p).level),
         element("p",tr("Veci na tejto úrovni","Items on this level")+" · "+HouseRules.collection(p).length+"/44"),
-        button(tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
+        errorTrend(),button(tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
     }
     dialog.append(button(tr("Späť","Back"),()=>overview()));
   }
@@ -283,8 +375,22 @@ function prepareParent({read,update}) {
          "Open Learning settings to adjust what your child practises. Local statistics shows their results and weekly report. You can also manage the PIN for the parent zone here."));
     dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
-      button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),pinSettings));
-    const link=element("a",tr("Dobrovoľná podpora cez Ko-fi","Voluntary support on Ko-fi"));link.href="https://ko-fi.com/jurajtuss";link.target="_blank";link.rel="noopener noreferrer";dialog.append(link);
+      button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
+    const support=element("div");
+    support.className="kofi-podpora";
+    const link=element("a",tr("Podporiť hru na Ko-fi","Support the game on Ko-fi"));
+    link.href="https://ko-fi.com/jurajtuss";link.target="_blank";link.rel="noopener noreferrer";
+    const gift=element("p",tr(
+      "Za dobrovoľnú podporu vám v poďakovaní na Ko-fi pošleme kód na zvieratká. Nastavte si rodičovský PIN a kód tu aktivujte. Za najbližšiu správnu bonusovú odpoveď dieťa získa jedno náhodné zvieratko. Ďalšie môže získať v bonusoch spolu s vecami do domu.",
+      "As a thank-you for your support, your Ko-fi message includes a pet code. Set a parent PIN and activate the code here. Your child's next correct bonus answer earns one random pet. Later bonus answers can earn more pets or items for the house."));
+    gift.id="kofi-zvieratka";gift.hidden=true;
+    const about=button("i",()=>{
+      gift.hidden=!gift.hidden;
+      about.setAttribute("aria-expanded",String(!gift.hidden));
+    });
+    about.setAttribute("aria-label",tr("Ako získame zvieratká?","How do we get pets?"));
+    about.setAttribute("aria-controls",gift.id);about.setAttribute("aria-expanded","false");
+    support.append(link,about);dialog.append(support,gift);
     if(hasPin){
       if(HouseRules.home(st.priebeh).activated)dialog.append(element("p",tr("Kód zvieratiek je aktívny.","The pet code is active.")));
       else {

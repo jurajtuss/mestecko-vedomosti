@@ -391,12 +391,6 @@ dialog::backdrop { background: #163f4560; }
 [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {
   --clay:#85462e; --ink:#253b36; --line:#b4916f;
   background-color:rgba(255,247,225,.80);
-  background-image:
-    repeating-linear-gradient(90deg,#985a3a 0 2px,transparent 2px 6px,#985a3a 6px 8px,transparent 8px 16px),
-    repeating-linear-gradient(90deg,#985a3a 0 8px,transparent 8px 16px),
-    repeating-linear-gradient(90deg,transparent 0 6px,#985a3a 6px 16px);
-  background-size:100% 4px,100% 2px,100% 2px;
-  background-position:0 3px,0 2px,0 7px;background-repeat:no-repeat;
   color:var(--ink);border:1px solid rgba(123,81,46,.77);border-radius:14px;
   box-shadow:0 4px 16px #3d362c35;backdrop-filter:blur(3px);
   width:min(25rem,52vw);max-width:calc(100vw - 1rem);height:auto;
@@ -532,11 +526,62 @@ dialog::backdrop { background: #163f4560; }
 #rodic-dialog .miesto-zdroj a {display:inline;margin:0;white-space:nowrap;}
 @media(min-width:320px) and (max-width:450px) {
   [data-pohlad="hra"] .svet {grid-template-columns:minmax(0,1fr) max-content;}
-  [data-pohlad="hra"] .hlavicka {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:3px;}
+  [data-pohlad="hra"] .hlavicka {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3px;}
   [data-pohlad="hra"] .nastroje {flex-wrap:nowrap;}
-  .nastroje #jazyk {width:52px;min-width:44px;padding-left:5px;padding-right:15px;}
+  .nastroje #jazyk {-webkit-appearance:none;appearance:none;width:3.35rem;min-width:44px;padding-left:.45rem;padding-right:1rem;}
   .hlavicka .miestny-cas {min-width:0;}
-  .hlavicka .miestny-cas small {max-width:65px;}
+  .hlavicka .miestny-cas small {max-width:100%;font-size:.62rem;}
   .hlavicka .penazenka {justify-self:start;max-width:100%;min-width:0;padding:3px 4px;column-gap:3px;}
-  .hlavicka .penazenka strong {min-width:0;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;}
+  .hlavicka .penazenka strong {font-size:.8rem;line-height:1.15;white-space:nowrap;}
+}
+
+/* Use the same painted Greek border for every game panel. */
+dialog[open], #stavba-panel[open], #otazka-panel, #mapa-vyber {
+  background-image:
+    repeating-linear-gradient(90deg,#985a3a 0 2px,transparent 2px 6px,#985a3a 6px 8px,transparent 8px 16px),
+    repeating-linear-gradient(90deg,#985a3a 0 8px,transparent 8px 16px),
+    repeating-linear-gradient(90deg,transparent 0 6px,#985a3a 6px 16px);
+  background-size:100% 4px,100% 2px,100% 2px;
+  background-position:0 3px,0 2px,0 7px;background-repeat:no-repeat;
+}
+#mapa-vyber {padding-top:.75rem;}
+.dom-ovladanie {display:grid;gap:.45rem;justify-items:center;width:100%;}
+#izba-volba {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem;width:min(100%,54rem);}
+#izba-volba button {display:flex;align-items:center;justify-content:center;gap:.35rem;min-width:0;
+  padding:.35rem .45rem;line-height:1.15;border-radius:.8rem;}
+#izba-volba button[aria-pressed="true"] {color:#fffdf3;background:#18574b;border-color:#124639;
+  box-shadow:inset 0 -3px #e8bd74;}
+#izba-volba button span:first-child {font-size:1.15em;}
+.dom-nastroje,.kofi-podpora {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem;}
+.kofi-podpora {justify-content:flex-start;margin:.6rem 0;}
+.kofi-podpora a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  margin:0;padding:.55rem 1rem;border-radius:1.5rem;background:#185449;color:white;text-decoration:none;font-weight:700;}
+.kofi-podpora a:hover {background:#0e493e;}
+.kofi-podpora a:focus-visible {outline:3px solid #073f81;outline-offset:3px;}
+.kofi-podpora button {width:44px;height:44px;padding:0;font:italic bold 1.3rem Georgia,serif;}
+@media(max-width:680px) {
+  #izba-volba {grid-template-columns:repeat(3,minmax(0,1fr));max-width:30rem;}
+  #izba-volba button {font-size:.85rem;}
+}
+@media(max-width:360px) {
+  #izba-volba button {gap:.18rem;padding:.23rem;}
+}
+
+.graf-chybovosti {margin:1rem 0;padding:.8rem 0;border-block:1px solid #cfbea2;}
+.graf-chybovosti h3 {margin:0 0 .65rem;font:600 1.18rem Georgia,serif;}
+.graf-volby {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);gap:.6rem;}
+.graf-volby label {display:grid;align-content:start;justify-content:stretch;gap:.25rem;font-size:.87rem;}
+.graf-volby select {-webkit-appearance:none;appearance:none;width:100%;min-width:0;padding:.35rem 1.3rem .35rem .5rem;font-size:.88rem;}
+.graf-chybovosti svg {display:block;width:100%;height:auto;margin:.5rem 0;background:#fffdf5;border-radius:.55rem;}
+.graf-chybovosti svg text {font:15px sans-serif;fill:#23443d;}
+.graf-os {stroke:#d4c9b7;stroke-width:1;}
+.graf-ciara {fill:none;stroke:#176155;stroke-width:2.5;stroke-linejoin:round;}
+.graf-chybovosti circle {fill:#176155;stroke:#fffdf5;stroke-width:1;}
+.graf-chybovosti details {margin-top:.65rem;}
+.graf-chybovosti summary {cursor:pointer;color:#16594e;font-weight:700;padding:.5rem 0;}
+.graf-chybovosti th,.graf-chybovosti td {font-size:.85rem;padding:.4rem .15rem;font-variant-numeric:tabular-nums;}
+@media(max-width:380px) {
+  .graf-volby {grid-template-columns:minmax(0,1fr);gap:.35rem;}
+  .graf-volby label {grid-template-columns:3.8rem minmax(0,1fr);align-items:center;}
+  .graf-volby select {font-size:.83rem;}
 }

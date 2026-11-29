@@ -64,15 +64,21 @@ const HouseRules = (() => {
     const updated = {...days,[date]:{...current,[subject]:{answered:count.answered + 1, correct:count.correct + Number(correct)}}};
     // Moving the clock back must not discard days that will become visible again.
     const datesThroughToday = Object.keys(updated).filter(day => day <= date).sort();
-    for (const expired of datesThroughToday.slice(0, -8)) delete updated[expired];
+    for (const expired of datesThroughToday.slice(0, -30)) delete updated[expired];
     progress.dniUcenia = updated;
   }
-  function week(progress,today = new Date()) {
+  function daysInPeriod(progress,length,today=new Date()) {
+    const localDay=MestoCas.day(today,progress.rodic?.miesto || null);
+    const end=Date.parse(localDay+"T00:00:00Z");
+    return Array.from({length},(_,index)=>{
+      const day=new Date(end-(length-1-index)*86400000).toISOString().slice(0,10);
+      return {day,subjects:progress.dniUcenia?.[day] || {}};
+    });
+  }
+  function week(progress,today=new Date()) {
     const summary = {};
-    const first=Date.parse(MestoCas.day(today,progress.rodic?.miesto || null)+"T00:00:00Z");
-    for (let i = 0; i < 7; i++) {
-      const key=new Date(first-i*86400000).toISOString().slice(0,10);
-      for (const [subject,count] of Object.entries(progress.dniUcenia?.[key] || {})) {
+    for (const {subjects} of daysInPeriod(progress,7,today)) {
+      for (const [subject,count] of Object.entries(subjects)) {
         if (!summary[subject]) summary[subject] = {answered:0,correct:0};
         const row = summary[subject];
         row.answered += count.answered; row.correct += count.correct;
@@ -80,5 +86,5 @@ const HouseRules = (() => {
     }
     return summary;
   }
-  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,week};
+  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,daysInPeriod,week};
 })();

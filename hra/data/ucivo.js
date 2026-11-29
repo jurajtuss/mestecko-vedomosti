@@ -60,6 +60,25 @@ const EXTRA_HINTS = {
 
 const MestoUcivo = (() => {
   function grade(age) { return Math.max(1, Math.min(9, age - 5)); }
+  // Recalculate from the submitted age even when a browser autofills the field
+  // without an input event. An explicit choice applies only to that same age.
+  function bindGrade(age, select, initialCustom=false) {
+    let selectedFor = initialCustom ? age.valueAsNumber : null;
+    function suggest() {
+      selectedFor=null;
+      if (age.valueAsNumber > 0) select.value=String(grade(age.valueAsNumber));
+    }
+    age.addEventListener("input", suggest);
+    age.addEventListener("change", () => {
+      if (selectedFor !== age.valueAsNumber) suggest();
+    });
+    select.addEventListener("change", () => { selectedFor=age.valueAsNumber; });
+    return () => {
+      const recommended=grade(age.valueAsNumber);
+      const custom=selectedFor === age.valueAsNumber && Number(select.value) !== recommended;
+      return {rocnik:custom ? Number(select.value) : recommended, vlastnyRocnik:custom};
+    };
+  }
   function slot(subject) { return subject === 'prirodoveda' ? 'fyzika' : subject; }
   function band(subject, level) {
     if (subject === 'logika') return String(level);
@@ -94,6 +113,35 @@ const MestoUcivo = (() => {
   }
   // Saved number-series questions keep their original indices. Authored logic questions follow them.
   const seriesPerLevel = 24;
+  function logicFamily(id) {
+    const [subject,group,index]=id.split('/');
+    if (subject!=='logika') return '';
+    if (group==='dvojice') return Number(index)<2 ? 'classify' : 'deduction';
+    if (Number(index)<seriesPerLevel) return 'series';
+    const row=window.OTAZKY.logika[group]?.[Number(index)-seriesPerLevel];
+    return row?.match(/^\[([a-z]+)\]/)?.[1] || '';
+  }
+
+  function pickLogic(pool,history,random) {
+    const families=new Map();
+    for (const task of pool) {
+      const family=logicFamily(task.idOtazky);
+      if (!families.has(family)) families.set(family,[]);
+      families.get(family).push(task);
+    }
+    let choices=[...families.keys()];
+    for (const id of history.slice(-2).reverse()) {
+      const others=choices.filter(f=>f!==logicFamily(id));
+      if (others.length) choices=others;
+    }
+    const recent=history.slice(-8);
+    const freshFamilies=choices.filter(f=>families.get(f).some(q=>!recent.includes(q.idOtazky)));
+    const family=vyberNahodne(freshFamilies.length ? freshFamilies : choices,random);
+    const variants=families.get(family);
+    const oldest=Math.min(...variants.map(q=>history.lastIndexOf(q.idOtazky)));
+    return vyberNahodne(variants.filter(q=>history.lastIndexOf(q.idOtazky)===oldest),random);
+  }
+
   function logicCount(level) {
     return seriesPerLevel + window.OTAZKY.logika['l' + level].length;
   }
@@ -238,20 +286,29 @@ const MestoUcivo = (() => {
       const family = families[schoolGrade-1][target >= 3 ? 1 : 0];
       rows.push(...MestoMaterinsky.pool(family).map(q=>({...q,uroven:target})));
     }
+    const share=0.42 + 0.58*(target-1)/8;
+    if (subject==='logika') {
+      // Keep previously offered series playable. Introduce word problems in
+      // parallel, so their higher catalogue indices never hide an entire family.
+      const series=rows.filter(q=>logicFamily(q.idOtazky)==='series');
+      const authored=rows.slice(series.length);
+      const count=Math.max(8,Math.ceil(rows.length*share));
+      const wordCount=target<3 ? 8 : target<6 ? 9 : authored.length;
+      const selected=[...series.slice(0,count),...authored.slice(0,wordCount)];
+      cache.set(cacheKey,selected);
+      return selected;
+    }
     // Recognition and short prompts introduce a topic before longer tasks.
-    // Logic also builds from short number sequences to the authored problems.
     function difficulty(q) {
-      const i = Number(q.idOtazky.split('/').pop());
-      if (subject === 'logika') return i;
       const sk = view(q,'sk'), en = view(q,'en');
       return q.narocnost * 1000 + Math.max(sk.prompt.length,en.prompt.length);
     }
     const candidates = commonOnly && subject === "slovencina" ? rows.filter(q => q.idOtazky.includes("/common")) : rows;
     const ordered = candidates.map(q=>({q,rank:difficulty(q)})).sort((a,b)=>a.rank-b.rank);
-    const n = Math.max(8,Math.ceil(ordered.length * (0.42 + 0.58*(target-1)/8)));
+    const n = Math.max(8,Math.ceil(ordered.length * share));
     const selected = ordered.slice(0,n).map(row=>row.q);
     cache.set(cacheKey,selected);
     return selected;
   }
-  return {grade, slot, band, bucket, pool, view, translatedFeedback};
+  return {grade, bindGrade, logicFamily, pickLogic, slot, band, bucket, pool, view, translatedFeedback};
 })();
