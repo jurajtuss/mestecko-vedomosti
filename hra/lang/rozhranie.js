@@ -4,7 +4,7 @@ function pocetMinci(n, lang) {
   const number = Math.abs(n);
   const text = number.toLocaleString(lang === "en" ? "en-GB" : "sk-SK", {useGrouping:true});
   const unit = lang === "en" ? (number === 1 ? "coin" : "coins")
-    : number === 1 ? "minca" : number >= 2 && number <= 4 ? "mince" : "mincí";
+    : !Number.isInteger(number) ? "mince" : number === 1 ? "minca" : number >= 2 && number <= 4 ? "mince" : "mincí";
   return (n < 0 ? "−" : "") + text + " " + unit;
 }
 
