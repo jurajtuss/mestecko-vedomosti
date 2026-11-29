@@ -199,15 +199,191 @@ const MestoKresba = (() => {
     const image=tile(8,{moonlight:night}),scale=width/image.width;
     c.drawImage(image,x-width/2,y-30*scale,width,image.height*scale);
   }
+  // Ground coordinates in the day/night island painting, from the author's placement map.
+  const terminals={lower:{x:328,y:197,scale:1},upper:{x:448,y:89,scale:.76}};
+  function polygon(c,points,fill){
+    c.beginPath();c.moveTo(...points[0]);
+    for(const point of points.slice(1))c.lineTo(...point);
+    c.closePath();c.fillStyle=fill;c.fill();
+  }
+  function mountainTerminal(c,point,night){
+    const {x,y,scale}=point;
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    const shadow=night?"#323b49":"#79664d",wall=night?"#697177":"#d7c397";
+    const roof=night?"#3e4955":"#81665b",lit=night?"#e2af6d":"#567785";
+    oval(c,1,0,14,2.3,night?"rgba(18,28,41,.36)":"rgba(73,62,45,.33)");
+    polygon(c,[[-13,-2],[4,.4],[13,-2.3],[13,-3.7],[-12,-4.3]],shadow);
+    polygon(c,[[-11,-10],[4,-9],[4,-1],[-11,-3]],wall);
+    polygon(c,[[4,-9],[11,-12],[11,-3.6],[4,-1]],night?"#485565":"#aa9679");
+    polygon(c,[[-13,-10],[-7,-16],[7,-15],[12,-11],[4,-8]],roof);
+    polygon(c,[[-13,-10],[-7,-16],[7,-15],[2,-10]],night?"#677682":"#a48b75");
+    stroke(c,[[-7,-15.8],[7,-14.9]],night?"#879299":"#dbc9a8",.65);
+    for(const wx of [-9,-5.6])polygon(c,[[wx,-8.4],[wx+2.3,-8.1],[wx+2.3,-5],[wx,-5.3]],lit);
+    polygon(c,[[-1.7,-7.6],[2,-7.2],[2,-1.3],[-1.7,-1.8]],shadow);
+    polygon(c,[[5,-8],[9.8,-10],[9.8,-5],[5,-3]],night?"#273947":"#49565a");
+    stroke(c,[[5.5,-7.5],[9.4,-9]],night?"#aa9a79":"#9da5a0",.6);
+    // The wheels sit beneath a projecting canopy at the cable entrance.
+    stroke(c,[[4.5,-8.8],[10.5,-11.4],[13,-11]],roof,1);
+    for(const k of [0,2.1])oval(c,7.5+k,-8.8-k*.25,.94,.81,night?"#91999c":"#797f78");
+    stroke(c,[[5,-2.6],[12,-5.1]],wall,.68);
+    c.restore();
+  }
   function cableCar(c,progress,night){
-    const steel=night?"#535a60":"#746d62",rim=night?"#9c9b8c":"#dbca9f";
-    for(const [x,y] of [[100,206],[445,124]]){
-      stroke(c,[[x-4,y+13],[x,y],[x+3,y+12]],steel,1.9);
-      stroke(c,[[x-2.5,y+9],[x+2,y+7]],rim,1);
-      oval(c,x,y,2.4,1.7,steel);
+    const {lower,upper}=terminals;
+    const ax=lower.x+5,ay=lower.y-8,bx=upper.x,by=upper.y-7;
+    const cable=night?"#6c7e87":"#525b59";
+    const span=bx-ax,rise=by-ay,sag=3;
+    c.save();
+    c.beginPath();c.moveTo(ax,ay);
+    c.quadraticCurveTo(ax+span/2,ay+rise/2+2*sag,bx,by);
+    c.strokeStyle=cable;c.lineWidth=1.05;c.stroke();
+    mountainTerminal(c,upper,night);
+    const p=progress;
+    hangingCabin(c,ax+span*p,ay+rise*p+4*sag*p*(1-p),11.5-2.7*p,night);
+    mountainTerminal(c,lower,night);c.restore();
+  }
+  // Use the same tower and launch apron at every stage of the town's development.
+  const launchSite={x:771,y:178,towerUnit:window.MESTO_DATA.parts["05/5/body"].h*.75};
+  const launchArt=new Map();
+  function northernHeadland(c,night){
+    // Push the existing painted shore into the sea. Its rock, grass, night palette
+    // and waterline stay continuous at both ends and across the neck of the headland.
+    const x0=737,y0=156,w=62,h=56;
+    const original=c.getImageData(x0,y0,w,h),land=c.createImageData(w,h);
+    for(let x=0;x<w;x++){
+      const edge=Math.max(0,Math.min(1,x/14,(w-1-x)/7));
+      const extension=(19.5+1.5*Math.sin(x*.18))*edge*edge*(3-2*edge);
+      let shore=0;
+      const waterContrast=night?34:19;
+      while(shore<h-1){
+        const row=(shore*w+x)*4;
+        if(original.data[row+2]-original.data[row+1]<waterContrast)break;
+        shore++;
+      }
+      for(let y=0;y<h;y++){
+        const envelope=y<12 ? y/12 : (h-1-y)/(h-1-12);
+        const sample=Math.min(h-1,y+extension*envelope);
+        const row=Math.floor(sample),a=(row*w+x)*4,b=(Math.min(row+1,h-1)*w+x)*4;
+        const dest=(y*w+x)*4,f=sample-row;
+        const cover=Math.max(0,Math.min(1,sample-shore+1));
+        for(let k=0;k<4;k++){
+          const raised=original.data[a+k]*(1-f)+original.data[b+k]*f;
+          land.data[dest+k]=original.data[dest+k]*(1-cover)+raised*cover;
+        }
+      }
     }
-    stroke(c,[[100,206],[445,124]],steel,1.25);
-    hangingCabin(c,100+345*progress,206-82*progress,19,night);
+    c.putImageData(land,x0,y0);
+    // Both northern road paintings share this paved junction. Fade the last
+    // few cobbles into the original road, keeping its painted southern edge.
+    c.save();
+    const pavement=c.createLinearGradient(777,185,796,207);
+    pavement.addColorStop(0,night?"#718094":"#d1bf9f");
+    pavement.addColorStop(.73,night?"#68788d":"#d8c3a1");
+    pavement.addColorStop(1,night?"rgba(104,120,141,0)":"rgba(216,195,161,0)");
+    c.beginPath();c.moveTo(772,177.8);
+    c.bezierCurveTo(773,186.5,777.8,190.3,783.8,194.3);
+    c.bezierCurveTo(790,198.6,792,201.8,792.8,206.1);
+    c.lineTo(797.2,206.6);
+    c.bezierCurveTo(796.5,199,791,195.5,786.5,192.5);
+    c.bezierCurveTo(780.3,188.3,776.8,184.8,776.3,177.5);
+    c.closePath();c.fillStyle=pavement;c.fill();
+    c.beginPath();c.moveTo(772.4,179);
+    c.bezierCurveTo(773.2,186,777.6,190.3,784.3,194.8);
+    c.quadraticCurveTo(791.8,200.1,792.7,204.8);
+    c.strokeStyle=night?"rgba(139,157,167,.57)":"rgba(249,221,172,.85)";c.lineWidth=.8;c.stroke();
+    c.restore();
+  }
+  function spaceport(night){
+    if(launchArt.has(night))return launchArt.get(night);
+    const art=document.createElement("canvas"),scale=4,h=launchSite.towerUnit;
+    art.width=60*scale;art.height=Math.ceil(h+27)*scale;
+    const c=art.getContext("2d");c.scale(scale,scale);c.translate(30,h+17);
+    const shadow=night?"#324053":"#586568",steel=night?"#7e929e":"#acb6b4";
+    const brace=night?"#879aa1":"#a4b0b0",concrete=night?"#6a7984":"#cfbf9e";
+    // Only the paved apron is under the buildings. The headland itself belongs to the map.
+    polygon(c,[[-23,1],[-16,-5.5],[11,-6.4],[22,-2],[18,2.7],[-4,4.2],[-18,3.1]],concrete);
+    stroke(c,[[-20,1.5],[-5,3.2],[16,2]],night?"#7e8b94":"#e2d2b4",.7);
+    for(const [x,y] of [[10,.5],[14,.2],[18,-.3]]){
+      c.fillStyle=steel;c.fillRect(x-1.45,y-5.2,2.9,5.2);
+      oval(c,x,y-5.2,1.45,1,night?"#9ba9ae":"#e1ded1");
+      stroke(c,[[x+.8,y-4.3],[x+.8,y-.2]],shadow,.5);
+    }
+    polygon(c,[[-24,-2],[-19,-3.4],[-14,-2],[-14,.8],[-20,2],[-24,.6]],shadow);
+    polygon(c,[[-24,-2],[-19,-4],[-14,-2.3],[-20,-.9]],steel);
+    // Four columns, crossed braces, lift rails and the two projecting catch arms.
+    const towerTop=-h*1.035;
+    polygon(c,[[-19.8,towerTop],[-17,towerTop-1.5],[-12,towerTop],[-12,-1],[-19,-1]],night?"#364b5d":"#6a7b80");
+    for(let y=-4;y>towerTop+6;y-=6.7){
+      stroke(c,[[-19.1,y],[-12.8,y-6.2],[-19.1,y-6.2],[-12.8,y]],brace,.56);
+      stroke(c,[[-19.5,y],[-12.1,y]],shadow,.72);
+    }
+    for(const x of [-19.6,-16.7,-12.1])stroke(c,[[x,-1],[x,towerTop]],x===-19.6?steel:shadow,.92);
+    stroke(c,[[-20.3,towerTop-.8],[-11.6,towerTop-.8]],steel,1.8);
+    stroke(c,[[-18,towerTop-1],[-18,towerTop-5]],shadow,.7);
+    // The long, open service platform crosses the upper ship in the IFT-5 reference.
+    const deck=-h*.91;
+    stroke(c,[[-16,deck],[11,deck]],shadow,1.2);
+    stroke(c,[[-15,deck+3.5],[10,deck+3.5]],brace,.72);
+    for(let x=-14;x<10;x+=4.8)stroke(c,[[x,deck],[x+4.4,deck+3.4],[x+4.4,deck]],shadow,.59);
+    stroke(c,[[-13,deck+11],[-6,deck+3.5]],steel,.85);
+    polygon(c,[[-18,-h*.65],[-10,-h*.65],[-4,-h*.59],[-3.8,-h*.575],[-12,-h*.62],[-18,-h*.62]],shadow);
+    stroke(c,[[-16,-h*.63],[-9,-h*.62],[-3,-h*.59]],steel,1);
+    // The apron stays visible below the engines. The side arm carries the stack above it.
+    const clearance=13,stackScale=.86,seatY=-clearance-5.5*stackScale;
+    oval(c,1,.8,5.8,1.05,night?"rgba(23,36,48,.49)":"rgba(86,78,66,.30)");
+    polygon(c,[[-17,seatY+1],[-15,seatY+8.5],[-5,seatY+1.7],[-4.6,seatY],[-14.5,seatY+5.4]],shadow);
+    polygon(c,[[-16.8,seatY-1.7],[5.5,seatY-2.5],[6.3,seatY-.5],[-16.8,seatY+1.2]],steel);
+    c.save();c.translate(0,-clearance);c.scale(stackScale,stackScale);
+    // Full Starship stack. A continuous steel cylinder joins the ship and Super Heavy.
+    const body=c.createLinearGradient(-6.2,0,6.2,0);
+    const colors=night?["#556c7e","#9eafba","#c5ced0","#8299a9","#526679"]:["#748991","#b4c3c5","#f4f2d8","#aab8bb","#687c85"];
+    [0,.17,.35,.7,1].forEach((at,i)=>body.addColorStop(at,colors[i]));
+    const split=-h*.57,base=-2.2,cap=-h;
+    const shield=c.createLinearGradient(-1,0,6.3,0);
+    shield.addColorStop(0,night?"#4c626f":"#68777e");
+    shield.addColorStop(.35,night?"#304250":"#3c4a52");
+    shield.addColorStop(1,night?"#222f40":"#2e3942");
+    const shieldEdge=night?"#526575":"#687880";
+    c.fillStyle=body;c.fillRect(-6.2,split,12.4,base-split);
+    c.beginPath();c.moveTo(-6.2,split);c.lineTo(-6.2,cap+20);
+    c.bezierCurveTo(-6.2,cap+12,-3.1,cap+4.1,.2,cap);
+    c.bezierCurveTo(3.9,cap+4.9,6.2,cap+13,6.2,cap+20);
+    c.lineTo(6.2,split);c.closePath();c.fillStyle=body;c.fill();
+    c.beginPath();c.moveTo(.2,cap);c.bezierCurveTo(-2.8,cap+5.5,-1.3,cap+14,-1.05,cap+22);
+    c.lineTo(.8,split-.9);c.lineTo(6.2,split-.9);c.lineTo(6.2,cap+20);
+    c.bezierCurveTo(6.2,cap+13,3.9,cap+4.9,.2,cap);c.fillStyle=shield;c.fill();
+    // The small forward flaps and broad aft flaps define the silhouette at map scale.
+    for(const side of [-1,1]){
+      const flap=side===1?shield:steel,edge=side===1?shieldEdge:shadow;
+      polygon(c,[[side*4.2,cap+10],[side*8.4,cap+17],[side*9.5,cap+22],[side*5.5,cap+19]],flap);
+      stroke(c,[[side*4.2,cap+10],[side*8.4,cap+17],[side*9.5,cap+22]],edge,.58);
+      polygon(c,[[side*5.7,split-22],[side*9.4,split-15],[side*13,split-2.3],[side*11.9,split+.7],[side*5.7,split-3]],flap);
+      stroke(c,[[side*5.7,split-22],[side*9.4,split-15],[side*13,split-2.3]],edge,.82);
+    }
+    for(let y=cap+24;y<base-1;y+=3.15){
+      const metalWidth=y<split?.3:5.8;
+      stroke(c,[[-5.8,y],[metalWidth,y+.1]],night?"rgba(48,69,85,.34)":"rgba(66,88,94,.34)",.40);
+    }
+    // Open band at stage separation and a pair of folded grid fins below it.
+    c.fillStyle=shadow;c.fillRect(-6.2,split,12.4,2.9);
+    for(let x=-5;x<5.5;x+=2.1)stroke(c,[[x,split+.35],[x,split+2.6]],steel,.65);
+    for(const side of [-1,1]){
+      polygon(c,[[side*5.6,split+4.5],[side*8,split+5.5],[side*8.4,split+10],[side*5.8,split+8.2]],shadow);
+    }
+    stroke(c,[[-4.6,split+12],[-4.6,base-4]],steel,.65);
+    for(const x of [-4,0,4])polygon(c,[[x-.65,base],[x+.65,base],[x+1.05,0],[x-1.05,0]],shadow);
+    c.restore();
+    stroke(c,[[-16.7,seatY-.6],[-8,seatY+.2],[-4,seatY+1.1],[-1.2,seatY+.7]],shadow,1.65);
+    stroke(c,[[-16.7,seatY-1.2],[-8,seatY-.6],[-3.8,seatY+.3]],steel,.65);
+    if(night){
+      oval(c,-18,towerTop-5,.75,.65,"#e98767");
+      for(const x of [-21,13,18])oval(c,x,-.6,.53,.5,"#f2ce8c");
+    }
+    launchArt.set(night,art);return art;
+  }
+  function drawSpaceport(c,night){
+    const art=spaceport(night),{x,y,towerUnit}=launchSite;
+    c.drawImage(art,x-30,y-(towerUnit+17),art.width/4,art.height/4);
   }
   function exhibit(c,x,y,w,parts,mods){
     const i=mods.karoseria?11:10,im=tile(i,mods),h=w*im.height/im.width;
@@ -332,6 +508,10 @@ const MestoKresba = (() => {
     }else if(item.id==="lanovka"){
       stroke(c,[[8,27],[112,2.3]],options.moonlight?"#85888a":"#80776a",1.5);
       hangingCabin(c,54,27-(54-8)*.237,42,options.moonlight);
+    }else if(item.id==="raketa"){
+      const art=spaceport(Boolean(options.moonlight));
+      const height=77,width=height*art.width/art.height;
+      c.drawImage(art,60-width/2,2,width,height);
     }else if(item.id==="ohnostroj")bursts(c,36,39,.44);
     else if(item.sprite>=0){
       const s=tile(item.sprite,m);sprite(c,item.sprite,60,74,Math.min(96,66*s.width/s.height),m);
@@ -459,8 +639,8 @@ const MestoKresba = (() => {
   }
   // The central public fountain has its own map ID; purchases carry a separate pick ID.
   const squareLayout=[
-    ["ovocny_strom",3,674,426,33],["socha",5,901,429,20],["lampa",1,739,375,10],
-    ["lampa",1,830,375,10],["lavicka",0,702,458,32],["zahon",2,888,482,24],["fontana",4,751,506,33]
+    ["ovocny_strom",3,431,434,30],["socha",5,458,377,17],["lampa",1,739,375,10],
+    ["lampa",1,830,375,10],["lavicka",0,660,398,18],["zahon",2,953,398,20],["fontana",4,1268,601,26]
   ];
   // Foot of each standard on the verge of the painted street, in island coordinates.
   const roadLights=[[761,536],[861,544],[751,591],[863,606],[743,639],[867,641],
@@ -534,6 +714,8 @@ const MestoKresba = (() => {
   function prepare(active,hit){
     const c=active.scene.getContext("2d");
     const items=active.options.items;
+    if(Object.hasOwn(items,"raketa"))northernHeadland(c,active.night);
+    if(items.raketa)drawSpaceport(c,active.night);
     active.seaMist=paintedSeaMist(active.scene,active.night);
     active.squareDecorations={...items,season:MestoTovar.selectedSeason(items),moonlight:active.night};
     if(items.plaz)prepareBeach(active);
@@ -618,7 +800,6 @@ const MestoKresba = (() => {
       c.drawImage(image,left,top,width,height);
     }
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : move,night);
-    if(m.raketa)sprite(c,9,1224,263,28,m);
     if(flare>0 && m.ohnostroj)bursts(c,stadium[0]-25,stadium[1]-38,flare*.8);
     c.restore();
   }
