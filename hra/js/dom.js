@@ -82,6 +82,75 @@ function prepareHouse({read,write,goHome}) {
     }
   };
   detailButton.onclick=()=>{detailed=!detailed;layout(true);};
+  // A small light map covers the whole painting, including collected items and moving pets.
+  // Coordinates follow the artwork, so light stays in place when the player zooms or pans.
+  function makeLightMap(r, items) {
+    const map=element("canvas");
+    map.width=384; map.height=Math.round(map.width*r.vyska/r.sirka);
+    const light=map.getContext("2d");
+    light.scale(map.width,map.height);
+    function pool(x,y,rx,ry,color) {
+      light.save();
+      light.translate(x,y); light.scale(rx,ry);
+      const glow=light.createRadialGradient(0,0,0,0,0,1);
+      glow.addColorStop(0,"rgba("+color+",1)");
+      glow.addColorStop(.42,"rgba("+color+",.72)");
+      glow.addColorStop(1,"rgba("+color+",0)");
+      light.fillStyle=glow; light.fillRect(-1,-1,2,2);
+      light.restore();
+    }
+    if(r.id==="zahrada" || r.id==="balkon") {
+      const sky=light.createLinearGradient(0,0,0,1);
+      sky.addColorStop(0,r.noc?"#8896ba":"#202f59");
+      sky.addColorStop(r.noc ? .44 : .24,r.noc?"#7586ac":"#384b70");
+      sky.addColorStop(1,"#526687");
+      light.fillStyle=sky; light.fillRect(0,0,1,1);
+      pool(.07,.59,.30,.52,"117,104,99");
+    } else {
+      light.fillStyle="#545770"; light.fillRect(0,0,1,1);
+      const windowX={obyvacka:.13,detska:.16,spalna:.14,predsien:.15,kuchyna:.26}[r.id];
+      pool(windowX,.36,.46,.80,"72,111,174");
+      pool(.84,.40,.49,.73,"162,132,108");
+    }
+    const lamp=items.find(o=>o.id==="lampa" || o.id==="solarna-lampa");
+    if(lamp)pool((lamp.x+lamp.w*.5)/r.sirka,(lamp.y+lamp.h*.30)/r.vyska,.20,.35,"238,190,126");
+    return map;
+  }
+  function addStars(d,r,night) {
+    if(r.id!=="zahrada" && r.id!=="balkon")return;
+    // These bounds lie in the open sky in all five outdoor paintings.
+    const top=r.id==="balkon" ? .39 : .19;
+    const left=r.id==="balkon" ? .34 : .46;
+    let seed=137;
+    const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+    d.save();
+    d.fillStyle="#e1ecff";
+    for(let i=0;i<(r.id==="balkon"?42:21);i++) {
+      const x=(left+random()*(.99-left))*r.sirka, y=(.012+random()*(top-.012))*r.vyska;
+      const radius=(.00045+random()*.00085)*r.sirka;
+      d.globalAlpha=night*night*(.24+random()*.53);
+      d.beginPath(); d.arc(x,y,radius,0,2*Math.PI); d.fill();
+    }
+    d.restore();
+  }
+  function litImage(source,map,night,object) {
+    const lit=element("canvas");
+    lit.width=source.width; lit.height=source.height;
+    const d=lit.getContext("2d");
+    d.drawImage(source,0,0);
+    d.globalAlpha=night;
+    d.globalCompositeOperation="multiply";
+    d.drawImage(map,-(object?.x || 0),-(object?.y || 0),room.sirka,room.vyska);
+    d.globalCompositeOperation="screen"; d.fillStyle="#0a1225";
+    d.fillRect(0,0,lit.width,lit.height);
+    d.globalAlpha=1;
+    if(object) {
+      d.globalCompositeOperation="destination-in"; d.drawImage(source,0,0);
+    } else {
+      d.globalCompositeOperation="source-over"; addStars(d,room,night);
+    }
+    return lit;
+  }
   function paint() {
     if(!filled || !room || document.hidden) return;
     ctx.drawImage(filled,0,0);
@@ -94,7 +163,7 @@ function prepareHouse({read,write,goHome}) {
         if(p.pohyb==="swim"){x+=Math.sin(t*.85)*6;y+=Math.sin(t*1.3)*2;}
         else {const scale=1+v*(p.pohyb==="perch"?.02:.012);y+=h*(1-scale);h*=scale;}
       }
-      layer.bounds=[x,y,w,h];ctx.drawImage(images.get(o.subor),x,y,w,h);
+      layer.bounds=[x,y,w,h]; ctx.drawImage(layer.image,x,y,w,h);
     }
   }
   function animate() {
@@ -116,32 +185,44 @@ function prepareHouse({read,write,goHome}) {
     const items=room.veci.filter(o=>p.veci?.includes(o.idUlozenia));
     const pet=room.zvieratko;
     if(pet && h.activated && h.pets.includes(pet.id)) items.push(pet.domov,pet.zviera);
-    const bg=night && room.noc ? room.noc : room.pozadie;
+    const bg=room.pozadie, nightBg=night>0 ? room.noc : null;
     const color=preview ?? h.paint[room.id] ?? "";
-    const nextKey=JSON.stringify([bg,color,items.map(i=>i.subor)]);
+    const nextKey=JSON.stringify([bg,night,color,items.map(i=>i.subor)]);
     if(nextKey===key) return;
     key=nextKey;
     const version=++sceneVersion;
     filled=null;cancelAnimationFrame(frame);layers=[];
-    canvas.width=room.sirka;canvas.height=room.vyska;
-    const needs=[bg,...(color && room.maska?[room.maska]:[]),...items.map(i=>i.subor)];
+    if(canvas.width!==room.sirka)canvas.width=room.sirka;
+    if(canvas.height!==room.vyska)canvas.height=room.vyska;
+    const needs=[bg,...(nightBg?[nightBg]:[]),...(color && room.maska?[room.maska]:[]),...items.map(i=>i.subor)];
     try {
       const loaded=await Promise.all(needs.map(f=>images.has(f)?[f,images.get(f)]:load(f)));
       if(version!==sceneVersion) return;
       images=new Map(loaded);filled=images.get(bg);
+      if(nightBg) {
+        const outside=element("canvas"); outside.width=room.sirka; outside.height=room.vyska;
+        const d=outside.getContext("2d"); d.drawImage(filled,0,0);
+        d.globalAlpha=night; d.drawImage(images.get(nightBg),0,0); filled=outside;
+      }
       if(color && room.maska) {
         const dest=element("canvas"),mask=element("canvas");dest.width=mask.width=room.sirka;dest.height=mask.height=room.vyska;
         const m=mask.getContext("2d");m.fillStyle=color;m.fillRect(0,0,mask.width,mask.height);m.globalCompositeOperation="destination-in";m.drawImage(images.get(room.maska),0,0);
         const d=dest.getContext("2d");d.drawImage(filled,0,0);d.globalCompositeOperation="color";d.globalAlpha=.88;d.drawImage(mask,0,0);filled=dest;
       }
-      layers=items.sort((a,b)=>a.z-b.z).map(o=>({o,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]}));
+      const lightMap=night>0 ? makeLightMap(room,items) : null;
+      if(lightMap)filled=litImage(filled,lightMap,night);
+      layers=items.sort((a,b)=>a.z-b.z).map(o=>{
+        const raw=images.get(o.subor);
+        const image=lightMap ? litImage(raw,lightMap,night,o) : raw;
+        return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]};
+      });
       animate();
     } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
   }
   function renderHouse(detail) {
     const p=read().priebeh,h=HouseRules.home(p);
     if(detail.obrazovka!=="dom") {
-      if(room){++sceneVersion;cancelAnimationFrame(frame);room=null;key="";images.clear();filled=null;}
+      if(room){++sceneVersion;cancelAnimationFrame(frame);room=null;key="";images.clear();layers=[];filled=null;}
     } else {
       const entries=K16_ART.miestnosti.filter(r=>r.uroven===h.level);
       const next=entries[selected], changed=room!==next;
@@ -165,7 +246,7 @@ function prepareHouse({read,write,goHome}) {
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
       $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
       $("dom-zoznam").textContent=tr("Veci v izbe","Items in this room");
-      scene(MestoCas.here().night>=.5);layout(changed);
+      scene(MestoCas.here().night);layout(changed);
     }
     if(h.notice && lastNotice!==h.level && !dialog.open && !$("rodic-dialog").open){
       lastNotice=h.level;offer(true);
@@ -290,7 +371,7 @@ function prepareHouse({read,write,goHome}) {
   $("dom-farby").onclick=palette;$("dom-prerob").onclick=()=>offer(false);
   $("stavba-panel").addEventListener("close",()=>{if(read())rerender();});
   document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
-  document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night>=.5);});
+  document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night);});
   new ResizeObserver(()=>layout(true)).observe(view);
   document.addEventListener("mestecko:stav",e=>renderHouse(e.detail));
 }
