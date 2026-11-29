@@ -68,22 +68,23 @@ const MestoUcivo = (() => {
     return level < 3 ? '1-2' : level < 5 ? '3-4' : level < 7 ? '5-6' : '7-9';
   }
   function bucket(subject, target, attained, settings) {
-    if (subject === 'logika') return 'l' + target;
-    if (subject === 'prirodoveda' && target >= 3) {
-      const schoolGrade = Math.max(1, Math.min(4, settings.rocnik));
+    const schoolGrade = settings.rocnik;
+    if (subject === 'prirodoveda') {
+      if (target <= 2 && schoolGrade <= 2) return 'u' + schoolGrade;
       const group = target <= 4 ? 'a' : target <= 6 ? 'b' : target <= 8 ? 'c' : 'd';
       return 'priroda' + schoolGrade + group;
     }
-    if (slot(subject) === 'fyzika' || subject === 'chemia') {
-      const physics = slot(subject) === 'fyzika';
+    if (subject === 'logika') return 'l' + schoolGrade;
+    if (subject === 'fyzika' || subject === 'chemia') {
+      const physics = subject === 'fyzika';
       const threshold = physics ? settings.fyzikaOd || 6 : settings.chemiaOd || 7;
-      if (subject === 'prirodoveda' || settings.rocnik < threshold || attained < threshold || target < threshold) {
-        return physics && target <= 2 ? 'u' + target : 'zaklad';
+      if (schoolGrade < threshold || attained < threshold || target < threshold) {
+        return 'zaklad';
       }
-      if (!physics && target === 6) return 'u6';
-      return target >= 8 ? 'g89' : physics ? 'g67' : 'g7';
+      if (!physics && schoolGrade === 6) return 'u6';
+      return schoolGrade >= 8 ? 'g89' : physics ? 'g67' : 'g7';
     }
-    return target <= 2 ? 'u' + target : 'g' + band(subject, target).replace('-', '');
+    return schoolGrade <= 2 ? 'u' + schoolGrade : 'g' + band(subject,schoolGrade).replace('-', '');
   }
   function decode(row, fallback) {
     const [body, hint] = row.replace(/^\[[^\]]+\]\s*/, '').split('#');
@@ -121,10 +122,10 @@ const MestoUcivo = (() => {
     const pair = MestoDvojice.view(q.idOtazky,lang);
     if (pair) return pair;
     const [subject, group, idx] = q.idOtazky.split('/');
-    if (group.startsWith('common')) return MestoMaterinsky.view(q.uroven,+idx,lang);
+    if (group.startsWith('common')) return MestoMaterinsky.view(Number(group.slice(6)),+idx,lang);
     const table = lang === 'sk' ? window.OTAZKY : window.OTAZKY_EN;
     if (subject === 'logika') {
-      if (+idx < seriesPerLevel) return logic(q.uroven,+idx,lang);
+      if (+idx < seriesPerLevel) return logic(Number(group.slice(1)),+idx,lang);
       return decode(table.logika[group][Number(idx) - seriesPerLevel]);
     }
     return decode(table[subject][group][idx], (lang==='sk' ? DOPLNENE_RADY : EXTRA_HINTS)[subject+'/'+group]?.[idx]);
@@ -187,26 +188,70 @@ const MestoUcivo = (() => {
     priroda3a: [0, 1, 16, 19, 20, 21, 27, 29],
     priroda4a: [4, 5, 6, 7, 11, 23, 24, 28]
   };
+  // Mixed-year sets contain different exercises in SK and EN. Admit only
+  // reviewed rows in the younger year; later rows stay in the same catalogue.
+  const earlyRows = {
+    'slovencina/g34': {3:[0,1,2,3,4,5,6,7,12,13,14,18,19,20,23,24,25,26,27,28,29,33,34,35,36]},
+    'slovencina/g56': {5:[0,1,2,3,4,6,8,10,11,12,14,15,16,17,24,25,26,27,28,30,32,33]},
+    'slovencina/g79': {7:[0,1,2,8,9,10,11,12,13,14,15,18,19,22,23,24,27,28,29,31,32],
+                       8:[0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,18,19,20,22,23,24,27,28,29,31,32]},
+    'anglictina/g34': {3:[0,1,2,3,4,5,9,10,11,12,13,14,15,16,17,20,21,22,23,24]},
+    'anglictina/g56': {5:[0,1,2,3,10,11,12,13,14,15,16,17,18,19,20,32,33,34,35,38,39]},
+    'anglictina/g79': {7:[4,5,6,7,8,9,14,18,19,20,21,25,26,27,28,32,34,35,37,38],
+                       8:[0,1,2,3,4,5,6,7,8,9,10,14,17,18,19,20,21,22,23,24,25,26,27,28,31,32,33,34,35,37,38,39]},
+    'fyzika/g67': {6:[0,1,2,4,5,6,7,8,9,10,11,30,31,32,34,40],
+                   7:[0,1,2,4,5,6,7,8,9,10,11,23,24,25,26,27,28,30,31,32,34,35,37,38,39,40]},
+    'fyzika/g89': {8:[0,1,8,9,10,11,12,13,14,17,26,27,28,29,30,31,32,33,37,38,39,40]},
+    'chemia/g7': {7:[15,16,17,18,19,20,21,23,28,32,33,34,35,36,37,38,39,40]},
+    'chemia/g89': {8:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,20,21,22,23,24,30,31,32,34,36,37,38]}
+  };
   const cache = new Map();
-  function pool(subject, target, attained, settings) {
-    const group = bucket(subject,target,attained,settings), key = slot(subject)+'/'+group;
-    if (!cache.has(key)) {
-      const length = subject==='logika' ? logicCount(target) : window.OTAZKY[slot(subject)][group].length;
-      const rows = [];
-      for(let i=0;i<length;i++) {
-        const q = {idOtazky:key+'/'+i, uroven:target, narocnost:1};
-        const texts = ['sk','en'].map(lang=>view(q,lang));
-        if(texts.some(t=>!t.why || /obráz|(?:the|which|a) picture\b|čo na stránke je kresba/i.test(t.prompt))) continue;
-        rows.push({...q,narocnost:texts[0].options.length ? 1 : 2});
-      }
-      for (const index of scienceReview[group] || []) {
-        const review = {idOtazky:'fyzika/zaklad/'+index, uroven:target, skupinaUciva:group};
-        rows.push({...review, narocnost:view(review,'sk').options.length ? 1 : 2});
-      }
-      cache.set(key,rows);
+  function pool(subject, target, attained, settings, commonOnly=false) {
+    const schoolGrade = settings.rocnik;
+    const group = bucket(subject,target,attained,settings);
+    const key = slot(subject)+'/'+group;
+    const cacheKey = [subject,group,schoolGrade,target,commonOnly].join('/');
+    if (cache.has(cacheKey)) return cache.get(cacheKey);
+    const length = subject === 'logika' ? logicCount(Number(group.slice(1))) : window.OTAZKY[slot(subject)][group].length;
+    const allowed = earlyRows[key]?.[schoolGrade];
+    const rows = [];
+    for (let i=0; i<length; i++) {
+      if (allowed && !allowed.includes(i)) continue;
+      if (subject === 'logika' && schoolGrade === 1 && i < seriesPerLevel &&
+          i > (target === 1 ? 5 : 14)) continue;
+      if (key === 'anglictina/u1' && schoolGrade === 1 && target === 1 && i >= 52) continue;
+      if (key === 'slovencina/u1' && schoolGrade === 1 &&
+          ((i >= 27 && i <= 29) || (target === 1 && i >= 22 && i <= 43))) continue;
+      const q = {idOtazky:key+'/'+i, uroven:target, narocnost:1};
+      const texts = ['sk','en'].map(lang=>view(q,lang));
+      if(texts.some(t=>!t.why || /obráz|(?:the|which|a) picture\b|čo na stránke je kresba/i.test(t.prompt))) continue;
+      rows.push({...q,narocnost:texts[0].options.length ? 1 : 2});
     }
-    const native=cache.get(key).map(q=>({...q,uroven:target}));
-    return subject==="slovencina" ? native.concat(MestoMaterinsky.pool(target)) : native;
+    for (const index of scienceReview[group] || []) {
+      const review = {idOtazky:'fyzika/zaklad/'+index, uroven:target, skupinaUciva:group};
+      rows.push({...review, narocnost:view(review,'sk').options.length ? 1 : 2});
+    }
+    if (subject === 'slovencina') {
+      // Pick a native-language exercise appropriate to the year, even when
+      // the player starts a new subject with a practice level of one.
+      const families = [[1,2],[1,2],[2,3],[3,4],[3,4],[4,5],[5,7],[5,7],[7,9]];
+      const family = families[schoolGrade-1][target >= 3 ? 1 : 0];
+      rows.push(...MestoMaterinsky.pool(family).map(q=>({...q,uroven:target})));
+    }
+    // Recognition and short prompts introduce a topic before longer tasks.
+    // Logic also builds from short number sequences to the authored problems.
+    function difficulty(q) {
+      const i = Number(q.idOtazky.split('/').pop());
+      if (subject === 'logika') return i;
+      const sk = view(q,'sk'), en = view(q,'en');
+      return q.narocnost * 1000 + Math.max(sk.prompt.length,en.prompt.length);
+    }
+    const candidates = commonOnly && subject === "slovencina" ? rows.filter(q => q.idOtazky.includes("/common")) : rows;
+    const ordered = candidates.map(q=>({q,rank:difficulty(q)})).sort((a,b)=>a.rank-b.rank);
+    const n = Math.max(8,Math.ceil(ordered.length * (0.42 + 0.58*(target-1)/8)));
+    const selected = ordered.slice(0,n).map(row=>row.q);
+    cache.set(cacheKey,selected);
+    return selected;
   }
   return {grade, slot, band, bucket, pool, view, translatedFeedback};
 })();
