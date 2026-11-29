@@ -1,0 +1,83 @@
+"use strict";
+const HouseRules = (() => {
+  const pets = ["rybicky", "skrecok", "macka", "psik", "papagaj"];
+  const items = new Set(katalogVeciL1.map(item => item.id));
+  const colors = K16_ART.paleta.map(entry => entry[1]);
+  function home(progress) {
+    return {level: progress.urovenDomu || progress.mesto?.urovneObjektov?.["06"] || 1, pets: [], activated: false, firstPet: false, bought: {}, paint: {}, ...progress.dom06};
+  }
+  function collection(progress) {
+    return [...new Set(progress.veci || [])].filter(id => items.has(id));
+  }
+  function choices(level) { return colors.slice(0, 5 + 3 * level); }
+  function roomAt(level, id) {
+    return K16_ART.miestnosti.find(r => r.uroven === level && r.id === id);
+  }
+  function give(progress, outcome, random) {
+    const h = home(progress);
+    const owned = collection(progress);
+    const missingItems = [...items].filter(id => !owned.includes(id));
+    const missingPets = h.activated ? pets.filter(id => !h.pets.includes(id)) : [];
+    const pool = h.activated && !h.firstPet && missingPets.length ? missingPets : [...missingItems, ...missingPets];
+    if (!pool.length) {
+      progress.mince = (progress.mince || 0) + 10;
+      outcome.zmenaMinci = 10;
+      return;
+    }
+    const id = vyberNahodne(pool, random);
+    if (pets.includes(id)) {
+      progress.dom06 = {...h, pets: [...h.pets, id], firstPet: true};
+      outcome.zvieratko = id;
+    } else {
+      progress.veci = [...owned, id];
+      outcome.vec = id;
+      if (owned.length === 30 && h.level < 5) progress.dom06 = {...h, notice: true};
+    }
+  }
+  function applyColor(state, level, room, color) {
+    const p = state.priebeh;
+    const h = home(p);
+    if (level !== h.level || !roomAt(level,room)?.maska || (color && !choices(level).includes(color))) return null;
+    const bought = h.bought[room] || [];
+    const price = color && !bought.includes(color) ? 100 : 0;
+    if ((p.mince || 0) < price || (!price && (h.paint[room] || "") === color)) return null;
+    p.dom06 = {...h, paint: {...h.paint,[room]:color}, bought: {...h.bought,[room]:price ? [...bought,color] : bought}};
+    p.mince = (p.mince || 0) - price;
+    return p;
+  }
+  function eligible(progress) { return home(progress).level < 5 && collection(progress).length >= 31; }
+  function renovate(state, expectedLevel, quoted) {
+    const p = state.priebeh;
+    const h = home(p);
+    const price = HOUSE_SETTINGS.renovation[h.level - 1];
+    if (!eligible(p) || expectedLevel !== h.level || !Number.isInteger(price) || price < 0 ||
+        quoted !== price || (p.mince || 0) < price) return null;
+    p.dom06 = {...h, level:h.level + 1, notice:false};
+    p.veci = [];
+    p.mince = (p.mince || 0) - price;
+    return p;
+  }
+  function record(progress, subject, correct, date) {
+    const days = progress.dniUcenia || {};
+    const current = days[date] || {};
+    const count = current[subject] || {answered:0, correct:0};
+    const updated = {...days,[date]:{...current,[subject]:{answered:count.answered + 1, correct:count.correct + Number(correct)}}};
+    // Moving the clock back must not discard days that will become visible again.
+    const datesThroughToday = Object.keys(updated).filter(day => day <= date).sort();
+    for (const expired of datesThroughToday.slice(0, -8)) delete updated[expired];
+    progress.dniUcenia = updated;
+  }
+  function week(progress,today = new Date()) {
+    const summary = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today.getFullYear(),today.getMonth(),today.getDate() - i);
+      for (const [subject,count] of Object.entries(progress.dniUcenia?.[miestnyDatum(d)] || {})) {
+        if (!summary[subject]) summary[subject] = {answered:0,correct:0};
+        const row = summary[subject];
+        row.answered += count.answered; row.correct += count.correct;
+      }
+    }
+    return summary;
+  }
+  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,week};
+})();

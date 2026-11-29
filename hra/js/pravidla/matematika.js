@@ -73,10 +73,10 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
   return vyberNahodne(nove.length ? nove : sada, nahodne);
 }
 
-function vytvoritBonusoveZadanie(mat, nahodne) {
+function vytvoritBonusoveZadanie(mat, nahodne, pool = matematickeOtazky) {
   const ciel = Math.min(mat.uroven + 1, 9);
   for (let uroven = ciel; uroven >= 1; uroven -= 1) {
-    const sada = matematickeOtazky(uroven);
+    const sada = pool(uroven);
     if (sada.length === 0) continue;
     const bezChyby = sada.filter((otazka) => !Object.hasOwn(mat.chybyOtazok, otazka.idOtazky));
     if (bezChyby.length) {
@@ -89,9 +89,9 @@ function vytvoritBonusoveZadanie(mat, nahodne) {
   throw new Error("Chýba základná sada matematiky.");
 }
 
-function vytvoritSkuskoveZadanie(uroven, nahodne) {
+function vytvoritSkuskoveZadanie(uroven, nahodne, pool = matematickeOtazky) {
   const ciel = Math.min(uroven + 2, 9);
-  const sada = matematickeOtazky(ciel);
+  const sada = pool(ciel);
   let dostupne = [...sada];
   const otazky = Array.from({ length: 10 }, () => {
     if (!dostupne.length) dostupne = [...sada];
@@ -110,7 +110,7 @@ function ciselneHodnoty(odpoved) {
     const znak = (s) => s === "." ? "\\." : s;
     const vzor = new RegExp("^[+-]?\\d{1,3}(?:" + znak(skupina) + "\\d{3})+(?:" +
       znak(desatinna) + "\\d+)?$");
-    if (vzor.test(text)) moznosti.add(Number(text.replaceAll(skupina, "").replace(desatinna, ".")));
+    if (vzor.test(text)) moznosti.add(Number(text.split(skupina).join("").replace(desatinna, ".")));
   }
   const zlomok = /^([+-]?\d+)\s*\/\s*([+-]?\d+)$/.exec(text);
   if (zlomok && Number(zlomok[2]) !== 0) moznosti.add(Number(zlomok[1]) / Number(zlomok[2]));
@@ -135,19 +135,23 @@ function obnovitPocitadlaUrovne(mat, uroven) {
   });
 }
 
+function rovnakaOtazkaNaUrovni(a, b) {
+  return a.idOtazky === b.idOtazky && a.uroven === b.uroven;
+}
+
 function zapisatChybuMatematiky(mat, zadanie, datum) {
   const { navrat, ...otazka } = zadanie;
-  otazka.uroven ??= mat.uroven;
+  if (otazka.uroven == null) otazka.uroven = mat.uroven;
   mat.chybyOtazok = { ...mat.chybyOtazok, [otazka.idOtazky]: mat.poradie };
-  if (!mat.skoro.some((chyba) => chyba.otazka.idOtazky === otazka.idOtazky)) {
+  if (!mat.skoro.some((chyba) => rovnakaOtazkaNaUrovni(chyba.otazka, otazka))) {
     mat.skoro = [...mat.skoro, { otazka, po: mat.poradie + 4 }].slice(-20);
   }
-  if (!mat.dalsiDen.some((chyba) => chyba.otazka.idOtazky === otazka.idOtazky)) {
+  if (!mat.dalsiDen.some((chyba) => rovnakaOtazkaNaUrovni(chyba.otazka, otazka))) {
     mat.dalsiDen = [...mat.dalsiDen, { otazka, datum }].slice(-30);
   }
 }
 
-function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne) {
+function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne, predmet = {}) {
   const pravidla = pravidlaOdmenMatematiky(mat);
   const { spravna } = vysledok;
   const dalsiePokusy = [];
@@ -156,21 +160,16 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne)
     ? { ...predoslyDen }
     : { datum, mince: 0, kroky: 0 };
 
+  HouseRules.record(priebeh, predmet.subject || "matematika", spravna, datum);
   mat.poradie += 1;
   mat.odpovedeUrovne += 1;
   mat.poslednych40 = [...mat.poslednych40, spravna].slice(-40);
   mat.nedavne = [...mat.nedavne, zadanie.idOtazky].slice(-20);
   if (zadanie.navrat) {
-    mat[zadanie.navrat] = mat[zadanie.navrat].filter(({ otazka }) => otazka.idOtazky !== zadanie.idOtazky);
+    mat[zadanie.navrat] = mat[zadanie.navrat].filter(({ otazka }) => !rovnakaOtazkaNaUrovni(otazka, zadanie));
   }
 
-  let mince = priebeh.mince ?? 0;
-  function pripisat(suma) {
-    const prijem = Math.min(suma, Math.max(0, pravidla.stropMinci - denne.mince));
-    mince += prijem;
-    denne.mince += prijem;
-  }
-  const pasmo = mat.uroven;
+  const pasmo = predmet.band ?? mat.uroven;
   const seria = spravna ? Math.min(5, (mat.seriePodlaPasma[pasmo] ?? 0) + 1) : 0;
   mat.seriePodlaPasma = { ...mat.seriePodlaPasma, [pasmo]: seria };
   if (spravna) {
@@ -179,30 +178,16 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne)
       mat.odznaky = [...mat.odznaky, pasmo];
       vysledok.odznak = true;
     }
-    priebeh.hviezdy = (priebeh.hviezdy ?? 0) + 1;
-    pripisat(pravidla.odmena);
-    if (denne.kroky < pravidla.stropKrokov) {
-      mat.spravneDoKroku += 1;
-      if (mat.spravneDoKroku >= pravidla.prahKroku) {
-        mat.spravneDoKroku -= pravidla.prahKroku;
-        const dom = DOMY_MATEMATIKY[mat.kroky];
-        mat.kroky += 1;
-        denne.kroky += 1;
-        vysledok.krok = true;
-        if (dom) {
-          priebeh.postaveneDomy = [...(priebeh.postaveneDomy ?? ["06"]), dom];
-          vysledok.dom = dom;
-        }
-        pripisat(25 + 2 * (priebeh.parcely?.length ?? 0));
-      }
-    }
   } else {
-    if (denne.mince < pravidla.stropMinci) mince = Math.max(0, mince - 2);
     zapisatChybuMatematiky(mat, zadanie, denne.datum);
   }
-  vysledok.zmenaMinci = mince - (priebeh.mince ?? 0);
-  priebeh.mince = mince;
-  priebeh.denneOdmeny = denne;
+  Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", predmet.lang || "sk", spravna, pravidla, datum, {
+    badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
+    retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
+  }));
+  const branch = MestoStavba.branch(predmet.subject || "matematika", predmet.lang || "sk");
+  mat.kroky = priebeh.vystavba.steps[branch];
+  mat.spravneDoKroku = priebeh.vystavba.partial[branch] || 0;
 
   mat.blok20 = [...mat.blok20, spravna];
   let vzniklaSkuska = false;
@@ -211,7 +196,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne)
     mat.blok20 = [];
     if (spravne >= 19 && mat.uroven < 9) {
       vzniklaSkuska = true;
-      dalsiePokusy.push({ druh: "skuska", zadanie: vytvoritSkuskoveZadanie(mat.uroven, nahodne) });
+      dalsiePokusy.push({ druh: "skuska", zadanie: vytvoritSkuskoveZadanie(mat.uroven, nahodne, predmet.pool) });
     }
     if (spravne < 10 && mat.uroven > 1) mat.ponukaUrovne = { id: vysledok.id, ciel: mat.uroven - 1 };
   }
@@ -227,7 +212,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne)
 
   if (mat.spravneDoBonusu === SPRAVNE_NA_BONUS) {
     mat.spravneDoBonusu = 0;
-    dalsiePokusy.push({ druh: "bonus", zadanie: vytvoritBonusoveZadanie(mat, nahodne) });
+    dalsiePokusy.push({ druh: "bonus", zadanie: vytvoritBonusoveZadanie(mat, nahodne, predmet.pool) });
   }
   return dalsiePokusy;
 }
@@ -238,16 +223,7 @@ function vyhodnotitBonusoveZadanie(priebeh, mat, vysledok, nahodne) {
     return;
   }
 
-  const veci = priebeh.veci ?? [];
-  const chybajuce = katalogVeciL1.filter(({ id }) => !veci.includes(id));
-  if (chybajuce.length) {
-    const novaVec = vyberNahodne(chybajuce, nahodne);
-    priebeh.veci = [...veci, novaVec.id];
-    vysledok.vec = novaVec.id;
-  } else {
-    priebeh.mince = (priebeh.mince ?? 0) + 10;
-    vysledok.zmenaMinci = 10;
-  }
+  HouseRules.give(priebeh, vysledok, nahodne);
 }
 
 function vyhodnotitSkuskoveZadanie(mat, zadanie, vysledok) {
@@ -263,8 +239,8 @@ function vyhodnotitSkuskoveZadanie(mat, zadanie, vysledok) {
   const spravne = odpovede.filter(({ spravna }) => spravna).length;
   const posun = spravne >= 8 ? 2 : spravne >= 6 ? 1 : 0;
   const uroven = Math.min(skuska.povodnaUroven + posun, 9);
-  if (uroven > mat.uroven) obnovitPocitadlaUrovne(mat, uroven);
-  vysledok.koniecSkusky = { spravne, uroven, odpovede };
+  if (mat.uroven === skuska.povodnaUroven && uroven > mat.uroven) obnovitPocitadlaUrovne(mat, uroven);
+  vysledok.koniecSkusky = { spravne, uroven: mat.uroven, odpovede };
   return [];
 }
 
@@ -278,6 +254,7 @@ function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), na
   const vysledok = { id, druh, odpoved, zadanie, spravna };
   let dalsiePokusy = [];
 
+  if (druh !== "otazka") MestoPrijem.update(priebeh, Date.now(), "answer", null);
   if (druh === "otazka") {
     dalsiePokusy = vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne);
   } else if (druh === "bonus") {
