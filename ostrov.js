@@ -472,21 +472,16 @@
         [x, y] = point;
         paint();
       }
-      notifySelection(id, false);
+      notifySelection(id);
     }
     function objectName(id) { return objects[id]?.name || publicNames[id]; }
-    function notifySelection(id, mailbox) {
+    function notifySelection(id) {
       const level = id && active ? levelOf(id, active.levels) : 0;
-      onSelect(id, id && objectName(id), {level, mailbox});
+      onSelect(id, id && objectName(id), {level});
     }
     function activation(cx,cy) {
-      const [wx,wy]=world(cx,cy), id=pick(wx,wy);
-      const level=id&&active?levelOf(id,active.levels):0;
-      // Flag, letter box and post in each of the five registered house drawings.
-      const mailboxes=[[875,361,889,378],[872,348,889,369],[868,350,886,369],[864,350,882,372],[867,353,887,374]];
-      const box=id==="06" && mailboxes[level-1];
-      const mailbox=!!box && wx>=box[0] && wy>=box[1] && wx<=box[2] && wy<=box[3];
-      notifySelection(id, mailbox);
+      const [wx,wy]=world(cx,cy);
+      notifySelection(pick(wx,wy));
     }
     function pair() {
       const [a,b]=pointers.values();

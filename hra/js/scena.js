@@ -9,7 +9,7 @@
   const preklad = text => lokalizovat(kod(), text);
   function buildLandscape() {
     const canvas=ostrov.querySelector("canvas");
-    const button=ostrov.querySelector("[data-akcia=schranka]");
+    const houseButton=document.querySelector(".dok [data-akcia=moj-dom]");
     const label=document.getElementById("ostrov-popis");
     const picker=document.getElementById("mapa-vyber");
     const select=document.getElementById("mapa-objekt");
@@ -43,12 +43,12 @@
       label.hidden=!id;
       if(!id)return;
       if(["GAR","TR","STD"].includes(id))document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
-      if(detail.mailbox){label.hidden=true;button.click();return;}
-      const title=titleFor(id,name);
       if(id==="06"){
-        label.textContent=detail.level ? title+" · L"+detail.level : title;
+        label.hidden=true;
+        houseButton.click();
         return;
       }
+      const title=titleFor(id,name);
       if(Object.hasOwn(VYROBA_TOVARNI,id)){
         const language=current.jazyk==="en"?1:0;
         const stage=current.mesto?.vzhlad?.stages[id];
@@ -140,7 +140,7 @@
   const help = {
     jazyk:["Vyber si jazyk, v ktorom chceš hrať.","Choose the language you would like to play in."],
     vek:["Zadaj svoj vek a skontroluj školský ročník. V každom predmete začínaš na úrovni 1.","Enter your age and check your school grade. Each subject starts at level 1."],
-    hra:["Ťukni na Úroveň, vyber si školský predmet a stlač Precvičovať. V matematike za prvých desať správnych bežných odpovedí postavíš nový dom. Každých desať správnych bežných odpovedí ti prinesie bonusovú otázku. Pri chybe ostane počet správnych odpovedí do bonusu rovnaký. Do svojho domu vstúpiš cez schránku s vlajočkou alebo cez Môj dom.","Tap Level, choose a school subject and tap Practise. In mathematics, your first ten correct answers to regular questions build a new house. Every ten correct answers to regular questions earn a bonus question. If you make a mistake, you keep your progress towards the bonus. Open your house using the mailbox with a flag or the My house button."],
+    hra:["Ťukni na Úroveň, vyber si školský predmet a stlač Precvičovať. V matematike za prvých desať správnych bežných odpovedí postavíš nový dom. Každých desať správnych bežných odpovedí ti prinesie bonusovú otázku. Pri chybe ostane počet správnych odpovedí do bonusu rovnaký. Do domu vstúpiš ťuknutím na svoju budovu na mape alebo na tlačidlo Môj dom.","Tap Level, choose a school subject and tap Practise. In mathematics, your first ten correct answers to regular questions build a new house. Every ten correct answers to regular questions earn a bonus question. If you make a mistake, you keep your progress towards the bonus. Tap your house on the map or use the My house button to go inside."],
     otazka:["Vyber odpoveď A, B, C alebo D. Ak máš vybrať dve možnosti, označ ich a potvrď výber. Po chybe si prečítaj vysvetlenie a zvoľ Ďalšia otázka. Správny bonus ti môže priniesť vec do domu.","Choose A, B, C or D. When asked for two choices, select them and confirm. After a mistake, read the explanation and choose Next question. A correct bonus can earn an item for your house."],
     dom:["Vyber si izbu. Uvidíš v nej veci, ktoré si získal za správne bonusové odpovede.","Choose a room to see the items you have earned by answering bonus questions correctly."]
   };
