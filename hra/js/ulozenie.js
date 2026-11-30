@@ -87,7 +87,8 @@ function migrovatK02(zapis) {
       !(data.odpoved === null || typeof data.odpoved === "string")) {
     throw new Error("Neplatné uloženie K02.");
   }
-  stav.nastavenia = { jazyk: data.jazyk, zvuk: data.zvuk, zvolenyJazyk: true, vek: null };
+  stav.nastavenia.jazyk = data.jazyk;
+  stav.nastavenia.zvuk = data.zvuk;
   stav.odpovedK02 = data.odpoved;
   return stav;
 }
@@ -179,6 +180,11 @@ function vytvoritUlozenieHry({
     const result=dekodovatHernyStav(zapis,povolitMigraciu);
     if (!result) return result;
     const n=stav.nastavenia;
+    // Staršie verzie označili aj predvolený jazyk za vybraný. Klik na vlajku ukladá jazykRozhrania.
+    if (n.vek === null && n.zvolenyJazyk && n.jazykRozhrania === undefined) {
+      n.zvolenyJazyk = false;
+      result.migrovane = true;
+    }
     if (n.vek>14 && n.rocnik && n.rocnik!==9 && !n.vlastnyRocnik) {
       n.rocnik=9;
       n.vlastnyRocnik=false;
@@ -206,7 +212,7 @@ function vytvoritUlozenieHry({
         stav = {
           ...data,
           verzia: VERZIA_ULOZENIA_HRY,
-          nastavenia: { ...data.nastavenia, zvolenyJazyk: true, vek: null },
+          nastavenia: { ...data.nastavenia, zvolenyJazyk: false, vek: null },
           priebeh: migrovatSerieMatematiky(data.priebeh),
         };
         return { migrovane: true };
