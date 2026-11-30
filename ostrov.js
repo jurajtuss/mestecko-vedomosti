@@ -228,6 +228,12 @@
   function create(canvas,onSelect=()=>{}, fit="contain") {
     const ctx=canvas.getContext("2d",{alpha:false});
     const pointers=new Map();
+    const walker=fit==="cover"?MestoChodza.create():null;
+    let streetCache=null;
+    const harbourSteps=[];
+    let harbourTime=0;
+    const harbourDuration=()=>harbourSteps[0]===5?1.25:1.9;
+    const harbourPhase=()=>harbourSteps.length?Math.min(1,harbourTime/harbourDuration()):1;
     let version=0, active=null, savedKey="", pending;
     let zoom=1, x=w/2, y=h/2, moved=false, pinch=null, initial=null, drag=null;
     let automaticView=true;
@@ -250,10 +256,30 @@
     }
     function animate(now){
       frame=0;if(!moving()){previous=0;return;}
-      if(!previous || now-previous>=32){clock+=previous?Math.min(250,now-previous)/1000:0;previous=now;paint();}
+      if(!previous || now-previous>=32){
+        const dt=previous?Math.min(100,now-previous)/1000:0;
+        clock+=dt;previous=now;
+        if(screen==="hra" && (walker?.pose().target || harbourSteps.length) &&
+          !document.body.classList.contains("math-open") && !document.querySelector("dialog[open]")){
+          walker?.advance(dt);
+          if(harbourSteps.length){
+            harbourTime+=dt;
+            if(harbourTime>=harbourDuration()){harbourTime-=harbourDuration();harbourSteps.shift();}
+          }
+        }
+        paint();
+      }
       frame=requestAnimationFrame(animate);
     }
-    function resume(){if(frame)cancelAnimationFrame(frame);frame=0;previous=0;if(motion.matches)flareUntil=0;if(moving())frame=requestAnimationFrame(animate);else if(active)paint();}
+    function resume(){
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;previous=0;
+      if(motion.matches){
+        flareUntil=0;walker?.settle();harbourSteps.length=0;harbourTime=0;
+      }
+      if(moving())frame=requestAnimationFrame(animate);
+      else if(active)paint();
+    }
     document.addEventListener("visibilitychange",resume);
     document.addEventListener("mestecko:stav",event=>{
       screen=event.detail.obrazovka;
@@ -300,7 +326,7 @@
             drawWeather(ctx,model.weather,motion.matches?0:clock);
             ctx.restore();
           }
-          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,flareUntil-clock,motion.matches);ctx.restore();}
+          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,flareUntil-clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0]);ctx.restore();}
         }
       }
       drawScene(ctx,active);
@@ -327,6 +353,7 @@
       if(!model || wx<0 || wy<0 || wx>=model.scene.width || wy>=model.scene.height) return null;
       const decoration=model.squareItems && MestoKresba.pickSquare(model,wx,wy);
       if(decoration)return decoration;
+      if(model.harbour?.hit(wx,wy,harbourPhase(),harbourSteps[0]))return "pristav";
       for (let j=model.regions.length-1;j>=0;j--){
         const r=model.regions[j];
         const dx=Math.floor(wx)-r.left,dy=Math.floor(wy)-r.top;
@@ -362,6 +389,7 @@
         const parksOnly=list.ground.filter(e=>e.bank==="park");
         const normal=final?[]:[...list.ground.filter(e=>e.bank!=="park"),...list.front];
         const banks=[...new Set([...normal,...parksOnly].map(e=>e.bank))];
+        const developedRoads=Object.keys(levels).some(id=>id!=="06") || levels["06"]>1;
         const northStreet=Boolean(levels["07"] || levels["08"] || levels["09"]);
         const home=levels["06"] || 0;
         const northComplete=main.slice(0,10).every(id=>levels[id]===5);
@@ -369,6 +397,9 @@
         if(courtyard)banks.push("predpolie-06");
         if(growth?.land.some(plot=>plot.id==="pristav"))banks.push("pristav");
         if(growth?.land.some(plot=>plot.id==="breh"))banks.push("breh");
+        const modelLight=light;
+        const streetKey=walker && options?JSON.stringify([levels,parks,growth?.land,
+          ["lavicka","lampa","zahon","ovocny_strom","fontana","socha","noc","raketa"].map(id=>!!options.items[id])]):null;
         async function buildScene(light){
           const [background,canonical,guardSheet,finalPlume,...sheets]=await Promise.all([
             picture((final?"final":"ground")+"-"+light),local?picture("final-"+light):null,
@@ -413,16 +444,43 @@
             : {scene,regions:[]};
           if(drawSmoke && !options)drawSmoke(expanded.scene.getContext("2d"),0);
           const model={...expanded,drawSmoke,front:list.front,final,local,guards,levels:{...requested},options,night:light==="noc",growth};
+          if(walker && options){
+            model.facades=new Map(list.front.filter(f=>/^(?:\d{2}|D\d+)$/.test(f.id)).map(f=>[f.id,f]));
+            model.wallHit=hit;
+          }
           if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
           if(fit==="cover"){
             model.weather=landscapePaint(model,final ? await picture("ground-"+light) : background);
             model.mount=overviewMount(model.scene);
+          }
+          if(streetKey && (light==="den" || modelLight!=="prechod")){
+            if(streetCache?.key===streetKey)model.streets=streetCache.grid;
+            else{
+              const ground=final?null:background;
+              const finished=final?background:developedRoads?(canonical || await picture("final-"+light)):null;
+              if(tick!==version)return;
+              model.streets=MestoChodza.streets(model.scene,ground,finished,model.night,model.squareItems,(px,py)=>pick(px,py,model),model.facades);
+            }
           }
           return model;
         }
         const scenes=await Promise.all((light==="prechod"?["den","noc"]:[light]).map(buildScene));
         if(tick!==version)return;
         if(!active || zoom===1){x=scenes[0].scene.width/2;y=scenes[0].scene.height/2;}
+        const portStep=scenes[0].growth?.land.find(plot=>plot.id==="pristav")?.progress;
+        const oldStep=active?.growth?.land.find(plot=>plot.id==="pristav")?.progress;
+        if(portStep!==oldStep){
+          if(!Number.isInteger(oldStep) || !Number.isInteger(portStep) || portStep<oldStep || motion.matches){
+            harbourSteps.length=0;harbourTime=0;
+          }else{
+            if(!harbourSteps.length)harbourTime=0;
+            harbourSteps.push(...[5,7,8,9].filter(step=>oldStep<step && step<=portStep));
+          }
+        }
+        if(scenes[0].streets){
+          streetCache={key:streetKey,grid:scenes[0].streets};
+          walker.setStreets(streetCache.grid);
+        }
         active=scenes[0];twilightScene=scenes[1] || null;
         if(!twilightScene && twilightLayer.width>1){twilightLayer.width=1;twilightLayer.height=1;}
         paint();resume();
@@ -472,6 +530,7 @@
         [x, y] = point;
         paint();
       }
+      walkTo(...point,id);
       notifySelection(id);
     }
     function objectName(id) { return objects[id]?.name || publicNames[id]; }
@@ -479,9 +538,20 @@
       const level = id && active ? levelOf(id, active.levels) : 0;
       onSelect(id, id && objectName(id), {level});
     }
+    function walkTo(wx,wy,id) {
+      if(!walker || !active?.streets || screen!=="hra")return;
+      const anchor=objects[id]?.anchor;
+      const reach=id?90:Math.min(22,Math.max(6,10/geometry().s));
+      if(walker.go(anchor?.[0]??wx,anchor?.[1]??wy,reach)){
+        if(motion.matches)walker.settle();
+        paint();
+      }
+    }
     function activation(cx,cy) {
       const [wx,wy]=world(cx,cy);
-      notifySelection(pick(wx,wy));
+      const id=pick(wx,wy);
+      walkTo(wx,wy,id);
+      notifySelection(id);
     }
     function pair() {
       const [a,b]=pointers.values();

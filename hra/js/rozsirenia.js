@@ -13,7 +13,7 @@ const MestoPobrezie = (() => {
     const circuit=growth.land.find(plot=>plot.id==="okruh");
     const training=growth.land.find(plot=>plot.id==="trening");
     const night=light==="noc", regions=[];
-    let boats=null;
+    let boats=null,harbourAnimation=null;
     if(training)regions.push(MestoTreningoveCentrum.build(scene,training.progress,night));
     else MestoTreningoveCentrum.retreat(scene);
     if(circuit)regions.push(MestoTestovaciOkruh.build(scene,circuit.progress,night));
@@ -23,9 +23,9 @@ const MestoPobrezie = (() => {
     MestoPristav.shapeCoast(scene,!!harbour);
     if(harbour){
       const port=MestoPristav.build(scene,atlas("pristav"),harbour.progress,live,night);
-      regions.push(port.region);boats=port.boats;
+      regions.push(port.region);boats=port.boats;harbourAnimation=port.harbour;
     }
-    return {scene,regions,boats};
+    return {scene,regions,boats,harbour:harbourAnimation};
   }
   function milestones(g,item,level,stage,night) {
     if(level!==1 || !stage)return;

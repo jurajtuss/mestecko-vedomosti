@@ -19,6 +19,7 @@ const textyMesta = {
   "Science": ["Sachkunde", "Естествознание", "科学", "理科"],
   "Physics": ["Physik", "Физика", "物理", "物理"],
   "Chemistry": ["Chemie", "Химия", "化学", "化学"],
+  "Tap a road or the square to walk there along the roads. Drag to pan the map.": ["Tippe auf eine Straße oder den Platz. Deine Figur geht auf den Straßen dorthin. Ziehe, um die Karte zu verschieben.", "Нажми на дорогу или площадь, и персонаж дойдёт туда по дорогам. Перетаскивай карту, чтобы её перемещать.", "轻点道路或广场，角色就会沿道路走到那里。拖动可平移地图。", "道や広場をタップすると、キャラクターが道に沿ってそこまで歩きます。ドラッグで地図を動かせます。"],
   "Town square on the island": ["Stadtplatz auf der Insel", "Городская площадь на острове", "岛上的小镇广场", "島のまちの広場"],
   "Island object": ["Ort oder Gegenstand auf der Insel", "Объект на острове", "岛上地点或物品", "島の場所やもの"],
   "Open": ["Öffnen", "Открыть", "打开", "開く"],

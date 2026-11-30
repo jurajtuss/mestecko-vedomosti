@@ -756,7 +756,53 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function draw(c,active,t,flare,reducedMotion){
+  function clipBehindRoofs(c,active,x,y,width,height){
+    const left=Math.floor(x-width),right=Math.ceil(x+width);
+    const top=Math.floor(y-height-2),bottom=Math.ceil(y+1);
+    const walls=[...active.facades.values()].filter(wall=>MestoChodza.behindRoof(wall,y) &&
+      wall.x<right && wall.x+wall.w>left && wall.y<bottom && wall.y+wall.h>top);
+    if(!walls.length)return;
+    c.beginPath();
+    for(let row=top;row<bottom;row++){
+      let start=left;
+      for(let col=left;col<=right;col++){
+        if(col===right || walls.some(wall=>active.wallHit(wall,col,row))){
+          if(col>start)c.rect(start,row,col-start,1);
+          start=col+1;
+        }
+      }
+    }
+    c.clip();
+  }
+  function pedestrian(c,pose,items,active){
+    const {x,y,facing,stride,target}=pose;
+    const image=tile(items.kostym?13:12,items);
+    const width=8.2*Math.max(.70,Math.min(1.15,.68+y*.00065));
+    const scale=width/image.width, phase=Math.sin(stride*.50);
+    if(target){
+      c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
+      c.beginPath();c.ellipse(target[0],target[1],3.7,1.8,0,0,2*Math.PI);c.stroke();c.restore();
+    }
+    c.save();
+    if(active.facades)clipBehindRoofs(c,active,x,y,width,image.height*scale);
+    c.translate(x,y);c.scale(facing*scale,scale);
+    const w=image.width,h=image.height;
+    if(!target)c.drawImage(image,-w/2,-h);
+    else {
+      // Paint the two trouser legs from the equipped character, hinged below the shorts.
+      const hip=Math.round(h*.73),half=Math.floor(w/2),bob=-Math.abs(phase)*2.8;
+      c.translate(0,bob);
+      for(const side of [-1,1]){
+        const left=side<0?0:half, legWidth=side<0?half:w-half;
+        const pivot=left+legWidth/2-w/2;
+        c.save();c.translate(pivot,hip-h);c.rotate(phase*side*.15);
+        c.drawImage(image,left,hip,legWidth,h-hip,-legWidth/2,0,legWidth,h-hip);c.restore();
+      }
+      c.drawImage(image,0,0,w,hip+1,-w/2,-h,w,hip+1);
+    }
+    c.restore();
+  }
+  function draw(c,active,t,flare,reducedMotion,walker,harbourPhase=1,harbourStep){
     if(!sheet)return;
     const {items:m,stages,carUp}=active.options,night=active.night;
     const sway=Math.sin(t*.8),move=(Math.sin(t*.22)+1)/2;
@@ -769,7 +815,8 @@ const MestoKresba = (() => {
     for(const {item:f,leaf} of active.trees || []){
       c.save();c.translate(f.x+f.w*.5,f.y+f.h*.72);c.rotate(.014*Math.sin(t*.66+f.x));c.drawImage(leaf,-f.w*.5,-leaf.height);c.restore();
     }
-    active.boats?.(c,reducedMotion ? 0 : t);
+    active.harbour?.draw(c,harbourPhase,harbourStep);
+    if(!harbourStep)active.boats?.(c,reducedMotion ? 0 : t);
     for(const line of active.production){
       const phase=reducedMotion ? 0.5 : (t*.24+line.x*.01)%1;
       c.save();
@@ -785,7 +832,7 @@ const MestoKresba = (() => {
       c.drawImage(item.image,-item.width/2,-item.height,item.width,item.height);
       c.restore();
     }
-    sprite(c,m.kostym?13:12,793+move*8,491,8.2,m);
+    if(walker)pedestrian(c,walker,m,active);
     const stadium=active.pitch || [1390,374];
     if(stages.STD>=5){sprite(c,15,stadium[0],stadium[1]+9,6,m);if(m.maskot)sprite(c,14,stadium[0]+25,stadium[1]+19,10,m);}
     if(stages.GAR>=3)exhibit(c,426,357,25,stages.GAR,m);

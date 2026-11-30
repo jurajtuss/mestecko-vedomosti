@@ -38,6 +38,21 @@ const MestoPristav = (() => {
     }
   }
 
+  const masks=new WeakMap();
+  function layerContains(sheet,layer,x,y){
+    x=Math.floor(x);y=Math.floor(y);
+    if(x<0 || y<0 || x>=width || y>=height)return false;
+    if(!masks.has(sheet))masks.set(sheet,new Map());
+    const cache=masks.get(sheet);
+    if(!cache.has(layer)){
+      const ink=surface(width,height).getContext("2d");
+      ink.drawImage(sheet,layer%2*width,Math.floor(layer/2)*height,width,height,0,0,width,height);
+      cache.set(layer,MestoPobrezie.paintedMask("pristav",0,0,ink).mask);
+    }
+    const bit=y*width+x;
+    return Boolean(cache.get(layer)[bit>>3] & (1<<(bit&7)));
+  }
+
   function build(scene, sheet, progress, live, night) {
     const tile=surface(width,height), ink=tile.getContext("2d");
     const maskLeft=coast[0][0], mask=surface(left+width-maskLeft,height), hit=mask.getContext("2d");
@@ -66,19 +81,75 @@ const MestoPristav = (() => {
     }
     if(progress>=3)part(layers.pier);
     if(progress>=4)part(layers.base);
-    if(progress>=5)part(layers.boom);
-    if(progress>=6)part(layers.cable);
-    if(progress>=7){
-      // The incoming coaster moves across open water, then comes alongside the quay.
-      const dx=progress===7?-54:progress===8?-25:0;
-      const dy=progress===7?29:progress===8?14:0;
-      paint(ink,layers.reflection,dx,dy);
-      part(layers.ship,dx,dy);
+    const berths=[[-85,44],[-54,29],[-25,14],[0,0]],pivot=[121,86];
+    const eased=t=>t*t*(3-2*t);
+    const boomAngle=t=>(1-eased(t))*.70;
+    function shipPosition(step,t){
+      const berth=Math.min(9,step)-6;
+      const a=berths[berth-1],b=berths[berth],u=eased(t);
+      return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
     }
-    if(progress>=9)part(layers.lines);
-    if(progress>=10)part(layers.cargoLeft);
-    if(progress>=11)part(layers.cargoRight);
-    if(progress===12)paint(ink,layers.complete);
+    // The same transforms paint visible parts and determine the hit area at every stage.
+    function equipment(g,step,t,maskOnly=false){
+      if(step<5)return;
+      g.save();g.translate(...pivot);g.rotate(step===5?boomAngle(t):0);
+      paint(g,layers.boom,-pivot[0],-pivot[1]);g.restore();
+      if(step>=6)paint(g,layers.cable);
+      if(step<7)return;
+      const [dx,dy]=shipPosition(step,t);
+      if(!maskOnly){
+        paint(g,layers.reflection,dx,dy);
+        if(t>0 && t<1){
+          g.save();g.translate(dx+99,dy+166);
+          g.globalAlpha*=.56*Math.sin(Math.PI*t);
+          g.strokeStyle=night?"#a5c7cc":"#f5efd6";g.lineWidth=1.2;
+          for(let i=0;i<3;i++){
+            g.beginPath();g.moveTo(-i*6,2+i);
+            g.quadraticCurveTo(-10-i*7,4+i,-16-i*9,8+i*2);g.stroke();
+          }
+          g.restore();
+        }
+      }
+      paint(g,layers.ship,dx,dy);
+      if(step>=9){
+        g.save();g.globalAlpha*=Math.max(0,(t-.84)/.16);paint(g,layers.lines);g.restore();
+      }
+      if(step>=10)paint(g,layers.cargoLeft);
+      if(step>=11)paint(g,layers.cargoRight);
+      if(step===12 && !maskOnly)paint(g,layers.complete);
+    }
+    let harbour=null;
+    if(live && progress>=5){
+      const resting=surface(width,height),restMask=surface(width,height);
+      equipment(resting.getContext("2d"),progress,1);
+      equipment(restMask.getContext("2d"),progress,1,true);
+      if(progress===12)moorings(restMask.getContext("2d"),0);
+      const bits=MestoPobrezie.paintedMask("pristav",0,0,restMask.getContext("2d")).mask;
+      harbour={
+        draw(g,phase,step){
+          g.save();g.translate(left,top);
+          if(step)equipment(g,step,phase);
+          else g.drawImage(resting,0,0);
+          g.restore();
+        },
+        hit(x,y,phase,step){
+          const px=x-left,py=y-top;
+          if(px<0 || py<0 || px>=width || py>=height)return false;
+          if(!step){
+            const bit=Math.floor(py)*width+Math.floor(px);
+            return Boolean(bits[bit>>3] & (1<<(bit&7)));
+          }
+          const a=step===5?-boomAngle(phase):0,vx=px-pivot[0],vy=py-pivot[1];
+          if(layerContains(sheet,layers.boom,pivot[0]+vx*Math.cos(a)-vy*Math.sin(a),pivot[1]+vx*Math.sin(a)+vy*Math.cos(a)))return true;
+          if(step<7)return false;
+          const [dx,dy]=shipPosition(step,phase);
+          return layerContains(sheet,layers.cable,px,py) || layerContains(sheet,layers.ship,px-dx,py-dy) ||
+            (step===9 && phase>.9 && layerContains(sheet,layers.lines,px,py));
+        }
+      };
+    }else{
+      equipment(ink,progress,1);equipment(hit,progress,1,true);
+    }
 
     // All three painted hulls use the same resting positions for drawing and picking.
     // Each rope starts at its fixed post; its other end follows only its own boat.
@@ -98,9 +169,9 @@ const MestoPristav = (() => {
       }
     }
     const boats=progress===12?(g,t)=>{g.save();g.translate(left,top);moorings(g,t);g.restore();}:null;
-    if(boats){moorings(hit,0);if(!live)moorings(ink,0);}
+    if(boats && !live){moorings(hit,0);moorings(ink,0);}
     scene.getContext("2d").drawImage(tile,left,top);
-    return {region:MestoPobrezie.paintedMask("pristav",maskLeft,top,hit),boats};
+    return {region:MestoPobrezie.paintedMask("pristav",maskLeft,top,hit),boats,harbour};
   }
   return {shapeCoast,build};
 })();

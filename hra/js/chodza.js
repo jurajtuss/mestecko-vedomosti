@@ -1,0 +1,224 @@
+"use strict";
+
+const MestoChodza = (() => {
+  // The centre lines follow the paving in the two registered paintings, traced at 1100 px.
+  // The sampled pavement narrows these corridors to the visible streets in the current town.
+  const common = [
+    [30, [[531,444],[531,429],[530,389],[532,349],[531,331]]],
+    [6, [[159,364],[163,350],[181,330],[204,316],[234,309],[270,305],[304,300],[325,291],[332,280]]],
+    [5, [[329,281],[344,285],[371,291],[390,293],[417,295]]],
+    [5, [[643,292],[672,287],[704,279],[724,270],[731,249],[741,233],[759,218],[795,199],[841,181],[885,166],[929,155],[958,147]]],
+    [5, [[726,268],[730,282],[746,290],[773,295],[805,297],[838,302],[859,308],[879,320],[897,333],[910,349],[911,362],[907,386],[909,404]]],
+    [5, [[836,301],[863,307],[908,311],[952,310],[994,304],[1031,290],[1049,278],[1056,261],[1052,242],[1037,228],[1014,219],[996,214]]],
+    [5, [[160,365],[184,365],[214,366],[247,372],[276,373],[303,370],[326,361],[348,357],[376,357],[404,359],[435,361],[468,365],[497,368],[517,369]]],
+    [5, [[546,375],[572,375],[596,371],[619,365],[645,363],[666,365],[688,372],[712,379],[741,382],[775,383],[797,381],[818,372],[847,366],[875,366],[900,370],[908,374]]],
+    [6, [[160,360],[155,375],[155,389],[164,398],[181,405]]]
+  ];
+  const meadow = [
+    [7, [[82,273],[106,279],[132,283],[161,285],[200,282],[231,275],[259,267],[282,262],[300,261],[318,270],[330,281]]],
+    [5, [[298,261],[324,268],[352,271],[387,269],[423,265],[463,260],[493,259],[524,260],[557,260],[591,263],[631,268],[671,271],[697,271],[716,267],[725,259]]],
+    [12, [[523,270],[516,248],[513,227],[511,201],[512,187],[515,173],[521,157],[528,140],[536,128]]]
+  ];
+  const built = [
+    [5, [[568,374],[578,374],[588,372],[598,368],[609,365],[624,362],[640,362],[656,363],[675,367],[694,374],[721,381],[752,383],[781,383],[798,382],[814,375],[835,369],[856,367],[877,367],[900,372],[906,375]]],
+    [6, [[158,365],[173,343],[194,329],[217,316],[238,309],[261,305],[286,302],[305,298],[321,292],[331,281],[332,274]]],
+    [6, [[899,335],[914,327],[925,316],[946,310],[969,302],[989,297],[1017,287],[1037,275],[1049,259]]],
+    [7, [[298,245],[308,252],[313,261],[322,269],[335,275],[359,279],[381,281],[404,282],[421,283]]],
+    [6, [[710,216],[722,230],[727,244],[723,260],[715,267],[700,271],[679,273],[653,273],[631,281]]],
+    [7, [[413,280],[434,267],[453,257],[477,253],[499,248],[516,249],[542,251],[565,252],[589,257],[613,264],[635,273]]],
+    [10, [[505,253],[502,239],[497,225],[491,206],[488,193],[490,179],[496,165],[505,150],[518,135]]],
+    [6, [[541,249],[537,230],[534,213],[530,196],[526,181]]],
+    [5, [[337,272],[331,257],[337,245],[344,232]]],
+    [5, [[159,382],[177,391],[203,399],[221,408],[244,422],[261,430],[283,434],[309,433],[335,428],[356,426],[387,426],[417,429],[449,428],[473,426],[489,417],[490,396],[490,372],[490,350],[487,341]]],
+    [5, [[570,337],[567,353],[567,382],[568,405],[576,415],[600,420],[623,419],[651,415],[677,415],[706,418],[730,421],[750,425],[771,426],[787,429],[817,432],[851,432],[876,428],[898,415],[908,401]]],
+    [5, [[572,352],[593,343],[619,331],[646,321],[669,320],[693,326],[719,332],[746,330],[769,325],[795,325],[825,329],[858,332],[884,329],[900,333]]],
+    [3, [[329,356],[327,343],[324,327],[323,315]]],
+    [3, [[654,363],[655,346],[655,328]]]
+  ];
+
+  const cols=1100,cell=window.MESTO_DATA.w/cols; // one tracing pixel per cell
+  const rows=Math.ceil(window.MESTO_DATA.h/cell);
+  const plans = new Map(), references = new WeakMap();
+  const origin = [797,491];
+  function gridCanvas() {
+    const c=document.createElement("canvas"); c.width=cols; c.height=rows; return c;
+  }
+  function samples(source) {
+    const c=gridCanvas(), g=c.getContext("2d",{willReadFrequently:true});
+    g.imageSmoothingQuality="high";
+    g.drawImage(source,0,0,source.width/cell,source.height/cell);
+    return g.getImageData(0,0,cols,rows).data;
+  }
+  function plan(developed) {
+    if(plans.has(developed))return plans.get(developed);
+    const c=gridCanvas(), g=c.getContext("2d");
+    g.strokeStyle=g.fillStyle="#fff"; g.lineCap=g.lineJoin="round";
+    for(const [width,points] of common.concat(developed?built:meadow)){
+      g.lineWidth=width<12?width+12:width; g.beginPath(); g.moveTo(...points[0]);
+      for(let i=1;i<points.length-1;i++){
+        const [x,y]=points[i], next=points[i+1];
+        g.quadraticCurveTo(x,y,(x+next[0])/2,(y+next[1])/2);
+      }
+      g.lineTo(...points[points.length-1]);g.stroke();
+    }
+    const southernAvenue=[[505,336],[558,336],[555,364],[557,403],[563,430],[553,438],[500,438],[494,429],[499,399],[502,365]];
+    const northernAvenue=[[493,261],[490,230],[489,206],[494,179],[505,153],[529,128],[540,129],[530,154],[524,181],[526,205],[531,229],[541,261]];
+    for(const outline of developed?[southernAvenue]:[southernAvenue,northernAvenue]){
+      g.beginPath();g.moveTo(...outline[0]);for(const p of outline.slice(1))g.lineTo(...p);
+      g.closePath();g.fill();
+    }
+    // At a junction the kerb bends away from the street centre. Follow the apron of paving.
+    const crossings=[[330,282,16,17],[314,294,11,9],[880,316,12,9],[495,368,17,10]];
+    if(developed)crossings.push([566,345,17,14],[489,344,15,12],[340,262,10,9],[570,423,28,9]);
+    for(const [x,y,rx,ry] of crossings){
+      g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();
+    }
+    // Walk freely on the square, with a clear margin around the fountain basin.
+    g.beginPath();g.ellipse(523,295,developed?103:117,developed?52:46,0,0,Math.PI*2);g.fill();
+    g.globalCompositeOperation="destination-out";
+    g.beginPath();g.ellipse(529,291,59,25,0,0,Math.PI*2);g.fill();
+    const mask=g.getImageData(0,0,cols,rows).data;
+    plans.set(developed,mask);return mask;
+  }
+  function addPainting(open, underlying, actual, image, developed, night) {
+    if(!references.has(image))references.set(image,samples(image));
+    const ref=references.get(image), mask=plan(developed);
+    const tolerance=night?44:75;
+    for(let i=0;i<open.length;i++){
+      const k=i*4;
+      if(mask[k+3]<128 || open[i])continue;
+      const diff=Math.abs(actual[k]-ref[k])+Math.abs(actual[k+1]-ref[k+1])+Math.abs(actual[k+2]-ref[k+2]);
+      // The tracing includes a finger-friendly margin. Keep its cells on stone, including at bends.
+      const paving=night ? ref[k+2]>ref[k+1]*1.04 : ref[k]>ref[k+1]*.99 && (ref[k+2]>ref[k+1]*.60 || (ref[k]>ref[k+1]*1.23 && ref[k+2]>ref[k+1]*.51));
+      const currentPaving=night ? actual[k+2]>actual[k+1]*1.17 :
+        actual[k+2]>actual[k+1]*.72 && actual[k]>actual[k+1]*1.01;
+      if(paving){
+        if(!developed)underlying[i]=1;
+        if(diff<tolerance || currentPaving)open[i]=1;
+      }
+    }
+  }
+  const dx=[0,1,0,-1,1,1,-1,-1], dy=[-1,0,1,0,-1,1,1,-1];
+  const offsets=dx.map((x,i)=>x+dy[i]*cols);
+  const idAt=(x,y)=>Math.floor(y/cell)*cols+Math.floor(x/cell);
+  const point=id=>[(id%cols+.5)*cell,(Math.floor(id/cols)+.5)*cell];
+  function nearest(allowed,x,y,radius) {
+    let best=-1,bestD=radius*radius;
+    for(let j=Math.max(0,Math.floor((y-radius)/cell));j<=Math.min(rows-1,Math.floor((y+radius)/cell));j++){
+      for(let i=Math.max(0,Math.floor((x-radius)/cell));i<=Math.min(cols-1,Math.floor((x+radius)/cell));i++){
+        const id=j*cols+i;
+        if(!allowed[id])continue;
+        const d=((i+.5)*cell-x)**2+((j+.5)*cell-y)**2;
+        if(d<=bestD){best=id;bestD=d;}
+      }
+    }
+    return best;
+  }
+  function canStep(grid,id,k) {
+    return grid[id+offsets[k]] && (k<4 || (grid[id+dx[k]] && grid[id+dy[k]*cols]));
+  }
+  const queue=new Int32Array(cols*rows);
+  function flood(grid,start) {
+    const visited=new Uint8Array(grid.length);
+    let head=0,tail=0; queue[tail++]=start;visited[start]=9;
+    while(head<tail){
+      const id=queue[head++];
+      for(let k=0;k<8;k++){
+        const next=id+offsets[k];
+        if(!visited[next] && canStep(grid,id,k)){visited[next]=k+1;queue[tail++]=next;}
+      }
+    }
+    return visited;
+  }
+  // Traverse every grid cell crossed by the line, including both sides at diagonally touching corners.
+  function clearLine(grid,from,to){
+    let id=from;
+    const x=to%cols-from%cols,y=Math.floor(to/cols)-Math.floor(from/cols);
+    const ax=Math.abs(x),ay=Math.abs(y),sx=Math.sign(x),sy=Math.sign(y)*cols;
+    let ix=0,iy=0;
+    while(id!==to){
+      const cross=(2*ix+1)*ay-(2*iy+1)*ax;
+      if(!cross && (!grid[id+sx] || !grid[id+sy]))return false;
+      if(cross<=0){id+=sx;ix++;}
+      if(cross>=0){id+=sy;iy++;}
+      if(!grid[id])return false;
+    }
+    return true;
+  }
+  function corners(grid,route){
+    const result=[point(route[0])];
+    for(let anchor=0;anchor<route.length-1;){
+      let next=anchor+1;
+      while(next+1<route.length && clearLine(grid,route[anchor],route[next+1]))next++;
+      result.push(point(route[next]));anchor=next;
+    }
+    return result;
+  }
+  // Roofs project over a few streets. The footprint begins below the roof, at the facade.
+  function behindRoof(wall,y){return y<wall.y+wall.h*.59;}
+  function streets(scene,ground,final,night,fixtures,obstacle,facades) {
+    const open=new Uint8Array(cols*rows),underlying=new Uint8Array(open.length),actual=samples(scene);
+    if(ground)addPainting(open,underlying,actual,ground,false,night);
+    if(final)addPainting(open,underlying,actual,final,true,night);
+    for(let id=0;id<open.length;id++){
+      if(!open[id] && !underlying[id])continue;
+      const [x,y]=point(id),object=obstacle(x,y);
+      if(!object)continue;
+      const wall=facades.get(object);
+      open[id]=Number(!!(underlying[id] && wall && behindRoof(wall,y)));
+    }
+    // Feet can pass behind furniture, but never through its base.
+    for(const obj of fixtures || []){
+      const cx=obj.x,cy=obj.y-1,rx=Math.max(2,obj.width*.32),ry=Math.max(2,rx*.36);
+      for(let y=Math.floor((cy-ry)/cell);y<=(cy+ry)/cell;y++)
+        for(let x=Math.floor((cx-rx)/cell);x<=(cx+rx)/cell;x++)
+          if((((x+.5)*cell-cx)/rx)**2+(((y+.5)*cell-cy)/ry)**2<1)open[y*cols+x]=0;
+    }
+
+    const start=nearest(open,...origin,28);
+    return start<0?new Uint8Array(open.length):flood(open,start);
+  }
+  function create() {
+    let grid=null, path=[], index=0, target=null, stride=0, facing=1;
+    let [x,y]=origin;
+    function go(tx,ty,radius) {
+      if(!grid || !grid[idAt(x,y)])return false;
+      const end=nearest(grid,tx,ty,radius);
+      if(end<0)return false;
+      const start=idAt(x,y), via=flood(grid,start), route=[];
+      if(!via[end])return false;
+      for(let id=end;id!==start;id-=offsets[via[id]-1])route.push(id);
+      // Start at the centre of the current cell before turning, even when redirected mid-step.
+      route.push(start);path=corners(grid,route.reverse());index=0;target=point(end);return true;
+    }
+    function setStreets(next) {
+      if(next===grid)return;
+      grid=next;
+      if(!grid[idAt(x,y)]){
+        let pos=nearest(grid,x,y,70);
+        if(pos<0)pos=nearest(grid,...origin,30);
+        if(pos<0){path=[];target=null;return;}
+        [x,y]=point(pos);
+      }
+      if(target && !go(...target,14)){path=[];target=null;}
+    }
+    function settle() {
+      if(target)[x,y]=target;
+      path=[];index=0;target=null;stride=0;
+    }
+    function advance(dt) {
+      let budget=dt*(40+Math.max(0,y-180)*.095);
+      while(target && index<path.length && budget>0){
+        const [px,py]=path[index],vx=px-x,vy=py-y,len=Math.hypot(vx,vy);
+        const step=Math.min(len,budget);
+        if(Math.abs(vx)>.05)facing=Math.sign(vx);
+        if(len){x+=step*vx/len;y+=step*vy/len;stride+=step;}
+        budget-=step;
+        if(step===len)index++;
+      }
+      if(target && index===path.length)settle();
+    }
+    return {setStreets,go,advance,settle,pose:()=>({x,y,facing,stride,target})};
+  }
+  return {streets,create,behindRoof};
+})();
