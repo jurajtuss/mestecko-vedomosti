@@ -34,7 +34,9 @@
   let stav;
   let stavUlozenia;
   let miesto = "hra";
-  let upravaVeku = false;
+  let meniUvodnyJazyk = false;
+  let ukladaUvodnyJazyk = false;
+  let potvrdzujeVek = false;
   let matematikaOtvorena = false;
   let otvaraSaOtazka = false;
   let odosiela = false;
@@ -76,7 +78,9 @@
   function textVysledku(vysledok, texty, jazyk) {
     const { spravna, druh, zadanie, zmenaMinci, koniecSkusky } = vysledok;
     const spravnaOdpoved = zadanie.spravnaOdpoved.replace("-", "−");
-    const cislo = jazyk === "sk" ? spravnaOdpoved.replace(".", ",") : spravnaOdpoved;
+    const code=kodRozhrania(stav.nastavenia);
+    const questionText=value=>MestoPrekladUloh.display(zadanie.idOtazky,value,code,MestoPredmety.settings(stav).rocnik);
+    const cislo=questionText(jazyk==="sk" ? spravnaOdpoved.replace(".",",") : spravnaOdpoved);
     const vysvetlenie = zadanie.vysvetlenie?.[jazyk] ??
       (zadanie.idOtazky === "mat-ukazka-01" ? "2 + 3 = 5." : "");
     const vety = [];
@@ -87,15 +91,15 @@
       if (vysledok.odznak) vety.push(texty.odznak);
       if (vysledok.dom) vety.push(texty.dom);
     } else {
-      if(vysledok.ciastocna)vety.push(jazyk==="sk"?"Jedna z dvoch správne · polovica odmeny.":"One of two correct · half reward.");
+      if(vysledok.ciastocna)vety.push(lokalizovat(code,jazyk==="sk"?"Jedna z dvoch správne · polovica odmeny.":"One of two correct · half reward."));
       const riesenie=zadanie.dveMoznosti?MestoOdpovede.math(zadanie,jazyk,vysledok.id).answers.join(" · "):cislo;
       const label=zadanie.dveMoznosti ? (jazyk==="sk"?"Správne odpovede":"Correct answers") : texty.nespravne;
-      vety.push(label + ": " + riesenie + ".");
-      if (vysvetlenie) vety.push(vysvetlenie);
+      vety.push(lokalizovat(code,label) + ": " + riesenie + ".");
+      if (vysvetlenie) vety.push(questionText(vysvetlenie));
       if (druh === "otazka") vety.push(texty.zopakovanie);
     }
     if (druh === "otazka" && zmenaMinci) {
-      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,jazyk) + ".");
+      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,code) + ".");
     }
     if (koniecSkusky) vety.push(texty.koniecSkusky(koniecSkusky.spravne, koniecSkusky.uroven));
     return vety.join(" ");
@@ -106,6 +110,8 @@
   }
 
   function vykreslitMatematiku(texty, jazyk, otvorena) {
+    const code=kodRozhrania(stav.nastavenia);
+    const grade=MestoPredmety.settings(stav).rocnik;
     prvok("otazka-panel").hidden = !otvorena;
     const aktivna = zobrazenaMatematika();
     const vysledok = aktivna?.vysledok;
@@ -120,16 +126,16 @@
       nadpis = texty.skuska + " · " + (odpovede.length + 1) + "/" + otazky.length;
     }
     vyberPredmetu.textContent = nadpis;
-    vyberPredmetu.setAttribute("aria-label",nadpis+" · "+(jazyk==="en"?"Choose subject":"Vybrať školský predmet"));
-    prvok("otazka-text").textContent = zadanie?.texty?.[jazyk] ?? "";
+    vyberPredmetu.setAttribute("aria-label",nadpis+" · "+lokalizovat(code,jazyk==="en"?"Choose subject":"Vybrať školský predmet"));
+    prvok("otazka-text").textContent = MestoPrekladUloh.display(zadanie?.idOtazky,zadanie?.texty?.[jazyk] || "",code,grade);
     prvok("vysledok").textContent = vysledok ? textVysledku(vysledok, texty, jazyk)
       : druh === "ponuka" ? texty.ponukaUrovne(aktivna.ciel) : "";
 
     const host=prvok("mat-volby");
     if(moznoOdpovedat){
       const q=MestoOdpovede.math(zadanie,jazyk,aktivna.id,MestoPredmety.settings(stav).rocnik);
-      prvok("otazka-text").textContent=q.prompt;
-      MestoOdpovede.render(host,q,jazyk,aktivna.id,value=>odoslat(aktivna.id,value,jazyk,zadanie.idOtazky));
+      prvok("otazka-text").textContent=MestoPrekladUloh.display(zadanie.idOtazky,q.prompt,code,grade);
+      MestoOdpovede.render(host,q,jazyk,aktivna.id,value=>odoslat(aktivna.id,value,jazyk,zadanie.idOtazky),code,grade);
     }else host.replaceChildren();
     prvok("cena").hidden = druh === "bonus" || druh === "skuska";
     skrytAkcie("dalsia", !otvorena || aktivna?.druh !== "vysledok" || Boolean(oneskorenyVysledok));
@@ -149,25 +155,33 @@
     if (oneskorenyVysledok && stav.posledne[oneskorenyVysledok.druh]?.id !== oneskorenyVysledok.id) {
       zrusitOneskorenie();
     }
-    const { jazyk, zvuk: zapnuty, zvolenyJazyk, vek: ulozenyVek } = stav.nastavenia;
+    const { zvuk: zapnuty, zvolenyJazyk, vek: ulozenyVek } = stav.nastavenia;
+    const kod = kodRozhrania(stav.nastavenia);
+    const jazyk = kod === "sk" ? "sk" : "en";
+    const uvod = MestoJazyky[kod];
     MestoCas.setPlace(stav.priebeh.rodic?.miesto);
-    const texty = jazyk === "en" ? textyEn : textySk;
-    const obrazovka = !zvolenyJazyk ? "jazyk" : ulozenyVek === null || upravaVeku ? "vek" : miesto;
+    const texty = Object.hasOwn(jazykovyStlpec,kod) ? prekladyMatematiky(kod) : jazyk==="en" ? textyEn : textySk;
+    const obrazovka = !zvolenyJazyk || (ulozenyVek === null && meniUvodnyJazyk) ? "jazyk" : ulozenyVek === null ? "vek" : miesto;
     const otvorena = obrazovka === "hra" && matematikaOtvorena;
-    document.documentElement.lang = jazyk;
-    document.title = texty.nazov;
+    document.documentElement.lang = kod;
+    document.title = lokalizovat(kod, texty.nazov);
     for (const panel of document.querySelectorAll("[data-obrazovka]")) {
       panel.hidden = panel.dataset.obrazovka !== obrazovka;
     }
     const nazov = prvok("nazov");
-    if (nazov) nazov.textContent = texty.nazov;
-    volbaJazyka.value = jazyk;
-    prepinac.textContent = zapnuty ? texty.zvukZapnuty : texty.zvukVypnuty;
+    if (nazov) nazov.textContent = document.title;
+    volbaJazyka.value = kod;
+    if (obrazovka === "jazyk") prvok("pokyn-vyber-jazyka").textContent = uvod.vyber;
+    if (obrazovka === "vek") {
+      for (const el of document.querySelectorAll("[data-uvod]")) el.textContent = uvod[el.dataset.uvod] || "";
+      document.querySelector('[data-uvod="ukazka"]').hidden = !uvod.ukazka;
+    }
+    prepinac.textContent = zapnuty ? uvod.zvukAno : uvod.zvukNie;
     prepinac.setAttribute("aria-label", prepinac.textContent);
     prepinac.title = prepinac.textContent;
     prepinac.setAttribute("aria-pressed", String(zapnuty));
     const varovanie = prvok("ulozenie-varovanie");
-    varovanie.textContent = texty[stavUlozenia] ?? "";
+    varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
     varovanie.hidden = stavUlozenia === "dostupne";
     if (zvukBolZapnuty && !zapnuty && menenyZvuk !== true) zvuk.zastavit();
 
@@ -179,18 +193,18 @@
     const postaveneDomy = priebeh.postaveneDomy ?? ["06"];
     const veci = priebeh.veci ?? [];
     const zbierka = veci.map((id) => katalogVeciL1.find((vec) => vec.id === id)).filter(Boolean);
-    prvok("mince").textContent = mince.toLocaleString(jazyk);
-    prvok("uroven").textContent = (jazyk === "sk" ? "Ročník " : "Grade ") + MestoPredmety.settings(stav).rocnik + (jazyk === "sk" ? " · Stupeň " : " · Practice level ") + mat.uroven;
+    prvok("mince").textContent = mince.toLocaleString(kod);
+    prvok("uroven").textContent = hernyText(stav.nastavenia,"Ročník","Grade")+" "+MestoPredmety.settings(stav).rocnik+" · "+hernyText(stav.nastavenia,"Stupeň","Practice level")+" " + mat.uroven;
     prvok("krok-postup").textContent = mat.spravneDoKroku + "/" + pravidla.prahKroku;
     const bonusPostup = stav.cakajuce.bonus ? SPRAVNE_NA_BONUS : mat.spravneDoBonusu;
     prvok("bonus-postup").textContent = bonusPostup + "/" + SPRAVNE_NA_BONUS;
-    prvok("cena").textContent = textOdmeny(priebeh,pravidla,jazyk);
+    prvok("cena").textContent = textOdmeny(priebeh,pravidla,kod);
     vykreslitMatematiku(texty, jazyk, otvorena);
 
     parentZone.sync();extra.sync();
     stavebnyPanel.render();
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
-      detail: { jazyk, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
+      detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
         postaveneDomy, meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
     }));
   }
@@ -227,35 +241,61 @@
   }
 
   function mestoBezMatematiky() {
-    upravaVeku = false;
     matematikaOtvorena = false;
     zrusitOneskorenie();
   }
 
-  for (const jazyk of ["sk", "en"]) {
-    nastavitAkciu("jazyk-" + jazyk, async () => {
-      vykreslit(await nastavit({ jazyk, zvolenyJazyk: true }));
+  for (const [kod, texty] of Object.entries(MestoJazyky)) {
+    const volba = document.createElement("button");
+    volba.type = "button"; volba.className = "svetle"; volba.lang = kod;
+    volba.dataset.akcia = "jazyk-" + kod;
+    volba.title = texty.vyber;
+    const vlajka = document.createElement("span");
+    vlajka.className = "jazyk-vlajka";
+    vlajka.setAttribute("aria-hidden", "true");
+    const meno = document.createElement("span");
+    meno.textContent = texty.meno;
+    volba.append(vlajka, meno);
+    volba.addEventListener("click", async () => {
+      if (ukladaUvodnyJazyk || !stav || stav.nastavenia.vek !== null) return;
+      ukladaUvodnyJazyk = true;
+      try {
+        const prehlad = await nastavit(nastavenieJazyka(kod));
+        meniUvodnyJazyk = false;
+        vek.setCustomValidity("");
+        vykreslit(prehlad);
+        document.querySelector('[data-uvod="vek"]').focus();
+      } finally { ukladaUvodnyJazyk = false; }
     });
+    prvok("uvod-jazyky").append(volba);
+    const opt = new Option(kod === "zh-Hans" ? "ZH" : kod.toUpperCase(), kod);
+    opt.title = texty.meno; opt.lang = kod; volbaJazyka.add(opt);
   }
-
+  document.querySelector('[data-uvod="spat"]').onclick = () => {
+    if (potvrdzujeVek) return;
+    meniUvodnyJazyk = true;
+    vykreslit();
+    sAkciou("jazyk-" + kodRozhrania(stav.nastavenia))[0].focus();
+  };
   volbaJazyka.addEventListener("change", async () => {
-    if (!stav) return;
-    vykreslit(await nastavit({ jazyk: volbaJazyka.value }));
+    if (!stav || stav.nastavenia.vek === null) return;
+    vykreslit(await nastavit(nastavenieJazyka(volbaJazyka.value)));
   });
-
   const selectedGrade=MestoUcivo.bindGrade(vek,prvok("rocnik"));
+  const neplatnyVek = () => vek.setCustomValidity(MestoJazyky[kodRozhrania(stav.nastavenia)].platnyVek);
+  vek.addEventListener("invalid", neplatnyVek);
+  vek.addEventListener("input", () => vek.setCustomValidity(""));
   prvok("vek-form").addEventListener("submit", async (udalost) => {
     udalost.preventDefault();
-    if (!stav?.nastavenia.zvolenyJazyk || stav.nastavenia.vek !== null) return;
-    const cislo = Number(vek.value);
-    if (!Number.isSafeInteger(cislo) || cislo <= 0) return;
-    const prehlad = await nastavit({vek:cislo,...selectedGrade()});
-    upravaVeku = false;
-    miesto = "hra";
-    vykreslit(prehlad);
-    await income("enter");
+    if (!stav?.nastavenia.zvolenyJazyk || stav.nastavenia.vek !== null || potvrdzujeVek) return;
+    const cislo = vek.valueAsNumber;
+    if (!Number.isSafeInteger(cislo) || cislo <= 0) { neplatnyVek(); vek.reportValidity(); return; }
+    potvrdzujeVek = true;
+    try {
+      const prehlad = await povolitDocasnuZmenu(() => ulozenie.nastavit({vek:cislo,...selectedGrade()}, {zachovatUlozenyVek:true}));
+      miesto = "hra"; vykreslit(prehlad); await income("enter");
+    } finally { potvrdzujeVek = false; }
   });
-
   nastavitAkciu("mesto", () => ukazatMiesto("hra"));
   nastavitAkciu("moj-dom", () => ukazatMiesto("dom"));
   nastavitAkciu("schranka", () => ukazatMiesto("dom"));
@@ -353,10 +393,10 @@
 
   function obnovitPenazenky() {
     const {priebeh,nastavenia}=stav;
-    prvok("mince").textContent=(priebeh.mince || 0).toLocaleString(nastavenia.jazyk);
+    prvok("mince").textContent=(priebeh.mince || 0).toLocaleString(kodRozhrania(nastavenia));
     if(!prvok("otazka-panel").hidden){
       const rules=pravidlaOdmenMatematiky(stavMatematiky(priebeh));
-      prvok("cena").textContent=textOdmeny(priebeh,rules,nastavenia.jazyk);
+      prvok("cena").textContent=textOdmeny(priebeh,rules,kodRozhrania(nastavenia));
     }
     stavebnyPanel.wallet();extra.wallet();
   }

@@ -49,7 +49,7 @@ const MestoOdpovede = (() => {
     return {...text,prompt,answers:[correct],options,required:1};
   }
   function question(text,id,lang,key) {
-    const item = text.required===2 ? text : single(text,id,lang);
+    const item = text.sourceLang || text.required===2 ? text : single(text,id,lang);
     return {...item,options:shuffle(item.options,key)};
   }
   function math(task,lang,key,grade=9) {
@@ -72,7 +72,7 @@ const MestoOdpovede = (() => {
       q.options=[...q.answers,minus(n+delta,delta+1),plus(n-delta,delta+2)];
       q.required=2;
     }
-    return question(q,task.idOtazky,lang,key);
+    return {...question(q,task.idOtazky,lang,key),displayId:task.idOtazky};
   }
   function grade(q,value) {
     const selected=Array.isArray(value)?value:[value];
@@ -81,22 +81,24 @@ const MestoOdpovede = (() => {
     return selected.filter(v=>q.answers.includes(v)).length/q.required;
   }
   const drafts=new Map();
-  function render(host,q,lang,key,submit) {
-    const signature=JSON.stringify([key,lang,q.options]);
+  function render(host,q,lang,key,submit,displayLang=lang,rocnik) {
+    const signature=JSON.stringify([key,q.sourceLang || lang,q.options]);
     const selected=drafts.get(signature) || [];
     const group=document.createElement("div");
     group.className="volba-otazky";
     const en=lang==="en";
     const multiple=q.required===2;
+    const id=q.displayId || q.task?.idOtazky;
+    const instruction=text=>citanieSpolocneJa(lokalizovat(displayLang,text),displayLang,MestoPrekladUloh.common(id)?rocnik:null);
     if(multiple) {
       const rule=document.createElement("p");rule.className="vyber-pokyn";
-      rule.textContent=en?"Choose two answers. One correct choice earns half the reward.":"Vyber dve odpovede. Za jednu správnu získaš polovicu odmeny.";
+      rule.textContent=en?instruction("Choose two answers. One correct choice earns half the reward."):"Vyber dve odpovede. Za jednu správnu získaš polovicu odmeny.";
       group.append(rule);
     }
     const list=document.createElement("div");list.className="stavba-odpovede volba-mriezka";
-    list.setAttribute("role","group");list.setAttribute("aria-label",en?"Answer choices":"Možnosti odpovede");
+    list.setAttribute("role","group");list.setAttribute("aria-label",en?instruction("Answer choices"):"Možnosti odpovede");
     const confirm=document.createElement("button");
-    confirm.type="button";confirm.className="volba-potvrdit";confirm.textContent=en?"Confirm selection":"Potvrdiť výber";
+    confirm.type="button";confirm.className="volba-potvrdit";confirm.textContent=en?instruction("Confirm selection"):"Potvrdiť výber";
     function paint(){
       [...list.children].forEach((b,i)=>{
         b.setAttribute("aria-pressed",String(selected.includes(q.options[i])));
@@ -105,9 +107,9 @@ const MestoOdpovede = (() => {
       confirm.disabled=selected.length===0;
     }
     for(const [index,value] of q.options.entries()){
-      const b=document.createElement("button");b.type="button";b.className="stavba-akcia volba-tlacidlo";
+      const b=document.createElement("button");b.type="button";b.lang=q.sourceLang || (MestoPrekladUloh.common(id)?displayLang:lang);b.className="stavba-akcia volba-tlacidlo";
       const letter=document.createElement("span");letter.className="volba-pismeno";letter.textContent="ABCD"[index]+"/";
-      const words=document.createElement("span");words.textContent=value;
+      const words=document.createElement("span");words.textContent=MestoPrekladUloh.display(id,value,displayLang,rocnik);
       b.append(letter,words);b.onclick=()=>{
         if (!multiple) {submit(value);return;}
         const i=selected.indexOf(value);

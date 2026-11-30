@@ -28,7 +28,12 @@ const MestoPredmety = (() => {
     const pairs = kind === 'regular' ? MestoDvojice.pool(subject,level,conf.rocnik,conf) : [];
     const same = pool.find(q=>q.idOtazky === task.idOtazky) || pairs.find(q=>q.idOtazky === task.idOtazky);
     const position = task.skuska?.odpovede.length ?? MestoOdpovede.seed(task.idOtazky);
-    const result = {...(same || pool[position % pool.length])};
+    // A pending native task keeps its grade and slot across languages when available.
+    const oldNative = MestoRodnyJazyk.view(task.idOtazky);
+    const equivalent = !same && oldNative && MestoRodnyJazyk.active(subject,conf)
+      ? [...pool,...pairs].find(q => q.idOtazky.split("/").slice(2).join("/") === task.idOtazky.split("/").slice(2).join("/"))
+      : null;
+    const result = {...(same || equivalent || pool[position % pool.length])};
     if (same && task.navrat) result.navrat = task.navrat;
     if (task.skuska) result.skuska = task.skuska;
     return result;
@@ -115,11 +120,13 @@ const MestoPredmety = (() => {
       if(next) rec.exam=pack(next.zadanie,'exam');
     }
     const {zadanie, ...feedback}=result;
-    rec.feedback={...feedback,kind:pending.kind,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:conf.jazyk};
+    rec.feedback={...feedback,kind:pending.kind,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:q.sourceLang || conf.jazyk};
     return store(p,subject,rec);
   }
-  function feedbackFor(rec, subject, lang) {
+  function feedbackFor(rec, subject, lang, displayLang=lang) {
     const f=rec.feedback;
+    // Independently authored native exercises have no translated twin.
+    if (subject==="slovencina" && (Object.hasOwn(jazykovyStlpec,displayLang) || Object.hasOwn(jazykovyStlpec,f?.lang))) return f;
     if (!f || f.spravna || !f.lang || f.lang===lang) return f;
     const id=f.questionId || (f.kind==='regular' && rec.nedavne[rec.nedavne.length-1]);
     const translated=MestoUcivo.translatedFeedback(subject,f,id,lang);

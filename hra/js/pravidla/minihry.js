@@ -46,10 +46,10 @@ const MestoMini = (() => {
     const daily=p.denneOdmeny?.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
     const next={...g,index:index+1,score:g.score+credit,lastGood:good,lastPartial:credit===0.5,lastRequired:q.required,lastAnswer:q.answers.join(" · ")};
     if(!good){
-      const original=st.nastavenia.jazyk;
+      const original=q.sourceLang || st.nastavenia.jazyk;
       const other=original==="sk"?"en":"sk";
-      const translated=MestoUcivo.translatedFeedback(q.school,{lang:original,answer:q.answers[0],why:q.why},q.task.idOtazky,other);
-      next.correction={lang:original,translated:translated?.answer ?? null};
+      const translated=q.sourceLang ? null : MestoUcivo.translatedFeedback(q.school,{lang:original,answer:q.answers[0],why:q.why},q.task.idOtazky,other);
+      next.correction={lang:original,questionId:q.task.idOtazky,translated:translated?.answer ?? null};
     }else{
       delete next.correction;
     }

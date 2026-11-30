@@ -1465,10 +1465,10 @@ const MestoDoplneneVolby = {
   "in a dry tree hollow high above the ground"
  ],
  "sk:fyzika/priroda4a/7": [
-  "objem nádychu"
+  "počet nádychov za minútu"
  ],
  "en:fyzika/priroda4a/7": [
-  "the volume of a breath"
+  "breathing rate"
  ],
  "sk:fyzika/priroda4a/8": [
   "kuchynská odmerka"

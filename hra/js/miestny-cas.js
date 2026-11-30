@@ -90,31 +90,31 @@ const MestoCas = (() => {
     return out;
   }
   const labels={den:["Deň","Day"],noc:["Noc","Night"],svitanie:["Svitanie","Dawn"],sumrak:["Súmrak","Dusk"]};
-  let timer,language="sk",clockFormat,dateFormat,formatKey;
+  let timer,language=jazykZariadenia(),clockFormat,dateFormat,formatKey;
   function refresh() {
     clearTimeout(timer);
     const date=new Date();
     const zone=zoneFor(location);
     if(formatKey!==language+"/"+zone){
       formatKey=language+"/"+zone;
-      const locale=language==="en"?"en-GB":"sk-SK";
+      const locale=language==="en"?"en-GB":language;
       clockFormat=new Intl.DateTimeFormat(locale,{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
       dateFormat=new Intl.DateTimeFormat(locale,{timeZone:zone,day:"numeric",month:"numeric",year:"numeric"});
     }
     for(const node of document.querySelectorAll(".miestny-cas")){
-      node.dateTime=date.toISOString();
+      node.lang=language; node.dateTime=date.toISOString();
       node.children[0].textContent=clockFormat.format(date);
       node.children[1].textContent=dateFormat.format(date);
-      const source=location?location.name:(language==="en"?"Device time":"Čas zariadenia");
+      const source=location?location.name:MestoJazyky[language].zdrojCasu;
       node.children[2].textContent=source;
-      node.title=(language==="en"?"Time and date":"Čas a dátum")+" · "+source;
+      node.title=MestoJazyky[language].cas+" · "+source;
       node.setAttribute("aria-label",source+" · "+clockFormat.format(date)+" · "+dateFormat.format(date));
     }
     document.dispatchEvent(new Event("mesto:cas"));
     if(!document.hidden)timer=setTimeout(refresh,60000-date.getSeconds()*1000-date.getMilliseconds()+40);
   }
   document.addEventListener("mestecko:stav",e=>{
-    const lang=e.detail.jazyk==="en"?"en":"sk";
+    const lang=e.detail.jazykRozhrania || e.detail.jazyk;
     if(language!==lang){language=lang;refresh();}
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(timer);else refresh();});

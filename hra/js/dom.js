@@ -20,7 +20,7 @@ const K16UI = (() => {
       help.hidden=!help.hidden;
       info.setAttribute("aria-expanded",String(!help.hidden));
     });
-    info.setAttribute("aria-label",document.documentElement.lang==="en"?"Help":"Nápoveda");
+    info.setAttribute("aria-label",MestoJazyky[dialog.lang || document.documentElement.lang].pomoc);
     info.setAttribute("aria-controls",help.id);
     info.setAttribute("aria-expanded","false");
     const header=element("header");header.append(heading,info,button(close,onClose));
@@ -32,7 +32,7 @@ const K16UI = (() => {
 function prepareHouse({read,write,goHome}) {
   const $ = id => document.getElementById(id);
   const {element,button,panel} = K16UI;
-  const tr = (sk,en) => read().nastavenia.jazyk === "en" ? en : sk;
+  const tr = (sk,en) => hernyText(read().nastavenia,sk,en);
   const view = $("izba-kresba"), canvas = $("dom-platno"), ctx = canvas.getContext("2d");
   const selector = $("izba-volba"), dialog = $("dom-dialog"), caption = $("izba-veci");
   const roomsEn = ["Living room","Children’s room","Bedroom","Hall","Kitchen","Garden"];
@@ -314,7 +314,7 @@ function prepareHouse({read,write,goHome}) {
            "Coins still needed shows how much more you need. You can close the offer and come back when you have enough coins.")
       : tr("Tlačidlom Potvrdiť prerábku zaplatíš uvedenú cenu a dom sa posunie o jednu úroveň. Veci na novej úrovni začneš zbierať od nuly. Ak chceš zbierať ďalej na tejto úrovni, vyber Zavrieť.",
            "Choose Confirm renovation to pay the price shown and move your house up one level. You'll start collecting items from zero on the new level. Choose Close to keep collecting on this level."));
-    dialog.append(element("p",tr("Cena prerábky","Renovation price")+" · "+price+" "+tr("mincí","coins")),
+    dialog.append(element("p",tr("Cena prerábky","Renovation price")+" · "+pocetMinci(price,kodRozhrania(read().nastavenia))),
       element("p",tr("Všetky veci tejto úrovne sa stratia. Na novej úrovni začneš s prázdnym domom. Kúpené farby ostanú.","All items from this level will be lost. Your next level starts with an empty house. Purchased colours stay.")));
     if(h.pets.length)dialog.append(element("p",tr("Získané zvieratká ti ostanú.","You keep your pets.")));
     if(missing>0)dialog.append(element("p",tr("Chýbajúce mince","Coins still needed")+" · "+missing));
@@ -340,7 +340,9 @@ function prepareHouse({read,write,goHome}) {
       const paid=chosen && !(h.bought[id]||[]).includes(chosen);
       note.textContent=paid?tr("Náhľad je zadarmo. Nová farba do tejto izby stojí 100 mincí.","Preview is free. A new colour for this room costs 100 coins."):tr("Použitie tejto farby je zadarmo.","You can use this colour for free.");
       const wallet=read().priebeh.mince || 0;
-      note.textContent+=" "+tr("V peňaženke máš "+wallet+" mincí.","Your balance is "+wallet+" coins.");
+      const code=kodRozhrania(read().nastavenia);
+      note.textContent+=" "+(code==="sk" || code==="en" ? tr("V peňaženke máš "+wallet+" mincí.","Your balance is "+wallet+" coins.")
+        : tr("Zostatok","Balance")+" · "+pocetMinci(wallet,code));
       apply.disabled=Boolean(paid && wallet<100);
       apply.textContent=apply.disabled?tr("Chýba mincí","Coins needed")+" · "+(100-wallet):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
     }
@@ -373,5 +375,21 @@ function prepareHouse({read,write,goHome}) {
   document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
   document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night);});
   new ResizeObserver(()=>layout(true)).observe(view);
-  document.addEventListener("mestecko:stav",e=>renderHouse(e.detail));
+  let lastLanguage;
+  document.addEventListener("mestecko:stav",e=>{
+    const code=kodRozhrania(read().nastavenia);
+    const changed=lastLanguage && code!==lastLanguage;
+    lastLanguage=code;
+    renderHouse(e.detail);
+    if(!changed) return;
+    caption.textContent="";
+    if(!dialog.open) return;
+    const helpOpen=dialog.querySelector("header button")?.getAttribute("aria-expanded")==="true";
+    const scroll=dialog.scrollTop;
+    if(mode==="celebrate" || mode==="offer") offer(mode==="celebrate");
+    else if(room && mode==="paint") palette();
+    else if(room && mode==="items") $("dom-zoznam").click();
+    if(helpOpen) dialog.querySelector("header button")?.click();
+    dialog.scrollTop=scroll;
+  });
 }

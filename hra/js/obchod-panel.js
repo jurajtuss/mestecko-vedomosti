@@ -4,10 +4,10 @@ function pripravitMestoPanel({read,write}){
   const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
   const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
   let mode="shop",saving=false,lastKey="",focusGame=null,celebration=null;
-  const tr=(sk,en)=>read().nastavenia.jazyk==="en"?en:sk;
+  const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
   function el(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
   function btn(title,fn,key){const a=el("button",title);a.type="button";a.onclick=fn;if(key)a.dataset.key=key;return a;}
-  function coin(n){return pocetMinci(n,read().nastavenia.jazyk);}
+  function coin(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
   async function save(fn,after){
     if(saving)return;saving=true;
     try{if(await write(fn))after?.();}finally{saving=false;}
@@ -70,7 +70,7 @@ function pripravitMestoPanel({read,write}){
     input.maxLength=40;input.value=p.mesto?.meno || "";input.placeholder=tr("Mestečko vedomostí","Know-It Town");input.dataset.key="meno";
     const apply=el("button",tr("Uložiť názov","Save name"));form.onsubmit=e=>{e.preventDefault();save(st=>MestoObchod.town(st.priebeh,"meno",input.value));};
     label.append(input);form.append(label,apply);body.append(form,el("h3",tr("Farba domov","House colour")));
-    const palette=el("div",undefined,"palette"),names=tr(["Piesková","Ružová","Zlatá","Zelená","Mätová","Modrá","Fialová","Sivá"],["Sand","Rose","Gold","Green","Mint","Blue","Violet","Grey"]);
+    const palette=el("div",undefined,"palette"),names=["Sand","Rose","Gold","Green","Mint","Blue","Violet","Grey"].map((en,i)=>tr(["Piesková","Ružová","Zlatá","Zelená","Mätová","Modrá","Fialová","Sivá"][i],en));
     MestoTovar.colors.forEach((color,i)=>{
       const a=btn("",()=>save(st=>MestoObchod.town(st.priebeh,"farba",color)),color);a.style.background=color;
       a.setAttribute("aria-label",names[i]);a.title=names[i];a.setAttribute("aria-pressed",String(p.mesto?.farba===color));palette.append(a);
@@ -104,11 +104,13 @@ function pripravitMestoPanel({read,write}){
       }
     });
     if(kind==="vystava"){const n=Math.min(10,city.steps.auto);body.append(el("p",tr("Diely auta","Car parts")+" · "+n+"/10 · "+CASTI_AUTA.slice(0,n).map(a=>tr(...a)).join(", ")));}
-    if(kind==="preteky")body.append(el("p",(90+12*city.carUp)+" km/h"+(p.minihra?.lastGood?" · Nitro!":"")));
+    if(kind==="preteky")body.append(el("p",(90+12*city.carUp)+" km/h"+(p.minihra?.lastGood?" · "+tr("Nitro!","Nitro!"):"")));
     if(kind==="zapas")body.append(el("p",tr("Tvoj tím","Your team")+" "+MestoStavba.teamStrength(city)+" · "+tr("Sila súpera","Opponent strength")+" 7"));
   }
   function games(body,st){
     const p=st.priebeh,g=p.minihra,city=MestoStavba.city(p);
+    const code=kodRozhrania(st.nastavenia), grade=MestoPredmety.settings(st).rocnik;
+    const instruction=(sk,en)=>citanieSpolocneJa(tr(sk,en),code,grade);
     if(!g){
       const entries=Object.entries(MestoMini.kinds).sort(([a],[b])=>Number(b===focusGame)-Number(a===focusGame));
       for(const [id,k] of entries){
@@ -117,41 +119,55 @@ function pripravitMestoPanel({read,write}){
         a.disabled=n<k.need;const row=el("section",undefined,"stavba-riadok");
         row.append(el("strong",tr(...k.name)),el("small",podmienkaChemie(st,tr("Stavebné kroky","Building steps")+" "+Math.min(n,k.need)+"/"+k.need,id==="zapas" && n<k.need)),a);body.append(row);
       }
-      return tr("Stavebnými krokmi odomykáš minihry. Pri každej vidíš svoj postup. Vyber si dostupnú hru a stlač Hrať. Čakajú ťa tri otázky.",
+      return instruction("Stavebnými krokmi odomykáš minihry. Pri každej vidíš svoj postup. Vyber si dostupnú hru a stlač Hrať. Čakajú ťa tri otázky.",
         "Building steps unlock minigames. You can see your progress next to each one. Choose an unlocked game and select Play. Each game has three questions.");
     }
     const context=el("div",undefined,"minihra-scena");
     const play=el("div",undefined,"minihra-uloha");
     body.append(context,play);
     const k=MestoMini.kinds[g.kind];
-    title.textContent=tr(...k.name)+" · "+g.score.toLocaleString(st.nastavenia.jazyk)+"/3";
+    title.textContent=tr(...k.name)+" · "+g.score.toLocaleString(kodRozhrania(st.nastavenia))+"/3";
     scene(context,g.kind,city,p,g.index===3);
     if(g.index){
-      let feedback=tr("Správne!","Correct!");
+      const notice=el("p",instruction("Správne!","Correct!"));
       if(!g.lastGood){
         const correction=g.correction;
-        const switched=correction && correction.lang!==st.nastavenia.jazyk;
-        let label=g.lastRequired===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer");
-        if(switched && correction.translated==null){
+        const nativeHistory=g.school==="slovencina" && correction &&
+          (Object.hasOwn(jazykovyStlpec,correction.lang) || MestoRodnyJazyk.active(g.school,st.nastavenia));
+        const switched=correction && correction.lang!==(nativeHistory ? kodRozhrania(st.nastavenia) : st.nastavenia.jazyk);
+        let label=g.lastRequired===2?instruction("Správne odpovede","Correct answers"):instruction("Správna odpoveď","Correct answer");
+        if(switched && nativeHistory){
+          label+=" ("+MestoJazyky[correction.lang].meno+")";
+        }else if(switched && correction.translated==null){
           label=correction.lang==="sk"?tr("Odpoveď v slovenčine","Answer in Slovak"):tr("Odpoveď v angličtine","Answer in English");
         }
-        if(g.lastPartial)label=tr("Jedna z dvoch správne","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
-        feedback=label+" · "+((switched && correction.translated!=null)?correction.translated:g.lastAnswer);
+        if(g.lastPartial)label=instruction("Jedna z dvoch správne","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
+        const hasTranslation=switched && !nativeHistory && correction.translated!=null;
+        const sourceLanguage=hasTranslation ? st.nastavenia.jazyk : (correction?.lang || st.nastavenia.jazyk);
+        const previousId=correction?.questionId || g.questions[g.index-1]?.idOtazky;
+        const code=sourceLanguage==="en" && MestoPrekladUloh.common(previousId)?kodRozhrania(st.nastavenia):sourceLanguage;
+        const answer=el("span",MestoPrekladUloh.answers(previousId,hasTranslation ? correction.translated : g.lastAnswer,code,grade));
+        answer.lang=code;
+        notice.replaceChildren(label+" · ",answer);
       }
-      const notice=el("p",feedback);notice.setAttribute("role","status");context.append(notice);
+      notice.setAttribute("role","status");context.append(notice);
     }
     if(g.index===3){
-      play.append(el("h3",g.won?tr("Výhra!","You won!"):tr("Skús to znova","Try again")),el("p",g.score.toLocaleString(st.nastavenia.jazyk)+"/3 · +"+coin(g.coins)),btn(tr("Späť na minihry","Back to minigames"),()=>save(s=>MestoMini.finish(s.priebeh,g.id)),"finish"));
-      if(g.coinLimit)play.append(el("p",tr("Odmenu obmedzil denný limit ","The reward was limited by the daily cap of ")+coin(g.coinLimit)+"."));
-      return tr("Pri skóre vidíš počet správnych odpovedí z troch a získané mince. Za správnu odpoveď môžeš získať až 5 mincí a za každú z prvých piatich výhier dňa až 15 navyše. Stlač Späť na minihry a vyber si ďalšiu hru.",
+      play.append(el("h3",g.won?instruction("Výhra!","You won!"):instruction("Skús to znova","Try again")),el("p",g.score.toLocaleString(kodRozhrania(st.nastavenia))+"/3 · +"+coin(g.coins)),btn(instruction("Späť na minihry","Back to minigames"),()=>save(s=>MestoMini.finish(s.priebeh,g.id)),"finish"));
+      if(g.coinLimit)play.append(el("p",(kodRozhrania(st.nastavenia)===st.nastavenia.jazyk
+        ? tr("Odmenu obmedzil denný limit ","The reward was limited by the daily cap of ")+coin(g.coinLimit)+"."
+        : tr("Denný limit odmeny","Daily reward cap")+" · "+coin(g.coinLimit))));
+      return instruction("Pri skóre vidíš počet správnych odpovedí z troch a získané mince. Za správnu odpoveď môžeš získať až 5 mincí a za každú z prvých piatich výhier dňa až 15 navyše. Stlač Späť na minihry a vyber si ďalšiu hru.",
         "Your score shows how many of the three questions you got right. Next to it are the coins you earned. You can earn up to 5 coins per correct answer and up to 15 extra for each of your first five wins of the day. Select Back to minigames to choose another game.");
     }
     const q=MestoMini.question(st);
     const goal=MestoMini.wins(g.kind,2,city)
-      ? tr("Na výhru stačia 2 správne odpovede z 3.","Answer at least 2 of 3 questions correctly to win.")
-      : tr("Na výhru potrebuješ všetky 3 správne odpovede.","Answer all 3 questions correctly to win.");
+      ? instruction("Na výhru potrebuješ aspoň 2 body z 3.","Score at least 2 out of 3 points to win.")
+      : instruction("Na výhru potrebuješ všetky 3 správne odpovede.","Answer all 3 questions correctly to win.");
     const goalText=el("p",goal,"minihra-ciel");context.append(goalText);
-    play.append(el("small",(g.index+1)+"/3 · "+tr(...MestoPredmety.names[q.school])),el("h4",q.prompt));
+    const question=el("h4",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,grade));
+    question.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:st.nastavenia.jazyk);
+    play.append(el("small",(g.index+1)+"/3 · "+tr(...MestoPredmety.names[q.school])),question);
     const answer=value=>save(s=>MestoMini.answer(s,g.id,g.index,q.task.idOtazky,value,miestnyDatum(),st.nastavenia.jazyk),()=>{
       const next=read().priebeh.minihra;
       if(next?.id!==g.id)return;
@@ -162,9 +178,9 @@ function pripravitMestoPanel({read,write}){
     });
     const choices=el("div");
     play.append(choices);
-    MestoOdpovede.render(choices,q,st.nastavenia.jazyk,g.id+"/"+g.index,answer);
-    return (q.required===2 ? tr("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
-      : tr("Vyber jednu odpoveď.","Choose one answer."))+" "+goal;
+    MestoOdpovede.render(choices,q,st.nastavenia.jazyk,g.id+"/"+g.index,answer,code,grade);
+    return (q.required===2 ? instruction("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
+      : instruction("Vyber jednu odpoveď.","Choose one answer."))+" "+goal;
   }
   function sync(){
     if(!dialog.open)return;

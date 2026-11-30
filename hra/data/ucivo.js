@@ -165,6 +165,8 @@ const MestoUcivo = (() => {
   }
   function view(q, lang) {
     if (q.legacy) return q.legacy;
+    const native = MestoRodnyJazyk.view(q.idOtazky);
+    if (native) return native;
     const revised=MestoUpravyOtazok[lang+":"+q.idOtazky];
     if(revised)return revised;
     const pair = MestoDvojice.view(q.idOtazky,lang);
@@ -255,6 +257,7 @@ const MestoUcivo = (() => {
   };
   const cache = new Map();
   function pool(subject, target, attained, settings, commonOnly=false) {
+    if (MestoRodnyJazyk.active(subject,settings)) return MestoRodnyJazyk.pool(target,settings);
     const schoolGrade = settings.rocnik;
     const group = bucket(subject,target,attained,settings);
     const key = slot(subject)+'/'+group;

@@ -3,7 +3,10 @@
 (() => {
   const ostrov = document.getElementById("ostrov");
   const info = document.getElementById("napoveda");
-  let current = {jazyk: "sk", obrazovka: "jazyk", postaveneDomy: ["06"], zbierka: []};
+  const uvodnyJazyk = jazykZariadenia();
+  let current = {jazyk: uvodnyJazyk === "sk" ? "sk" : "en", jazykRozhrania: uvodnyJazyk, obrazovka: "jazyk", postaveneDomy: ["06"], zbierka: []};
+  const kod = () => current.jazykRozhrania || current.jazyk;
+  const preklad = text => lokalizovat(kod(), text);
   function buildLandscape() {
     const canvas=ostrov.querySelector("canvas");
     const button=ostrov.querySelector("[data-akcia=schranka]");
@@ -17,6 +20,10 @@
       "Town residence","Arcaded house","Shop with a yellow awning","Rooftop garden","Shop in the arcade","Sweet shop under the awning"];
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
+      if (/^D\d+$/.test(id)) return preklad(current.jazyk==="sk"?"Susedná veža {n}":"Neighbouring tower {n}").replace("{n}",Number(id.slice(1)));
+      return preklad(baseTitle(id,name));
+    }
+    function baseTitle(id, name) {
       const en = current.jazyk === "en";
       const lang = en ? 1 : 0;
       if (id === "06") return en ? "My house" : "Môj dom";
@@ -29,7 +36,6 @@
       const region = PARCELY.find(p => p.id === id);
       if (region) return region.meno[lang];
       if (Object.hasOwn(NAZVY_PREVADZOK,id)) return NAZVY_PREVADZOK[id][lang];
-      if (/^D\d+$/.test(id)) return (en ? "Neighbouring tower " : "Susedná veža ") + Number(id.slice(1));
       return en ? namesEn[id] || houseNamesEn[Number(id)-1] || "Building" : name;
     }
     window.aktivnyOstrov=window.MestoOstrov.create(canvas,(id,name,detail)=>{
@@ -47,7 +53,7 @@
         const language=current.jazyk==="en"?1:0;
         const stage=current.mesto?.vzhlad?.stages[id];
         const status=stavTovarne(id,stage);
-        label.textContent=[title,detail.level && "L"+detail.level,status?.[language]].filter(Boolean).join(" · ");
+        label.textContent=[title,detail.level && "L"+detail.level,status && preklad(status[language])].filter(Boolean).join(" · ");
         if(stage===3){
           const sample=document.createElement("canvas");
           sample.width=30;sample.height=20;sample.setAttribute("aria-hidden","true");
@@ -57,13 +63,13 @@
         return;
       }
       if(id==="plaz" || id.startsWith("ozdoba/")){
-        label.textContent=title+" · "+(current.jazyk==="en"?"Shop decoration":"Ozdoba z obchodu");
+        label.textContent=title+" · "+preklad(current.jazyk==="en"?"Shop decoration":"Ozdoba z obchodu");
         return;
       }
       const region=PARCELY.find(p=>p.id===id);
       if(region){
         const status=popisPriebehuParcely(region,current.mesto?.rozvoj?.land || [],current.jazyk);
-        label.textContent=status?title+" · "+status:title;
+        label.textContent=status?title+" · "+preklad(status):title;
         return;
       }
       label.textContent=title+(detail.level?" · L"+detail.level:"");
@@ -72,12 +78,12 @@
     function refreshPicker() {
       if (current.obrazovka !== "hra") return;
       const objects = window.aktivnyOstrov.selectableObjects();
-      const key = JSON.stringify([current.jazyk, objects.map(item => item.id)]);
+      const key = JSON.stringify([kod(), objects.map(item => item.id)]);
       if (key === previousOptions) return;
       previousOptions = key;
       const previous = select.value;
       const options = objects.map(({id, name}) => new Option(titleFor(id, name), id));
-      options.sort((a,b) => a.text.localeCompare(b.text,current.jazyk));
+      options.sort((a,b) => a.text.localeCompare(b.text,kod()));
       select.replaceChildren(...options);
       if (objects.some(item => item.id === previous)) select.value = previous;
       else if (objects.some(item => item.id === "fontana")) select.value = "fontana";
@@ -118,12 +124,18 @@
     });
   }
   function camera() {window.aktivnyOstrov.paint();}
-  function translate(lang) {
-    const key=lang==="en"?"en":"sk";
-    document.querySelectorAll("[data-sk][data-en]").forEach(el=>{el.textContent=el.dataset[key];});
-    document.querySelectorAll("[data-label-sk]").forEach(el=>{el.setAttribute("aria-label",key==="en"?el.dataset.labelEn:el.dataset.labelSk);});
-    ostrov.querySelector("canvas").setAttribute("aria-label",key==="sk"?"Ostrov s námestím":"Town square on the island");
-    ostrov.querySelector("[data-akcia=schranka]").setAttribute("aria-label",key==="sk"?"Schránka – Môj dom":"Mailbox – My house");
+  function translate() {
+    const key=current.jazyk, lang=kod();
+
+    for (const el of document.querySelectorAll("[data-sk][data-en]")) el.textContent=preklad(el.dataset[key]);
+    for (const el of document.querySelectorAll("[data-label-sk]")) el.setAttribute("aria-label",preklad(key==="en"?el.dataset.labelEn:el.dataset.labelSk));
+    ostrov.querySelector("canvas").setAttribute("aria-label",preklad(key==="sk"?"Ostrov s námestím":"Town square on the island"));
+    const box=ostrov.querySelector("[data-akcia=schranka]");
+    box.setAttribute("aria-label",box.textContent);
+    for(const el of document.querySelectorAll("#interier,#dom-dialog,#mesto-dialog,#stavba-panel,#rodic-dialog,#otazka-panel"))el.lang=lang;
+    document.getElementById("extra-info").setAttribute("aria-label",MestoJazyky[lang].pomoc);
+    document.getElementById("stavba-info").setAttribute("aria-label",MestoJazyky[lang].pomoc);
+    document.querySelector("#stavba-panel .zavri").setAttribute("aria-label",preklad(key==="sk"?"Zavrieť":"Close"));
   }
   const help = {
     jazyk:["Vyber si jazyk, v ktorom chceš hrať.","Choose the language you would like to play in."],
@@ -140,15 +152,28 @@
         ? " With the keyboard, Tab to the map and press Enter. Choose an object with the arrow keys, then Tab to Open and confirm."
         : " Klávesom Tab prejdi na mapu a stlač Enter. Šípkami vyber objekt, potom prejdi klávesom Tab na Otvoriť a potvrď.";
     }
+    const code=kod();
+    const t=MestoJazyky[code], detail=document.getElementById("pomoc-text");
+    info.lang=code;
+    info.querySelector("h2").textContent=t.pomoc;
+    info.querySelector("form button").textContent=t.zavriet;
+    if(screen==="jazyk" || screen==="vek") detail.textContent = screen==="jazyk"?t.vyber:t.pokyn;
+    if(screen==="hra" && code!==current.jazyk) detail.textContent=preklad("Town help");
+    if(screen==="otazka" && code!==current.jazyk)detail.textContent=preklad("Math help");
+    if(screen==="dom") detail.textContent=preklad(detail.textContent);
+    const ageButton=document.getElementById("zmenit-vek");
+    ageButton.textContent=lokalizovat(code,ageButton.dataset[current.jazyk]);
     document.getElementById("zmenit-vek").hidden=!["hra","dom"].includes(current.obrazovka);
     if(!info.open)info.showModal();
   }
   const refreshPicker = buildLandscape();
-  translate("sk");renderTown(["06"]);camera();
+  translate();renderTown(["06"]);camera();
   document.body.dataset.pohlad="jazyk";
   document.addEventListener("mestecko:stav",e=>{
     const previous=current;current=e.detail;
-    if(previous.jazyk!==current.jazyk)translate(current.jazyk);
+    const jazykZmeneny=previous.jazyk!==current.jazyk || previous.jazykRozhrania!==current.jazykRozhrania;
+    if(jazykZmeneny) { translate(); if(info.open)showHelp(); }
+    document.getElementById("pomoc").setAttribute("aria-label",MestoJazyky[kod()].pomoc);
     document.body.dataset.pohlad=current.obrazovka;
     document.body.classList.toggle("math-open",current.matematikaOtvorena);
     ostrov.hidden=current.obrazovka==="dom";
@@ -157,7 +182,7 @@
     ostrov.setAttribute("inert", "");if(current.obrazovka==="hra")ostrov.removeAttribute("inert");
     if(current.meno)document.getElementById("nazov").textContent=current.meno;
     renderTown(current.postaveneDomy||["06"]);camera();
-    if (previous.jazyk !== current.jazyk || previous.obrazovka !== current.obrazovka) refreshPicker();
+    if (jazykZmeneny || previous.obrazovka !== current.obrazovka) refreshPicker();
   });
   ostrov.setAttribute("inert","");
   document.getElementById("pomoc").addEventListener("click",showHelp);

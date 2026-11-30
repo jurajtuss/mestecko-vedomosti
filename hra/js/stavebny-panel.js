@@ -17,8 +17,13 @@ function pripravitStavebnyPanel({read,write,math}) {
       list.scrollTop+=bounds.top-top;
     }
   }
-  const listSize=new ResizeObserver(revealTask);
+  const questionHeader=list.querySelector("header");
+  const listSize=new ResizeObserver(()=>{
+    list.style.setProperty("--vyska-hlavicky",(questionHeader.offsetHeight+4)+"px");
+    revealTask();
+  });
   listSize.observe(list);
+  listSize.observe(questionHeader);
   function node(tag,text,cls) {
     const el=document.createElement(tag);
     if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -33,9 +38,9 @@ function pripravitStavebnyPanel({read,write,math}) {
     if(buttons.length){const div=node("div",undefined,"stavba-moznosti");div.append(...buttons);li.append(div);}
     body.append(li);
   }
-  function tr(sk,en){return read().nastavenia.jazyk==="en"?en:sk;}
+  function tr(sk,en){return hernyText(read().nastavenia,sk,en);}
   function name(pair){return tr(...pair);}
-  function money(n){return pocetMinci(n,read().nastavenia.jazyk);}
+  function money(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
   async function commit(change){
     if(saving)return;saving=true;
     try{return await write(change);}finally{saving=false;render();}
@@ -44,18 +49,20 @@ function pripravitStavebnyPanel({read,write,math}) {
     return ()=>commit(st=>MestoStavba.buy(st.priebeh,{type,id,method,price,expected}));
   }
   function learn(state,city){
-    const conf=MestoPredmety.settings(state), lang=conf.jazyk;
+    const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
     if(subject && !MestoPredmety.offered(lang,conf.rocnik).includes(subject))subject=null;
     if(subject){
       const id=subject, rec=MestoPredmety.stateFor(state.priebeh,id);
       const rules=pravidlaOdmenMatematiky(rec), branch=MestoStavba.branch(id,lang);
-      const current=change=>commit(st=>st.nastavenia.jazyk===lang?change(st):null);
+      const current=change=>commit(st=>kodRozhrania(st.nastavenia)===code?change(st):null);
       const ask=(feedback=null)=>current(st=>MestoPredmety.open(st,id,feedback));
       body.append(action(tr("‹ Školské predmety","‹ School subjects"),()=>{subject=null;render();}));
       const header=node("p",name(MestoPredmety.names[id])+" · "+tr("Ročník","Grade")+" "+conf.rocnik+" · "+tr("Stupeň","Practice level")+" "+rec.uroven);
       body.append(header);
       if(rules.odmena===3) body.append(node("p",tr("Opakovanie zvládnutého učiva","Review of mastered topics")));
-      const pending=rec.pending, f=MestoPredmety.feedbackFor(rec,id,lang);
+      const pending=rec.pending, raw=MestoPredmety.feedbackFor(rec,id,lang,code);
+      const questionId=raw?.questionId || (raw?.kind==="regular" ? rec.nedavne[rec.nedavne.length-1] : null);
+      const f=MestoPrekladUloh.feedback(raw,questionId,code,conf.rocnik);
       const task=node("div",undefined,"ucebna-uloha");
       task.dataset.attempt=[id,pending?.token,f?.id,rec.ponukaUrovne?.id].join("/");
       body.append(task);
@@ -69,18 +76,29 @@ function pripravitStavebnyPanel({read,write,math}) {
         };
         if(pending.kind==="bonus")task.append(node("strong",tr("★ Bonusová otázka","★ Bonus question")));
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));
-        task.append(node("h3",q.prompt));
+        const prompt=node("h3",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik));
+        prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
+        task.append(prompt);
         hint=q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
-        MestoOdpovede.render(choices,q,lang,pending.token,answer);
+        MestoOdpovede.render(choices,q,lang,pending.token,answer,code,conf.rocnik);
       } else if(f) {
         const msg=node("div");msg.setAttribute("role","status");
         if(f.ciastocna)msg.append(node("strong",tr("Jedna z dvoch správne · polovica odmeny","One of two correct · half reward")));
-        msg.append(node("h3",f.spravna?tr("Správne!","Correct!"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer"))+" · "+f.answer));
+        const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
+        if(!f.spravna){
+          const value=node("span",f.answer);
+          value.lang=["slovencina","anglictina"].includes(id)?(raw.lang || lang):code;
+          answerTitle.append(" · ",value);
+        }
+        msg.append(answerTitle);
         if(!f.spravna) {
           if(f.why)hint="oprava";
-          msg.append(node("p",f.why));
+          const explanation=node("p",f.why);
+          explanation.lang=["slovencina","anglictina"].includes(id)
+            ? (raw===rec.feedback ? raw.lang || lang : lang) : code;
+          msg.append(explanation);
           if(f.kind==="regular") msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
         if(f.krok)msg.append(node("p",tr("Pribudol stavebný krok.","You earned a building step.")));
@@ -104,9 +122,9 @@ function pripravitStavebnyPanel({read,write,math}) {
           })));
         }
       } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask()));
-      body.append(node("p",tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku+" · Bonus "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10"));
+      body.append(node("p",tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku+" · "+tr("Bonus","Bonus")+" "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10"));
       if(pending?.kind==="regular" || f?.kind==="regular"){
-        body.append(node("p",textOdmeny(state.priebeh,rules,lang),"pravidlo"));
+        body.append(node("p",textOdmeny(state.priebeh,rules,code),"pravidlo"));
       }
       return hint;
     }
@@ -150,7 +168,7 @@ function pripravitStavebnyPanel({read,write,math}) {
     for(const land of PARCELY){
       const own=s.land.find(l=>l.id===land.id),title=name(land.meno);
       if(own){
-        row(title,popisPriebehuParcely(land,s.land,state.nastavenia.jazyk));continue;
+        row(title,lokalizovat(kodRozhrania(state.nastavenia),popisPriebehuParcely(land,s.land,state.nastavenia.jazyk)));continue;
       }
       const ready=MestoStavba.unlocked(s,land);
       const count=s.steps[land.vetva];
@@ -207,12 +225,14 @@ function pripravitStavebnyPanel({read,write,math}) {
   for(const strip of document.querySelectorAll("nav.school-strip"))stripSize.observe(strip);
   function subjects(container,active){
     const conf=MestoPredmety.settings(read());
-    const key=JSON.stringify([conf.jazyk,conf.rocnik]);
+    const code=kodRozhrania(conf);
+    const key=JSON.stringify([code,conf.rocnik]);
     if(container.dataset.key!==key){
       container.replaceChildren();
-      container.setAttribute("aria-label",tr("Školské predmety","School subjects"));
+      container.lang=code;
+      container.setAttribute("aria-label",hernyText(conf,"Školské predmety","School subjects"));
       for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
-        const label=id==="matematika"?tr("Matematika","Mathematics"):name(MestoPredmety.names[id]);
+        const label=id==="matematika"?hernyText(conf,"Matematika","Mathematics"):hernyText(conf,...MestoPredmety.names[id]);
         const b=action(label,async()=>{
           if(saving)return;
           if(id==="matematika"){if(dialog.open)dialog.close();math();return;}
@@ -264,14 +284,16 @@ function pripravitStavebnyPanel({read,write,math}) {
     subjects(strip,mathOpen?"matematika":null);
     if(mathOpen)subjects(document.getElementById("math-subjects"),"matematika");
     if(!dialog.open)return;
+    dialog.lang=kodRozhrania(state.nastavenia);
+    body.lang=dialog.lang;
     if(!state.nastavenia.zvolenyJazyk || state.nastavenia.vek===null){dialog.close();return;}
-    document.getElementById("stavba-nazov").textContent=tr("Učenie a stavanie mesta","Learning and town building");
+    document.getElementById("stavba-nazov").textContent=hernyText(state.nastavenia,"Učenie a stavanie mesta","Learning and town building");
     dialog.classList.toggle("panel-ucenia",tab==="ucenie");
     const city=MestoStavba.city(state.priebeh);
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
     const nav=dialog.querySelector("nav");nav.replaceChildren();
     for(const [id,labels] of Object.entries({ucenie:["Učenie","Learn"],stavby:["Stavby","Buildings"],uzemia:["Pozemky","Land"],urovne:["Úrovne","Upgrades"]})){
-      const btn=action(name(labels),()=>{tab=id;subject=null;render();});btn.setAttribute("aria-pressed",String(id===tab));nav.append(btn);
+      const btn=action(hernyText(state.nastavenia,...labels),()=>{tab=id;subject=null;render();});btn.setAttribute("aria-pressed",String(id===tab));nav.append(btn);
     }
     body.replaceChildren();
     const hint=({ucenie:learn,stavby:structures,uzemia:plots,urovne:upgrades})[tab](state,city);
@@ -295,7 +317,7 @@ function pripravitStavebnyPanel({read,write,math}) {
     const reward=body.querySelector(".pravidlo");
     if(reward && subject){
       const rules=pravidlaOdmenMatematiky(MestoPredmety.stateFor(state.priebeh,subject));
-      reward.textContent=textOdmeny(state.priebeh,rules,state.nastavenia.jazyk);
+      reward.textContent=textOdmeny(state.priebeh,rules,kodRozhrania(state.nastavenia));
     }
   }
   function show(which){

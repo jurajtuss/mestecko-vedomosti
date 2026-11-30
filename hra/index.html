@@ -8,6 +8,11 @@
   <link rel="stylesheet" href="css/styl.css">
   <script defer src="js/kompatibilita.js"></script>
   <script defer src="data/casove-pasma.js"></script>
+  <script defer src="lang/jazyky.js"></script>
+  <script defer src="lang/mesto.js"></script>
+  <script defer src="lang/spolocne-ucivo.js"></script>
+  <script defer src="lang/oblasti.js"></script>
+  <script defer src="lang/rodic.js"></script>
   <script defer src="js/miestny-cas.js"></script>
   <script defer src="otazky.js"></script>
   <script defer src="lang/en.js"></script>
@@ -17,6 +22,7 @@
   <script defer src="data/veci-l1.js"></script>
   <script defer src="data/vystavba.js"></script>
   <script defer src="js/pravidla/vystavba.js"></script>
+  <script defer src="data/rodne-jazyky.js"></script>
   <script defer src="data/materinsky.js"></script>
   <script defer src="data/volby-slovnik.js"></script>
   <script defer src="data/dvojice.js"></script>
@@ -69,21 +75,25 @@
     <p id="ulozenie-varovanie" role="alert" hidden></p>
     <section class="uvod" data-obrazovka="jazyk" hidden>
       <div class="uvod-obsah">
-        <h1>Mestečko<br><em>vedomostí</em></h1>
-        <p class="vyzva" lang="sk">Vyber si jazyk <span lang="en">/ Choose your language</span></p>
-        <div class="volby"><button type="button" class="hlavne" data-akcia="jazyk-sk" lang="sk">Slovenčina</button><button type="button" class="svetle" data-akcia="jazyk-en" lang="en">English</button></div>
+        <h1 lang="sk">Mestečko<br><em>vedomostí</em></h1>
+        <div class="uvodny-vyber">
+          <p id="pokyn-vyber-jazyka"></p>
+          <div id="uvod-jazyky" role="group" aria-labelledby="pokyn-vyber-jazyka"></div>
+        </div>
       </div>
     </section>
     <section class="uvod" data-obrazovka="vek" hidden>
       <div class="uvod-obsah">
-        <h1 data-sk="Koľko máš rokov?" data-en="How old are you?">Koľko máš rokov?</h1>
+        <h1 data-uvod="vek" tabindex="-1">Koľko máš rokov?</h1>
         <form id="vek-form" class="volby vek-form">
-          <label for="vek" data-sk="Tvoj vek v rokoch" data-en="Your age in years">Tvoj vek v rokoch</label>
+          <label for="vek" data-uvod="roky">Tvoj vek v rokoch</label>
           <input id="vek" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off">
-          <label for="rocnik" data-sk="Školský ročník" data-en="School grade">Školský ročník</label>
+          <label for="rocnik" data-uvod="rocnik">Školský ročník</label>
           <select id="rocnik"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select>
 
-          <button type="submit" class="hlavne" data-sk="Vstúpiť do mesta" data-en="Enter town">Vstúpiť do mesta</button>
+          <p data-uvod="ukazka" hidden></p>
+          <button type="submit" class="hlavne" data-uvod="vstup">Vstúpiť do mesta</button>
+          <button type="button" class="spat-jazyk" data-uvod="spat"></button>
         </form>
       </div>
     </section>
@@ -132,14 +142,14 @@
       <output id="izba-veci" aria-live="polite"></output>
     </section>
     <div class="nastroje">
-      <div class="jazyk-volba"><label for="jazyk" class="sr-only" data-sk="Jazyk" data-en="Language">Jazyk</label><select id="jazyk" aria-label="Jazyk / Language"><option value="sk">SK</option><option value="en">EN</option></select></div>
+      <div class="jazyk-volba"><label for="jazyk" class="sr-only" data-sk="Jazyk" data-en="Language">Jazyk</label><select id="jazyk"></select></div>
       <button id="zvuk" class="zvuk" type="button"></button>
       <button id="pomoc" type="button" class="info" aria-haspopup="dialog" data-label-sk="Nápoveda" data-label-en="Help" aria-label="Nápoveda">i</button>
     </div>
     <dialog id="stavba-panel" aria-labelledby="stavba-nazov">
       <div class="stavba-list">
         <header><h2 id="stavba-nazov" data-sk="Stavanie mesta" data-en="Building the town">Stavanie mesta</h2><button id="stavba-info" type="button" aria-label="Nápoveda" data-label-sk="Nápoveda" data-label-en="Help" aria-controls="stavba-pomoc" aria-expanded="false">i</button><form method="dialog"><button class="zavri" aria-label="Zavrieť / Close">×</button></form></header>
-        <p id="stavba-pomoc" hidden></p><output id="stavba-mince"></output><nav aria-label="Stavanie / Building"></nav><div id="stavba-obsah"></div>
+        <p id="stavba-pomoc" hidden></p><output id="stavba-mince"></output><nav aria-label="Ponuka stavania" data-label-sk="Ponuka stavania" data-label-en="Construction menu"></nav><div id="stavba-obsah"></div>
       </div>
       <nav id="stavba-predmety" class="school-strip" hidden></nav>
     </dialog>
@@ -154,7 +164,7 @@
     </dialog>
     <dialog class="k16-dialog" id="dom-dialog"></dialog>
     <dialog class="k16-dialog" id="rodic-dialog"></dialog>
-    <dialog id="napoveda" class="bublina"><h2 data-sk="Nápoveda" data-en="Help">Nápoveda</h2><p id="pomoc-text"></p><button id="zmenit-vek" class="svetle" type="button" data-akcia="otvorit-rodic" data-sk="Vek, ročník a učivo" data-en="Age, grade and topics" hidden>Vek, ročník a učivo</button><form method="dialog"><button class="hlavne" data-sk="Rozumiem" data-en="Got it">Rozumiem</button></form></dialog>
+    <dialog id="napoveda" class="bublina" aria-labelledby="napoveda-nazov"><h2 id="napoveda-nazov" data-sk="Nápoveda" data-en="Help">Nápoveda</h2><p id="pomoc-text"></p><button id="zmenit-vek" class="svetle" type="button" data-akcia="otvorit-rodic" data-sk="Vek, ročník a učivo" data-en="Age, grade and topics" hidden>Vek, ročník a učivo</button><form method="dialog"><button class="hlavne" data-sk="Rozumiem" data-en="Got it">Rozumiem</button></form></dialog>
     <audio id="hudba" preload="none"></audio>
     <noscript>Na hranie je potrebný JavaScript. / Please enable JavaScript to play.</noscript>
   </main>

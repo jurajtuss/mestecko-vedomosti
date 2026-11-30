@@ -47,6 +47,8 @@ function jeIdPokusu(id) {
 
 function platneNastaveniaHry(nastavenia) {
   return platneNastaveniaUlozenia(nastavenia) &&
+    (nastavenia.jazykRozhrania === undefined || (Object.hasOwn(MestoJazyky, nastavenia.jazykRozhrania) &&
+      nastavenieJazyka(nastavenia.jazykRozhrania).jazyk === nastavenia.jazyk)) &&
     (nastavenia.vlastnyRocnik === undefined || typeof nastavenia.vlastnyRocnik === "boolean") &&
     (nastavenia.rocnik === undefined || (Number.isInteger(nastavenia.rocnik) && nastavenia.rocnik>=1 && nastavenia.rocnik<=9)) &&
     [nastavenia.fyzikaOd,nastavenia.chemiaOd].every(v=>v===undefined || v===6 || v===7) &&
@@ -355,11 +357,13 @@ function vytvoritUlozenieHry({
     inicializovat,
     nacitat: () => vykonat(),
 
-    nastavit(zmeny) {
-      const kluce = ["jazyk", "zvuk", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
-      const zmenene = Object.entries(zmeny).filter(([, hodnota]) => hodnota !== undefined);
-      if (zmenene.some(([kluc]) => !kluce.includes(kluc))) throw new TypeError("Neznáme nastavenie hry.");
+    nastavit(zmeny, {zachovatUlozenyVek = false} = {}) {
+      const kluce = ["jazyk", "jazykRozhrania", "zvuk", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
+      const zadane = Object.entries(zmeny).filter(([, hodnota]) => hodnota !== undefined);
+      if (zadane.some(([kluc]) => !kluce.includes(kluc))) throw new TypeError("Neznáme nastavenie hry.");
       return vykonat((navrh) => {
+        const zmenene = zachovatUlozenyVek && navrh.nastavenia.vek !== null
+          ? zadane.filter(([kluc]) => !["vek","rocnik","vlastnyRocnik"].includes(kluc)) : zadane;
         if (zmenene.every(([kluc, hodnota]) => navrh.nastavenia[kluc] === hodnota)) return null;
         const nove = { ...navrh.nastavenia, ...Object.fromEntries(zmenene) };
         if (!platneNastaveniaHry(nove)) throw new TypeError("Neplatné nastavenia hry.");

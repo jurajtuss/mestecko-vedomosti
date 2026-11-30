@@ -43,6 +43,7 @@ const MestoDvojice = (() => {
     ]
   };
   function pool(subject, level, grade, settings={}) {
+    if (MestoRodnyJazyk.active(subject,settings)) return MestoRodnyJazyk.pool(level,settings,true);
     const threshold = subject === "fyzika" ? settings.fyzikaOd || 6 : settings.chemiaOd || 7;
     const science = subject === "fyzika" || subject === "chemia";
     return (bank[subject] || []).flatMap(([min], i) => grade >= min &&
