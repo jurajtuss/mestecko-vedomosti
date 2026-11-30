@@ -6,6 +6,7 @@ function pocetMinci(n, lang) {
     const value=(n<0?"−":"")+number.toLocaleString(lang);
     if (lang==="zh-Hans") return value+"枚金币";
     if (lang==="ja") return value+"コイン";
+    if (lang==="hi") return value+(number===1?" सिक्का":" सिक्के");
     if (lang==="de") return value+(number===1?" Münze":" Münzen");
     const form = new Intl.PluralRules("ru").select(number);
     return value+" "+({one:"монета",few:"монеты",many:"монет",other:"монеты"}[form]);

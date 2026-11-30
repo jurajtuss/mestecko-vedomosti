@@ -154,6 +154,7 @@ function prepareParent({read,update}) {
     const initial={jazykRozhrania:kodRozhrania(n),vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
     f.append(element("h3",tr("Stupeň precvičovania podľa predmetu","Practice level by subject")));
     for(const [id,pair] of Object.entries(subjectNames)){
+      if(id==="anglictina" && lang()==="hi")continue;
       const l=(id==="matematika"?stavMatematiky(st.priebeh):MestoPredmety.stateFor(st.priebeh,id)).uroven;
       const el=field(f,tr(...pair),selectNumber(1,9,l));fields[id]={input:el,initial:String(l)};
     }

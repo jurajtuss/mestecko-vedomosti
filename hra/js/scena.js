@@ -160,8 +160,8 @@
     if(screen==="jazyk" || screen==="vek") detail.textContent = screen==="jazyk"?t.vyber:t.pokyn;
     if(screen==="hra" && code!==current.jazyk) detail.textContent=preklad("Town help");
     if(screen==="hra")detail.textContent+=" "+preklad(current.jazyk==="sk"
-      ?"Ťukni na cestu alebo námestie a postavička tam prejde po cestách. Potiahnutím posunieš mapu."
-      :"Tap a road or the square to walk there along the roads. Drag to pan the map.");
+      ?"Ťukni na cestu alebo námestie a postavička tam prejde po cestách. Ťukni na postavičku a zamáva ti. Potiahnutím posunieš mapu."
+      :"Tap a road or the square to walk there along the roads. Tap your character to wave. Drag to pan the map.");
     if(screen==="otazka" && code!==current.jazyk)detail.textContent=preklad("Math help");
     if(screen==="dom") detail.textContent=preklad(detail.textContent);
     const ageButton=document.getElementById("zmenit-vek");

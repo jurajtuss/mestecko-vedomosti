@@ -181,6 +181,9 @@ const MestoChodza = (() => {
   function create() {
     let grid=null, path=[], index=0, target=null, stride=0, facing=1;
     let [x,y]=origin;
+    let wave=null;
+    function greet(still=false){wave=still ? .5 : 0;}
+    function finishWave(){wave=null;}
     function go(tx,ty,radius) {
       if(!grid || !grid[idAt(x,y)])return false;
       const end=nearest(grid,tx,ty,radius);
@@ -207,6 +210,11 @@ const MestoChodza = (() => {
       path=[];index=0;target=null;stride=0;
     }
     function advance(dt) {
+      if(wave!==null){
+        wave+=dt/1.45;
+        if(wave>=1)finishWave();
+        return;
+      }
       let budget=dt*(40+Math.max(0,y-180)*.095);
       while(target && index<path.length && budget>0){
         const [px,py]=path[index],vx=px-x,vy=py-y,len=Math.hypot(vx,vy);
@@ -218,7 +226,7 @@ const MestoChodza = (() => {
       }
       if(target && index===path.length)settle();
     }
-    return {setStreets,go,advance,settle,pose:()=>({x,y,facing,stride,target})};
+    return {setStreets,go,advance,settle,greet,finishWave,pose:()=>({x,y,facing,stride,target,wave})};
   }
   return {streets,create,behindRoof};
 })();

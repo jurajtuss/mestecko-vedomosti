@@ -79,6 +79,7 @@
     const { spravna, druh, zadanie, zmenaMinci, koniecSkusky } = vysledok;
     const spravnaOdpoved = zadanie.spravnaOdpoved.replace("-", "−");
     const code=kodRozhrania(stav.nastavenia);
+    const sentenceEnd=code==="hi"?"।":".";
     const questionText=value=>MestoPrekladUloh.display(zadanie.idOtazky,value,code,MestoPredmety.settings(stav).rocnik);
     const cislo=questionText(jazyk==="sk" ? spravnaOdpoved.replace(".",",") : spravnaOdpoved);
     const vysvetlenie = zadanie.vysvetlenie?.[jazyk] ??
@@ -94,12 +95,12 @@
       if(vysledok.ciastocna)vety.push(lokalizovat(code,jazyk==="sk"?"Jedna z dvoch správne · polovica odmeny.":"One of two correct · half reward."));
       const riesenie=zadanie.dveMoznosti?MestoOdpovede.math(zadanie,jazyk,vysledok.id).answers.join(" · "):cislo;
       const label=zadanie.dveMoznosti ? (jazyk==="sk"?"Správne odpovede":"Correct answers") : texty.nespravne;
-      vety.push(lokalizovat(code,label) + ": " + riesenie + ".");
+      vety.push(lokalizovat(code,label) + ": " + riesenie + sentenceEnd);
       if (vysvetlenie) vety.push(questionText(vysvetlenie));
       if (druh === "otazka") vety.push(texty.zopakovanie);
     }
     if (druh === "otazka" && zmenaMinci) {
-      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,code) + ".");
+      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,code) + sentenceEnd);
     }
     if (koniecSkusky) vety.push(texty.koniecSkusky(koniecSkusky.spravne, koniecSkusky.uroven));
     return vety.join(" ");

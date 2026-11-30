@@ -774,20 +774,77 @@ const MestoKresba = (() => {
     }
     c.clip();
   }
+  const wavingSprites=new WeakMap();
+  function wavingSprite(image,phase,costume){
+    let rig=wavingSprites.get(image);
+    if(!rig){
+      // Trace the arm on the equipped atlas tile so sleeves, gloves and wristbands stay attached.
+      const shoulder=costume?[91,89]:[72,84],elbow=costume?[96,121]:[79,119];
+      const edge=costume?[[100,82],[91,85],[85,93],[82,106],[83,117],[87,130],[91,143],[89,154],[89,171]]
+        :[[74,76],[70,80],[69,88],[70,107],[71,113],[73,125],[77,137],[78,148],[78,169]];
+      function layer(width=image.width){
+        const canvas=document.createElement("canvas");canvas.width=width;canvas.height=image.height;
+        return canvas.getContext("2d");
+      }
+      const body=layer(),arm=layer(),frame=layer(image.width+image.height*.4);
+      body.drawImage(image,0,0);
+      const outline=new Path2D();outline.moveTo(...edge[0]);
+      for(const point of edge.slice(1))outline.lineTo(...point);
+      outline.lineTo(image.width,edge.at(-1)[1]);outline.lineTo(image.width,edge[0][1]);outline.closePath();
+      arm.save();arm.clip(outline);arm.drawImage(image,0,0);arm.restore();
+      body.globalCompositeOperation="destination-out";body.fill(outline);
+      rig={body:body.canvas,arm:arm.canvas,frame,shoulder,elbow,last:null};
+      wavingSprites.set(image,rig);
+    }
+    const {frame,shoulder,elbow,arm,body}=rig;
+    if(rig.last===phase)return frame.canvas;
+    rig.last=phase;
+    const rise=Math.min(1,phase/.20,(1-phase)/.23);
+    const lift=rise*rise*(3-2*rise);
+    const swing=Math.sin(2*Math.PI*2.25*Math.max(0,phase-.20)/.57);
+    const joint=elbow[1],w=image.width,h=image.height;
+    frame.clearRect(0,0,frame.canvas.width,h);
+    frame.save();frame.translate(...shoulder);frame.rotate(-1.57*lift);frame.translate(-shoulder[0],-shoulder[1]);
+    frame.save();frame.translate(...elbow);frame.rotate((-1.13+.30*swing)*lift);frame.translate(-elbow[0],-elbow[1]);
+    frame.drawImage(arm,0,joint-3,w,h-joint+3,0,joint-3,w,h-joint+3);frame.restore();
+    frame.drawImage(arm,0,0,w,joint+3,0,0,w,joint+3);frame.restore();
+    frame.drawImage(body,0,0);return frame.canvas;
+  }
+  function pedestrianFrame(pose,items){
+    const tileImage=tile(items.kostym?13:12,items);
+    const width=8.2*Math.max(.70,Math.min(1.15,.68+pose.y*.00065));
+    const image=pose.wave==null?tileImage:wavingSprite(tileImage,pose.wave,items.kostym);
+    return {image,width,scale:width/tileImage.width,w:tileImage.width,h:tileImage.height};
+  }
+  function hitPedestrian(active,pose,wx,wy,padding,object){
+    if(!sheet || !active?.options || !pose)return false;
+    const {image,scale,w,h}=pedestrianFrame(pose,active.options.items);
+    const px=(wx-pose.x)*pose.facing/scale+w/2,py=(wy-pose.y)/scale+h;
+    function visible(x,y){
+      for(const wall of active.facades.values()){
+        if(MestoChodza.behindRoof(wall,pose.y) && active.wallHit(wall,x,y))return false;
+      }
+      return true;
+    }
+    if(px>=0 && px<image.width && py>=0 && py<h &&
+      image.getContext("2d").getImageData(Math.floor(px),Math.floor(py),1,1).data[3]>64 && visible(wx,wy))return true;
+    // Padding only claims bare ground. A nearby house or decoration keeps its own target.
+    if(object || Math.abs(wx-pose.x)>Math.max(w*scale/2,padding) ||
+      Math.abs(wy-(pose.y-h*scale/2))>Math.max(h*scale/2,padding))return false;
+    return [0.24,0.60,0.86].some(height=>visible(pose.x,pose.y-height*h*scale));
+  }
   function pedestrian(c,pose,items,active){
     const {x,y,facing,stride,target}=pose;
-    const image=tile(items.kostym?13:12,items);
-    const width=8.2*Math.max(.70,Math.min(1.15,.68+y*.00065));
-    const scale=width/image.width, phase=Math.sin(stride*.50);
+    const {image,width,scale,w,h}=pedestrianFrame(pose,items);
+    const phase=Math.sin(stride*.50);
     if(target){
       c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
       c.beginPath();c.ellipse(target[0],target[1],3.7,1.8,0,0,2*Math.PI);c.stroke();c.restore();
     }
     c.save();
-    if(active.facades)clipBehindRoofs(c,active,x,y,width,image.height*scale);
+    if(active.facades)clipBehindRoofs(c,active,x,y,Math.max(width,(image.width-w/2)*scale),h*scale);
     c.translate(x,y);c.scale(facing*scale,scale);
-    const w=image.width,h=image.height;
-    if(!target)c.drawImage(image,-w/2,-h);
+    if(!target || pose.wave!=null)c.drawImage(image,-w/2,-h);
     else {
       // Paint the two trouser legs from the equipped character, hinged below the shorts.
       const hip=Math.round(h*.73),half=Math.floor(w/2),bob=-Math.abs(phase)*2.8;
@@ -850,5 +907,5 @@ const MestoKresba = (() => {
     if(flare>0 && m.ohnostroj)bursts(c,stadium[0]-25,stadium[1]-38,flare*.8);
     c.restore();
   }
-  return {load,preview,draw,recolor,prepare,sprite,exhibit,bursts,product,pickSquare};
+  return {load,preview,draw,recolor,prepare,sprite,exhibit,bursts,product,pickSquare,hitPedestrian};
 })();

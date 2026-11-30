@@ -229,7 +229,7 @@
     const ctx=canvas.getContext("2d",{alpha:false});
     const pointers=new Map();
     const walker=fit==="cover"?MestoChodza.create():null;
-    let streetCache=null;
+    let streetCache=null,pressedCharacter=false,waveTimer;
     const harbourSteps=[];
     let harbourTime=0;
     const harbourDuration=()=>harbourSteps[0]===5?1.25:1.9;
@@ -259,7 +259,8 @@
       if(!previous || now-previous>=32){
         const dt=previous?Math.min(100,now-previous)/1000:0;
         clock+=dt;previous=now;
-        if(screen==="hra" && (walker?.pose().target || harbourSteps.length) &&
+        const pose=walker?.pose();
+        if(screen==="hra" && (pose?.target || pose?.wave!=null || harbourSteps.length) &&
           !document.body.classList.contains("math-open") && !document.querySelector("dialog[open]")){
           walker?.advance(dt);
           if(harbourSteps.length){
@@ -285,7 +286,10 @@
       screen=event.detail.obrazovka;
       resume();
     });
-    motion.addListener(resume);
+    function finishWave(){
+      clearTimeout(waveTimer);walker?.finishWave();
+    }
+    motion.addListener(()=>{finishWave();resume();});
     document.addEventListener("mesto:ohnostroj",()=>{flareUntil=motion.matches?0:clock+2.6;paint();});
     function paint() {
       const {cw,ch,base}=geometry();
@@ -543,9 +547,20 @@
       const anchor=objects[id]?.anchor;
       const reach=id?90:Math.min(22,Math.max(6,10/geometry().s));
       if(walker.go(anchor?.[0]??wx,anchor?.[1]??wy,reach)){
+        finishWave();
         if(motion.matches)walker.settle();
         paint();
       }
+    }
+    function characterAt(e){
+      if(!walker || !active?.streets || screen!=="hra")return false;
+      const [wx,wy]=world(e.clientX,e.clientY);
+      return MestoKresba.hitPedestrian(active,walker.pose(),wx,wy,(e.pointerType==="touch"?22:5)/geometry().s,pick(wx,wy));
+    }
+    function wave(){
+      clearTimeout(waveTimer);walker.greet(motion.matches);
+      if(motion.matches)waveTimer=setTimeout(()=>{walker.finishWave();paint();},1000);
+      paint();
     }
     function activation(cx,cy) {
       const [wx,wy]=world(cx,cy);
@@ -560,7 +575,7 @@
     canvas.addEventListener("pointerdown",e=>{
       if(e.button!==0)return;
       canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);
-      if(pointers.size===1){initial=[e.clientX,e.clientY];drag=initial;moved=false;}
+      if(pointers.size===1){initial=[e.clientX,e.clientY];drag=initial;moved=false;pressedCharacter=characterAt(e);}
       if(pointers.size===2){pinch=pair();moved=true;}
     });
     canvas.addEventListener("pointermove",e=>{
@@ -577,7 +592,10 @@
     function finish(e,cancel) {
       if(!pointers.has(e.pointerId))return;
       pointers.delete(e.pointerId);
-      if(!cancel && !moved && pointers.size===0)activation(e.clientX,e.clientY);
+      if(!cancel && !moved && pointers.size===0){
+        if(pressedCharacter || characterAt(e))wave();
+        else activation(e.clientX,e.clientY);
+      }
       pinch=pointers.size===2?pair():null;drag=pointers.size===1?[...pointers.values()][0]:null;
     }
     canvas.addEventListener("pointerup",e=>finish(e,false));
