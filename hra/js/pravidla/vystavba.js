@@ -119,11 +119,13 @@ const MestoStavba = (() => {
     if(!b)throw Error("Unknown school subject");
     const daily=p.denneOdmeny && p.denneOdmeny.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
     const before=p.mince || 0;let coins=before;
-    function credit(value){const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
+    // K26: "Earn more coins" (SK Logic) pays double for regular answers and stays outside the daily coin cap.
+    const mimoStropu=b==="logika", nasobok=mimoStropu?2:1;
+    function credit(value){if(mimoStropu){coins+=value;return;}const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
     const result={};
     const uvod = staviaDom(p) && subject === "matematika";
     if(correct){
-      p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena);
+      p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena*nasobok);
       const t=s.tasks;
       if(b==="tovarne")t.factory++;if(b==="domy")t.math++;if(b==="stadion")t.chemistry++;
       if(flags.badge && !t.badges.includes(flags.badge))t.badges.push(flags.badge);
@@ -158,8 +160,8 @@ const MestoStavba = (() => {
       }
     }else{
       s.tasks.streak=0;
-      if(flags.partial)credit(rules.odmena/2);
-      else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
+      if(flags.partial)credit(rules.odmena*nasobok/2);
+      else if(mimoStropu || daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
     p.vystavba=s;p.denneOdmeny=daily;p.mince=coins;
     p.postaveneDomy=obytneDomy(p,s);

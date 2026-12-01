@@ -17,13 +17,13 @@ const houseNamesEn=["Bookshop","Sloped-roof tower","Brick tower","Bell tower","G
       "Town residence","Arcaded house","Shop with a yellow awning","Rooftop garden","Shop in the arcade","Sweet shop under the awning"];
 
 const vyberStavby = {
-  sk:["Čo chceš postaviť?","Hlavolamy","Park","Vyber si stavbu na mape alebo na obrázku. Každá správna odpoveď pomôže dokončiť jej ďalšiu časť."],
-  en:["What will you build?","Puzzles","Park","Choose a building on the map or in the pictures. Each correct answer helps you finish its next part."],
-  de:["Was möchtest du bauen?","Knobelspiele","Park","Wähle ein Bauwerk auf der Karte oder auf einem Bild. Jede richtige Antwort hilft dir, den nächsten Teil zu bauen."],
-  ru:["Что хочешь построить?","Головоломки","Парк","Выбери постройку на карте или на картинке. Каждый верный ответ помогает построить следующую часть."],
-  "zh-Hans":["你想建什么？","益智游戏","公园","在地图上或图片中选一座建筑。每答对一题，就离建好下一部分更近一步。"],
-  ja:["何を建てたい？","パズル","公園","地図か絵から建物を選んでね。問題に正解するたびに、次の部分が少しずつできていくよ。"],
-  hi:["तुम क्या बनाना चाहोगे?","पहेलियाँ","पार्क","नक्शे पर या तस्वीरों में कोई इमारत चुनो। हर सही जवाब से उसका अगला हिस्सा बनाने में मदद मिलेगी।"]
+  sk:["Čo chceš postaviť?","Získať viac mincí","Park","Vyber si stavbu na mape alebo na obrázku. Každá správna odpoveď pomôže dokončiť jej ďalšiu časť."],
+  en:["What will you build?","Earn more coins","Park","Choose a building on the map or in the pictures. Each correct answer helps you finish its next part."],
+  de:["Was möchtest du bauen?","Mehr Münzen verdienen","Park","Wähle ein Bauwerk auf der Karte oder auf einem Bild. Jede richtige Antwort hilft dir, den nächsten Teil zu bauen."],
+  ru:["Что хочешь построить?","Заработать больше монет","Парк","Выбери постройку на карте или на картинке. Каждый верный ответ помогает построить следующую часть."],
+  "zh-Hans":["你想建什么？","赚更多金币","公园","在地图上或图片中选一座建筑。每答对一题，就离建好下一部分更近一步。"],
+  ja:["何を建てたい？","もっとコインをかせぐ","公園","地図か絵から建物を選んでね。問題に正解するたびに、次の部分が少しずつできていくよ。"],
+  hi:["तुम क्या बनाना चाहोगे?","और सिक्के कमाओ","पार्क","नक्शे पर या तस्वीरों में कोई इमारत चुनो। हर सही जवाब से उसका अगला हिस्सा बनाने में मदद मिलेगी।"]
 };
 function nazovStavby(id,nastavenia) {
   const words=vyberStavby[kodRozhrania(nastavenia)];

@@ -105,6 +105,17 @@
         <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov" data-sk="Mestečko vedomostí" data-en="Know-It Town">Mestečko vedomostí</h1></div>
         <div class="penazenka"><span class="minca" aria-hidden="true">✦</span><span class="sr-only" data-sk="Mince" data-en="Coins">Mince</span><strong id="mince">0</strong></div>
       </header>
+      <div class="dok-pas">
+      <nav class="dok" aria-label="Hra" data-label-sk="Hra" data-label-en="Game">
+        <button type="button" id="otvor-pokrok"><span aria-hidden="true">★</span><span id="pokrok-text">Môj pokrok</span></button>
+        <button type="button" id="otvor-obchod"><span aria-hidden="true">✿</span><span data-sk="Obchod" data-en="Shop">Obchod</span></button>
+        <button type="button" id="otvor-rodic"><span aria-hidden="true">⚙</span><span data-sk="Pre rodičov" data-en="For parents">Pre rodičov</span></button>
+        <button type="button" data-akcia="moj-dom"><span aria-hidden="true">⌂</span><span data-sk="Môj dom" data-en="My house">Môj dom</span></button>
+        <button type="button" id="otvor-mesto"><span aria-hidden="true">☀</span><span data-sk="Moje mesto" data-en="My town">Moje mesto</span></button>
+        <button type="button" data-akcia="matematika" hidden></button>
+      </nav>
+      <button type="button" class="dok-sipka" aria-hidden="true" tabindex="-1" hidden>›</button>
+      </div>
       <aside id="uvitanie-dom" hidden aria-labelledby="uvitanie-nadpis">
         <h2 id="uvitanie-nadpis"></h2>
         <p id="uvitanie-text"></p>
@@ -115,14 +126,6 @@
       <footer class="mesto-pata">
         <output id="ostrov-popis" class="ostrov-popis" aria-live="polite" hidden></output>
         <nav id="island-subjects" class="school-strip" aria-label="Stavby"></nav>
-      <nav class="dok" aria-label="Hra" data-label-sk="Hra" data-label-en="Game">
-        <button type="button" data-akcia="moj-dom"><span aria-hidden="true">⌂</span><span data-sk="Môj dom" data-en="My house">Môj dom</span></button>
-        <button type="button" id="otvor-obchod"><span aria-hidden="true">✿</span><span data-sk="Obchod" data-en="Shop">Obchod</span></button>
-        <button type="button" id="otvor-pokrok"><span aria-hidden="true">★</span><span id="pokrok-text">Môj pokrok</span></button>
-        <button type="button" id="otvor-mesto"><span aria-hidden="true">☀</span><span data-sk="Moje mesto" data-en="My town">Moje mesto</span></button>
-        <button type="button" id="otvor-rodic"><span aria-hidden="true">⚙</span><span data-sk="Pre rodičov" data-en="For parents">Pre rodičov</span></button>
-        <button type="button" data-akcia="matematika" hidden></button>
-      </nav>
       </footer>
 
     </section>

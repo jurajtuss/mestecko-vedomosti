@@ -325,7 +325,14 @@
   nastavitAkciu("matematika", async () => {
     miesto = "hra";
     matematikaOtvorena = true;
-    vykreslit(await ulozenie.nacitat());
+    let prehlad = await ulozenie.nacitat();
+    // K26 (N1): a newly opened window starts with a fresh question, not the earlier bonus result.
+    const pokracovanie = stavMatematiky(prehlad.stav.priebeh).pokracovanie;
+    if (!oneskorenyVysledok && pokracovanie?.druh === "bonus" && prehlad.stav.posledne.bonus?.id === pokracovanie.id) {
+      prehlad = await povolitDocasnuZmenu(() =>
+        ulozenie.upravitPriebeh((aktualny) => pokracovatVMatematike(aktualny, pokracovanie.id)));
+    }
+    vykreslit(prehlad);
     await otvoritOtazkuAkTreba();
   });
 
@@ -467,4 +474,82 @@
   window.addEventListener("pageshow",e=>{if(e.persisted)income("enter");});
   volbaJazyka.disabled = false;
   prepinac.disabled = false;
+})();
+
+/* K26: scrollable button strip above the island; the arrow hints that it scrolls and scrolls it. */
+(() => {
+  const nav = document.querySelector(".dok-pas .dok"), arrow = document.querySelector(".dok-pas .dok-sipka");
+  if (!nav || !arrow) return;
+  const atEnd = () => nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2;
+  function update() {
+    const overflow = nav.clientWidth > 0 && nav.scrollWidth > nav.clientWidth + 2;
+    arrow.hidden = !overflow;
+    const end = overflow && atEnd();
+    arrow.textContent = end ? "‹" : "›";
+    arrow.classList.toggle("spat", end);
+  }
+  const visible = () => [...nav.querySelectorAll("button")].filter(b => b.offsetWidth > 0);
+  function snapNearest() {
+    const left = nav.scrollLeft, base = nav.getBoundingClientRect().left - left;
+    let best = 0, dist = Infinity;
+    for (const b of visible()) { const x = b.getBoundingClientRect().left - base; const d = Math.abs(x - left); if (d < dist) { dist = d; best = x; } }
+    nav.scrollTo({left: Math.min(best, nav.scrollWidth - nav.clientWidth), behavior: "smooth"});
+  }
+  arrow.addEventListener("click", () => {
+    if (atEnd()) nav.scrollTo({left: 0, behavior: "smooth"});
+    else nav.scrollBy({left: nav.clientWidth, behavior: "smooth"});
+  });
+  // Mouse: drag to scroll; vertical wheel scrolls sideways.
+  let drag = null;
+  nav.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = {x: e.clientX, left: nav.scrollLeft, moved: false, id: e.pointerId};
+  });
+  nav.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; nav.classList.add("tahanie"); nav.setPointerCapture?.(e.pointerId); }
+    if (drag.moved) nav.scrollLeft = drag.left - dx;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const moved = drag.moved; drag = null;
+    if (!moved) return;
+    nav.classList.remove("tahanie");
+    nav.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); }, {capture: true, once: true});
+    snapNearest();
+  };
+  nav.addEventListener("pointerup", endDrag);
+  nav.addEventListener("pointercancel", endDrag);
+  nav.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || nav.scrollWidth <= nav.clientWidth + 2) return;
+    e.preventDefault(); nav.scrollBy({left: e.deltaY, behavior: "auto"});
+  }, {passive: false});
+  nav.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(update); ro.observe(nav); for (const b of nav.querySelectorAll("button")) ro.observe(b); }
+  new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["data-prvy-dom", "data-pohlad", "class"]});
+  new MutationObserver(update).observe(document.documentElement, {attributes: true, attributeFilter: ["data-pohlad", "lang"]});
+  update();
+})();
+
+/* K26: a building name that would not fit gets a smaller font instead of breaking inside a word. */
+(() => {
+  const strip = document.getElementById("island-subjects");
+  if (!strip) return;
+  let pending = false;
+  function fit() {
+    pending = false;
+    for (const el of strip.querySelectorAll(".ciel-meno")) {
+      el.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 0.5 && size > 8) {
+        size -= 0.5; el.style.fontSize = size + "px";
+      }
+    }
+  }
+  const later = () => { if (!pending) { pending = true; requestAnimationFrame(fit); } };
+  new MutationObserver(later).observe(strip, {childList: true, subtree: true, characterData: true});
+  if (window.ResizeObserver) new ResizeObserver(later).observe(strip);
+  later();
 })();

@@ -797,3 +797,55 @@ body[data-prvy-dom="stavba"] #matematika-obsah .postup > div:nth-child(2) {displ
 @media (orientation:portrait) and (max-width:800px) {
   #otazkovy-dialog {max-height:62vh;max-height:62dvh;}
 }
+
+/* K26: game buttons in a scrollable strip in the sky above the island; arrow hints and scrolls. */
+.dok-pas {display:none;}
+[data-pohlad="hra"] .dok-pas {
+  grid-area:2/1/3/-1; align-self:start; justify-self:stretch; position:relative; z-index:2;
+  display:flex; align-items:center; gap:.3rem; min-width:0; pointer-events:none;
+  margin:.3rem max(.4rem,env(safe-area-inset-right)) 0 max(.4rem,env(safe-area-inset-left));
+}
+.dok-pas > * {pointer-events:auto;}
+[data-pohlad="hra"] .dok-pas .dok {
+  position:static; transform:none; display:flex; flex-wrap:nowrap; justify-content:flex-start;
+  gap:.3rem; width:auto; max-width:100%; min-width:0; flex:0 1 auto; margin:0 auto;
+  padding:2px 0 6px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; touch-action:pan-x;
+}
+.dok-pas .dok::-webkit-scrollbar {display:none;}
+.dok-pas .dok.tahanie {scroll-snap-type:none; scroll-behavior:auto; cursor:grabbing;}
+[data-pohlad="hra"] .dok-pas .dok button {
+  flex:0 0 7.4rem; min-width:0; scroll-snap-align:start; flex-direction:column; gap:.05rem;
+  min-height:48px; padding:.25rem .3rem; border-radius:.8rem; font-size:.8rem;
+  white-space:normal; overflow-wrap:anywhere; line-height:1.12; box-shadow:0 2px 6px #18494d44;
+}
+.dok-pas .dok button[hidden] {display:none;}
+.dok-sipka {
+  flex:none; width:2.3rem; height:2.3rem; padding:0; border-radius:50%; border:2px solid #fff9e9;
+  background:#14574c; color:#fffdf3; font:700 1.55rem/1 system-ui,sans-serif; cursor:pointer;
+  box-shadow:0 2px 6px #18494d55; margin-bottom:4px;
+}
+.dok-sipka[hidden] {display:none;}
+@media(max-width:600px) and (orientation:portrait){
+  /* Phone: exactly three whole buttons are visible, the rest after scrolling. */
+  [data-pohlad="hra"] .dok-pas .dok {flex:1 1 0;}
+  [data-pohlad="hra"] .dok-pas .dok button {flex:0 0 calc((100% - .6rem) / 3);font-size:.78rem;}
+}
+@media(orientation:portrait) and (max-width:800px){
+  [data-pohlad="hra"].math-open .dok-pas {display:none;}
+}
+@media(orientation:landscape) and (max-height:550px){
+  [data-pohlad="hra"].math-open .dok-pas {display:none;}
+  [data-pohlad="hra"] .dok-pas .dok button {min-height:40px;font-size:.72rem;flex-basis:6.4rem;}
+}
+/* K26: during the first house the only button(s) stay centred, without the arrow. */
+body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok,
+body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok {flex:0 1 auto;margin-inline:auto;justify-content:center;}
+body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok button,
+body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok button {flex:0 0 7.4rem;}
+/* K26: building names in "What will you build?" never break inside a word. */
+#island-subjects .ciel-meno,#island-subjects .ciel-postup {overflow-wrap:normal;word-break:normal;hyphens:manual;}
+@media(min-width:601px) and (max-width:800px) and (orientation:portrait){
+  #island-subjects .ciel-volby button {grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:.25rem .3rem;}
+  #island-subjects .ciel-volby canvas,#island-subjects .ciel-puzzle {grid-row:auto;}
+}

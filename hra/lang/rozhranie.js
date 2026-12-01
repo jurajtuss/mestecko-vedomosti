@@ -17,12 +17,13 @@ function pocetMinci(n, lang) {
   return (n < 0 ? "−" : "") + text + " " + unit;
 }
 
-function textOdmeny(priebeh, rules, lang) {
+function textOdmeny(priebeh, rules, lang, mimoStropu = false) {
   const en = lang !== "sk";
   const label = text=>lokalizovat(lang,text);
   const day = priebeh.denneOdmeny;
   const today = day && day.datum >= miestnyDatum() ? day : {mince:0, kroky:0};
-  const left = Math.max(0, rules.stropMinci - today.mince);
+  // K26: "Earn more coins" pays double and ignores the daily coin cap.
+  const left = mimoStropu ? Infinity : Math.max(0, rules.stropMinci - today.mince);
   const stepAvailable = today.kroky < rules.stropKrokov;
   const step = 25 + MestoStavba.landBonus(MestoStavba.city(priebeh));
   const coins = n => pocetMinci(n, lang);
@@ -30,7 +31,7 @@ function textOdmeny(priebeh, rules, lang) {
     return en ? label("Daily limit reached ({coins}). No more coins earned or lost here today.").replace("{coins}",coins(rules.stropMinci))
       : `Denný limit ${coins(rules.stropMinci)} je plný. Pri ďalších otázkach dnes mince nezískaš ani nestratíš.`;
   }
-  const correct = Math.min(left, rules.odmena);
+  const correct = Math.min(left, rules.odmena * (mimoStropu ? 2 : 1));
   const penalty = Math.min(2, priebeh.mince || 0);
   const parts = [
     (en ? label("Correct")+" +" : "Správne +") + coins(correct),

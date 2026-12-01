@@ -207,7 +207,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   document.addEventListener("mesto:vyber-stavbu",event=>openGoal(event.detail));
   function goalPreview(id) {
     if(id==="hlavolamy" || id==="k-parkom"){
-      const puzzle=node("span",id==="hlavolamy"?"🧩":"→","ciel-puzzle");
+      const puzzle=node("span",id==="hlavolamy"?"🪙":"→","ciel-puzzle");
       puzzle.setAttribute("aria-hidden","true");return puzzle;
     }
     const preview=document.createElement("canvas");
@@ -306,7 +306,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const hint=learn(state,city,host);
       const school=name(MestoPredmety.names[subject]);
       const kind=rec.pending?.kind || rec.feedback?.kind;
-      const coins=kind==="regular"?"\n"+textOdmeny(state.priebeh,pravidlaOdmenMatematiky(rec),kodRozhrania(conf)):"";
+      const coins=kind==="regular"?"\n"+textOdmeny(state.priebeh,pravidlaOdmenMatematiky(rec),kodRozhrania(conf),MestoStavba.branch(subject,conf.jazyk)==="logika"):"";
       panel.describe(id?nazovStavby(id,conf):temaHry(subject,conf),
         school+" · "+popisStupna(state,rec.uroven)+" · "+(kind==="exam" || kind==="bonus"?napovedaOtazky(state,kind):name(hints[hint || "dalsia"]))+coins);
     }
