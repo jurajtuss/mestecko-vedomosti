@@ -13,13 +13,17 @@
     const label=document.getElementById("ostrov-popis");
     const picker=document.getElementById("mapa-vyber");
     const select=document.getElementById("mapa-objekt");
-    const houseNamesEn=["Bookshop","Sloped-roof tower","Brick tower","Bell tower","Gold-spired tower","My house",
-      "Bakery","Corner tower","Domed tower","Glass pyramid","Villa with a pool","Summer kitchen","Butterfly garden",
-      "Children’s garden","Apple orchard","Herb garden","Pergola terrace","Garden pond","Villa with a greenhouse",
-      "Terraced garden","Shop beneath the balconies","Corner café","Apartment block with loggias","Brick corner building",
-      "Town residence","Arcaded house","Shop with a yellow awning","Rooftop garden","Shop in the arcade","Sweet shop under the awning"];
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
+      if (id.startsWith("stavba/")) {
+        const objekt=id.slice(7);
+        if (objekt==="06") return uvodDomu[kod()].building;
+        return uvodDomu[kod()].resume+" · "+nazovStavby(objekt,current);
+      }
+      if(["GAR","TR","STD"].includes(id) && current.staveniska?.some(site=>site.id===id)){
+        const label=hernyText(current,"Hrať minihry","Play minigames");
+        return label+" · "+nazovStavby(id,current);
+      }
       if (/^D\d+$/.test(id)) return preklad(current.jazyk==="sk"?"Susedná veža {n}":"Neighbouring tower {n}").replace("{n}",Number(id.slice(1)));
       return preklad(baseTitle(id,name));
     }
@@ -42,6 +46,12 @@
       if(current.obrazovka!=="hra")return;
       label.hidden=!id;
       if(!id)return;
+      if(id.startsWith("stavba/")) {
+        label.hidden=true;
+        const site=current.staveniska?.find(item=>item.id===id.slice(7));
+        if(site)document.dispatchEvent(new CustomEvent("mesto:vyber-stavbu",{detail:site.kluc || site.id}));
+        return;
+      }
       if(["GAR","TR","STD"].includes(id))document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
       if(id==="06"){
         label.hidden=true;
@@ -113,7 +123,7 @@
     const parks={};
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
     const sky=MestoCas.here();
-    const appearance=city.vzhlad && {...city.vzhlad,items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const appearance=city.vzhlad && {...city.vzhlad,staveniska:current.staveniska || [],items:MestoCas.appearance(city.vzhlad.items,sky.season)};
     const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=MestoCas.theme(city.vzhlad?.items,sky.season) || "";
@@ -129,41 +139,39 @@
 
     for (const el of document.querySelectorAll("[data-sk][data-en]")) el.textContent=preklad(el.dataset[key]);
     for (const el of document.querySelectorAll("[data-label-sk]")) el.setAttribute("aria-label",preklad(key==="en"?el.dataset.labelEn:el.dataset.labelSk));
+    document.getElementById("island-subjects").setAttribute("aria-label",vyberStavby[lang][0]);
     ostrov.querySelector("canvas").setAttribute("aria-label",preklad(key==="sk"?"Ostrov s námestím":"Town square on the island"));
     const box=ostrov.querySelector("[data-akcia=schranka]");
     box.setAttribute("aria-label",box.textContent);
-    for(const el of document.querySelectorAll("#interier,#dom-dialog,#mesto-dialog,#stavba-panel,#rodic-dialog,#otazka-panel"))el.lang=lang;
+    for(const el of document.querySelectorAll("#interier,#dom-dialog,#mesto-dialog,#stavba-panel,#rodic-dialog,#otazkovy-dialog"))el.lang=lang;
     document.getElementById("extra-info").setAttribute("aria-label",MestoJazyky[lang].pomoc);
     document.getElementById("stavba-info").setAttribute("aria-label",MestoJazyky[lang].pomoc);
     document.querySelector("#stavba-panel .zavri").setAttribute("aria-label",preklad(key==="sk"?"Zavrieť":"Close"));
   }
-  const help = {
-    jazyk:["Vyber si jazyk, v ktorom chceš hrať.","Choose the language you would like to play in."],
-    vek:["Zadaj svoj vek a skontroluj školský ročník. V každom predmete začínaš na úrovni 1.","Enter your age and check your school grade. Each subject starts at level 1."],
-    hra:["Ťukni na Úroveň, vyber si školský predmet a stlač Precvičovať. V matematike za prvých desať správnych bežných odpovedí postavíš nový dom. Každých desať správnych bežných odpovedí ti prinesie bonusovú otázku. Pri chybe ostane počet správnych odpovedí do bonusu rovnaký. Do domu vstúpiš ťuknutím na svoju budovu na mape alebo na tlačidlo Môj dom.","Tap Level, choose a school subject and tap Practise. In mathematics, your first ten correct answers to regular questions build a new house. Every ten correct answers to regular questions earn a bonus question. If you make a mistake, you keep your progress towards the bonus. Tap your house on the map or use the My house button to go inside."],
-    otazka:["Vyber odpoveď A, B, C alebo D. Ak máš vybrať dve možnosti, označ ich a potvrď výber. Po chybe si prečítaj vysvetlenie a zvoľ Ďalšia otázka. Správny bonus ti môže priniesť vec do domu.","Choose A, B, C or D. When asked for two choices, select them and confirm. After a mistake, read the explanation and choose Next question. A correct bonus can earn an item for your house."],
-    dom:["Vyber si izbu. Uvidíš v nej veci, ktoré si získal za správne bonusové odpovede.","Choose a room to see the items you have earned by answering bonus questions correctly."]
-  };
   function showHelp() {
-    const screen=current.matematikaOtvorena&&current.obrazovka==="hra"?"otazka":current.obrazovka;
-    document.getElementById("pomoc-text").textContent=(help[screen]||help.hra)[current.jazyk==="en"?1:0];
-    if (screen === "hra") {
-      document.getElementById("pomoc-text").textContent += current.jazyk === "en"
-        ? " With the keyboard, Tab to the map and press Enter. Choose an object with the arrow keys, then Tab to Open and confirm."
-        : " Klávesom Tab prejdi na mapu a stlač Enter. Šípkami vyber objekt, potom prejdi klávesom Tab na Otvoriť a potvrď.";
-    }
-    const code=kod();
-    const t=MestoJazyky[code], detail=document.getElementById("pomoc-text");
+    const screen=current.matematikaOtvorena && current.obrazovka==="hra"?"otazka":current.obrazovka;
+    const code=kod(), t=MestoJazyky[code], hints=napovedaMesta[code];
+    const detail=document.getElementById("pomoc-text"), controls=document.getElementById("mapa-ovladanie");
     info.lang=code;
     info.querySelector("h2").textContent=t.pomoc;
     info.querySelector("form button").textContent=t.zavriet;
-    if(screen==="jazyk" || screen==="vek") detail.textContent = screen==="jazyk"?t.vyber:t.pokyn;
-    if(screen==="hra" && code!==current.jazyk) detail.textContent=preklad("Town help");
-    if(screen==="hra")detail.textContent+=" "+preklad(current.jazyk==="sk"
-      ?"Ťukni na cestu alebo námestie a postavička tam prejde po cestách. Ťukni na postavičku a zamáva ti. Potiahnutím posunieš mapu."
-      :"Tap a road or the square to walk there along the roads. Tap your character to wave. Drag to pan the map.");
-    if(screen==="otazka" && code!==current.jazyk)detail.textContent=preklad("Math help");
-    if(screen==="dom") detail.textContent=preklad(detail.textContent);
+    controls.hidden=screen!=="hra";
+    if(!info.open)controls.open=false;
+    if(screen==="hra"){
+      if(current.prvyDom===10)detail.textContent=hints.prvyBonus;
+      else if(current.prvyDom!=null)detail.textContent=hints.zaciatok+" "+uvodDomu[code].help;
+      else detail.textContent=current.staveniska?.length?vyberStavby[code][3]:hints.dalej;
+      controls.querySelector("summary").textContent=hints.mapa;
+      document.getElementById("mapa-dotyk").textContent=preklad(current.jazyk==="sk"
+        ?"Ťukni na cestu alebo námestie a postavička tam prejde po cestách. Ťukni na postavičku a zamáva ti. Potiahnutím posunieš mapu."
+        :"Tap a road or the square to walk there along the roads. Tap your character to wave. Drag to pan the map.");
+      document.getElementById("pomoc-mapa-klavesy").textContent=hints.klavesy;
+    }else if(screen==="dom"){
+      detail.textContent=preklad(current.jazyk==="sk"
+        ?"Vyber si izbu. Uvidíš v nej veci, ktoré si získal za správne bonusové odpovede."
+        :"Choose a room to see the items you have earned by answering bonus questions correctly.");
+    }else if(screen==="otazka")detail.textContent=document.getElementById("otazka-tip").textContent;
+    else detail.textContent=screen==="jazyk"?t.vyber:t.pokyn;
     const ageButton=document.getElementById("zmenit-vek");
     ageButton.textContent=lokalizovat(code,ageButton.dataset[current.jazyk]);
     document.getElementById("zmenit-vek").hidden=!["hra","dom"].includes(current.obrazovka);

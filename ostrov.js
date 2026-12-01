@@ -107,6 +107,53 @@
     const i=dy*item.w+dx;
     return !!(masks.get(item.key).charCodeAt(i>>3)&(128>>(i%8)));
   }
+  const sitePictures=new Map();
+  function sitePicture(id) {
+    if(!sitePictures.has(id)){
+      const sprite=parts[id+"-pilot"] || parts[id+"/1/body"] || parts[id+"/1"];
+      if(!sprite)return Promise.resolve(null);
+      const {bank,u,v,w,h}=sprite;
+      sitePictures.set(id,picture(bank+"-den").then(atlas=>{
+        const icon=document.createElement("canvas");icon.width=88;icon.height=58;
+        const scale=Math.min(86/w,56/h);
+        icon.getContext("2d").drawImage(atlas,u,v,w,h,(88-w*scale)/2,(58-h*scale)/2,w*scale,h*scale);
+        return icon;
+      }).catch(error=>{sitePictures.delete(id);throw error;}));
+    }
+    return sitePictures.get(id);
+  }
+  function siteAnchor(site) {
+    return objects[site.id]?.anchor || PODKLADY_STAVBY.parky[site.id].kotva;
+  }
+  function siteBounds(site) {
+    const [x,y] = siteAnchor(site);
+    return {x:x-28,y:y-28,w:56,h:30};
+  }
+
+  function drawSite(g,site,night) {
+    const [x,y] = siteAnchor(site);
+    g.save();
+    g.translate(x,y-9);
+    const poly=(points,fill)=>{
+      g.beginPath();g.moveTo(...points[0]);
+      for(const point of points.slice(1))g.lineTo(...point);
+      g.closePath();g.fillStyle=fill;g.fill();
+    };
+    const stone=night?"#868682":"#d6c6a6", brick=night?"#776456":"#b67b55";
+    poly([[-27,0],[1,-12],[28,-1],[1,11]],night?"#5a6156":"#a28b6b");
+    poly([[-23,-1],[1,-11],[24,-2],[0,8]],stone);
+    poly([[-16,-1],[1,-8],[17,-2],[0,5]],night?"#524839":"#8b7357");
+    const rise=2+Math.min(9,site.postup)*1.4;
+    poly([[-21,-1-rise],[1,-10-rise],[1,-10],[-21,-1]],brick);
+    poly([[1,-10-rise],[21,-2-rise],[21,-2],[1,-10]],night?"#594c41":"#926745");
+    g.strokeStyle=night?"#99846e":"#774d30";g.lineWidth=1.4;
+    for(const px of [-20,1,20]){
+      const py=px===1?-10:-1;
+      g.beginPath();g.moveTo(px,py);g.lineTo(px,py-rise-4);g.stroke();
+    }
+    g.restore();
+  }
+
   function blocksReference(item,x,y) {
     const dx=Math.floor(x)-item.x,dy=Math.floor(y)-item.y;
     if(dx<0||dy<0||dx>=item.w||dy>=item.h)return false;
@@ -291,6 +338,15 @@
     }
     motion.addListener(()=>{finishWave();resume();});
     document.addEventListener("mesto:ohnostroj",()=>{flareUntil=motion.matches?0:clock+2.6;paint();});
+    function homeSite() {
+      return active?.options?.staveniska?.find(site => site.id === "06");
+    }
+    // Keep the touch target and the progress label together at each map zoom.
+    function siteLabel(site,cw,ch,s) {
+      const [ax,ay] = siteAnchor(site);
+      const width=site.id==="06"?64:site.postup?74:40;
+      return {x:cw/2+(ax-x)*s, y:ch/2+(ay-23-y)*s-25, w:width, h:29};
+    }
     function paint() {
       const {cw,ch,base}=geometry();
       if(!base)return;
@@ -307,7 +363,15 @@
           x=sw/2;y=456;
         }else {zoom=1;x=sw/2;y=sh/2;}
       }
+      if(automaticView && homeSite() && mobileView.matches && cw>ch) {
+        zoom=clamp(Math.max(base*zoom,cw/760)/base,1,7);
+      }
       const s=base*zoom;
+      if(automaticView && homeSite()) {
+        const [ax,ay]=objects["06"].anchor;
+        x=ax+(cw>ch ? .22*cw/s : 0);
+        y=ay+.06*ch/s;
+      }
       const dpr=Math.min(window.devicePixelRatio||1,3);
       const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
@@ -340,6 +404,25 @@
         ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=nightFraction;
         ctx.drawImage(twilightLayer,0,0);ctx.restore();
       }
+      for(const site of screen==="hra" ? active?.options?.staveniska || [] : []) {
+        const badge=siteLabel(site,cw,ch,s);
+        ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.translate(badge.x,badge.y);
+        ctx.fillStyle="#fff8e9";ctx.strokeStyle="#25594f";ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(-badge.w/2,-badge.h/2,badge.w,badge.h,9);
+        ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-5,badge.h/2-1);ctx.lineTo(0,badge.h/2+6);
+        ctx.lineTo(5,badge.h/2-1);ctx.fill();
+        ctx.fillStyle="#17493e";ctx.font="bold 16px system-ui, sans-serif";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        const icon=active.siteIcons?.get(site.id);
+        if(icon){
+          ctx.drawImage(icon,-badge.w/2+3,-12,34,24);
+          if(site.postup){
+            ctx.font="bold 12px system-ui, sans-serif";ctx.fillText(site.postup+"/"+site.prah,16,1);
+          }
+        }else ctx.fillText(site.postup+" / "+site.prah,0,1);
+        ctx.restore();
+      }
     }
     function world(cx,cy) {
       const {rect,cw,ch,s}=geometry();
@@ -355,6 +438,10 @@
     }
     function pick(wx,wy,model=active) {
       if(!model || wx<0 || wy<0 || wx>=model.scene.width || wy>=model.scene.height) return null;
+      for(const site of model.options?.staveniska || []){
+        const box=siteBounds(site);
+        if(wx>=box.x && wx<box.x+box.w && wy>=box.y && wy<box.y+box.h) return "stavba/"+site.id;
+      }
       const decoration=model.squareItems && MestoKresba.pickSquare(model,wx,wy);
       if(decoration)return decoration;
       if(model.harbour?.hit(wx,wy,harbourPhase(),harbourSteps[0]))return "pristav";
@@ -453,6 +540,9 @@
             model.wallHit=hit;
           }
           if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
+          const sites=options?.staveniska || [];
+          model.siteIcons=new Map(await Promise.all(sites.filter(site=>site.id!=="06").map(async site=>[site.id,await sitePicture(site.id)])));
+          for(const site of sites)if(!site.stoji)drawSite(model.scene.getContext("2d"),site,model.night);
           if(fit==="cover"){
             model.weather=landscapePaint(model,final ? await picture("ground-"+light) : background);
             model.mount=overviewMount(model.scene);
@@ -517,6 +607,9 @@
           }
         }
       }
+      for(const site of active.options?.staveniska || []){
+        const box=siteBounds(site);locate("stavba/"+site.id,box.x,box.y,box.w,box.h);
+      }
       for (const item of active.front) locate(item.id, item.x, item.y, item.w, item.h);
       for (const r of active.regions) locate(r.id, r.left, r.top, r.width, r.height);
       for (const item of active.squareItems || []) {
@@ -524,6 +617,14 @@
       }
       active.objectTargets = targets;
       return targets;
+    }
+    function focusSite(id) {
+      const site=active?.options?.staveniska?.find(item=>item.id===id);
+      if(!site)return;
+      const [ax,ay]=siteAnchor(site), {cw,ch,s}=geometry();
+      if(Math.abs(ax-x)*s>cw*.33 || Math.abs(ay-y)*s>ch*.30){
+        automaticView=false;x=ax;y=ay;paint();
+      }
     }
     function selectObject(id) {
       const point = objectTargets().get(id);
@@ -564,6 +665,13 @@
     }
     function activation(cx,cy) {
       const [wx,wy]=world(cx,cy);
+      const {rect,cw,ch,s}=geometry();
+      for(const site of [...(active?.options?.staveniska || [])].reverse()){
+        const badge=siteLabel(site,cw,ch,s);
+        if(Math.abs(cx-rect.left-badge.x)<=badge.w/2+3 && Math.abs(cy-rect.top-badge.y)<=24){
+          notifySelection("stavba/"+site.id);return;
+        }
+      }
       const id=pick(wx,wy);
       walkTo(wx,wy,id);
       notifySelection(id);
@@ -612,8 +720,8 @@
       else {automaticView=false;x+=({"ArrowLeft":-unit,"ArrowRight":unit}[e.key]||0);y+=({"ArrowUp":-unit,"ArrowDown":unit}[e.key]||0);paint();}
     });
     new ResizeObserver(paint).observe(canvas);
-    return {compose,pick,world,reset,paint,selectableObjects:()=>Array.from(objectTargets().keys(),id=>({id,name:objectName(id)})),selectObject,
+    return {compose,pick,world,reset,paint,focusSite,selectableObjects:()=>Array.from(objectTargets().keys(),id=>({id,name:objectName(id)})),selectObject,
       changeZoom:f=>setZoom(zoom*f),snapshot:()=>active?.scene,geometry:()=>({x,y,zoom,...geometry()})};
   }
-  window.MestoOstrov={create,entries,picture,atlasData};
+  window.MestoOstrov={create,entries,picture,atlasData,sitePicture};
 })();

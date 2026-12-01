@@ -57,7 +57,7 @@ function aktivnaMatematika(stav) {
   const pokus = stav.cakajuce[druh];
   if (!pokus) return null;
   const rocnik = MestoPredmety.settings(stav).rocnik;
-  const stupen = Math.min(9, matematika.uroven + (druh === "bonus" ? 1 : 0));
+  const stupen = MestoStavba.staviaDom(stav.priebeh) ? 1 : Math.min(9, matematika.uroven + (druh === "bonus" ? 1 : 0));
   const sada = matematikaPreRocnik(stupen, rocnik);
   const povodne = pokus.zadanie;
   const index = povodne.skuska?.odpovede.length ?? MestoOdpovede.seed(pokus.id);
@@ -74,7 +74,8 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
   const mat = stavMatematiky(stav.priebeh);
   const poradove = mat.poradie + 1;
   const rocnik = MestoPredmety.settings(stav).rocnik;
-  const sada = matematikaPreRocnik(mat.uroven, rocnik);
+  const uvod = MestoStavba.staviaDom(stav.priebeh);
+  const sada = uvod ? matematikaPreRocnik(1, rocnik).slice(0,20) : matematikaPreRocnik(mat.uroven, rocnik);
   const povolena = q => q.uroven === mat.uroven && sada.some(item => item.idOtazky === q.idOtazky);
   const skora = mat.skoro.find((chyba) => povolena(chyba.otazka) && chyba.po <= poradove);
   if (skora) return { ...skora.otazka, navrat: "skoro" };
@@ -84,7 +85,7 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
 
   const nove = sada.filter((otazka) => !mat.nedavne.includes(otazka.idOtazky));
   const task=vyberNahodne(nove.length ? nove : sada, nahodne);
-  const starsi = rocnik >= 5;
+  const starsi = !uvod && rocnik >= 5;
   return starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
     ? {...task,dveMoznosti:true} : task;
 }
@@ -160,6 +161,7 @@ function zapisatChybuMatematiky(mat, zadanie, datum) {
 function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne, predmet = {}) {
   const pravidla = pravidlaOdmenMatematiky(mat);
   const { spravna } = vysledok;
+  const staviaPrvyDom = !predmet.subject && MestoStavba.staviaDom(priebeh);
   const dalsiePokusy = [];
   const predoslyDen = priebeh.denneOdmeny;
   const denne = predoslyDen && predoslyDen.datum >= datum
@@ -179,7 +181,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   const seria = spravna ? Math.min(5, (mat.seriePodlaPasma[pasmo] ?? 0) + 1) : 0;
   mat.seriePodlaPasma = { ...mat.seriePodlaPasma, [pasmo]: seria };
   if (spravna) {
-    mat.spravneDoBonusu += 1;
+    if (!staviaPrvyDom) mat.spravneDoBonusu += 1;
     if (seria === 5 && !mat.odznaky.includes(pasmo)) {
       mat.odznaky = [...mat.odznaky, pasmo];
       vysledok.odznak = true;
@@ -191,6 +193,8 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
     badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
     partial: vysledok.ciastocna === true, retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
   }));
+  // A capped answer can earn credit without advancing construction.
+  if (staviaPrvyDom) mat.spravneDoBonusu = priebeh.prvyDom;
   const branch = MestoStavba.branch(predmet.subject || "matematika", predmet.lang || "sk");
   mat.kroky = priebeh.vystavba.steps[branch];
   mat.spravneDoKroku = priebeh.vystavba.partial[branch] || 0;
@@ -261,6 +265,7 @@ function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), na
     dalsiePokusy = vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne, {pool:stupen => matematikaPreRocnik(stupen,rocnik)});
   } else if (druh === "bonus") {
     vyhodnotitBonusoveZadanie(priebeh, mat, vysledok, nahodne);
+    if (priebeh.prvyDom === 10) delete priebeh.prvyDom;
   } else if (druh === "skuska") {
     dalsiePokusy = vyhodnotitSkuskoveZadanie(mat, zadanie, vysledok);
   }

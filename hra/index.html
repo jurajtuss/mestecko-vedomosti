@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/styl.css">
   <script defer src="js/kompatibilita.js"></script>
   <script defer src="data/casove-pasma.js"></script>
+  <script defer src="lang/prvy-dom.js"></script>
   <script defer src="lang/jazyky.js"></script>
   <script defer src="lang/mesto.js"></script>
   <script defer src="lang/spolocne-ucivo.js"></script>
@@ -104,37 +105,26 @@
         <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov" data-sk="Mestečko vedomostí" data-en="Know-It Town">Mestečko vedomostí</h1></div>
         <div class="penazenka"><span class="minca" aria-hidden="true">✦</span><span class="sr-only" data-sk="Mince" data-en="Coins">Mince</span><strong id="mince">0</strong></div>
       </header>
+      <aside id="uvitanie-dom" hidden aria-labelledby="uvitanie-nadpis">
+        <h2 id="uvitanie-nadpis"></h2>
+        <p id="uvitanie-text"></p>
+        <progress id="uvitanie-postup" max="10"></progress>
+        <div class="uvitanie-volby"><button type="button" class="hlavne" id="uvitanie-zacat"></button>
+        <button type="button" class="svetle" id="uvitanie-byvat" hidden></button></div>
+      </aside>
       <footer class="mesto-pata">
         <output id="ostrov-popis" class="ostrov-popis" aria-live="polite" hidden></output>
-        <nav id="island-subjects" class="school-strip" aria-label="Školské predmety" data-label-sk="Školské predmety" data-label-en="School subjects"></nav>
+        <nav id="island-subjects" class="school-strip" aria-label="Stavby"></nav>
       <nav class="dok" aria-label="Hra" data-label-sk="Hra" data-label-en="Game">
         <button type="button" data-akcia="moj-dom"><span aria-hidden="true">⌂</span><span data-sk="Môj dom" data-en="My house">Môj dom</span></button>
         <button type="button" id="otvor-obchod"><span aria-hidden="true">✿</span><span data-sk="Obchod" data-en="Shop">Obchod</span></button>
-        <button type="button" id="otvor-ucenie"><span aria-hidden="true">★</span><span data-sk="Úroveň" data-en="Level">Úroveň</span></button>
+        <button type="button" id="otvor-pokrok"><span aria-hidden="true">★</span><span id="pokrok-text">Môj pokrok</span></button>
         <button type="button" id="otvor-mesto"><span aria-hidden="true">☀</span><span data-sk="Moje mesto" data-en="My town">Moje mesto</span></button>
-        <button type="button" id="otvor-uzemia"><span aria-hidden="true">⚑</span><span data-sk="Rozšíriť ostrov" data-en="Expand island">Rozšíriť ostrov</span></button>
-        <button type="button" id="otvor-stavbu"><span aria-hidden="true">⌑</span><span data-sk="Vylepšiť budovy" data-en="Upgrade buildings">Vylepšiť budovy</span></button>
         <button type="button" id="otvor-rodic"><span aria-hidden="true">⚙</span><span data-sk="Pre rodičov" data-en="For parents">Pre rodičov</span></button>
         <button type="button" data-akcia="matematika" hidden></button>
       </nav>
       </footer>
-      <section id="otazka-panel" class="bublina otazka" aria-labelledby="otazka-nazov" hidden>
-        <div class="otazka-list">
-          <div class="otazka-hlava"><span class="nadpis-maly" id="uroven"></span><button class="zavri" type="button" data-akcia="mesto" aria-label="Späť do mesta" data-label-sk="Späť do mesta" data-label-en="Back to town">×</button></div>
-          <h2 id="otazka-nazov"></h2>
-          <div id="otazka-form">
-            <h3 id="otazka-text"></h3>
-            <div id="mat-volby"></div>
-          </div>
-          <p id="vysledok" role="status" aria-live="polite"></p>
-          <div class="volby"><button type="button" class="hlavne" data-akcia="prijat-uroven" data-sk="Vyskúšať stupeň" data-en="Try this level" hidden>Vyskúšať stupeň</button><button type="button" class="svetle" data-akcia="ostat-na-urovni" data-sk="Ešte zostať" data-en="Stay here" hidden>Ešte zostať</button></div>
-          <p class="pravidlo" id="cena"></p>
-        </div>
-        <div class="postup"><div><span data-sk="Stavba" data-en="Building">Stavba</span> <span id="krok-postup"></span></div><div><span data-sk="Bonus" data-en="Bonus">Bonus</span> <span id="bonus-postup"></span></div>
-          <button data-akcia="dalsia" type="button" class="hlavne dalsia" hidden data-sk="Ďalšia otázka" data-en="Next question">Ďalšia otázka</button>
-        </div>
-        <nav id="math-subjects" class="school-strip" aria-label="Školské predmety / School subjects"></nav>
-      </section>
+
     </section>
     <section id="interier" class="interier" data-obrazovka="dom" hidden>
       <header class="dom-hlava"><time class="miestny-cas"><strong></strong><span></span><small></small></time><h1 data-sk="Môj dom" data-en="My house">Môj dom</h1><span id="dom-level"></span><button type="button" data-akcia="mesto" class="svetle" data-sk="Späť do mesta" data-en="Back to town">Späť do mesta</button></header>
@@ -147,17 +137,35 @@
       <button id="zvuk" class="zvuk" type="button"></button>
       <button id="pomoc" type="button" class="info" aria-haspopup="dialog" data-label-sk="Nápoveda" data-label-en="Help" aria-label="Nápoveda">i</button>
     </div>
+    <dialog id="otazkovy-dialog" aria-labelledby="otazka-nazov">
+      <header><h2 id="otazka-nazov"></h2><button type="button" id="otazka-info" aria-controls="otazka-pomoc" aria-expanded="false" data-label-sk="Nápoveda" data-label-en="Help">ⓘ</button><button type="button" id="otazka-spat" data-sk="Späť do mesta" data-en="Back to town">Späť do mesta</button></header>
+      <div id="otazka-pomoc" hidden><p id="otazka-tip"></p><p id="cena" class="pravidlo" hidden></p></div>
+      <div id="matematika-obsah" hidden>
+        <div class="otazka-list">
+          <div id="otazka-form">
+            <h3 id="otazka-text"></h3>
+            <div id="mat-volby"></div>
+          </div>
+          <p id="vysledok" role="status" aria-live="polite"></p>
+          <div class="volby"><button type="button" class="hlavne" data-akcia="prijat-uroven" data-sk="Vyskúšať stupeň" data-en="Try this level" hidden>Vyskúšať stupeň</button><button type="button" class="svetle" data-akcia="ostat-na-urovni" data-sk="Ešte zostať" data-en="Stay here" hidden>Ešte zostať</button></div>
+        </div>
+        <div class="postup"><div><span data-sk="Stavba" data-en="Building">Stavba</span> <span id="krok-postup"></span></div><div><span data-sk="Bonus" data-en="Bonus">Bonus</span> <span id="bonus-postup"></span></div>
+          <button data-akcia="dalsia" type="button" class="hlavne dalsia" hidden data-sk="Ďalšia otázka" data-en="Next question">Ďalšia otázka</button>
+        </div>
+      </div>
+      <div id="skolska-uloha" hidden></div>
+      <div id="mini-uloha" hidden></div>
+    </dialog>
     <dialog id="stavba-panel" aria-labelledby="stavba-nazov">
       <div class="stavba-list">
-        <header><h2 id="stavba-nazov" data-sk="Stavanie mesta" data-en="Building the town">Stavanie mesta</h2><button id="stavba-info" type="button" aria-label="Nápoveda" data-label-sk="Nápoveda" data-label-en="Help" aria-controls="stavba-pomoc" aria-expanded="false">i</button><form method="dialog"><button class="zavri" aria-label="Zavrieť / Close">×</button></form></header>
+        <header><h2 id="stavba-nazov">Stavanie mesta</h2><button id="stavba-info" type="button" aria-label="Nápoveda" data-label-sk="Nápoveda" data-label-en="Help" aria-controls="stavba-pomoc" aria-expanded="false">ⓘ</button><form method="dialog"><button class="zavri" aria-label="Zavrieť / Close">×</button></form></header>
         <p id="stavba-pomoc" hidden></p><output id="stavba-mince"></output><nav aria-label="Ponuka stavania" data-label-sk="Ponuka stavania" data-label-en="Construction menu"></nav><div id="stavba-obsah"></div>
       </div>
-      <nav id="stavba-predmety" class="school-strip" hidden></nav>
     </dialog>
     <dialog class="k16-dialog" id="mesto-dialog" aria-labelledby="extra-title">
       <header>
         <h2 id="extra-title"></h2>
-        <button type="button" id="extra-info" aria-label="Nápoveda" data-label-sk="Nápoveda" data-label-en="Help" aria-controls="extra-help" aria-expanded="false">i</button>
+        <button type="button" id="extra-info" aria-label="Nápoveda" data-label-sk="Nápoveda" data-label-en="Help" aria-controls="extra-help" aria-expanded="false">ⓘ</button>
         <button type="button" id="extra-close" aria-label="Zavrieť" data-label-sk="Zavrieť" data-label-en="Close">×</button>
       </header>
       <p id="extra-help" hidden></p>
@@ -165,7 +173,7 @@
     </dialog>
     <dialog class="k16-dialog" id="dom-dialog"></dialog>
     <dialog class="k16-dialog" id="rodic-dialog"></dialog>
-    <dialog id="napoveda" class="bublina" aria-labelledby="napoveda-nazov"><h2 id="napoveda-nazov" data-sk="Nápoveda" data-en="Help">Nápoveda</h2><p id="pomoc-text"></p><button id="zmenit-vek" class="svetle" type="button" data-akcia="otvorit-rodic" data-sk="Vek, ročník a učivo" data-en="Age, grade and topics" hidden>Vek, ročník a učivo</button><form method="dialog"><button class="hlavne" data-sk="Rozumiem" data-en="Got it">Rozumiem</button></form></dialog>
+    <dialog id="napoveda" class="bublina" aria-labelledby="napoveda-nazov"><h2 id="napoveda-nazov" data-sk="Nápoveda" data-en="Help">Nápoveda</h2><p id="pomoc-text"></p><details id="mapa-ovladanie" hidden><summary></summary><p id="mapa-dotyk"></p><p id="pomoc-mapa-klavesy"></p></details><button id="zmenit-vek" class="svetle" type="button" data-akcia="otvorit-rodic" data-sk="Vek, ročník a učivo" data-en="Age, grade and topics" hidden>Vek, ročník a učivo</button><form method="dialog"><button class="hlavne" data-sk="Rozumiem" data-en="Got it">Rozumiem</button></form></dialog>
     <audio id="hudba" preload="none"></audio>
     <noscript>Na hranie je potrebný JavaScript. / Please enable JavaScript to play.</noscript>
   </main>

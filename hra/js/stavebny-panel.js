@@ -1,29 +1,9 @@
 "use strict";
 
-function pripravitStavebnyPanel({read,write,math}) {
+function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
-  let tab="ucenie", subject=null, saving=false, timer;
-  const list=dialog.querySelector(".stavba-list");
-  const compact=matchMedia("(orientation: landscape) and (max-height: 550px)");
-  let displayedTask="";
-  function revealTask(){
-    if(!compact.matches || !dialog.open || !help.hidden)return;
-    const task=body.querySelector(".ucebna-uloha");
-    if(!task)return;
-    const bounds=task.getBoundingClientRect(), view=list.getBoundingClientRect();
-    const top=view.top+list.querySelector("header").offsetHeight+4;
-    if(bounds.top<top || bounds.bottom>view.bottom){
-      list.scrollTop+=bounds.top-top;
-    }
-  }
-  const questionHeader=list.querySelector("header");
-  const listSize=new ResizeObserver(()=>{
-    list.style.setProperty("--vyska-hlavicky",(questionHeader.offsetHeight+4)+"px");
-    revealTask();
-  });
-  listSize.observe(list);
-  listSize.observe(questionHeader);
+  let tab="pokrok", subject=null, saving=false, timer;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
     if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -48,7 +28,7 @@ function pripravitStavebnyPanel({read,write,math}) {
   function purchase(type,id,method,price,expected){
     return ()=>commit(st=>MestoStavba.buy(st.priebeh,{type,id,method,price,expected}));
   }
-  function learn(state,city){
+  function learn(state,city,body){
     const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
     if(subject && !MestoPredmety.offered(lang,conf.rocnik).includes(subject))subject=null;
     if(subject){
@@ -56,9 +36,6 @@ function pripravitStavebnyPanel({read,write,math}) {
       const rules=pravidlaOdmenMatematiky(rec), branch=MestoStavba.branch(id,lang);
       const current=change=>commit(st=>kodRozhrania(st.nastavenia)===code?change(st):null);
       const ask=(feedback=null)=>current(st=>MestoPredmety.open(st,id,feedback));
-      body.append(action(tr("‹ Školské predmety","‹ School subjects"),()=>{subject=null;render();}));
-      const header=node("p",name(MestoPredmety.names[id])+" · "+tr("Ročník","Grade")+" "+conf.rocnik+" · "+tr("Stupeň","Practice level")+" "+rec.uroven);
-      body.append(header);
       if(rules.odmena===3) body.append(node("p",tr("Opakovanie zvládnutého učiva","Review of mastered topics")));
       const pending=rec.pending, raw=MestoPredmety.feedbackFor(rec,id,lang,code);
       const questionId=raw?.questionId || (raw?.kind==="regular" ? rec.nedavne[rec.nedavne.length-1] : null);
@@ -101,7 +78,9 @@ function pripravitStavebnyPanel({read,write,math}) {
           msg.append(explanation);
           if(f.kind==="regular") msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
-        if(f.krok)msg.append(node("p",tr("Pribudol stavebný krok.","You earned a building step.")));
+        if(f.stavba)msg.append(node("p",spravaStavby(f.stavba,conf),"vysledok-stavby"));
+        const parcela=spravaParcely(f,conf);
+        if(parcela)msg.append(node("p",parcela));
         if(f.odznak)msg.append(node("p",tr("Majster témy!","Topic master!")));
         if(f.kind==="regular" && f.zmenaMinci)msg.append(node("p",(f.zmenaMinci>0?"+":"")+money(f.zmenaMinci)));
         if(f.vec || f.zvieratko)msg.append(node("p",tr("★ Výborne! Niečo nové pribudlo v tvojom dome.","★ Well done! Something new has appeared in your house.")));
@@ -110,7 +89,7 @@ function pripravitStavebnyPanel({read,write,math}) {
         task.append(msg);
         if(f.spravna && f.kind!=="bonus" && !f.koniecSkusky) {
           hint="pokracovanie";
-          timer=setTimeout(()=>{if(dialog.open && tab==="ucenie" && subject===id)ask(f.id);},f.krok?2600:f.odznak?1400:850);
+          timer=setTimeout(()=>{if(panel.mode==="school" && subject===id)ask(f.id);},f.krok?2600:f.odznak?1400:850);
         } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask(f.id)));
       } else if(rec.ponukaUrovne) {
         hint="ponukaUrovne";
@@ -122,37 +101,31 @@ function pripravitStavebnyPanel({read,write,math}) {
           })));
         }
       } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask()));
-      body.append(node("p",tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku+" · "+tr("Bonus","Bonus")+" "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10"));
-      if(pending?.kind==="regular" || f?.kind==="regular"){
-        body.append(node("p",textOdmeny(state.priebeh,rules,code),"pravidlo"));
-      }
+      const bonus=tr("Bonus","Bonus")+" "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10";
+      const stavba=tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku;
+      const stavia=MestoStavba.ciele(state).some(goal=>goal.predmet===id && goal.id!=="hlavolamy" && goal.id!=="k-parkom");
+      body.append(node("p",stavia ? stavba+" · "+bonus : bonus));
       return hint;
     }
+  }
+  function progressView(state,city){
+    const conf=MestoPredmety.settings(state);
     body.append(node("p",tr("Školský ročník","School grade")+" "+conf.rocnik+" · ★ "+(state.priebeh.hviezdy || 0)));
-    function subjectRow(label, level, detail, start) {
-      const title = label + " · " + tr("Stupeň", "Practice level") + " " + level;
-      const practice = action(tr("Precvičovať", "Practise"), start);
-      practice.setAttribute("aria-label", practice.textContent + " · " + title);
-      row(title, detail, practice);
-    }
-    subjectRow(tr("Matematika","Mathematics"), stavMatematiky(state.priebeh).uroven,
-      tr("Domy a parky","Houses and parks")+" · "+city.steps.domy, ()=>{dialog.close();math();});
-    for(const id of MestoPredmety.offered(lang,conf.rocnik)){
-      const b=MestoStavba.branch(id,lang);
-      const what={auto:["Garáž a auto","Garage and car"],draha:["Pretekárska dráha","Race track"],tovarne:["Štyri továrne","Four factories"],stadion:["Štadión a tím","Stadium and team"],logika:["Samostatné kroky logiky","Independent logic steps"]};
-      subjectRow(name(MestoPredmety.names[id]), MestoPredmety.stateFor(state.priebeh,id).uroven,
-        name(what[b])+" · "+city.steps[b], async()=>{
-        subject=id;await commit(st=>st.nastavenia.jazyk===lang?MestoPredmety.open(st,id):null);
-      });
+    for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
+      const rec=id==="matematika"?stavMatematiky(state.priebeh):MestoPredmety.stateFor(state.priebeh,id);
+      const label=temaHry(id,conf);
+      const badges=rec.odznaky || [];
+      const earned=badges.length?" · ★ "+tr("Majster témy!","Topic master!")+" × "+badges.length:"";
+      row(label,tr("Stupeň","Practice level")+" "+rec.uroven+earned);
     }
     const progress=node("details"), summary=node("summary",tr("Odznaky a úlohy","Badges and goals"));
-    progress.append(summary);
+    progress.append(summary);progress.open=true;
     const tasks=city.tasks;
     for(const [label,total,goals] of [
       [tr("Majster témy · rôzne odznaky","Topic master · distinct badges"),tasks.badges.length,[5,10]],
       [tr("Správne pri továrňach","Correct factory answers"),tasks.factory,[150,300]],
-      [tr("Správne v matematike","Correct mathematics answers"),tasks.math,[300]],
-      [podmienkaChemie(state,tr("Správne v chémii","Correct chemistry answers"),tasks.chemistry<150),tasks.chemistry,[150]],
+      [temaHry("matematika",conf),tasks.math,[300]],
+      [temaHry("chemia",conf),tasks.chemistry,[150]],
       [tr("Správne zopakované otázky","Correctly repeated questions"),tasks.repeats,[25]],
       [tr("Opravené chyby","Corrected mistakes"),tasks.fixes,[60]],
       [tr("Série desiatich správnych odpovedí","Runs of ten correct answers"),tasks.runs,[3]]
@@ -172,8 +145,8 @@ function pripravitStavebnyPanel({read,write,math}) {
       }
       const ready=MestoStavba.unlocked(s,land);
       const count=s.steps[land.vetva];
-      const detail=name(VETVY[land.vetva])+" · "+Math.min(count,land.prah)+"/"+land.prah;
-      row(title,podmienkaChemie(state,detail,land.vetva==="stadion" && !ready),action(money(price),purchase("land",land.id,"coins",price),!ready || coins<price),
+      const detail=temaVetvy(land.vetva,state.nastavenia)+" · "+Math.min(count,land.prah)+"/"+land.prah;
+      row(title,detail,action(money(price),purchase("land",land.id,"coins",price),!ready || coins<price),
         action(tr("Povolenie","Permit"),purchase("land",land.id,"permit",0),!ready || !MestoStavba.permits(s)));
     }
   }
@@ -184,11 +157,11 @@ function pripravitStavebnyPanel({read,write,math}) {
       const next=MestoStavba.upgrade(s,id), district=Object.hasOwn(OBVODY,id);
       if(!next){row(name(n),"L5");continue;}
       const requirement=district?
-        tr("Matematika","Math")+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
-        name(VETVY[PREVADZKY[id]])+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
+        temaHry("matematika",state.nastavenia)+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
+        temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
       const buttons=[action(money(next.cost),purchase("upgrade",id,"coins",next.cost,next.level),!next.ready || coins<next.cost)];
       if(district)buttons.push(action(tr("Poukaz","Voucher"),purchase("upgrade",id,"voucher",0,next.level),!next.ready || !MestoStavba.vouchers(s)));
-      row(name(n)+" · L"+next.level+" → L"+(next.level+1),podmienkaChemie(state,requirement,id==="STD" && !next.ready),...buttons);
+      row(name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
     }
   }
   function structures(state,s){
@@ -200,7 +173,7 @@ function pripravitStavebnyPanel({read,write,math}) {
       const list=id==="GAR"?CASTI_AUTA:id==="TR"?CASTI_DRAHY:id==="STD"?CASTI_STADIONA:null;
       const status=list?list[n-1]:stavTovarne(id,n);
       const detail=n+"/"+(list?list.length:3)+(status?" · "+name(status):"")+(isBuilt?" · L"+(s.levels[id] || 1):"");
-      row(name(labels),podmienkaChemie(state,detail,id==="STD" && n<5));
+      row(name(labels),detail);
     }
     const count=s.carUp,cost=MestoStavba.itemPrice(300,1.30,count);
     row(tr("Vylepšenia auta","Car upgrades"),count+"/8 · +"+(12*count)+" km/h",...(count<8?[action(money(cost),purchase("car","car","coins",cost,count),!MestoStavba.built(s,"GAR") || coins<cost)]:[]));
@@ -212,45 +185,92 @@ function pripravitStavebnyPanel({read,write,math}) {
       });
     }
   }
-  function showSelectedSubject(container){
-    const button=container.querySelector('[aria-pressed="true"]');
-    if(!button || !container.clientWidth)return;
-    const box=container.getBoundingClientRect(), item=button.getBoundingClientRect();
-    if(item.right>box.right)container.scrollLeft+=item.right-box.right;
-    else if(item.left<box.left)container.scrollLeft+=item.left-box.left;
+  function openGoal(key){
+    const state=read();
+    const goal=MestoStavba.ciele(state).find(g=>(g.kluc || g.id)===key);
+    if(saving || !goal)return;
+    if(state.priebeh.prvyDom==null && goal.id!=="hlavolamy" && goal.id!=="k-parkom")
+      window.aktivnyOstrov.focusSite(goal.id);
+    openQuestions(state.priebeh.prvyDom!=null?"matematika":goal.predmet);
   }
-  const stripSize=new ResizeObserver(entries=>{
-    for(const entry of entries)showSelectedSubject(entry.target);
-  });
-  for(const strip of document.querySelectorAll("nav.school-strip"))stripSize.observe(strip);
-  function subjects(container,active){
-    const conf=MestoPredmety.settings(read());
-    const code=kodRozhrania(conf);
-    const key=JSON.stringify([code,conf.rocnik]);
-    if(container.dataset.key!==key){
-      container.replaceChildren();
-      container.lang=code;
-      container.setAttribute("aria-label",hernyText(conf,"Školské predmety","School subjects"));
-      for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
-        const label=id==="matematika"?hernyText(conf,"Matematika","Mathematics"):hernyText(conf,...MestoPredmety.names[id]);
-        const b=action(label,async()=>{
-          if(saving)return;
-          if(id==="matematika"){if(dialog.open)dialog.close();math();return;}
-          if(!document.getElementById("otazka-panel").hidden)document.querySelector('#otazka-panel [data-akcia="mesto"]').click();
-          tab="ucenie";subject=id;openDialog();await commit(st=>MestoPredmety.open(st,id));
-        });
-        b.dataset.predmet=id;
-        container.append(b);
+  function openQuestions(predmet){
+    if(saving)return;
+    if(predmet==="matematika"){
+      if(dialog.open)dialog.close();
+      math();return;
+    }
+    subject=predmet;
+    panel.show("school",()=>{clearTimeout(timer);subject=null;});
+    render();
+    commit(st=>MestoPredmety.open(st,predmet));
+  }
+  document.addEventListener("mesto:vyber-stavbu",event=>openGoal(event.detail));
+  function goalPreview(id) {
+    if(id==="hlavolamy" || id==="k-parkom"){
+      const puzzle=node("span",id==="hlavolamy"?"🧩":"→","ciel-puzzle");
+      puzzle.setAttribute("aria-hidden","true");return puzzle;
+    }
+    const preview=document.createElement("canvas");
+    preview.width=88;preview.height=58;preview.setAttribute("aria-hidden","true");
+    MestoOstrov.sitePicture(id).then(icon=>{
+      if(icon)preview.getContext("2d").drawImage(icon,0,0);
+    }).catch(()=>{preview.hidden=true;});
+    return preview;
+  }
+  function goalStrip(strip,state) {
+    const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
+    const treningy=MestoStavba.treningy(state,goals), words=pokracovanieStavby[code];
+    const key=JSON.stringify([code,goals,treningy]);
+    if(strip.dataset.key===key)return;
+    strip.dataset.key=key;
+    const boloOtvorene=strip.querySelector("details")?.open;
+    strip.lang=code;strip.replaceChildren();
+    const stavanie=goals.some(goal=>goal.id!=="hlavolamy");
+    const title=stavanie?vyberStavby[code][0]:goals.length?words[4]:words[1];
+    strip.setAttribute("aria-label",title);
+    if(!goals.length && !treningy.length)return;
+    strip.append(node("h2",title,"ciel-pokyn"));
+    const choices=node("div",undefined,"ciel-volby");
+    const ordered=[...goals.filter(goal=>goal.id!=="hlavolamy"),...goals.filter(goal=>goal.id==="hlavolamy")];
+    for(const goal of ordered){
+      const title=goal.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(goal.id,conf);
+      const key=goal.kluc || goal.id;
+      const button=action("",()=>openGoal(key));
+      button.dataset.ciel=key;button.dataset.predmet=goal.predmet;
+      const label=node("span",title,"ciel-meno");
+      button.append(goalPreview(goal.id),label);
+      if(goal.id!=="hlavolamy"){
+        const progress=goal.postup+"/"+goal.prah;
+        let detail=progress;
+        if(goal.celkom>1){
+          const components={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
+          const part=components[goal.id]?.[goal.faza];
+          const next=part?hernyText(conf,...part):words[5+goal.faza];
+          detail=next+" · "+progress;
+        }
+        button.setAttribute("aria-label",title+" · "+detail);
+        const count=node("small",detail,"ciel-postup");
+        button.append(count);
       }
-      container.dataset.key=key;
+      choices.append(button);
     }
-    for(const button of container.children){
-      button.setAttribute("aria-pressed",String(button.dataset.predmet===active));
+    if(choices.childElementCount)strip.append(choices);
+    if(treningy.length){
+      const more=document.createElement(stavanie?"details":"div");
+      more.className="dalsie-otazky";
+      if(stavanie){
+        more.open=Boolean(boloOtvorene);
+        more.append(node("summary",words[1]));
+      }else if(goals.length)more.append(node("span",words[1]));
+      const buttons=node("div",undefined,"trening-volby");
+      for(const predmet of treningy){
+        const button=action(nazovTreningu(predmet,conf),()=>openQuestions(predmet));
+        button.dataset.trening=predmet;buttons.append(button);
+      }
+      more.append(buttons);strip.append(more);
     }
-    if(active && container.dataset.aktivny!==active)showSelectedSubject(container);
-    container.dataset.aktivny=active||"";
   }
-  const hints={ucenie:["Pri každom predmete vidíš svoj stupeň precvičovania. Vyber si predmet a stlač Precvičovať.","You can see your level in each subject. Choose a subject and select Practise."],
+  const hints={
     vyberOdpoved:["Vyber jednu z ponúknutých odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away."],
     dveOdpovede:["Označ dve možnosti a potvrď výber. Za jednu správnu získaš polovicu odmeny.","Select two choices and confirm. One correct choice earns half the reward."],
     oprava:["Pozri si správnu odpoveď a vysvetlenie. Potom stlač Ďalšia otázka.","Read the correct answer and its explanation. Then select Next question."],
@@ -266,10 +286,6 @@ function pripravitStavebnyPanel({read,write,math}) {
   }
   info.onclick=()=>{
     setHelpOpen(help.hidden);
-    if(compact.matches && dialog.classList.contains("otazka-predmetu")){
-      if(help.hidden)revealTask();
-      else list.scrollTop=0;
-    }
   };
   function openDialog(){
     if(dialog.open)return;
@@ -279,58 +295,57 @@ function pripravitStavebnyPanel({read,write,math}) {
   function render(){
     clearTimeout(timer);
     const state=read();if(!state)return;
-    const mathOpen=!document.getElementById("otazka-panel").hidden;
-    const strip=document.getElementById("island-subjects");
-    subjects(strip,mathOpen?"matematika":null);
-    if(mathOpen)subjects(document.getElementById("math-subjects"),"matematika");
+    goalStrip(document.getElementById("island-subjects"),state);
+    const conf=state.nastavenia, words=slovaNavigacie[kodRozhrania(conf)];
+    const city=MestoStavba.city(state.priebeh);
+    if(panel.mode==="school" && subject){
+      const host=document.getElementById("skolska-uloha"), rec=MestoPredmety.stateFor(state.priebeh,subject);
+      const goal=MestoStavba.ciele(state).find(g=>g.predmet===subject);
+      const id=rec.feedback?.stavba?.id || goal?.id;
+      host.replaceChildren();
+      const hint=learn(state,city,host);
+      const school=name(MestoPredmety.names[subject]);
+      const kind=rec.pending?.kind || rec.feedback?.kind;
+      const coins=kind==="regular"?"\n"+textOdmeny(state.priebeh,pravidlaOdmenMatematiky(rec),kodRozhrania(conf)):"";
+      panel.describe(id?nazovStavby(id,conf):temaHry(subject,conf),
+        school+" · "+popisStupna(state,rec.uroven)+" · "+(kind==="exam" || kind==="bonus"?napovedaOtazky(state,kind):name(hints[hint || "dalsia"]))+coins);
+    }
     if(!dialog.open)return;
     dialog.lang=kodRozhrania(state.nastavenia);
     body.lang=dialog.lang;
     if(!state.nastavenia.zvolenyJazyk || state.nastavenia.vek===null){dialog.close();return;}
-    document.getElementById("stavba-nazov").textContent=hernyText(state.nastavenia,"Učenie a stavanie mesta","Learning and town building");
-    dialog.classList.toggle("panel-ucenia",tab==="ucenie");
-    const city=MestoStavba.city(state.priebeh);
+    const progress=tab==="pokrok";
+    document.getElementById("stavba-nazov").textContent=progress?words.progress:tr("Moje mesto","My town");
+    document.getElementById("stavba-mince").hidden=progress;
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
-    const nav=dialog.querySelector("nav");nav.replaceChildren();
-    for(const [id,labels] of Object.entries({ucenie:["Učenie","Learn"],stavby:["Stavby","Buildings"],uzemia:["Pozemky","Land"],urovne:["Úrovne","Upgrades"]})){
-      const btn=action(hernyText(state.nastavenia,...labels),()=>{tab=id;subject=null;render();});btn.setAttribute("aria-pressed",String(id===tab));nav.append(btn);
+    const nav=dialog.querySelector("nav");
+    nav.replaceChildren();nav.hidden=progress;
+    const sections={vzhlad:words.look,stavby:tr("Stavby","Buildings"),uzemia:tr("Pozemky","Land"),urovne:words.upgrades};
+    if(!progress)for(const [key,label] of Object.entries(sections)){
+      const btn=action(label,()=>{tab=key;setHelpOpen(false);render();nav.querySelector('[aria-pressed="true"]').focus();});
+      btn.setAttribute("aria-pressed",String(key===tab));nav.append(btn);
     }
     body.replaceChildren();
-    const hint=({ucenie:learn,stavby:structures,uzemia:plots,urovne:upgrades})[tab](state,city);
-    help.textContent=name(hints[hint || tab]);
-    const bar=document.getElementById("stavba-predmety");
-    bar.hidden=!(tab==="ucenie" && subject);
-    dialog.classList.toggle("otazka-predmetu",!bar.hidden);
-    if(!bar.hidden){
-      if(bar.dataset.aktivny!==subject)dialog.querySelector(".stavba-list").scrollTop=0;
-      subjects(bar,subject);
+    const subjects=["matematika",...MestoPredmety.offered(conf.jazyk,MestoPredmety.settings(state).rocnik)].map(id=>
+        temaHry(id,conf)+" · "+(id==="matematika"?tr("Matematika","Mathematics"):name(MestoPredmety.names[id]))).join("\n");
+    if(progress){
+      progressView(state,city);help.textContent=napovedaMesta[kodRozhrania(conf)].pokrok+"\n"+subjects;
+    }else if(tab==="vzhlad"){
+      appearance(body,state.priebeh);help.textContent=words.town+" "+napovedaMesta[kodRozhrania(conf)].mesto;
+    }else{
+      ({stavby:structures,uzemia:plots,urovne:upgrades})[tab](state,city);
+      help.textContent=name(hints[tab])+"\n"+subjects+((MestoPredmety.settings(state).rocnik<5)?" "+tr("Chémia sa začína v 5. ročníku.","Chemistry starts in grade 5."):"");
     }
-    else bar.dataset.aktivny="";
-    const attempt=body.querySelector(".ucebna-uloha")?.dataset.attempt || "";
-    if(attempt!==displayedTask)revealTask();
-    displayedTask=attempt;
   }
   function wallet(){
     if(!dialog.open)return;
     const state=read();
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
-    const reward=body.querySelector(".pravidlo");
-    if(reward && subject){
-      const rules=pravidlaOdmenMatematiky(MestoPredmety.stateFor(state.priebeh,subject));
-      reward.textContent=textOdmeny(state.priebeh,rules,kodRozhrania(state.nastavenia));
-    }
   }
   function show(which){
-    tab=which;subject=null;openDialog();render();
+    tab=which;openDialog();render();
   }
-  document.getElementById("otvor-stavbu").onclick=()=>show("urovne");
-  document.getElementById("otvor-uzemia").onclick=()=>show("uzemia");
-  document.getElementById("otvor-ucenie").onclick=()=>show("ucenie");
-  dialog.addEventListener("close",()=>{
-    if(dialog.open)return;
-    displayedTask="";
-    clearTimeout(timer);
-    document.getElementById("stavba-predmety").dataset.aktivny="";
-  });
+  document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
+  document.getElementById("otvor-mesto").onclick=()=>show("vzhlad");
   return {render,wallet};
 }

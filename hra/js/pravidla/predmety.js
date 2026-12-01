@@ -20,7 +20,7 @@ const MestoPredmety = (() => {
   }
   function available(state,subject) {
     const conf=settings(state);
-    return conf.vek!==null && offered(conf.jazyk,conf.rocnik).includes(subject);
+    return state.priebeh.prvyDom == null && conf.vek!==null && offered(conf.jazyk,conf.rocnik).includes(subject);
   }
   function allowedTask(task,subject,rec,conf,kind='regular') {
     const level = Math.min(9,rec.uroven + (kind === 'bonus' ? 1 : 0));

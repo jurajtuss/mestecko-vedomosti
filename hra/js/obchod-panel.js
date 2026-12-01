@@ -1,5 +1,5 @@
 "use strict";
-function pripravitMestoPanel({read,write}){
+function pripravitMestoPanel({read,write,panel}){
   const dialog=document.getElementById("mesto-dialog");
   const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
   const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
@@ -77,11 +77,10 @@ function pripravitMestoPanel({read,write}){
     });
     body.append(palette,btn(tr("Pôvodné farby","Original colours"),()=>save(st=>MestoObchod.town(st.priebeh,"farba",null)),"povodne"),el("h3",tr("Pohľad na ostrov","Island view")));
     const status=el("p");status.dataset.obloha="";body.append(status);
-    updateSky();
-    body.append(el("hr"),btn(tr("Hrať minihry","Play minigames"),()=>open("games"),"games"));
+    updateSky(body);
   }
-  function updateSky(){
-    const node=body.querySelector("[data-obloha]");if(!node)return;
+  function updateSky(container){
+    const node=container.querySelector("[data-obloha]");if(!node)return;
     const sky=MestoCas.here();
     const source=sky.place?sky.place.name:tr("podľa zariadenia","from device settings");
     node.textContent=tr(...MestoCas.labels[sky.phase])+" · "+source;
@@ -117,7 +116,7 @@ function pripravitMestoPanel({read,write}){
         const n=city.steps[k.branch],a=btn(tr("Hrať","Play"),()=>save(s=>MestoMini.start(s,id)),id);
         a.setAttribute("aria-label",a.textContent+" · "+tr(...k.name));
         a.disabled=n<k.need;const row=el("section",undefined,"stavba-riadok");
-        row.append(el("strong",tr(...k.name)),el("small",podmienkaChemie(st,tr("Stavebné kroky","Building steps")+" "+Math.min(n,k.need)+"/"+k.need,id==="zapas" && n<k.need)),a);body.append(row);
+        row.append(el("strong",tr(...k.name)),el("small",tr("Stavebné kroky","Building steps")+" "+Math.min(n,k.need)+"/"+k.need),a);body.append(row);
       }
       return instruction("Stavebnými krokmi odomykáš minihry. Pri každej vidíš svoj postup. Vyber si dostupnú hru a stlač Hrať. Čakajú ťa tri otázky.",
         "Building steps unlock minigames. You can see your progress next to each one. Choose an unlocked game and select Play. Each game has three questions.");
@@ -126,7 +125,7 @@ function pripravitMestoPanel({read,write}){
     const play=el("div",undefined,"minihra-uloha");
     body.append(context,play);
     const k=MestoMini.kinds[g.kind];
-    title.textContent=tr(...k.name)+" · "+g.score.toLocaleString(kodRozhrania(st.nastavenia))+"/3";
+    
     scene(context,g.kind,city,p,g.index===3);
     if(g.index){
       const notice=el("p",instruction("Správne!","Correct!"));
@@ -167,7 +166,7 @@ function pripravitMestoPanel({read,write}){
     const goalText=el("p",goal,"minihra-ciel");context.append(goalText);
     const question=el("h4",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,grade));
     question.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:st.nastavenia.jazyk);
-    play.append(el("small",(g.index+1)+"/3 · "+tr(...MestoPredmety.names[q.school])),question);
+    play.append(el("small",(g.index+1)+"/3"),question);
     const answer=value=>save(s=>MestoMini.answer(s,g.id,g.index,q.task.idOtazky,value,miestnyDatum(),st.nastavenia.jazyk),()=>{
       const next=read().priebeh.minihra;
       if(next?.id!==g.id)return;
@@ -179,18 +178,33 @@ function pripravitMestoPanel({read,write}){
     const choices=el("div");
     play.append(choices);
     MestoOdpovede.render(choices,q,st.nastavenia.jazyk,g.id+"/"+g.index,answer,code,grade);
-    return (q.required===2 ? instruction("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
+    return tr(...MestoPredmety.names[q.school])+" · "+(q.required===2 ? instruction("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
       : instruction("Vyber jednu odpoveď.","Choose one answer."))+" "+goal;
   }
   function sync(){
-    if(!dialog.open)return;
+    if(!dialog.open && panel.mode!=="mini")return;
     const st=read();if(!st?.nastavenia.vek){close();return;}
     const p=st.priebeh,buildings=p.vystavba;
+    if(mode==="games" && p.minihra){
+      if(dialog.open)dialog.close();
+      panel.show("mini",()=>{
+        const g=read()?.priebeh.minihra;
+        if(g?.index===3)save(s=>MestoMini.finish(s.priebeh,g.id));
+      });
+    }else if(panel.mode==="mini"){
+      panel.hide();if(!dialog.open)dialog.showModal();
+    }
     const gameStats=mode==="games" && buildings
       ? [buildings.steps,buildings.carUp,buildings.players,buildings.levels?.STD] : null;
     const sky=mode==="shop"?MestoCas.here():null;
     const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,p.minihra,gameStats,sky?.season,sky?sky.night>=.5:null]);
     if(key===lastKey){wallet();return;}lastKey=key;
+    if(panel.mode==="mini"){
+      const host=document.getElementById("mini-uloha"),g=p.minihra;host.replaceChildren();
+      const guidance=games(host,st);
+      panel.describe(tr(...MestoMini.kinds[g.kind].name)+" · "+g.score+"/3",guidance);
+      return;
+    }
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
     title.textContent=tr(...titles[mode]);
     body.replaceChildren();
@@ -204,12 +218,10 @@ function pripravitMestoPanel({read,write}){
     if(focused)[...dialog.querySelectorAll("[data-key]")].find(a=>a.dataset.key===focused)?.focus({preventScroll:true});dialog.scrollTop=scroll;
   }
   document.getElementById("otvor-obchod").onclick=()=>open("shop");
-  document.getElementById("otvor-mesto").onclick=()=>open("city");
   document.addEventListener("mesto:mini",e=>open("games",({GAR:"vystava",TR:"preteky",STD:"zapas"})[e.detail]));
   document.addEventListener("mesto:cas",()=>{
-    if(!dialog.open)return;
-    if(mode==="shop")sync();
-    if(mode==="city")updateSky();
+    updateSky(document.getElementById("stavba-obsah"));
+    if(dialog.open && mode==="shop")sync();
   });
-  return {sync,wallet};
+  return {sync,wallet,city};
 }

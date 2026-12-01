@@ -7,6 +7,7 @@ const MestoMini = (() => {
   };
   function subject(kind,conf){return (kind==="preteky" || kind==="zapas") && conf.rocnik<5?"prirodoveda":kinds[kind].subject;}
   function start(st,kind){
+    if (st.priebeh.prvyDom != null) return null;
     const p=st.priebeh,k=kinds[kind],city=MestoStavba.city(p);
     if(!k || p.minihra || city.steps[k.branch]<k.need)return null;
     const conf=MestoPredmety.settings(st),school=subject(kind,conf),rec=MestoPredmety.stateFor(p,school);

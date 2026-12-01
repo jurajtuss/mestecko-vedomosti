@@ -180,6 +180,12 @@ function vytvoritUlozenieHry({
     const result=dekodovatHernyStav(zapis,povolitMigraciu);
     if (!result) return result;
     const n=stav.nastavenia;
+    // An earlier working build could queue the first bonus while the house was still unfinished.
+    if (MestoStavba.staviaDom(stav.priebeh) && stav.cakajuce.bonus) {
+      stav.cakajuce.bonus = null;
+      if (stav.priebeh.matematika) stav.priebeh.matematika.spravneDoBonusu = stav.priebeh.prvyDom;
+      result.migrovane = true;
+    }
     // Staršie verzie označili aj predvolený jazyk za vybraný. Klik na vlajku ukladá jazykRozhrania.
     if (n.vek === null && n.zvolenyJazyk && n.jazykRozhrania === undefined) {
       n.zvolenyJazyk = false;
@@ -373,6 +379,14 @@ function vytvoritUlozenieHry({
         if (zmenene.every(([kluc, hodnota]) => navrh.nastavenia[kluc] === hodnota)) return null;
         const nove = { ...navrh.nastavenia, ...Object.fromEntries(zmenene) };
         if (!platneNastaveniaHry(nove)) throw new TypeError("Neplatné nastavenia hry.");
+        // Start the new house only when a player actually finishes registration.
+        // K24 profiles that already lived in town keep their existing house.
+        if (navrh.nastavenia.vek === null && nove.vek !== null &&
+            !navrh.priebeh.postaveneDomy?.includes("06") && !navrh.priebeh.vystavba &&
+            !navrh.priebeh.matematika && !navrh.priebeh.dom06 && !navrh.priebeh.veci?.length) {
+          navrh.priebeh.prvyDom = 0;
+          navrh.priebeh.postaveneDomy = [];
+        }
         navrh.nastavenia = nove;
         return { uspech: "ulozene" };
       });

@@ -4,6 +4,8 @@ const MestoStavba = (() => {
   const houses = Array.from({length:30}, (_,i)=>String(i+1).padStart(2,"0")).filter(id=>id!=="06");
   const landById = Object.fromEntries(PARCELY.map(p=>[p.id,p]));
   const sum = object=>Object.values(object).reduce((a,b)=>a+b,0);
+  function staviaDom(p) { return Number.isInteger(p.prvyDom) && p.prvyDom < 10; }
+  function obytneDomy(p,s) { return staviaDom(p) ? [] : ["06", ...houses.slice(0,s.steps.domy)]; }
   function city(p) {
     if (p.vystavba) return p.vystavba;
     const math=p.matematika || {};
@@ -95,6 +97,21 @@ const MestoStavba = (() => {
     return {matematika:"domy",slovencina:"auto",anglictina:"tovarne",chemia:"stadion",
       fyzika:"draha",prirodoveda:"draha",logika:lang==="en"?"tovarne":"logika"}[subject];
   }
+  // Resolve the physical target before and after awarding a step from the same catalogue.
+  const casti={auto:CASTI_AUTA,draha:CASTI_DRAHY,stadion:CASTI_STADIONA};
+  const zariadenia={auto:"GAR",draha:"TR",stadion:"STD"};
+  function cielVetvy(s,b){
+    const n=s.steps[b];
+    if(b==="domy"){
+      if(n<houses.length)return houses[n];
+      if(n===houses.length)return built(s,"GAR")?"k-parkom":"GAR";
+      return Object.keys(PODKLADY_STAVBY.parky).find(id=>n<30+PODKLADY_STAVBY.parky[id].poradie);
+    }
+    if(casti[b])return n<casti[b].length ? zariadenia[b] : null;
+    if(b==="tovarne")return factoryCount(s)<4 ? "F"+(factoryCount(s)+1) : null;
+    return b==="logika"?"hlavolamy":null;
+  }
+  function hranica(b){return casti[b]?.length || (b==="tovarne"?3:1);}
   // Called only once for a confirmed regular answer; bonus, exams and purchases never enter here.
   function answer(p,subject,lang,correct,rules,day,flags={}) {
     MestoPrijem.update(p,Date.now(),"answer",null);
@@ -104,6 +121,7 @@ const MestoStavba = (() => {
     const before=p.mince || 0;let coins=before;
     function credit(value){const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
     const result={};
+    const uvod = staviaDom(p) && subject === "matematika";
     if(correct){
       p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena);
       const t=s.tasks;
@@ -113,12 +131,28 @@ const MestoStavba = (() => {
       if(flags.fixed)t.fixes++;
       if(++t.streak===10){t.runs++;t.streak=0;}
       if(daily.kroky<rules.stropKrokov){
-        s.partial[b]=(s.partial[b] || 0)+1;
-        if(s.partial[b]>=rules.prahKroku){
-          s.partial[b]-=rules.prahKroku;s.steps[b]++;daily.kroky++;result.krok=true;
-          if(b==="domy" && s.steps.domy<=houses.length)result.dom=houses[s.steps.domy-1];
+        if (uvod) p.prvyDom++;
+        else s.partial[b]=(s.partial[b] || 0)+1;
+        if (uvod ? p.prvyDom===10 : s.partial[b]>=rules.prahKroku) {
+          daily.kroky++;
+          result.krok=true;
+          if (uvod) result.nastahovanie=true;
+          else {
+            s.partial[b]-=rules.prahKroku;
+            const id=cielVetvy(s,b);
+            s.steps[b]++;
+            if(id && id!=="hlavolamy"){
+              const dalsi=cielVetvy(s,b);
+              const celkom=hranica(b);
+              result.stavba={id,faza:celkom===1?1:progress(s,id),celkom,
+                dalsi:dalsi && dalsi!==id ? dalsi : null};
+            }
+            if(b==="domy" && s.steps.domy<=houses.length)result.dom=houses[s.steps.domy-1];
+          }
           const plot=s.land.find(l=>landById[l.id]?.vetva===b && l.progress<KROKY_PARCELY);
-          if(plot){plot.progress++;result.parcela=plot.id;}
+          if(plot){
+            plot.progress++;result.parcela=plot.id;result.postupParcely=plot.progress;
+          }
           credit(25+landBonus(s));
         }
       }
@@ -128,11 +162,43 @@ const MestoStavba = (() => {
       else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
     p.vystavba=s;p.denneOdmeny=daily;p.mince=coins;
-    p.postaveneDomy=["06",...houses.slice(0,s.steps.domy)];
+    p.postaveneDomy=obytneDomy(p,s);
     return {...result,zmenaMinci:coins-before};
   }
+  function ciele(state) {
+    if(state.nastavenia.vek==null)return [];
+    const p=state.priebeh;
+    if(staviaDom(p))return [{id:"06",predmet:"matematika",postup:p.prvyDom,prah:10,faza:0}];
+    const s=city(p), conf=MestoPredmety.settings(state);
+    const targets=[];
+    for(const predmet of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]) {
+      const vetva=branch(predmet,conf.jazyk), id=cielVetvy(s,vetva);
+      if(!id)continue;
+      const rec=predmet==="matematika"?stavMatematiky(p):MestoPredmety.stateFor(p,predmet);
+      const spolocnaGaraz=id==="GAR" && s.steps.domy===houses.length && !built(s,"GAR");
+      const kluc=spolocnaGaraz && vetva==="domy" ? "garaz-domy" : id;
+      targets.push({id,kluc,predmet,podvozok:spolocnaGaraz && vetva==="auto",celkom:hranica(vetva),postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
+        faza:PREVADZKY[id]?progress(s,id):0,stoji:!!PREVADZKY[id] && built(s,id)});
+    }
+    return targets;
+  }
+  function staveniska(state) {
+    const seen=new Set();
+    return ciele(state).filter(goal=>{
+      if(goal.id==="hlavolamy" || goal.id==="k-parkom" || seen.has(goal.id))return false;
+      seen.add(goal.id);return true;
+    });
+  }
+
+  function treningy(state,goals=ciele(state)){
+    if(state.nastavenia.vek==null || state.priebeh.prvyDom!=null)return [];
+    const conf=MestoPredmety.settings(state);
+    return ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]
+      .filter(predmet=>!goals.some(goal=>goal.predmet===predmet));
+  }
+
   function view(p) {
-    const s=city(p), ids=["06",...houses.slice(0,s.steps.domy)];
+    const s=city(p), ids=obytneDomy(p,s);
     const levels={},land=activeLand(s).map(plot=>({...plot}));
     for(const id of ids)levels[id]=id==="06"?HouseRules.home(p).level:(s.district[districtOf(id)] || 1);
     for(const id of Object.keys(PREVADZKY))if(built(s,id))levels[id]=s.levels[id] || 1;
@@ -143,5 +209,5 @@ const MestoStavba = (() => {
       rozvoj:{land,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {city,branch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
+  return {ciele,treningy,staveniska,staviaDom,city,branch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
 })();
