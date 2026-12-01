@@ -12,7 +12,13 @@ l1: [
 "[space] A napkin is on a plate. A spoon is on the napkin. What lies between the spoon and the plate?|the napkin|the table|the spoon|the plate#From bottom to top there is a plate, a napkin and a spoon. The napkin is in the middle.",
 "[deduction] A coin is under one of two cups, one white and one blue. You lift the white cup. It is empty. Where should you look?|under the blue cup|under the white cup again|in a pocket|under the table#There are only two cups. If the coin is not under the white one, it must be under the blue one.",
 "[order] A bell rang after a clap. Then someone knocked. Which sound came first?|the clap|the bell|the knock|all at once#First came the clap, then the bell, and finally the knock.",
-"[classify] A bag is for things you wear on your feet. What belongs next to a boot?|a slipper|a hat|a glove|a scarf#A boot and a slipper both go on a foot."
+"[classify] A bag is for things you wear on your feet. What belongs next to a boot?|a slipper|a hat|a glove|a scarf#A boot and a slipper both go on a foot.",
+"[classify] Which one can't you travel on?|a pillow|a train|a bus#You can travel on a train or a bus. A pillow is for sleeping on.",
+"[pattern] Clap, stamp, stamp, clap, stamp, stamp, clap. What comes next?|stamp|clap|jump#One clap and two stamps keep repeating.",
+"[order] Put them in order from smallest to biggest: a melon, a pea, an apple. Which comes first?|a pea|an apple|a melon#A pea is the smallest, then an apple, and a melon is the biggest.",
+"[matching] A key goes with a lock. What goes with a toothbrush?|toothpaste|a hat|a ball#You use a toothbrush and toothpaste together to clean your teeth.",
+"[space] A ball is to the left of a chair. Where is the chair?|to the right of the ball|to the left of the ball|under the ball#If the ball is to the left of the chair, the chair is to the right of the ball.",
+"[order] Which day comes straight after Monday?|Tuesday|Sunday|Wednesday#The days go in order: Monday, Tuesday, Wednesday."
 ],
 l2: [
 "[pattern] We arrange napkins in this pattern: circle, circle, star. What comes after the next two circles?|star|circle|square#A star ends each group of three.",
@@ -783,7 +789,10 @@ priroda3a: [
 "Which animal develops from a tadpole?|a frog|a carp|a grass snake#The tadpole gradually grows legs and develops into a frog.",
 "A jug is marked at 100, 200 and 300 ml. What increases as you add water?|the volume of water|the size of the jug|the distance between the marks#In the same jug a higher water level means a greater volume.",
 "Which part can grow a new tulip shoot in spring?|the bulb in the soil|a fallen petal|a dry leaf tip#The bulb holds a bud and stores food for new growth.",
-"What covers a blackbird's body?|feathers|fur|scales like a carp's#A blackbird is a bird. Birds have feathers."
+"What covers a blackbird's body?|feathers|fur|scales like a carp's#A blackbird is a bird. Birds have feathers.",
+"What would you use to time how long it takes you to run round the playground?|a stopwatch|a thermometer|a measuring jug#A stopwatch measures time, a thermometer measures temperature and a jug measures volume.",
+"What would help you get a closer look at a small ant's legs?|a magnifying glass|a thermometer|scales#A magnifying glass makes small things close to you look bigger.",
+"What do we call drops of water on the grass in the morning when it hasn't rained overnight?|dew|hail|snow#Dew forms when water vapour in the air turns into drops on a cool night."
 ],
 priroda3b: [
 "Two identical wet cloths lie side by side. You spread one out and fold the other. Which is likely to dry first?|the spread-out one|the folded one|they must dry at exactly the same time#Spreading the cloth exposes more wet surface to the air.",
@@ -831,7 +840,10 @@ priroda4a: [
 "Where at a pond would you look for a water lily?|at the surface and in the water below|on dry bark high up a tree|on a dry gravel path#A water lily is rooted in the pond bed and its leaves float on the surface.",
 "What are you measuring when you count heartbeats per minute?|heart rate|skin temperature|the volume of one breath#Beats per unit of time tell you how fast the heart is beating.",
 "Which tool helps you see distant features on the Moon?|a telescope|a microscope for a drop of water|a compass#A telescope lets you see finer details on a distant object.",
-"Which surface is an inclined plane?|a sloping ramp to a door|a level classroom floor|a vertical wall with no ramp#A ramp provides a sloping path between two heights."
+"Which surface is an inclined plane?|a sloping ramp to a door|a level classroom floor|a vertical wall with no ramp#A ramp provides a sloping path between two heights.",
+"Where is the Sun in our sky around midday?|in the south|in the north|in the east#The Sun rises in the east, and around midday it is at its highest, above the southern horizon.",
+"On most maps, which edge is north?|the top edge|the bottom edge|the left edge#Maps are usually drawn with north at the top, south at the bottom, west on the left and east on the right.",
+"Which star can show you the way north at night?|the Pole Star|the Sun|the Moon#The Pole Star shines almost exactly in the north, so you can use it to find north at night."
 ],
 priroda4b: [
 "The ends of two bar magnets repel each other. What happens if you turn one magnet end for end?|They attract.|Both lose their poles.|They repel whichever way they face.#Like poles repel and unlike poles attract.",

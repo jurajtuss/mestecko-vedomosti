@@ -18,6 +18,12 @@ const MestoPredmety = (() => {
   function pack(task,kind) {
     return {kind,token:vytvoritIdPokusu(),task,shuffle:Math.random()};
   }
+  function regularPool(subject,rec,conf) {
+    const core=MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
+    const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf);
+    const seen=new Set(core.map(q=>q.idOtazky));
+    return [...core,...pairs.filter(q=>!seen.has(q.idOtazky))];
+  }
   function available(state,subject) {
     const conf=settings(state);
     return state.priebeh.prvyDom == null && conf.vek!==null && offered(conf.jazyk,conf.rocnik).includes(subject);
@@ -62,25 +68,13 @@ const MestoPredmety = (() => {
       const soon=rec.skoro.find(e=>e.po<=ordinal && eligible(e.otazka));
       const later=rec.dalsiDen.find(e=>e.datum<day && eligible(e.otazka));
       let task;
-      if (soon || later) task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
-      else if (subject==='logika') {
-        const history=rec.historiaLogiky || rec.nedavne;
-        const waiting=new Set(rec.skoro.filter(e=>e.otazka.uroven===rec.uroven).map(e=>e.otazka.idOtazky));
-        const pool=MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
-        const fresh=pool.filter(q=>!waiting.has(q.idOtazky));
-        const recentFamilies=history.slice(-2).map(MestoUcivo.logicFamily);
-        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf).filter(q=>
-          !waiting.has(q.idOtazky) && !history.slice(-8).includes(q.idOtazky) &&
-          !recentFamilies.includes(MestoUcivo.logicFamily(q.idOtazky)));
-        const ordinary=fresh.length ? fresh : pool;
-        task=MestoUcivo.pickLogic(pairs.length && Math.random()<0.15 ? pairs : ordinary,history,Math.random);
+      if (soon || later) {
+        task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
+        vyhoditZBalicka(rec, task.idOtazky);
       } else {
-        const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf)
-          .filter(q=>!rec.nedavne.slice(-8).includes(q.idOtazky));
-        const pool=pairs.length && Math.random()<0.15 ? pairs : MestoUcivo.pool(subject,rec.uroven,rec.uroven,conf);
-        const avoid=new Set([...rec.nedavne.slice(-Math.min(20,pool.length-1 || 1)),...rec.skoro.filter(e=>e.otazka.uroven===rec.uroven).map(e=>e.otazka.idOtazky)]);
-        const fresh=pool.filter(q=>!avoid.has(q.idOtazky));
-        task=vyberNahodne(fresh.length?fresh:pool,Math.random);
+        const sada=regularPool(subject,rec,conf);
+        const kluc=subject+"/"+conf.rocnik+"/"+rec.uroven;
+        task=vytiahnutZBalicka(rec,sada,Math.random,1,kluc);
       }
       rec.pending=pack(task,'regular');
     }

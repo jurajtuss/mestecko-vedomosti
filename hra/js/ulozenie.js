@@ -412,8 +412,11 @@ function vytvoritUlozenieHry({
       if (!DRUHY_POKUSOV.includes(druh)) throw new TypeError("Neznámy druh pokusu.");
       return vykonat((navrh) => {
         if (navrh.cakajuce[druh]) return "obnovene";
-        const zadanie = vytvoritZadanie(skopirovatJson(navrh));
+        const pracovny = skopirovatJson(navrh);
+        const zadanie = vytvoritZadanie(pracovny);
         if (zadanie === null) return null;
+        // A new math (or other) question may also advance the saved deck.
+        navrh.priebeh = skopirovatJson(pracovny.priebeh);
         vytvoritPokus(navrh, druh, zadanie);
         return { uspech: "otvorene" };
       });

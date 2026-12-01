@@ -45,6 +45,65 @@ function vyberNahodne(zoznam, nahodne) {
   return zoznam[Math.floor(nahodne() * zoznam.length)];
 }
 
+function zamiesatZoznam(zoznam, nahodne) {
+  const a = zoznam.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nahodne() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Fresh cards first, recently used later, so a reshuffle does not start with the last
+// question. For math, minMedzera 20 keeps a 20-gap when the pool is large enough.
+function novePoradieBalicka(ids, recent, minMedzera, nahodne) {
+  const n = ids.length;
+  if (n <= 1) return ids.slice();
+  const posledna = recent[recent.length - 1];
+  const medzera = Math.min(Math.max(minMedzera, 1), n - 1);
+  const avoid = new Set(recent.filter((id) => ids.includes(id)).slice(-medzera));
+  let fresh = ids.filter((id) => !avoid.has(id));
+  let used = ids.filter((id) => avoid.has(id));
+  if (!fresh.length) {
+    fresh = ids.slice();
+    used = [];
+  }
+  const deck = [...zamiesatZoznam(fresh, nahodne), ...zamiesatZoznam(used, nahodne)];
+  if (posledna && deck[0] === posledna && deck.length > 1) {
+    const i = deck.findIndex((id, idx) => idx > 0 && id !== posledna);
+    if (i > 0) [deck[0], deck[i]] = [deck[i], deck[0]];
+  }
+  return deck;
+}
+
+function vyhoditZBalicka(rec, id, pole = "balicek") {
+  const stav = rec[pole];
+  if (stav && Array.isArray(stav.ids)) stav.ids = stav.ids.filter((x) => x !== id);
+}
+
+function vytiahnutZBalicka(rec, sada, nahodne, minMedzera, kluc, pole = "balicek") {
+  if (!sada.length) throw new Error("Prázdny zásobník otázok.");
+  const ids = sada.map((q) => q.idOtazky);
+  const otlacok = ids.slice().sort().join("|");
+  const recent = (Array.isArray(rec.historiaLogiky) && rec.historiaLogiky.length ? rec.historiaLogiky : rec.nedavne) || [];
+  const stav = rec[pole];
+  if (!stav || typeof stav !== "object" || stav.kluc !== kluc || !Array.isArray(stav.ids)) {
+    rec[pole] = { kluc, otlacok, ids: novePoradieBalicka(ids, recent, minMedzera, nahodne) };
+  } else if (stav.otlacok !== otlacok) {
+    const oldSet = new Set((stav.otlacok || "").split("|"));
+    const keep = stav.ids.filter((id) => ids.includes(id));
+    const added = ids.filter((id) => !oldSet.has(id));
+    rec[pole] = { kluc, otlacok, ids: keep.length || added.length
+      ? [...keep, ...zamiesatZoznam(added, nahodne)]
+      : novePoradieBalicka(ids, recent, minMedzera, nahodne) };
+    if (!rec[pole].ids.length) rec[pole].ids = novePoradieBalicka(ids, recent, minMedzera, nahodne);
+  } else if (!stav.ids.length) {
+    rec[pole].ids = novePoradieBalicka(ids, recent, minMedzera, nahodne);
+  }
+  const id = rec[pole].ids.shift();
+  return sada.find((q) => q.idOtazky === id) || sada[0];
+}
+
 function aktivnaMatematika(stav) {
   const matematika = stavMatematiky(stav.priebeh);
   const { pokracovanie, ponukaUrovne } = matematika;
@@ -78,16 +137,25 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
   const sada = uvod ? matematikaPreRocnik(1, rocnik).slice(0,20) : matematikaPreRocnik(mat.uroven, rocnik);
   const povolena = q => q.uroven === mat.uroven && sada.some(item => item.idOtazky === q.idOtazky);
   const skora = mat.skoro.find((chyba) => povolena(chyba.otazka) && chyba.po <= poradove);
-  if (skora) return { ...skora.otazka, navrat: "skoro" };
-
   const starsia = mat.dalsiDen.find((chyba) => povolena(chyba.otazka) && chyba.datum < dnes);
-  if (starsia) return { ...starsia.otazka, navrat: "dalsiDen" };
+  const zapisat = (task) => {
+    stav.priebeh = { ...stav.priebeh, matematika: mat };
+    return task;
+  };
+  if (skora) {
+    vyhoditZBalicka(mat, skora.otazka.idOtazky);
+    return zapisat({ ...skora.otazka, navrat: "skoro" });
+  }
+  if (starsia) {
+    vyhoditZBalicka(mat, starsia.otazka.idOtazky);
+    return zapisat({ ...starsia.otazka, navrat: "dalsiDen" });
+  }
 
-  const nove = sada.filter((otazka) => !mat.nedavne.includes(otazka.idOtazky));
-  const task=vyberNahodne(nove.length ? nove : sada, nahodne);
+  const kluc = (uvod ? "uvod/" : "") + "mat/" + mat.uroven + "/" + rocnik;
+  const task = vytiahnutZBalicka(mat, sada, nahodne, 20, kluc);
   const starsi = !uvod && rocnik >= 5;
-  return starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
-    ? {...task,dveMoznosti:true} : task;
+  return zapisat(starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
+    ? {...task,dveMoznosti:true} : task);
 }
 
 function vytvoritBonusoveZadanie(mat, nahodne, pool, pick=vyberNahodne) {
@@ -96,12 +164,8 @@ function vytvoritBonusoveZadanie(mat, nahodne, pool, pick=vyberNahodne) {
     const sada = pool(uroven);
     if (sada.length === 0) continue;
     const bezChyby = sada.filter((otazka) => !Object.hasOwn(mat.chybyOtazok, otazka.idOtazky));
-    if (bezChyby.length) {
-      const najlahsia = Math.min(...bezChyby.map(({ narocnost }) => narocnost));
-      return pick(bezChyby.filter(({ narocnost }) => narocnost === najlahsia), nahodne);
-    }
-    const najstarsia = Math.min(...sada.map(({ idOtazky }) => mat.chybyOtazok[idOtazky]));
-    return pick(sada.filter(({ idOtazky }) => mat.chybyOtazok[idOtazky] === najstarsia), nahodne);
+    const zdroj = bezChyby.length ? bezChyby : sada;
+    return vytiahnutZBalicka(mat, zdroj, nahodne, 1, "bonus/" + uroven, "balicekBonus");
   }
   throw new Error("Chýba základná sada matematiky.");
 }
@@ -137,6 +201,9 @@ function obnovitPocitadlaUrovne(mat, uroven) {
     blok30: [],
     poslednych40: [],
     nedavne: [],
+    historiaLogiky: [],
+    balicek: null,
+    balicekBonus: null,
     odmietnutePostupy: 0,
     ponukaUrovne: null,
   });

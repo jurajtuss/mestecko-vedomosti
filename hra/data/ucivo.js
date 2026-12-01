@@ -290,26 +290,42 @@ const MestoUcivo = (() => {
       rows.push(...MestoMaterinsky.pool(family).map(q=>({...q,uroven:target})));
     }
     const share=0.42 + 0.58*(target-1)/8;
-    if (subject==='logika') {
-      // Keep previously offered series playable. Introduce word problems in
-      // parallel, so their higher catalogue indices never hide an entire family.
-      const series=rows.filter(q=>logicFamily(q.idOtazky)==='series');
-      const authored=rows.slice(series.length);
-      const count=Math.max(8,Math.ceil(rows.length*share));
-      const wordCount=target<3 ? 8 : target<6 ? 9 : authored.length;
-      const selected=[...series.slice(0,count),...authored.slice(0,wordCount)];
-      cache.set(cacheKey,selected);
-      return selected;
-    }
-    // Recognition and short prompts introduce a topic before longer tasks.
-    function difficulty(q) {
-      const sk = view(q,'sk'), en = view(q,'en');
-      return q.narocnost * 1000 + Math.max(sk.prompt.length,en.prompt.length);
-    }
     const candidates = commonOnly && subject === "slovencina" ? rows.filter(q => q.idOtazky.includes("/common")) : rows;
-    const ordered = candidates.map(q=>({q,rank:difficulty(q)})).sort((a,b)=>a.rank-b.rank);
-    const n = Math.max(8,Math.ceil(ordered.length * share));
-    const selected = ordered.slice(0,n).map(row=>row.q);
+    function byShare(list) {
+      if (subject==='logika') {
+        // Keep previously offered series playable. Introduce word problems in
+        // parallel, so their higher catalogue indices never hide an entire family.
+        const series=list.filter(q=>logicFamily(q.idOtazky)==='series');
+        const authored=list.slice(series.length);
+        const count=Math.max(8,Math.ceil(list.length*share));
+        const wordCount=target<3 ? 8 : target<6 ? 9 : authored.length;
+        return [...series.slice(0,count),...authored.slice(0,wordCount)];
+      }
+      // Recognition and short prompts introduce a topic before longer tasks.
+      function difficulty(q) {
+        const sk = view(q,'sk'), en = view(q,'en');
+        return q.narocnost * 1000 + Math.max(sk.prompt.length,en.prompt.length);
+      }
+      const ordered = list.map(q=>({q,rank:difficulty(q)})).sort((a,b)=>a.rank-b.rank);
+      const n = Math.max(8,Math.ceil(ordered.length * share));
+      return ordered.slice(0,n).map(row=>row.q);
+    }
+    function unique(list) {
+      const seen=new Set(), out=[];
+      for (const q of list) if (!seen.has(q.idOtazky)) { seen.add(q.idOtazky); out.push(q); }
+      return out;
+    }
+    // K27: at practice level 1, drop the 42% cut and keep the whole year set
+    // already collected in `rows` (bucket, earlyRows, no picture items).
+    // Higher-year questions never enter that set. Later levels keep the
+    // graduated cut, but never drop what level 1 already offered.
+    let selected;
+    if (target === 1) selected = candidates;
+    else {
+      const intro = pool(subject, 1, 1, settings, commonOnly);
+      const introIds = new Set(intro.map(q => q.idOtazky));
+      selected = unique([...candidates.filter(q => introIds.has(q.idOtazky)), ...byShare(candidates)]);
+    }
     cache.set(cacheKey,selected);
     return selected;
   }

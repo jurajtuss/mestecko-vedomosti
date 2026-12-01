@@ -350,16 +350,27 @@ function matematikaPreRocnik(stupen, rocnik) {
   }
   sada.sort((a,b) => obtiaznost(a) - obtiaznost(b));
   const podiel = 0.30 + (stupen-1)*0.0875;
+  function podielovyRez() {
+    if (rocnik === 1) {
+      // Include each newly unlocked type immediately, with more varied numbers
+      // as practice advances. Older examples remain valid for spaced repetition.
+      return [1,2,3].flatMap(n => {
+        const skupina = sada.filter(q => q.narocnost === n);
+        return skupina.slice(0, Math.max(20, Math.ceil(skupina.length * podiel)));
+      });
+    }
+    return sada.slice(0,Math.max(20,Math.ceil(sada.length * podiel)));
+  }
+  // K27: at practice level 1, drop the 30% cut and keep every year-appropriate
+  // example except narocnost 3 (advanced complements, harder formulas).
+  // Grade 1 already excluded comparisons over 10 and narocnost above the stage.
+  // Later levels keep the graduated cut, but never drop the level-1 set.
+  const uvodne = sada.filter(q => q.narocnost < 3);
   let rozsah;
-  if (rocnik === 1) {
-    // Include each newly unlocked type immediately, with more varied numbers
-    // as practice advances. Older examples remain valid for spaced repetition.
-    rozsah = [1,2,3].flatMap(n => {
-      const skupina = sada.filter(q => q.narocnost === n);
-      return skupina.slice(0, Math.max(20, Math.ceil(skupina.length * podiel)));
-    });
-  } else {
-    rozsah = sada.slice(0,Math.max(20,Math.ceil(sada.length * podiel)));
+  if (stupen === 1) rozsah = uvodne.length ? uvodne : podielovyRez();
+  else {
+    const ids = new Set(uvodne.map(q => q.idOtazky));
+    rozsah = [...uvodne, ...podielovyRez().filter(q => !ids.has(q.idOtazky))];
   }
   matematikaPodlaRocnika.set(kluc,rozsah);
   return rozsah;

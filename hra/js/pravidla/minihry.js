@@ -11,17 +11,15 @@ const MestoMini = (() => {
     const p=st.priebeh,k=kinds[kind],city=MestoStavba.city(p);
     if(!k || p.minihra || city.steps[k.branch]<k.need)return null;
     const conf=MestoPredmety.settings(st),school=subject(kind,conf),rec=MestoPredmety.stateFor(p,school);
-    const pool=MestoUcivo.pool(school,rec.uroven,rec.uroven,conf).slice(),questions=[];
+    const core=MestoUcivo.pool(school,rec.uroven,rec.uroven,conf);
     const pairs=MestoDvojice.pool(school,rec.uroven,conf.rocnik,conf);
-    for(let i=0;i<3;i++){
-      if(pairs.length && Math.random()<0.15){
-        questions.push(pairs.splice(Math.floor(Math.random()*pairs.length),1)[0]);continue;
-      }
-      if(!pool.length)pool.push(...MestoUcivo.pool(school,rec.uroven,rec.uroven,conf));
-      questions.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-    }
+    const seen=new Set(core.map(q=>q.idOtazky));
+    const sada=[...core,...pairs.filter(q=>!seen.has(q.idOtazky))];
+    const kluc=school+"/"+conf.rocnik+"/"+rec.uroven;
+    const questions=[];
+    for(let i=0;i<3;i++) questions.push(vytiahnutZBalicka(rec,sada,Math.random,1,kluc));
     const game={id:vytvoritIdPokusu(),kind,school,questions,index:0,score:0,coins:0,seed:Math.random()};
-    return {...p,minihra:game};
+    return {...p,ucivo:{...p.ucivo,[school]:rec},minihra:game};
   }
   function question(st){
     const game=st.priebeh.minihra;
