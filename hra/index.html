@@ -6,7 +6,17 @@
   <meta name="theme-color" content="#96d8dc">
   <title>Mestečko vedomostí</title>
   <link rel="stylesheet" href="css/styl.css">
+  <script>
+    window.goatcounter = {
+      allow_local: (function () {
+        try { return new URLSearchParams(location.search).has("gc_test"); }
+        catch (e) { return false; }
+      })()
+    };
+  </script>
+  <script data-goatcounter="https://mestecko.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script defer src="js/kompatibilita.js"></script>
+  <script defer src="js/pocet.js"></script>
   <script defer src="data/casove-pasma.js"></script>
   <script defer src="lang/prvy-dom.js"></script>
   <script defer src="lang/jazyky.js"></script>

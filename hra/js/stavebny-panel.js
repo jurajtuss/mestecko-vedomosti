@@ -49,7 +49,11 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         const answer=async value=>{
           const snap=await current(st=>MestoPredmety.submit(st,id,pending.token,value,miestnyDatum(),q.task.idOtazky));
           const f=snap?.stav.priebeh.ucivo?.[id]?.feedback;
-          if(f?.id===pending.token && ["ulozene","docasne"].includes(snap.vysledok))document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede(f)}));
+          if(f?.id===pending.token && ["ulozene","docasne"].includes(snap.vysledok)){
+            document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede(f)}));
+            MestoPocet.otazka(id, Boolean(f.spravna));
+            if(id==="logika" && f.spravna) MestoPocet.hlavolam();
+          }
         };
         if(pending.kind==="bonus")task.append(node("strong",tr("★ Bonusová otázka","★ Bonus question")));
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));

@@ -141,7 +141,11 @@ function prepareParent({read,update}) {
         for(const [id,v] of levels)manual(s,id,Number(v.input.value));
         return true;
       });
-      if(applied)overview(tr("Nastavenia sú uložené.","Settings saved."));else authentication();
+      if(applied){
+        if(changes.jazykRozhrania!==initial.jazykRozhrania)MestoPocet.jazyk(changes.jazykRozhrania);
+        if(changes.rocnik!==initial.rocnik)MestoPocet.rocnik(changes.rocnik);
+        overview(tr("Nastavenia sú uložené.","Settings saved."));
+      }else authentication();
     });
     const language=field(f,tr("Jazyk hry","Game language"),select(Object.entries(MestoJazyky).map(([kod,t])=>[kod,t.meno]),kodRozhrania(n)));
     for(const option of language.options) option.lang=option.value;
@@ -396,6 +400,9 @@ function prepareParent({read,update}) {
     start(tr("Pre rodičov","For parents"),
       tr("V Nastaveniach učenia upravíte učivo dieťaťa. V Miestnych štatistikách nájdete jeho výsledky aj týždenný prehľad. Tu môžete spravovať aj PIN pre vstup.",
          "Open Learning settings to adjust what your child practises. Local statistics shows their results and weekly report. You can also manage the PIN for the parent zone here."));
+    dialog.append(element("p",tr(
+      "Hra zbiera len anonymné štatistiky návštevnosti, bez súborov cookie a bez osobných údajov.",
+      "The game collects only anonymous visit statistics, with no cookies and no personal data.")));
     dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
       button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
@@ -403,6 +410,7 @@ function prepareParent({read,update}) {
     support.className="kofi-podpora";
     const link=element("a",tr("Podporiť hru na Ko-fi","Support the game on Ko-fi"));
     link.href="https://ko-fi.com/jurajtuss";link.target="_blank";link.rel="noopener noreferrer";
+    link.addEventListener("click",()=>MestoPocet.kofi());
     const gift=element("p",tr(
       "Za dobrovoľnú podporu vám v poďakovaní na Ko-fi pošleme kód na zvieratká. Nastavte si rodičovský PIN a kód tu aktivujte. Za najbližšiu správnu bonusovú odpoveď dieťa získa jedno náhodné zvieratko. Ďalšie môže získať v bonusoch spolu s vecami do domu.",
       "As a thank-you for your support, your Ko-fi message includes a pet code. Set a parent PIN and activate the code here. Your child's next correct bonus answer earns one random pet. Later bonus answers can earn more pets or items for the house."));
@@ -444,7 +452,7 @@ function prepareParent({read,update}) {
     notice(message);control.focus();
   },true);
   dialog.addEventListener("close",()=>{grant=null;epoch++;clearTimeout(retryTimer);dialog.replaceChildren();});
-  document.getElementById("otvor-rodic").onclick=()=>{epoch++;authentication();};
+  document.getElementById("otvor-rodic").onclick=()=>{epoch++;MestoPocet.rodicia();authentication();};
   document.getElementById("zmenit-vek").onclick=()=>{document.getElementById("napoveda").close();epoch++;authentication();};
   return {sync(){
     if(!dialog.open)return;

@@ -40,6 +40,7 @@
   let matematikaOtvorena = false;
   let otvaraSaOtazka = false;
   let odosiela = false;
+  let startOdoslany = false;
 
   let oneskorenyVysledok = null;
   let casovac;
@@ -286,6 +287,7 @@
         const prehlad = await nastavit(nastavenieJazyka(kod));
         meniUvodnyJazyk = false;
         vek.setCustomValidity("");
+        MestoPocet.jazyk(kod);
         vykreslit(prehlad);
         document.querySelector('[data-uvod="vek"]').focus();
       } finally { ukladaUvodnyJazyk = false; }
@@ -302,7 +304,9 @@
   };
   volbaJazyka.addEventListener("change", async () => {
     if (!stav || stav.nastavenia.vek === null) return;
-    vykreslit(await nastavit(nastavenieJazyka(volbaJazyka.value)));
+    const kod = volbaJazyka.value;
+    vykreslit(await nastavit(nastavenieJazyka(kod)));
+    MestoPocet.jazyk(kod);
   });
   const selectedGrade=MestoUcivo.bindGrade(vek,prvok("rocnik"));
   const neplatnyVek = () => vek.setCustomValidity(MestoJazyky[kodRozhrania(stav.nastavenia)].platnyVek);
@@ -316,7 +320,11 @@
     potvrdzujeVek = true;
     try {
       const prehlad = await povolitDocasnuZmenu(() => ulozenie.nastavit({vek:cislo,...selectedGrade()}, {zachovatUlozenyVek:true}));
-      miesto = "hra"; vykreslit(prehlad); await income("enter");
+      miesto = "hra"; vykreslit(prehlad);
+      const zvoleny = selectedGrade();
+      MestoPocet.rocnik(zvoleny.rocnik ?? prehlad.stav.nastavenia.rocnik);
+      if (!startOdoslany) { startOdoslany = true; MestoPocet.start(kodRozhrania(prehlad.stav.nastavenia)); }
+      await income("enter");
     } finally { potvrdzujeVek = false; }
   });
   nastavitAkciu("mesto", () => ukazatMiesto("hra"));
@@ -392,6 +400,7 @@
         (pokus) => pokus.stav.nastavenia.jazyk===jazyk ? vyhodnotitMatematickuOdpoved(pokus, zadana, miestnyDatum(), Math.random, zobrazeneId) : null);
       if (prehlad.vysledok === "potvrdene" || prehlad.vysledok === "docasne") {
         const vysledok = prehlad.stav.posledne[aktivna.druh].vysledok;
+        MestoPocet.otazka("matematika", Boolean(vysledok?.spravna));
         zvuk.effect(zvukOdpovede(vysledok));
         const mat = stavMatematiky(prehlad.stav.priebeh);
         if (vysledok.nastahovanie) mestoBezMatematiky();
@@ -454,6 +463,10 @@
     }
   });
   vykreslit(await priprava);
+  if (!startOdoslany && stav?.nastavenia.vek !== null) {
+    startOdoslany = true;
+    MestoPocet.start(kodRozhrania(stav.nastavenia));
+  }
   const incomeTab=vytvoritIdPokusu();
   async function income(event) {
     if(!stav || stav.nastavenia.vek===null || (event==="tick" && document.hidden))return;

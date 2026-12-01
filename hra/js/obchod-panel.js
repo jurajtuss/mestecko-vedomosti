@@ -56,7 +56,7 @@ function pripravitMestoPanel({read,write,panel}){
           card.append(c,el("h4",tr(...item.name)),el("small",tr("Kúpené","Owned")),el("strong",item.id===time.season?tr("Práve v meste","In town now"):tr("Aktivuje sa v sezóne","Active in season")));
           grid.append(card);continue;
         }
-        const a=btn(owned?(on?tr("Vypnúť","Turn off"):tr("Zapnúť","Turn on")):tr("Kúpiť","Buy"),()=>save(st=>MestoObchod.change(st.priebeh,item.id,owned?!on:"buy")),item.id);
+        const a=btn(owned?(on?tr("Vypnúť","Turn off"):tr("Zapnúť","Turn on")):tr("Kúpiť","Buy"),()=>save(st=>MestoObchod.change(st.priebeh,item.id,owned?!on:"buy"), owned?undefined:()=>MestoPocet.nakup(item.id)),item.id);
         if(owned)a.setAttribute("aria-pressed",String(on));else a.dataset.cost=item.price;
         a.setAttribute("aria-label",a.textContent+" · "+tr(...item.name));card.append(c,el("h4",tr(...item.name)),el("small",owned?tr("Kúpené","Owned"):coin(item.price)),a);
         if(item.id==="lanovka")card.append(el("small",tr("Na mape vľavo hore, nad pretekárskym okruhom.","Upper left on the map, above the racetrack.")));
@@ -170,6 +170,7 @@ function pripravitMestoPanel({read,write,panel}){
     const answer=value=>save(s=>MestoMini.answer(s,g.id,g.index,q.task.idOtazky,value,miestnyDatum(),st.nastavenia.jazyk),()=>{
       const next=read().priebeh.minihra;
       if(next?.id!==g.id)return;
+      MestoPocet.otazka(q.school, Boolean(next.lastGood));
       document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:next.won?"vyhra":(next.lastGood || next.lastPartial)?"spravne":"chyba"}));
       if(next.won && next.kind==="zapas" && read().priebeh.ozdoby?.ohnostroj){
         celebration=g.id;lastKey="";sync();document.dispatchEvent(new Event("mesto:ohnostroj"));

@@ -1,6 +1,7 @@
 "use strict";
 // Deutsch, Русский, 简体中文, 日本語, हिन्दी
 const textyRodica = {
+  "The game collects only anonymous visit statistics, with no cookies and no personal data.": ["Das Spiel erfasst nur anonyme Besuchsstatistiken, ohne Cookies und ohne personenbezogene Daten.", "Игра собирает только анонимную статистику посещений, без файлов cookie и без персональных данных.", "本游戏仅统计匿名访问数据，不使用 Cookie，也不收集个人数据。", "このゲームは、Cookieや個人情報を使わず、匿名の訪問統計だけを集計します。", "यह गेम केवल गुमनाम विज़िट आँकड़े एकत्र करता है, बिना कुकीज़ और बिना व्यक्तिगत जानकारी के।"],
   "The change could not be saved.": ["Die Änderung konnte nicht gespeichert werden.", "Не удалось сохранить изменения.", "未能保存更改。", "変更を保存できませんでした。", "परिवर्तन सहेजा नहीं जा सका।"],
   "When the countdown ends, you can enter your four-digit PIN again.": ["Nach Ablauf der Wartezeit können Sie Ihre vierstellige PIN erneut eingeben.", "Когда закончится отсчёт, вы сможете снова ввести четырёхзначный ПИН-код.", "倒计时结束后，您可以重新输入四位数 PIN 码。", "カウントダウンが終わると、4桁の暗証番号をもう一度入力できます。", "उलटी गिनती खत्म होने पर अपना चार अंकों का पिन फिर से दर्ज कर सकते हो।"],
   "When the countdown ends, two new problems will appear. Solve both and choose Continue.": ["Nach Ablauf der Wartezeit erscheinen zwei neue Aufgaben. Lösen Sie beide und wählen Sie „Weiter“.", "Когда закончится отсчёт, появятся две новые задачи. Решите обе и нажмите «Продолжить».", "倒计时结束后会出现两道新题。请答完两题，再选择“继续”。", "カウントダウンが終わると、新しい計算問題が2問表示されます。両方に答えて「続ける」を選んでください。", "उलटी गिनती खत्म होने पर दो नए सवाल दिखेंगे। दोनों हल करो और ‘जारी रखो’ चुनो।"],
