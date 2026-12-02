@@ -114,7 +114,7 @@ const MestoPredmety = (() => {
       if(next) rec.exam=pack(next.zadanie,'exam');
     }
     const {zadanie, ...feedback}=result;
-    rec.feedback={...feedback,kind:pending.kind,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:q.sourceLang || conf.jazyk};
+    rec.feedback={...feedback,kind:pending.kind,typ:q.kind||null,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:q.sourceLang || conf.jazyk};
     return store(p,subject,rec);
   }
   function feedbackFor(rec, subject, lang, displayLang=lang) {

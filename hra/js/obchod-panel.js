@@ -134,10 +134,10 @@ function pripravitMestoPanel({read,write,panel}){
         const nativeHistory=g.school==="slovencina" && correction &&
           (Object.hasOwn(jazykovyStlpec,correction.lang) || MestoRodnyJazyk.active(g.school,st.nastavenia));
         const switched=correction && correction.lang!==(nativeHistory ? kodRozhrania(st.nastavenia) : st.nastavenia.jazyk);
-        let label=g.lastRequired===2?instruction("Správne odpovede","Correct answers"):instruction("Správna odpoveď","Correct answer");
+        let label=g.lastKind==="chyba"?instruction("Slovo s chybou","Word with the mistake"):g.lastRequired===2?instruction("Správne odpovede","Correct answers"):instruction("Správna odpoveď","Correct answer");
         if(switched && nativeHistory){
           label+=" ("+MestoJazyky[correction.lang].meno+")";
-        }else if(switched && correction.translated==null){
+        }else if(switched && correction.translated==null && g.lastKind!=="chyba"){
           label=correction.lang==="sk"?tr("Odpoveď v slovenčine","Answer in Slovak"):tr("Odpoveď v angličtine","Answer in English");
         }
         if(g.lastPartial)label=instruction("Jedna z dvoch správne","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
@@ -179,7 +179,10 @@ function pripravitMestoPanel({read,write,panel}){
     const choices=el("div");
     play.append(choices);
     MestoOdpovede.render(choices,q,st.nastavenia.jazyk,g.id+"/"+g.index,answer,code,grade);
-    return tr(...MestoPredmety.names[q.school])+" · "+(q.required===2 ? instruction("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
+    return tr(...MestoPredmety.names[q.school])+" · "+(q.kind==="chyba" ? instruction("Ťukni na slovo s chybou.","Tap the word with the mistake.")
+      : q.kind==="poskladaj" ? instruction("Ťukaj na slová v správnom poradí.","Tap the words in the correct order.")
+      : q.kind==="slabiky" ? instruction("Ťukni medzi písmená a rozdeľ slovo.","Tap between the letters to split the word.")
+      : q.required===2 ? instruction("Vyber dve odpovede a potvrď výber.","Choose two answers and confirm your selection.")
       : instruction("Vyber jednu odpoveď.","Choose one answer."))+" "+goal;
   }
   function sync(){

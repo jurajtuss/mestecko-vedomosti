@@ -107,6 +107,11 @@ const MestoUcivo = (() => {
   }
   function decode(row, fallback) {
     const [body, hint] = row.replace(/^\[[^\]]+\]\s*/, '').split('#');
+    const kind = MestoTypyOtazok.tag(row)?.kind;
+    if (kind && MestoTypyOtazok.tap.includes(kind)) {
+      const [prompt, first, second] = body.split('|');
+      return MestoTypyOtazok.build(kind, prompt, first || '', second || '', hint || fallback || '');
+    }
     const typed = body.startsWith('T:');
     const [prompt, correct, ...wrong] = body.replace(/^T:/, '').split('|');
     return {prompt, answers:typed ? correct.split(';') : [correct], options:typed ? [] : [...new Set([correct,...wrong])], why:hint || fallback || ''};
@@ -267,7 +272,10 @@ const MestoUcivo = (() => {
     const allowed = earlyRows[key]?.[schoolGrade];
     const rows = [];
     for (let i=0; i<length; i++) {
-      if (allowed && !allowed.includes(i)) continue;
+      // K29 rows carry a kind tag and may name the grades they are written for.
+      const tag = subject === 'slovencina' ? MestoTypyOtazok.tag(window.OTAZKY.slovencina?.[group]?.[i]) : null;
+      if (tag && tag.from && (schoolGrade < tag.from || schoolGrade > tag.to)) continue;
+      if (allowed && !allowed.includes(i) && !tag) continue;
       if (subject === 'logika' && schoolGrade === 1 && i < seriesPerLevel &&
           i > (target === 1 ? 5 : 14)) continue;
       if (key === 'anglictina/u1' && schoolGrade === 1 && target === 1 && i >= 52) continue;

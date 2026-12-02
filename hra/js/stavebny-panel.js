@@ -60,14 +60,14 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         const prompt=node("h3",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik));
         prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
         task.append(prompt);
-        hint=q.required===2?"dveOdpovede":"vyberOdpoved";
+        hint=q.kind==="chyba"?"ukazChybu":q.kind==="poskladaj"?"poskladajVetu":q.kind==="slabiky"?"rozdelSlovo":q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
         MestoOdpovede.render(choices,q,lang,pending.token,answer,code,conf.rocnik);
       } else if(f) {
         const msg=node("div");msg.setAttribute("role","status");
         if(f.ciastocna)msg.append(node("strong",tr("Jedna z dvoch správne · polovica odmeny","One of two correct · half reward")));
-        const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
+        const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):f.typ==="chyba"?tr("Slovo s chybou","Word with the mistake"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
         if(!f.spravna){
           const value=node("span",f.answer);
           value.lang=["slovencina","anglictina"].includes(id)?(raw.lang || lang):code;
@@ -276,6 +276,9 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   }
   const hints={
     vyberOdpoved:["Vyber jednu z ponúknutých odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away."],
+    ukazChybu:["Ťukni na slovo, v ktorom je chyba. Hra ho hneď vyhodnotí.","Tap the word with the mistake. The game checks it straight away."],
+    poskladajVetu:["Ťukaj na slová v správnom poradí a potvrď vetu. Tlačidlom „Vymazať“ začneš odznova.","Tap the words in the correct order, then confirm. Press Clear to start again."],
+    rozdelSlovo:["Ťukni medzi písmená, kde sa slovo delí, a potvrď. Ak sa nedelí, len potvrď.","Tap between the letters where the word splits, then confirm. If it does not split, just confirm."],
     dveOdpovede:["Označ dve možnosti a potvrď výber. Za jednu správnu získaš polovicu odmeny.","Select two choices and confirm. One correct choice earns half the reward."],
     oprava:["Pozri si správnu odpoveď a vysvetlenie. Potom stlač Ďalšia otázka.","Read the correct answer and its explanation. Then select Next question."],
     pokracovanie:["O chvíľu hra pokračuje sama.","The game will continue on its own in a moment."],

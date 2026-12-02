@@ -1,5 +1,43 @@
 "use strict";
 
+// K29: ten question kinds. Seven of them are ordinary choices; "chyba", "poskladaj"
+// and "slabiky" use tap controls. Row syntax (SK/EN catalogue):
+//   [kind] or [kind:3] or [kind:3-5]  followed by  prompt|field1|field2…#explanation
+// Tokens are split by "/" when the field contains one, otherwise by whitespace.
+const MestoTypyOtazok = (() => {
+  const all = ["doplnpismeno","chyba","poskladaj","antonyma","nepatri","text","tvary","slabiky","interpunkcia","prislovie"];
+  const tap = ["chyba","poskladaj","slabiky"];
+  const tagPattern = /^\[(doplnpismeno|chyba|poskladaj|antonyma|nepatri|text|tvary|slabiky|interpunkcia|prislovie)(?::([1-9])(?:-([1-9]))?)?\]\s*/;
+  function tag(row) {
+    const m = tagPattern.exec(typeof row === "string" ? row : "");
+    return m ? {kind:m[1], from:m[2] ? Number(m[2]) : 0, to:m[2] ? Number(m[3] || m[2]) : 0, length:m[0].length} : null;
+  }
+  function split(text) {
+    const s = String(text).trim();
+    return s.includes("/") ? s.split("/").map(x=>x.trim()).filter(Boolean) : s.split(/\s+/).filter(Boolean);
+  }
+  function strip(token) { return String(token).normalize("NFC").replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu,""); }
+  function squash(text) { return String(text).normalize("NFC").replace(/[\s\u200b]+/gu,""); }
+  function atoms(word) {
+    const s = String(word).trim();
+    if (s.includes("/")) return s.split("/").map(x=>x.trim()).filter(Boolean);
+    if (typeof Intl !== "undefined" && Intl.Segmenter) return [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(s)].map(x=>x.segment);
+    return Array.from(s);
+  }
+  // Fields: prompt, field1, field2. Alternative correct answers are separated by ";" in field2.
+  function build(kind, prompt, field1, field2, why) {
+    const alt = String(field2).split(";").map(x=>x.trim()).filter(Boolean);
+    if (kind === "chyba") return {kind, prompt, tokens:split(field1), answers:[strip(field2)], options:[], why:why || "", required:1};
+    if (kind === "poskladaj") {
+      const tokens = split(field1);
+      return {kind, prompt, tokens, answers:alt.length ? alt : [tokens.join(" ")], options:[], why:why || "", required:1};
+    }
+    if (kind === "slabiky") return {kind, prompt, tokens:atoms(field1), answers:alt, options:[], why:why || "", required:1};
+    return null;
+  }
+  return {all, tap, tag, split, strip, squash, atoms, build};
+})();
+
 const MestoOdpovede = (() => {
   function seed(key) {
     let n = 2166136261;
@@ -48,7 +86,19 @@ const MestoOdpovede = (() => {
     const prompt = text.prompt.replace(/\bWrite\b/g,"Choose").replace(/\bType\b/g,"Choose").replace(/^Napíš(?=\s)/u,"Vyber");
     return {...text,prompt,answers:[correct],options,required:1};
   }
+  function typed(text,key) {
+    if (text.kind !== "poskladaj") return {...text,required:1,options:[]};
+    // A fixed pseudo-random order that never equals the answer when another order exists.
+    const answer = MestoTypyOtazok.squash(text.answers[0]);
+    let bank = text.tokens.slice();
+    for (let n=0; n<12; n++) {
+      bank = shuffle(text.tokens,String(key)+"#"+n);
+      if (MestoTypyOtazok.squash(bank.join("")) !== answer) break;
+    }
+    return {...text,required:1,options:[],bank};
+  }
   function question(text,id,lang,key) {
+    if (MestoTypyOtazok.tap.includes(text.kind)) return typed(text,key);
     const item = text.sourceLang || text.required===2 ? text : single(text,id,lang);
     return {...item,options:shuffle(item.options,key)};
   }
@@ -74,14 +124,128 @@ const MestoOdpovede = (() => {
     }
     return {...question(q,task.idOtazky,lang,key),displayId:task.idOtazky};
   }
+  function gradeTyped(q,value) {
+    const T = MestoTypyOtazok;
+    if (q.kind === "chyba") {
+      if (typeof value !== "string" || !q.tokens.some(t=>T.strip(t) === value)) return null;
+      return q.answers.includes(value) ? 1 : 0;
+    }
+    if (q.kind === "poskladaj") {
+      if (!Array.isArray(value) || value.length !== q.tokens.length) return null;
+      const left = q.tokens.slice();
+      for (const v of value) {
+        const i = left.indexOf(v);
+        if (i < 0) return null;
+        left.splice(i,1);
+      }
+      const given = T.squash(value.join(""));
+      return q.answers.some(a=>T.squash(a) === given) ? 1 : 0;
+    }
+    if (typeof value !== "string" || value.normalize("NFC").replace(/-/g,"") !== q.tokens.join("").normalize("NFC")) return null;
+    return q.answers.some(a=>a.normalize("NFC") === value.normalize("NFC")) ? 1 : 0;
+  }
   function grade(q,value) {
+    if (MestoTypyOtazok.tap.includes(q.kind)) return gradeTyped(q,value);
     const selected=Array.isArray(value)?value:[value];
     if (!selected.length || selected.length>q.required || new Set(selected).size!==selected.length ||
         selected.some(v=>!q.options.includes(v))) return null;
     return selected.filter(v=>q.answers.includes(v)).length/q.required;
   }
   const drafts=new Map();
+  function renderTap(host,q,lang,key,submit,displayLang,rocnik) {
+    const en = lang === "en";
+    const id = q.displayId || q.task?.idOtazky;
+    const instruction = (sk,enText) => en ? citanieSpolocneJa(lokalizovat(displayLang,enText),displayLang,MestoPrekladUloh.common(id)?rocnik:null) : sk;
+    const signature = JSON.stringify(["tap",key,q.sourceLang || lang,q.kind,q.tokens]);
+    const group = document.createElement("div");
+    group.className = "volba-otazky tap-otazka";
+    const rule = document.createElement("p");
+    rule.className = "vyber-pokyn";
+    const tokenLang = q.sourceLang || lang;
+    const make = (text,cls,onclick) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = cls; b.textContent = text; b.lang = tokenLang; b.onclick = onclick;
+      return b;
+    };
+    if (q.kind === "chyba") {
+      rule.textContent = instruction("Ťukni na slovo s chybou.","Tap the word with the mistake.");
+      const line = document.createElement("div");
+      line.className = "tap-veta"; line.setAttribute("role","group");
+      line.setAttribute("aria-label",instruction("Slová vety","Words of the sentence"));
+      for (const token of q.tokens) line.append(make(token,"tap-slovo",()=>submit(MestoTypyOtazok.strip(token))));
+      group.append(rule,line);
+    } else if (q.kind === "poskladaj") {
+      rule.textContent = instruction("Ťukaj na slová v správnom poradí.","Tap the words in the correct order.");
+      const chosen = drafts.get(signature) || [];
+      const mine = document.createElement("div");
+      mine.className = "tap-veta tap-moja"; mine.setAttribute("role","group");
+      mine.setAttribute("aria-label",instruction("Tvoja veta","Your sentence"));
+      const bank = document.createElement("div");
+      bank.className = "tap-veta"; bank.setAttribute("role","group");
+      bank.setAttribute("aria-label",instruction("Slová vety","Words of the sentence"));
+      const clear = make(instruction("Vymazať","Clear"),"tap-vymazat",()=>{chosen.length=0;paint();});
+      const confirm = make(instruction("Potvrdiť výber","Confirm selection"),"volba-potvrdit",()=>{
+        if (chosen.length === q.bank.length) submit(chosen.map(i=>q.bank[i]));
+      });
+      const words = q.bank.map((token,index)=>make(token,"tap-slovo",()=>{
+        if (chosen.includes(index)) return;
+        chosen.push(index);
+        if (!drafts.has(signature) && drafts.size >= 12) drafts.delete(drafts.keys().next().value);
+        drafts.set(signature,chosen);
+        paint();
+      }));
+      function paint() {
+        words.forEach((b,i)=>{ b.disabled = chosen.includes(i); });
+        mine.replaceChildren();
+        if (!chosen.length) {
+          const empty = document.createElement("span");
+          empty.className = "tap-prazdne"; empty.textContent = instruction("Tvoja veta sa ukáže tu.","Your sentence appears here.");
+          mine.append(empty);
+        }
+        chosen.forEach((index,place)=>mine.append(make(q.bank[index],"tap-slovo tap-vybrane",()=>{chosen.splice(place,1);paint();})));
+        clear.disabled = !chosen.length;
+        confirm.disabled = chosen.length !== q.bank.length;
+      }
+      bank.append(...words);
+      group.append(rule,mine,bank,clear,confirm);
+      paint();
+    } else {
+      rule.textContent = instruction("Ťukni medzi písmená a rozdeľ slovo.","Tap between the letters to split the word.");
+      const gaps = new Set(drafts.get(signature) || []);
+      const word = document.createElement("div");
+      word.className = "tap-slabiky"; word.setAttribute("role","group");
+      word.setAttribute("aria-label",instruction("Písmená slova","Letters of the word"));
+      const confirm = make(instruction("Potvrdiť výber","Confirm selection"),"volba-potvrdit",()=>{
+        submit(q.tokens.map((t,i)=>t+(gaps.has(i)?"-":"")).join(""));
+      });
+      const marks = [];
+      q.tokens.forEach((token,index)=>{
+        const unit = document.createElement("span");
+        unit.className = "tap-jednotka";
+        const letter = document.createElement("span");
+        letter.className = "tap-pismeno"; letter.textContent = token; letter.lang = tokenLang;
+        unit.append(letter);
+        if (index < q.tokens.length-1) {
+          const gap = make("","tap-medzera",()=>{
+            if (gaps.has(index)) gaps.delete(index); else gaps.add(index);
+            if (!drafts.has(signature) && drafts.size >= 12) drafts.delete(drafts.keys().next().value);
+            drafts.set(signature,[...gaps]);
+            paint();
+          });
+          gap.setAttribute("aria-label",instruction("Rozdeliť tu","Split here")+" "+(index+1));
+          marks.push([index,gap]);
+          unit.append(gap);
+        }
+        word.append(unit);
+      });
+      function paint() { for (const [index,gap] of marks) gap.setAttribute("aria-pressed",String(gaps.has(index))); }
+      paint();
+      group.append(rule,word,confirm);
+    }
+    host.replaceChildren(group);
+  }
   function render(host,q,lang,key,submit,displayLang=lang,rocnik) {
+    if (MestoTypyOtazok.tap.includes(q.kind)) return renderTap(host,q,lang,key,submit,displayLang,rocnik);
     const signature=JSON.stringify([key,q.sourceLang || lang,q.options]);
     const selected=drafts.get(signature) || [];
     const group=document.createElement("div");

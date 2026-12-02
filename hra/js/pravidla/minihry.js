@@ -43,7 +43,7 @@ const MestoMini = (() => {
     if(credit===null)return null;
     const good=credit===1;
     const daily=p.denneOdmeny?.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
-    const next={...g,index:index+1,score:g.score+credit,lastGood:good,lastPartial:credit===0.5,lastRequired:q.required,lastAnswer:q.answers.join(" · ")};
+    const next={...g,index:index+1,score:g.score+credit,lastGood:good,lastPartial:credit===0.5,lastRequired:q.required,lastKind:q.kind||null,lastAnswer:q.answers.join(" · ")};
     if(!good){
       const original=q.sourceLang || st.nastavenia.jazyk;
       const other=original==="sk"?"en":"sk";
