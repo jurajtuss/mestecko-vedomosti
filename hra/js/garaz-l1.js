@@ -20,7 +20,7 @@ const MestoGarazL1 = (() => {
     hi:["सुधार","लगातार सही","सुधार शुरू करो","अगला सवाल","सही!","सिलसिला फिर से शुरू होगा।","नया सुधार","सभी सुधार पूरे","सही जवाब","लगातार 3 सही जवाबों से एक सुधार मिलता है।","जवाब सहेजा नहीं जा सका। फिर कोशिश करो।",["स्पोर्ट्स पहिए","दो हवा के रास्ते","आगे और बगल की पट्टियाँ","पिछला विंग","रेसिंग धारियाँ"]],
   };
   let write=null,busy=false,blockedTo=0,painted="",gateTimer=0;
-  let selected=null,catalogue=false,shopWrite=null;
+  let selected=null;
   let paintWrite=null,paintBusy=false,paintChoice=null,paintResult=null;
   let ui, frame=null, state=null, out=false, lastCount=null, fallback=null, timer=0, lastKey="", launched=false;
   const shop=()=>state.garageShop;
@@ -35,7 +35,7 @@ const MestoGarazL1 = (() => {
     const painted=MestoGarazAutaText[lang]??MestoGarazAutaText.sk;
     return selected==="k04"?painted[5]:selected==="k05"?painted[6]:(MestoGarazDalsieFarby[lang]??MestoGarazDalsieFarby.sk)[selected];
   };
-  const paintAllowed=()=>modelState()?.paint.available&&!out&&!catalogue&&launched&&!fallback&&
+  const paintAllowed=()=>modelState()?.paint.available&&!out&&launched&&!fallback&&
     frame?.contentWindow?.garazL1View?.paintReady?.(selected,modelState().progress.stupen)===true;
 
   function select(id){
@@ -79,7 +79,7 @@ const MestoGarazL1 = (() => {
         '<p class="g-l2-steps" id="g-l2-steps"></p><p class="g-l2-copy" id="g-l2-copy"></p>'+
         '<p class="g-l2-cost" hidden></p>'+
         '<button type="button" class="g-l2-continue" aria-describedby="g-l2-steps g-l2-copy"></button></section>'+
-      '<div class="g-shop-slot"></div><div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>'+
+      '<div class="g-my-cars" hidden><label></label><select class="g-car-select" data-g-select></select><p class="g-car-info" role="status" hidden></p></div><div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>'+
       '<div class="g-work"><b class="g-counter"></b><progress max="10"></progress><p class="g-next"></p><p role="status" class="g-new" hidden></p>'+
        '<button type="button" class="g-build"></button></div>'+
       '<section class="g-upgrades" hidden>'+
@@ -121,15 +121,10 @@ const MestoGarazL1 = (() => {
       ui.lakConfirm.onclick=buyPaint;
       ui.lakCancel.onclick=()=>{if(!paintBusy){paintChoice=null;paintResult=null;update(true);}};
     }
-    ui.shop=MestoGarazShopUI.mount(q(".g-shop-slot"),{
-      onSelect:select,onToggle:()=>{catalogue=!catalogue;paintChoice=null;paintResult=null;update(true);},
-      async onClaim(claim){
-        if(!shopWrite)return "neulozene";
-        const result=await shopWrite(claim);
-        if(result==="obchodKupene"||result==="obchodVratene")select(claim.id);
-        return result;
-      },
-    });
+    ui.inventory={root:q(".g-my-cars"),who:q(".g-my-cars label"),select:q(".g-car-select"),notice:q(".g-car-info"),key:""};
+    ui.inventory.select.id="g-active-car";
+    ui.inventory.who.htmlFor=ui.inventory.select.id;
+    ui.inventory.select.onchange=()=>{if(!ui.inventory.select.disabled)select(ui.inventory.select.value);};
     ui.inside.onclick=()=>{out=false;update(true)};
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
@@ -149,7 +144,7 @@ const MestoGarazL1 = (() => {
       if(dialog.open)return;
       clearTimeout(timer);clearTimeout(gateTimer);painted="";
       if(frame){frame.remove();frame=null;}
-      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;catalogue=false;ui.shop.reset();
+      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;
     });
   }
   async function commit(change,isAnswer=false,model=selected){
@@ -252,7 +247,7 @@ const MestoGarazL1 = (() => {
   }
   function showL2Path(){
     const path=state.garageL2Path;
-    ui.l2.panel.hidden=!path||catalogue||out;
+    ui.l2.panel.hidden=!path||out;
     if(!path)return;
     const t=MestoGarazL2Text[ui.dialog.lang]??MestoGarazL2Text.sk;
     ui.l2.name.textContent=t[0];
@@ -263,6 +258,22 @@ const MestoGarazL1 = (() => {
     ui.l2.go.disabled=!path.ready&&!path.practice;
     ui.l2.go.textContent=path.ready?t[5]:t[2];
   }
+  function showInventory(carStatus){
+    const inventory=shop(),{root,select,who,notice}=ui.inventory, lang=ui.dialog.lang;
+    const w=MestoGarazObchodText.row(lang),listKey=lang+":"+inventory.owned.map(x=>x.id).join();
+    root.hidden=!inventory.complete;
+    select.hidden=!inventory.owned.length;
+    select.disabled=busy||paintBusy;
+    who.textContent=inventory.owned.length?w[2]+" · "+inventory.owned.length+"/"+inventory.capacity:w[4];
+    select.setAttribute("aria-label",w[3]);
+    notice.textContent=carStatus==="loading"?w[26]:carStatus==="error"?w[27]:inventory.owned.length>Math.min(levelOf(state),3)?w[30]:"";
+    notice.hidden=!notice.textContent;
+    if(listKey!==ui.inventory.key){
+      ui.inventory.key=listKey;
+      select.replaceChildren(...inventory.owned.map(o=>new Option(MestoGarazObchodText.name(lang,o.id),o.id)));
+    }
+    if(selected)select.value=selected;
+  }
   function update(force=false){
     if(!ui?.dialog.open)return;
     const text=words(),level=" L"+levelOf(state),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
@@ -271,16 +282,13 @@ const MestoGarazL1 = (() => {
     const c=modelState()?.paint;
     const plan=slots(levelOf(state),n);
     const carStatus=selected&&!fallback?frame?.contentWindow?.garazL1View?.carState?.(selected,u?.stupen??0):null;
-    const key=[state.jazykRozhrania,level,n,!!goal,out,night,fallback,selected,catalogue,shop().rev,carStatus,state.garageL2Path?.steps,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
+    const key=[state.jazykRozhrania,level,n,!!goal,out,night,fallback,selected,shop().rev,carStatus,state.garageL2Path?.steps,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
     if(!force&&key===lastKey)return;
     lastKey=key;
     ui.dialog.lang=state.jazykRozhrania||state.jazyk||"sk";
     ui.title.textContent=text[0]+level;ui.close.textContent=text[5]+" ×";ui.inside.textContent=text[1];ui.outside.textContent=text[2];
     ui.inside.setAttribute("aria-pressed",String(!out));ui.outside.setAttribute("aria-pressed",String(out));
-    ui.dialog.classList.toggle("g-shop-open",catalogue);
-    ui.shop.set({open:catalogue,selected,shop:shop(),carStatus,visibleSlots:Math.min(levelOf(state),3),
-      coins:state.mince??0,lang:ui.dialog.lang,writeable:state.lakUkladanie,editBusy:busy||paintBusy,
-      getStage:id=>state.garageCars?.[id]?.progress.stupen});
+    showInventory(carStatus);
     ui.counter.textContent=text[6]+" · "+n+"/10";ui.bar.value=n;ui.bar.setAttribute("aria-label",text[6]);
     ui.next.textContent=n===10?text[7]:text[8]+": "+text[14][n];
     if(lastCount!==null&&n>lastCount){ui.added.textContent=text[9]+": "+text[14][n-1];ui.added.hidden=false}
@@ -319,7 +327,7 @@ const MestoGarazL1 = (() => {
     state=snapshot;
     mount();
     if(ui.dialog.open)return true;
-    out=false;lastCount=null;catalogue=false;selected=null;ui.shop.reset();ui.added.hidden=true;
+    out=false;lastCount=null;selected=null;ui.added.hidden=true;
     mountFrame(levelOf(snapshot));
     ui.dialog.showModal();update(true);
     ui.close.focus();
@@ -345,7 +353,7 @@ const MestoGarazL1 = (() => {
   window.addEventListener("garazL1:car-changed",event=>{
     if(frame&&event.detail===frame.contentWindow)update(true);
   });
-  return {open,accepts,bindShop(value){shopWrite=value;},bind(value){write=value;},bindPaint(value){paintWrite=value;},
+  return {open,accepts,bind(value){write=value;},bindPaint(value){paintWrite=value;},
     refreshPaintWallet(mince,lakUkladanie){
       if(!state||!ui?.dialog.open)return;
       state={...state,mince,lakUkladanie};update();

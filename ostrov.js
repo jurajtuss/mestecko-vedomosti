@@ -532,6 +532,9 @@
             for(const e of guards)layer.drawImage(guardSheet,e.u,e.v,e.w,e.h,e.x,e.y,e.w,e.h);
             g.drawImage(surface,0,0);
           }
+          // The approved L5 drawings contain a baked silhouette in the middle bay.
+          // Finish the local territory and canonical image first so both render paths use the same empty bay.
+          if(levels.GAR===5)window.MestoGarazL5PrazdnyBox?.paint(g,parts["GAR/5/body"],light);
           parksOnly.forEach(draw);
           const expanded=growth
             ? MestoPobrezie.compose(scene,growth,light,b=>sheets[banks.indexOf(b)],!!options)

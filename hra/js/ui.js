@@ -61,11 +61,6 @@
     vykreslit(snap);
     return snap.vysledok;
   });
-  MestoGarazL1.bindShop(async claim=>{
-    const snap=await ulozenie.potvrditObchodGaraze(claim);
-    vykreslit(snap);
-    return snap.vysledok;
-  });
   async function changeHome(change){
     const snap=await ulozenie.upravitPriebeh(change);
     vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
@@ -75,7 +70,14 @@
     return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
   }});
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
-  const extra=pripravitMestoPanel({panel,read:()=>stav,write:changeHome});
+  const extra=pripravitMestoPanel({panel,read:()=>stav,write:changeHome,
+    canWriteCar:()=>stavUlozenia==="dostupne",
+    writeCar:async claim=>{
+      const snap=await ulozenie.potvrditObchodGaraze(claim);
+      vykreslit(snap);
+      return snap.vysledok;
+    }
+  });
   let zvukSkusany = false;
   let menenyZvuk = null;
 

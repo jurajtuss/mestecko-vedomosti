@@ -149,7 +149,7 @@ const MestoKresba = (() => {
   }
   function tile(i,mods={}){
     const season=i===3 ? mods.season || MestoTovar.selectedSeason(mods) : null;
-    const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:i===10||i===11?["lak","disky","nalepky"]:i===15?["dres"]:(i<=5 || i===7 || i===8)?["moonlight"]:[];
+    const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:i===15?["dres"]:(i<=5 || i===7 || i===8)?["moonlight"]:[];
     const key=i+":"+relevant.filter(k=>mods[k]).join(",")+(season?":"+season:"");
     if(cache.has(key))return cache.get(key);
     const [x,y,w,h]=cells[i],can=document.createElement("canvas");can.width=w;can.height=h;
@@ -160,15 +160,14 @@ const MestoKresba = (() => {
       c.beginPath();c.moveTo(65,123);c.lineTo(178,104);c.lineTo(222,120);c.lineTo(86,151);
       c.closePath();c.fill();c.restore();
     }
-    if(mods.lak && (i===10||i===11) || mods.tricko && i===12 || mods.dres && i===15){
+    if(mods.tricko && i===12 || mods.dres && i===15){
       const im=c.getImageData(0,0,w,h),d=im.data;
       for(let j=0;j<d.length;j+=4){
         if(d[j+3]<60)continue;
         const u=(j/4%w)/w,v=Math.floor(j/4/w)/h,r=d[j],g=d[j+1],b=d[j+2];
-        const car=i===10||i===11;
-        if(car ? r>g*1.12 && g>b*.9 && v>.23 && v<.85 : u>.31 && u<.7 && v>.32 && v<.57 && g>b*1.15 && r>g*.85){
+        if(u>.31 && u<.7 && v>.32 && v<.57 && g>b*1.15 && r>g*.85){
           const l=.52*r+.37*g+.11*b;
-          [d[j],d[j+1],d[j+2]]=car?[l*1.43,l*1.09,l*.47]:[l*.46,l*1.08,l*1.20];
+          [d[j],d[j+1],d[j+2]]=[l*.46,l*1.08,l*1.20];
         }
       }
       c.putImageData(im,0,0);
@@ -183,15 +182,12 @@ const MestoKresba = (() => {
     c.scale(w/100,h/100);
     if(i===12 && mods.ciapka){oval(c,50,9,19,6,"#245e78");oval(c,59,12,17,2,"#327e94");}
     if((i===12||i===13) && mods.okuliare){const y=i===13?21:18;for(const x of [43,57])oval(c,x,y,6.5,3,"#394c4d");stroke(c,[[43,y],[56,y]],"#604b37",1);}
-    if((i===10||i===11) && mods.disky){for(const x of (i===10?[20,81]:[17,78]))oval(c,x,79,4,8,"#e7ba54");}
-    if((i===10||i===11) && mods.nalepky){c.fillStyle="#286b83";c.beginPath();c.moveTo(49,48);c.lineTo(62,46);c.lineTo(54,57);c.lineTo(61,56);c.lineTo(47,72);c.lineTo(51,60);c.closePath();c.fill();}
     if(cache.size>=100)cache.clear();cache.set(key,can);return can;
   }
   function sprite(c,i,x,y,width,mods={},angle=0){
     if(!sheet)return;
     const s=tile(i,mods),height=width*s.height/s.width;
     c.save();c.translate(x,y);if(angle)c.rotate(angle);
-    if((i===10||i===11)&&mods.podsvietenie)oval(c,0,-height*.07,width*.49,height*.13,"rgba(40,209,231,.68)");
     c.drawImage(s,-width/2,-height,width,height);c.restore();
   }
   function hangingCabin(c,x,y,width,night){
@@ -385,11 +381,11 @@ const MestoKresba = (() => {
     const art=spaceport(night),{x,y,towerUnit}=launchSite;
     c.drawImage(art,x-30,y-(towerUnit+17),art.width/4,art.height/4);
   }
-  function exhibit(c,x,y,w,parts,mods){
-    const i=mods.karoseria?11:10,im=tile(i,mods),h=w*im.height/im.width;
+  function exhibit(c,x,y,w,parts){
+    const im=tile(10),h=w*im.height/im.width;
     c.save();c.translate(x-w*.5,y-h);
-    if(parts<7 && !mods.lak)c.filter="grayscale(.82)";
-    sprite(c,i,w/2,h,w,mods);c.filter="none";
+    if(parts<7)c.filter="grayscale(.82)";
+    sprite(c,10,w/2,h,w);c.filter="none";
     c.scale(w/100,h/100);
     if(parts>=4){for(let j=0;j<3;j++)stroke(c,[[64+j*2,44],[64+j*2,55]],"#524335",.9);}
     if(parts>=5){c.fillStyle="rgba(160,214,224,.76)";c.beginPath();c.moveTo(43,22);c.lineTo(47,4);c.lineTo(49,6);c.lineTo(47,20);c.fill();}
@@ -566,9 +562,6 @@ const MestoKresba = (() => {
     }
     c.putImageData(im,0,0);
   }
-  const course=document.createElementNS("http://www.w3.org/2000/svg","path");
-  course.setAttribute("d","M 59,91 C 73,86 88,86 85,75 C 83,65 68,60 72,51 C 75,40 96,54 98,39 C 100,23 80,4 59,4 C 32,0 12,15 3,48 C -4,78 12,61 23,49 C 33,36 43,38 44,47 C 47,59 32,64 24,69 C 9,80 17,94 32,95 C 40,96 50,94 59,91 Z");
-  const length=course.getTotalLength();
   // Painted seat tops in the STD body atlases, registered in native pixels.
   // Each patch contains x, y, width, height and a row-major, high-bit-first mask.
   const stadiumSeatPatches={
@@ -861,7 +854,7 @@ const MestoKresba = (() => {
   }
   function draw(c,active,t,flare,reducedMotion,walker,harbourPhase=1,harbourStep){
     if(!sheet)return;
-    const {items:m,stages,carUp}=active.options,night=active.night;
+    const {items:m,stages}=active.options,night=active.night;
     const sway=Math.sin(t*.8),move=(Math.sin(t*.22)+1)/2;
     c.save();
     drawSeaMist(c,active.seaMist,reducedMotion ? 0 : t);
@@ -892,12 +885,6 @@ const MestoKresba = (() => {
     if(walker)pedestrian(c,walker,m,active);
     const stadium=active.pitch || [1390,374];
     if(stages.STD>=5){sprite(c,15,stadium[0],stadium[1]+9,6,m);if(m.maskot)sprite(c,14,stadium[0]+25,stadium[1]+19,10,m);}
-    if(stages.GAR>=3)exhibit(c,426,357,25,stages.GAR,m);
-    if(stages.TR>=5){const f=window.MESTO_DATA.parts["TR/"+active.levels.TR+"/body"];
-      const step=t*(8+carUp*.54),pt=course.getPointAtLength(step%length),next=course.getPointAtLength((step+.5)%length);
-      const level=active.levels.TR;const u=pt.x/100,v=pt.y/100;
-      c.save();c.translate(f.x+f.w*(.03+u*.94),f.y+f.h*(level===5?.078+v*.82:.025+v*.95));c.scale(next.x<pt.x?-1:1,1);
-      sprite(c,m.karoseria?11:10,0,2,14,m);c.restore();}
     if(m.balon)sprite(c,6,1080+70*move,157+6*Math.sin(t*.26),51,m);
     if(active.beach){
       const {image,left,top,width,height}=active.beach;

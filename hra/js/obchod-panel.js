@@ -1,9 +1,11 @@
 "use strict";
-function pripravitMestoPanel({read,write,panel}){
+function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
   const dialog=document.getElementById("mesto-dialog");
   const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
   const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
   let mode="shop",saving=false,lastKey="",focusGame=null,celebration=null;
+  let carMarketHost=null,carMarket=null;
+  dialog.addEventListener("close",()=>{if(!dialog.open)carMarket?.reset();});
   const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
   function el(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
   function btn(title,fn,key){const a=el("button",title);a.type="button";a.onclick=fn;if(key)a.dataset.key=key;return a;}
@@ -41,12 +43,38 @@ function pripravitMestoPanel({read,write,panel}){
     if(!dialog.open)return;
     const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
     for(const a of dialog.querySelectorAll("button[data-cost]"))a.disabled=(p.mince || 0)<Number(a.dataset.cost);
+    if(mode==="shop"&&carMarket){
+      const st=read(),lang=kodRozhrania(st.nastavenia);
+      const access=MestoGarazObchodAuta.view(st);
+      const note=dialog.querySelector(".market-garage-build");
+      if(note)note.hidden=access.visible;
+      carMarketHost.hidden=!access.visible;
+      if(access.visible)carMarket.set({lang,shop:access,coins:p.mince??0,
+        writeable:canWriteCar(),getStage:id=>MestoGarazUpravy.view(st,id).stupen});
+    }
   }
   function shop(body,p){
     const balance=el("output");balance.dataset.balance="";body.append(balance);
+    const lang=kodRozhrania(read().nastavenia),auto=MestoSpojenyObchodText(lang);
+    const jump=btn(auto[0],()=>{
+      const section=dialog.querySelector("#obchod-auto");
+      section?.focus({preventScroll:true});section?.scrollIntoView({block:"start"});
+    },"obchod-auto");
+    jump.className="market-auto-jump";body.append(jump);
     const time=MestoCas.here();
     for(const [i,group] of MestoTovar.groups.entries()){
-      body.append(el("h3",tr(...group.slice(0,2))));
+      const heading=el("h3",group[0]==="Auto"?auto[0]:tr(...group.slice(0,2)));
+      const isCars=group[0]==="Auto";
+      if(isCars){
+        heading.id="obchod-auto";heading.tabIndex=-1;body.append(heading);
+        if(!carMarketHost){
+          carMarketHost=el("div",undefined,"market-garage-cars");
+          carMarket=MestoGarazShopUI.mount(carMarketHost,{onClaim:writeCar});
+        }
+        // Keep the catalogue and its guarded quote alive through ordinary wallet refreshes.
+        body.append(el("h4",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
+        continue;
+      }else body.append(heading);
       const grid=el("div",undefined,"market-grid");body.append(grid);
       for(const item of MestoTovar.items.filter(o=>o.group===i)){
         const card=el("article"),c=el("canvas");c.width=120;c.height=82;c.setAttribute("aria-hidden","true");
@@ -98,8 +126,8 @@ function pripravitMestoPanel({read,write,panel}){
         g.fillStyle="#a28f77";g.fillRect(0,107,480,4);
         const nitro=kind==="preteky" && p.minihra?.lastGood;
         if(nitro){g.fillStyle="#f3b053";g.beginPath();g.moveTo(143,93);g.lineTo(72,104);g.lineTo(148,105);g.fill();}
-        if(kind==="vystava")MestoKresba.exhibit(g,245,114,200,Math.min(10,city.steps.auto),m);
-        else MestoKresba.sprite(g,m.karoseria?11:10,245,114,200,m);
+        if(kind==="vystava")MestoKresba.exhibit(g,245,114,200,Math.min(10,city.steps.auto));
+        else MestoKresba.sprite(g,10,245,114,200);
       }
     });
     if(kind==="vystava"){const n=Math.min(10,city.steps.auto);body.append(el("p",tr("Diely auta","Car parts")+" · "+n+"/10 · "+CASTI_AUTA.slice(0,n).map(a=>tr(...a)).join(", ")));}

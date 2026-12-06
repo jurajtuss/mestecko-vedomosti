@@ -2,24 +2,22 @@
 
 const MestoGarazShopUI=(() => {
   const make=(tag,cls)=>Object.assign(document.createElement(tag),cls?{className:cls}:{});
-  function mount(host,{onSelect,onToggle,onClaim}){
-    const toggle=make("button","g-shop-toggle"),select=make("select","g-car-select");
-    const selection=make("div","g-my-cars"),who=make("label"),notice=make("p","g-car-info");
+  function mount(host,{onClaim}){
     const panel=make("section","g-shop"),money=make("b","g-shop-money"),intro=make("p","g-shop-intro");
     const status=make("p","g-shop-status"),question=make("div","g-shop-check"),desc=make("p"),confirm=make("button","g-shop-confirm"),cancel=make("button","g-shop-cancel");
     const listing=make("div","g-catalogue"),limit=make("p","g-shop-limit");
-    toggle.type=confirm.type=cancel.type="button";select.dataset.gSelect="";
-    toggle.setAttribute("aria-controls","g-shop-panel");panel.id="g-shop-panel";status.setAttribute("role","status");notice.setAttribute("role","status");
-    question.append(desc,confirm,cancel); selection.append(who,select,notice); panel.append(money,intro,limit,question,status,listing);
-    host.append(toggle,selection,panel);
+    confirm.type=cancel.type="button";confirm.dataset.key="obchod-auto-potvrdit";cancel.dataset.key="obchod-auto-zrusit";
+    panel.id="g-shop-panel";status.setAttribute("role","status");
+    question.append(desc,confirm,cancel);panel.append(money,intro,limit,question,status,listing);
+    host.append(panel);
     // Appends into the explicit slot; no per-update layout replacement or focus loss.
     const cards=MestoGarazObchodAuta.ids.map(id=>{
       const el=make("article","g-car-card"),head=make("strong"),img=make("img"),line=make("small"),act=make("button");
       img.alt="";img.width=240;img.height=120;img.loading="lazy";img.dataset.src="garaz-l1/katalog-aut/"+id+".jpg";
-      act.type="button";act.dataset.carId=id;el.append(img,head,line,act);listing.append(el);
+      act.type="button";act.dataset.carId=id;act.dataset.key="obchod-auto-karta-"+id;el.append(img,head,line,act);listing.append(el);
       return {id,head,img,line,act};
     });
-    let args=null,purchase=null,result=null,busy=false,selectKey="",lastOpen=false;
+    let args=null,purchase=null,result=null,busy=false,lastOpen=false;
     const t=()=>MestoGarazObchodText.row(args.lang);
     const model=id=>MestoGarazObchodText.name(args.lang,id);
     const coin=n=>new Intl.NumberFormat(args.lang).format(n)+" "+t()[14];
@@ -35,22 +33,6 @@ const MestoGarazShopUI=(() => {
     function draw(){
       if(!args)return;
       const w=t();
-      toggle.hidden=!args.shop.visible;
-      toggle.textContent=args.open?w[1]:w[0];toggle.setAttribute("aria-expanded",String(args.open));
-      selection.hidden=args.open||!args.shop.complete;
-      select.hidden=args.shop.owned.length===0;
-      select.disabled=args.editBusy||busy;
-      who.textContent=args.shop.owned.length?w[2]+" · "+args.shop.owned.length+"/"+args.shop.capacity:w[4];
-      select.setAttribute("aria-label",w[3]);
-      notice.textContent=args.carStatus==="loading"?w[26]:args.carStatus==="error"?w[27]:args.shop.owned.length>args.visibleSlots?w[30]:"";
-      notice.hidden=!notice.textContent;
-      const listKey=args.lang+":"+args.shop.owned.map(x=>x.id).join();
-      if(selectKey!==listKey){
-        selectKey=listKey;select.replaceChildren(...args.shop.owned.map(o=>new Option(model(o.id),o.id)));
-      }
-      if(args.selected)select.value=args.selected;
-      panel.hidden=!args.open;
-      if(!args.open)return;
       if(!lastOpen){for(const {img} of cards)if(!img.getAttribute("src"))img.src=img.dataset.src;}
       lastOpen=true;
       money.textContent=w[15]+": "+coin(args.coins)+" · "+w[16]+" "+args.shop.owned.length+"/"+args.shop.capacity;
@@ -75,8 +57,6 @@ const MestoGarazShopUI=(() => {
         act.disabled=invalid()||!!purchase||(!own&&(args.shop.owned.length>=args.shop.capacity||args.coins<MestoGarazObchodAuta.prices[id]));
       }
     }
-    toggle.onclick=()=>{if(!busy){purchase=null;result=null;onToggle();}};
-    select.onchange=()=>{if(!select.disabled)onSelect(select.value);};
     for(const {id,act} of cards)act.onclick=()=>openCheck(id);
     cancel.onclick=()=>{if(!busy&&purchase){const id=purchase.id;purchase=null;result=null;draw();cards.find(c=>c.id===id)?.act.focus();}};
     confirm.onclick=async()=>{
@@ -87,7 +67,7 @@ const MestoGarazShopUI=(() => {
       catch(e){console.error(e);}
       finally{purchase=null;busy=false;put(res);}
     };
-    return {set(v){args=v;draw();},reset(){purchase=null;result=null;},busy:()=>busy};
+    return {set(v){args=v;draw();},reset(){if(!busy){purchase=null;result=null;draw();}}};
   }
   return {mount};
 })();

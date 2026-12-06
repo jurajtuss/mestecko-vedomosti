@@ -21,3 +21,17 @@ const MestoGarazObchodText = (() => {
  };
  return {row:lang=>rows[lang]??rows.sk,name:(lang,id)=>(names[lang]??names.sk)[MestoGarazObchodAuta.ids.indexOf(id)]??""};
 })();
+
+// Main Auto shop labels.
+const MestoSpojenyObchodText=code=>{
+  const labels={
+    sk:["Auto","Autá do 3D garáže","Katalóg sa otvorí po postavení garáže."],
+    en:["Car","Cars for the 3D garage","Build the garage to open the catalogue."],
+    de:["Auto","Autos für die 3D-Garage","Baue die Garage, um den Katalog zu öffnen."],
+    ru:["Авто","Автомобили для 3D-гаража","Построй гараж, чтобы открыть каталог."],
+    "zh-Hans":["汽车","3D 车库车辆","建好车库后即可查看车辆目录。"],
+    ja:["車","3Dガレージの車","ガレージを建てると車の一覧が開きます。"],
+    hi:["गाड़ी","3D गैराज की गाड़ियाँ","गाड़ियों की सूची खोलने के लिए गैराज बनाओ।"],
+  };
+  return labels[code]??labels.sk;
+};
