@@ -49,6 +49,16 @@
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
     math:()=>sAkciou("matematika")[0].click()
   });
+  MestoGarazL1.bind?.(async change=>{
+    const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));
+    vykreslit(snap);
+    return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
+  });
+  MestoGarazL1.bindPaint(async (kod,rev)=>{
+    const snap=await ulozenie.potvrditLakGaraze(kod,rev);
+    vykreslit(snap);
+    return snap.vysledok;
+  });
   async function changeHome(change){
     const snap=await ulozenie.upravitPriebeh(change);
     vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
@@ -226,7 +236,7 @@
     stavebnyPanel.render();
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
+        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), lakGaraze:MestoGarazLak.view(stav), lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
     }));
   }
 
@@ -442,6 +452,7 @@
       prvok("cena").textContent=textOdmeny(priebeh,rules,kodRozhrania(nastavenia));
     }
     stavebnyPanel.wallet();extra.wallet();
+    MestoGarazL1.refreshPaintWallet(priebeh.mince??0,stavUlozenia==="dostupne");
   }
 
   const priprava = ulozenie.inicializovat();

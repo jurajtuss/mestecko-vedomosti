@@ -330,7 +330,7 @@ function vytvoritUlozenieHry({
     return prehlad(trvalo ? vysledok.uspech : "docasne");
   }
 
-  async function vykonat(uprava) {
+  async function vykonat(uprava, { lenTrvalo = false } = {}) {
     await pripravitRaz();
     let vZamku = false;
     try {
@@ -354,7 +354,7 @@ function vytvoritUlozenieHry({
       return prehlad("neulozene");
     }
     if (!uprava) return prehlad();
-    return docasnaUkazka ? upravit(uprava, false) : prehlad("neulozene");
+    return !lenTrvalo && docasnaUkazka ? upravit(uprava, false) : prehlad("neulozene");
   }
 
   function vytvoritPokus(navrh, druh, zadanie) {
@@ -405,6 +405,16 @@ function vytvoritUlozenieHry({
         navrh.priebeh = skopirovatJson(priebeh);
         return { uspech: "ulozene" };
       });
+    },
+
+    potvrditLakGaraze(kod, ocakavanaRevizia) {
+      // The action-specific result is acknowledged only after the locked, persistent write.
+      return vykonat((navrh) => {
+        const {status, priebeh}=MestoGarazLak.quote(navrh,kod,ocakavanaRevizia);
+        if(status!=="garazLakPotvrdeny")return status;
+        navrh.priebeh=priebeh;
+        return {uspech:status};
+      },{lenTrvalo:true});
     },
 
     // Výrobca zadania sa spustí až po zamknutom načítaní prázdneho slotu.

@@ -1,0 +1,43 @@
+#garaz-l1{box-sizing:border-box;position:fixed;inset:0;width:min(955px,calc(100% - 18px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid #baccb7;border-radius:20px;background:#fff9ed;color:#28463b;box-shadow:0 12px 65px #19372960;overflow:auto;font:16px/1.35 system-ui,sans-serif}
+#garaz-l1::backdrop{background:#19332995}
+#garaz-l1 [hidden]{display:none!important}
+#garaz-l1 header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;gap:8px}
+#garaz-l1 h2{margin:0;color:#28463b;font:800 clamp(1.3rem,5vw,1.8rem)/1.07 system-ui,sans-serif}
+#garaz-l1 .g-body{padding:0 10px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,245px);gap:10px}
+#garaz-l1 .g-view{position:relative;min-width:0;height:clamp(235px,59dvh,510px);border:1px solid #c8d6ca;border-radius:14px;overflow:hidden;background:#d7e2d4}
+#garaz-l1 iframe{display:block;width:100%;height:100%;border:0}
+#garaz-l1 .g-status{position:absolute;inset:auto 10px 10px;padding:8px;background:#fff9ed;color:#28463b;font-size:.86rem;border-radius:8px}
+#garaz-l1 .g-side{display:grid;gap:9px;align-content:start;background:#eef3e8;border:1px solid #d5e0d0;border-radius:14px;padding:9px;min-width:0}
+#garaz-l1 .g-pohlad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#garaz-l1 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;padding:6px 9px;border:1px solid #bac9b9;border-radius:10px;background:#fffcf2;color:#23483d;font:700 .88rem/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#garaz-l1 button[aria-pressed=true],#garaz-l1 .g-build{background:#345c4d;color:white;border-color:#345c4d}
+#garaz-l1 button:focus-visible{outline:3px solid #ad862d;outline-offset:1px}
+#garaz-l1 .g-work{display:grid;gap:4px;min-width:0}
+#garaz-l1 progress{width:100%;height:12px;accent-color:#416b54}
+#garaz-l1 p{margin:0 0 2px;color:#355448;overflow-wrap:anywhere}
+#garaz-l1 .g-new{background:#f8e6ab;border-radius:8px;padding:4px 7px;font-size:.86rem}
+@media (max-width:640px) and (orientation:portrait){#garaz-l1 .g-body{grid-template-columns:minmax(0,1fr);gap:7px}#garaz-l1 .g-view{height:clamp(185px,42dvh,380px)}#garaz-l1 .g-side{gap:6px}}
+@media (max-height:470px) and (orientation:landscape){#garaz-l1 .g-view{height:max(215px,calc(100dvh - 82px))}#garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(180px,40%)}}
+#garaz-l1 .g-upgrades{display:grid;min-width:0;gap:6px;border-top:1px solid #c8d6ca;padding-top:7px}
+#garaz-l1 .g-series{font-weight:750;color:#23483d;font-size:.92rem}
+#garaz-l1 .g-guide{font-size:.82rem}
+#garaz-l1 .g-task{display:grid;gap:5px}
+#garaz-l1 .g-task h3{margin:0;color:#28463b;font:750 1rem/1.26 system-ui,sans-serif;overflow-wrap:anywhere}
+#garaz-l1 .g-subject{font-size:.8rem;color:#355448}
+#garaz-l1 .g-task .volba-mriezka{display:grid;grid-template-columns:1fr;gap:4px}
+#garaz-l1 .g-task .volba-tlacidlo{display:flex;align-items:center;text-align:left;gap:7px}
+#garaz-l1 .g-task .tap-medzera{min-width:26px;padding:3px}
+#garaz-l1 .g-task .volba-potvrdit{width:100%;margin-top:4px}
+#garaz-l1 .g-question{background:#345c4d;color:white;border:1px solid #345c4d}
+#garaz-l1 button:disabled{opacity:.55;cursor:default}
+#garaz-l1 .g-message{background:#f8eab9;border-radius:8px;padding:5px 7px;font-size:.86rem}
+#garaz-l1 .g-lak{display:grid;min-width:0;margin:0;padding:5px 6px 6px;gap:6px;border:1px solid #c8d6ca;border-radius:10px}
+#garaz-l1 .g-lak legend{font-weight:750;padding-inline:4px;line-height:1.2}
+#garaz-l1 .g-lak p{font-size:.82rem;margin:0}
+#garaz-l1 .g-lak-info:empty{display:none}
+#garaz-l1 .g-lak-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#garaz-l1 button.g-lak-color{min-height:54px;padding:4px 3px;display:grid;align-content:center;justify-items:center;gap:3px;font-size:.73rem}
+#garaz-l1 .g-lak-swatch{display:block;width:17px;height:17px;border-radius:50%;border:1px solid #fbf7ea;box-shadow:0 0 0 1px #23483d58}
+#garaz-l1 .g-lak-actions{display:flex;flex-wrap:wrap;gap:4px}
+#garaz-l1 .g-lak-actions button{flex:1}
+#garaz-l1 .g-lak-confirm:not(:disabled){color:white;border-color:#345c4d;background:#345c4d}

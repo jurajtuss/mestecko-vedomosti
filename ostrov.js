@@ -436,9 +436,12 @@
       automaticView=false;zoom=clamp(f,1,7);
       const after=world(cx,cy);x+=before[0]-after[0];y+=before[1]-after[1];paint();
     }
+    // A built L1 garage has a separate entrance and a construction badge.
+    const distinctGarage=(site,model)=>site.id==="GAR"&&site.stoji&&model.levels?.GAR===1;
     function pick(wx,wy,model=active) {
       if(!model || wx<0 || wy<0 || wx>=model.scene.width || wy>=model.scene.height) return null;
       for(const site of model.options?.staveniska || []){
+        if(distinctGarage(site,model))continue; // Exact building alpha-mask takes its own clicks.
         const box=siteBounds(site);
         if(wx>=box.x && wx<box.x+box.w && wy>=box.y && wy<box.y+box.h) return "stavba/"+site.id;
       }
@@ -608,7 +611,11 @@
         }
       }
       for(const site of active.options?.staveniska || []){
-        const box=siteBounds(site);locate("stavba/"+site.id,box.x,box.y,box.w,box.h);
+        if(distinctGarage(site,active))targets.set("stavba/"+site.id,siteAnchor(site));
+        else {
+          const box=siteBounds(site);
+          locate("stavba/"+site.id,box.x,box.y,box.w,box.h);
+        }
       }
       for (const item of active.front) locate(item.id, item.x, item.y, item.w, item.h);
       for (const r of active.regions) locate(r.id, r.left, r.top, r.width, r.height);
@@ -666,13 +673,20 @@
     function activation(cx,cy) {
       const [wx,wy]=world(cx,cy);
       const {rect,cw,ch,s}=geometry();
+      const id=pick(wx,wy);
       for(const site of [...(active?.options?.staveniska || [])].reverse()){
         const badge=siteLabel(site,cw,ch,s);
-        if(Math.abs(cx-rect.left-badge.x)<=badge.w/2+3 && Math.abs(cy-rect.top-badge.y)<=24){
-          notifySelection("stavba/"+site.id);return;
+        const dx=Math.abs(cx-rect.left-badge.x), dy=cy-rect.top-badge.y;
+        if(dx>badge.w/2+3 || Math.abs(dy)>24)continue;
+        if(distinctGarage(site,active)&&id==="GAR"){
+          // Padding helps touch the badge in open space, but must not steal actual roof pixels.
+          const h=badge.h/2,w=badge.w/2;
+          const sign=Math.hypot(Math.max(0,dx-w+9),Math.max(0,Math.abs(dy)-h+9))<=9.5;
+          const tip=dy>=h && dy<=h+6 && dx<=5*(h+6-dy)/6;
+          if(!sign&&!tip)continue;
         }
+        notifySelection("stavba/"+site.id);return;
       }
-      const id=pick(wx,wy);
       walkTo(wx,wy,id);
       notifySelection(id);
     }

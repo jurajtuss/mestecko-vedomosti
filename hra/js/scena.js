@@ -15,6 +15,7 @@
     const select=document.getElementById("mapa-objekt");
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
+      if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
       if (id.startsWith("stavba/")) {
         const objekt=id.slice(7);
         if (objekt==="06") return uvodDomu[kod()].building;
@@ -46,6 +47,7 @@
       if(current.obrazovka!=="hra")return;
       label.hidden=!id;
       if(!id)return;
+      if(id==="GAR"&&MestoGarazL1.open(current)){label.hidden=true;return;}
       if(id.startsWith("stavba/")) {
         label.hidden=true;
         const site=current.staveniska?.find(item=>item.id===id.slice(7));
