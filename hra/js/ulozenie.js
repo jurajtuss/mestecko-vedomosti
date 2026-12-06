@@ -397,21 +397,30 @@ function vytvoritUlozenieHry({
       return vykonat(navrh => uprava(navrh) ? {uspech: "ulozene"} : null);
     },
 
-    upravitPriebeh(vypocitat) {
+    upravitPriebeh(vypocitat, moznosti) {
       return vykonat((navrh) => {
         const priebeh = vypocitat(skopirovatJson(navrh));
         if (priebeh === null) return null;
         if (!jeZaznamUlozenia(priebeh)) throw new TypeError("Neplatný priebeh hry.");
         navrh.priebeh = skopirovatJson(priebeh);
         return { uspech: "ulozene" };
-      });
+      },moznosti);
     },
 
-    potvrditLakGaraze(kod, ocakavanaRevizia) {
+    potvrditLakGaraze(kod, ocakavanaRevizia, model, lot) {
       // The action-specific result is acknowledged only after the locked, persistent write.
       return vykonat((navrh) => {
-        const {status, priebeh}=MestoGarazLak.quote(navrh,kod,ocakavanaRevizia);
+        const {status, priebeh}=MestoGarazLak.quote(navrh,kod,ocakavanaRevizia,model,lot);
         if(status!=="garazLakPotvrdeny")return status;
+        navrh.priebeh=priebeh;
+        return {uspech:status};
+      },{lenTrvalo:true});
+    },
+
+    potvrditObchodGaraze(claim) {
+      return vykonat(navrh=>{
+        const {status,priebeh}=MestoGarazObchodAuta.quote(navrh,claim);
+        if(!priebeh)return status;
         navrh.priebeh=priebeh;
         return {uspech:status};
       },{lenTrvalo:true});

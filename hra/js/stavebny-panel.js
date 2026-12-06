@@ -17,6 +17,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     if(detail)text.append(node("p",detail));li.append(text);
     if(buttons.length){const div=node("div",undefined,"stavba-moznosti");div.append(...buttons);li.append(div);}
     body.append(li);
+    return li;
   }
   function tr(sk,en){return hernyText(read().nastavenia,sk,en);}
   function name(pair){return tr(...pair);}
@@ -165,7 +166,8 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
       const buttons=[action(money(next.cost),purchase("upgrade",id,"coins",next.cost,next.level),!next.ready || coins<next.cost)];
       if(district)buttons.push(action(tr("Poukaz","Voucher"),purchase("upgrade",id,"voucher",0,next.level),!next.ready || !MestoStavba.vouchers(s)));
-      row(name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
+      const item=row(name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
+      if(id==="GAR"){item.dataset.upgradeId=id;item.tabIndex=-1;}
     }
   }
   function structures(state,s){
@@ -209,6 +211,31 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     commit(st=>MestoPredmety.open(st,predmet));
   }
   document.addEventListener("mesto:vyber-stavbu",event=>openGoal(event.detail));
+  function garageL2Path(){
+    const state=read();
+    if(!state||state.priebeh.prvyDom!=null||state.nastavenia.vek==null)return null;
+    const town=MestoStavba.city(state.priebeh),up=MestoStavba.upgrade(town,"GAR");
+    if(up?.level!==1||!MestoStavba.built(town,"GAR")||MestoStavba.progress(town,"GAR")!==CASTI_AUTA.length)return null;
+    const conf=MestoPredmety.settings(state);
+    const practice=MestoStavba.treningy(state).find(id=>MestoStavba.branch(id,conf.jazyk)==="auto");
+    return {steps:Math.min(town.steps.auto,up.steps),target:up.steps,cost:up.cost,ready:up.ready,practice};
+  }
+  document.addEventListener("mesto:garaz-l2-pokracovat",()=>{
+    if(saving)return;
+    const path=garageL2Path();
+    if(!path)return;
+    if(path.ready){
+      show("urovne");
+      const item=body.querySelector('[data-upgrade-id="GAR"]');
+      const target=item?.querySelector("button:enabled")??item;
+      target?.focus({preventScroll:true});
+      item?.scrollIntoView({block:"nearest"});
+    }else if(path.practice){
+      // Exactly the same question flow as Ďalšie otázky → Garáž a auto.
+      // It deliberately does not call the garage upgrade question/reward rules.
+      openQuestions(path.practice);
+    }
+  });
   function goalPreview(id) {
     if(id==="hlavolamy" || id==="k-parkom"){
       const puzzle=node("span",id==="hlavolamy"?"🪙":"→","ciel-puzzle");
@@ -354,5 +381,5 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
   document.getElementById("otvor-mesto").onclick=()=>show("vzhlad");
-  return {render,wallet};
+  return {render,wallet,garageL2Path};
 }

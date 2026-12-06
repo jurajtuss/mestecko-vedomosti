@@ -436,8 +436,8 @@
       automaticView=false;zoom=clamp(f,1,7);
       const after=world(cx,cy);x+=before[0]-after[0];y+=before[1]-after[1];paint();
     }
-    // A built L1 garage has a separate entrance and a construction badge.
-    const distinctGarage=(site,model)=>site.id==="GAR"&&site.stoji&&model.levels?.GAR===1;
+    // All five built garage levels have a separate entrance and a construction badge.
+    const distinctGarage=(site,model)=>site.id==="GAR"&&site.stoji&&[1,2,3,4,5].includes(model.levels?.GAR);
     function pick(wx,wy,model=active) {
       if(!model || wx<0 || wy<0 || wx>=model.scene.width || wy>=model.scene.height) return null;
       for(const site of model.options?.staveniska || []){

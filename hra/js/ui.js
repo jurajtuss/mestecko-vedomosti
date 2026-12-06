@@ -49,13 +49,20 @@
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
     math:()=>sAkciou("matematika")[0].click()
   });
-  MestoGarazL1.bind?.(async change=>{
-    const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));
+  MestoGarazL1.bind?.(async (change,model)=>{
+    const snap=model==="roadster"?
+      await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change)):
+      await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
     vykreslit(snap);
-    return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
+    return snap.vysledok==="ulozene" || (model==="roadster"&&snap.vysledok==="docasne");
   });
-  MestoGarazL1.bindPaint(async (kod,rev)=>{
-    const snap=await ulozenie.potvrditLakGaraze(kod,rev);
+  MestoGarazL1.bindPaint(async (kod,rev,model,lot)=>{
+    const snap=await ulozenie.potvrditLakGaraze(kod,rev,model,lot);
+    vykreslit(snap);
+    return snap.vysledok;
+  });
+  MestoGarazL1.bindShop(async claim=>{
+    const snap=await ulozenie.potvrditObchodGaraze(claim);
     vykreslit(snap);
     return snap.vysledok;
   });
@@ -234,9 +241,11 @@
 
     parentZone.sync();extra.sync();
     stavebnyPanel.render();
+    const garageShop=MestoGarazObchodAuta.view(stav);
+    const garageCars=Object.fromEntries(garageShop.owned.map(({id})=>[id,{progress:MestoGarazUpravy.view(stav,id),paint:MestoGarazLak.view(stav,id)}]));
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), lakGaraze:MestoGarazLak.view(stav), lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
+        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageL2Path:stavebnyPanel.garageL2Path(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
     }));
   }
 

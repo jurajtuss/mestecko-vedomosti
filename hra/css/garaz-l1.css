@@ -41,3 +41,25 @@
 #garaz-l1 .g-lak-actions{display:flex;flex-wrap:wrap;gap:4px}
 #garaz-l1 .g-lak-actions button{flex:1}
 #garaz-l1 .g-lak-confirm:not(:disabled){color:white;border-color:#345c4d;background:#345c4d}
+#garaz-l1 .g-shop-slot,#garaz-l1 .g-my-cars,#garaz-l1 .g-shop{display:grid;min-width:0;gap:7px}
+#garaz-l1 .g-shop-toggle{width:100%;border-color:#4b6a57;background:#e2eee1}
+#garaz-l1 .g-my-cars{padding:6px 0;border-bottom:1px solid #c8d6ca}
+#garaz-l1 .g-my-cars label{font-weight:750}
+#garaz-l1 .g-car-select{min-width:0;width:100%;min-height:44px;background:#fff9ed;color:#294a3d;border:1px solid #aebfad;border-radius:8px;font:700 1rem system-ui;padding:5px 8px}
+#garaz-l1 .g-shop-intro,#garaz-l1 .g-shop-limit,#garaz-l1 .g-car-info,#garaz-l1 .g-shop-check p{font-size:.88rem}
+#garaz-l1 .g-shop-limit,#garaz-l1 .g-shop-status{background:#f8eab9;padding:5px 7px;border-radius:7px}
+#garaz-l1 .g-shop-check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border:1px solid #b2c5ad;border-radius:9px;padding:7px;background:#fff8df}
+#garaz-l1 .g-shop-check p{grid-column:1/-1}
+#garaz-l1 .g-shop-confirm:not(:disabled){background:#345c4d;color:white}
+#garaz-l1 .g-catalogue{display:grid;min-width:0;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#garaz-l1 .g-car-card{display:grid;grid-template-rows:auto 1fr auto auto;gap:4px;min-width:0;padding:5px;border:1px solid #c6d5c1;border-radius:10px;background:#fcfaed;overflow:hidden}
+#garaz-l1 .g-car-card strong,#garaz-l1 .g-car-card small{overflow-wrap:anywhere;line-height:1.15}
+#garaz-l1 .g-car-card img{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:6px;background:#e5e9d8}
+#garaz-l1 .g-car-card button{min-width:0;font-size:.81rem;padding:4px}
+#garaz-l1.g-shop-open .g-work,#garaz-l1.g-shop-open .g-upgrades,#garaz-l1.g-shop-open .g-lak,#garaz-l1.g-shop-open .g-pohlad,#garaz-l1.g-shop-open .g-classic{display:none!important}
+@media (max-width:640px) and (orientation:portrait){#garaz-l1.g-shop-open .g-view{display:none}}
+#garaz-l1 .g-l2-path{display:grid;min-width:0;gap:5px;border:1px solid #b9cbb8;border-radius:10px;padding:8px;background:#f8faee}
+#garaz-l1 .g-l2-steps,#garaz-l1 .g-l2-cost{font-weight:750}
+#garaz-l1 .g-l2-copy{font-size:.875rem}
+#garaz-l1 .g-l2-continue:not(:disabled){background:#345c4d;color:white;border-color:#345c4d}
+#stavba-panel [data-upgrade-id]:focus-visible{outline:2px solid #6f5630;outline-offset:2px}

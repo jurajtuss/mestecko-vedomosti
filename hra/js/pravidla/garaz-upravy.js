@@ -1,15 +1,19 @@
 "use strict";
 
 const MestoGarazUpravy = (() => {
-  const max=5, fields=s=>Math.min(10,MestoStavba.city(s.priebeh).steps.auto);
-  const ready=s=>fields(s)===10 && (MestoStavba.city(s.priebeh).levels.GAR||1)===1 && s.priebeh.prvyDom==null && s.nastavenia.vek!==null;
+  const max=5, roadster="roadster";
+  const ready=(s,model,lot)=>MestoGarazObchodAuta.canWork(s,model,lot);
   const settings=s=>MestoPredmety.settings(s);
   function config(s){
     const n=settings(s);
     return n.jazyk+"/"+kodRozhrania(n)+"/"+n.rocnik;
   }
-  function reading(p){
-    return {stupen:0,seria:0,pending:null,feedback:null,lastSubject:null,recent:{},...p.garazUpravyL1};
+  function reading(p,model) {
+    const saved=model===roadster?p.garazUpravyL1:p.garazUpravyAuta?.[model];
+    return {stupen:0,seria:0,pending:null,feedback:null,lastSubject:null,recent:{},...saved};
+  }
+  function store(p,model,progress) {
+    return model===roadster?{...p,garazUpravyL1:progress}:{...p,garazUpravyAuta:{...p.garazUpravyAuta,[model]:progress}};
   }
   const offered=conf=>["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)];
   const subjects=(conf,last)=>{
@@ -34,9 +38,9 @@ const MestoGarazUpravy = (() => {
     if(q.kind==="poskladaj")return q.answers.some(a=>MestoOdpovede.grade(q,MestoTypyOtazok.split(a))===1);
     return q.options?.length>=2 && q.answers.length===q.required && q.answers.every(a=>q.options.includes(a));
   }
-  function open(s){
-    if(!ready(s))return null;
-    const r=reading(s.priebeh), cfg=config(s), lang=kodRozhrania(settings(s));
+  function open(s,model=roadster,lot){
+    if(!ready(s,model,lot))return null;
+    const r=reading(s.priebeh,model), cfg=config(s), lang=kodRozhrania(settings(s));
     if(r.stupen>=max || r.pending?.cfg===cfg)return null;
     const token=vytvoritIdPokusu(), conf=settings(s);
     for(const subject of subjects(conf,r.lastSubject)) {
@@ -45,26 +49,26 @@ const MestoGarazUpravy = (() => {
       const next=pool.filter(x=>!recent.includes(x.id));
       const src=next.length?next:pool;
       const {id,q}=src[Math.floor(Math.random()*src.length)];
-      return {...s.priebeh,garazUpravyL1:{...r,lastSubject:subject,feedback:null,
-        pending:{token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang}}};
+      return store(s.priebeh,model,{...r,lastSubject:subject,feedback:null,
+        pending:{token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang}});
     }
     return null;
   }
-  function submit(s,token,value){
-    if(!ready(s))return null;
-    const r=reading(s.priebeh), item=r.pending;
+  function submit(s,token,value,model=roadster,lot){
+    if(!ready(s,model,lot))return null;
+    const r=reading(s.priebeh,model), item=r.pending;
     if(!item||item.token!==token||item.cfg!==config(s)||r.stupen>=max)return null;
     const credit=MestoOdpovede.grade(item.q,value);
     if(credit===null)return null;
     const step=MestoGarazSeria.odpoved(r,credit===1,max);
     const recent={...r.recent,[item.subject]:[item.id,...(r.recent[item.subject]||[]).filter(id=>id!==item.id)].slice(0,8)};
-    return {...s.priebeh,garazUpravyL1:{...r,stupen:step.stupen,seria:step.seria,
-      recent,pending:null,feedback:{correct:credit===1,added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · ")}}};
+    return store(s.priebeh,model,{...r,stupen:step.stupen,seria:step.seria,
+      recent,pending:null,feedback:{correct:credit===1,added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · ")}});
   }
-  function view(s){
-    const r=reading(s.priebeh), cfg=config(s);
+  function view(s,model=roadster){
+    const r=reading(s.priebeh,model), cfg=config(s);
     const pending=r.pending?.cfg===cfg?r.pending:null;
-    return {stupen:r.stupen,seria:r.seria,max,available:ready(s),pending,
+    return {stupen:r.stupen,seria:r.seria,max,available:ready(s,model),pending,
       feedback:r.feedback?.lang===kodRozhrania(settings(s))?r.feedback:null,conf:settings(s)};
   }
   return {open,submit,view,offered};

@@ -20,13 +20,52 @@ const MestoGarazL1 = (() => {
     hi:["सुधार","लगातार सही","सुधार शुरू करो","अगला सवाल","सही!","सिलसिला फिर से शुरू होगा।","नया सुधार","सभी सुधार पूरे","सही जवाब","लगातार 3 सही जवाबों से एक सुधार मिलता है।","जवाब सहेजा नहीं जा सका। फिर कोशिश करो।",["स्पोर्ट्स पहिए","दो हवा के रास्ते","आगे और बगल की पट्टियाँ","पिछला विंग","रेसिंग धारियाँ"]],
   };
   let write=null,busy=false,blockedTo=0,painted="",gateTimer=0;
-  const paintIds=Object.keys(MestoGarazLak.palette);
+  let selected=null,catalogue=false,shopWrite=null;
   let paintWrite=null,paintBusy=false,paintChoice=null,paintResult=null;
-  const paintWords=()=>MestoGarazLakText[ui.dialog.lang]||MestoGarazLakText.sk;
-  const paintAllowed=()=>state?.lakGaraze?.available&&!out&&launched&&!fallback&&
-    frame?.contentWindow?.garazL1View?.paintReady?.()===true;
-
   let ui, frame=null, state=null, out=false, lastCount=null, fallback=null, timer=0, lastKey="", launched=false;
+  const shop=()=>state.garageShop;
+  const owned=id=>shop().owned.find(x=>x.id===id);
+  const modelState=()=>state.garageCars?.[selected];
+  const paintSpec=()=>MestoGarazLak.cars[selected];
+  const paintIds=()=>Object.keys(paintSpec()?.palette??{});
+  const paintWords=()=>MestoGarazLakText[ui.dialog.lang]||MestoGarazLakText.sk;
+  const paintWordsForCar=()=>{
+    if(selected==="roadster")return paintWords()[12];
+    const lang=ui.dialog.lang;
+    const painted=MestoGarazAutaText[lang]??MestoGarazAutaText.sk;
+    return selected==="k04"?painted[5]:selected==="k05"?painted[6]:(MestoGarazDalsieFarby[lang]??MestoGarazDalsieFarby.sk)[selected];
+  };
+  const paintAllowed=()=>modelState()?.paint.available&&!out&&!catalogue&&launched&&!fallback&&
+    frame?.contentWindow?.garazL1View?.paintReady?.(selected,modelState().progress.stupen)===true;
+
+  function select(id){
+    if(id===selected||!owned(id))return;
+    selected=id;paintChoice=null;paintResult=null;painted="";
+    update(true);
+  }
+  function ensureSelection(){
+    if(selected&&owned(selected))return;
+    const id=owned("roadster")?"roadster":shop().owned[0]?.id??null;
+    if(id!==selected){selected=id;paintChoice=null;paintResult=null;painted="";}
+  }
+  function slots(level,n){
+    const max=Math.min(level,3);
+    const all=shop().owned.map(x=>x.id);
+    // Construction visuals before completion are not a purchase, and a sold 10/10 never returns implicitly.
+    if(!shop().complete&&n>0&&!all.includes("roadster"))all.unshift("roadster");
+    if(all.includes("roadster")&&max>1){all.splice(all.indexOf("roadster"),1);all.unshift("roadster");}
+    if(selected&&all.indexOf(selected)>=max){
+      all.splice(all.indexOf(selected),1);all.splice(max-1,0,selected);
+    }
+    return all.slice(0,max).map((id,slot)=>{
+      const progress=state.garageCars?.[id]?.progress;
+      const paint=state.garageCars?.[id]?.paint;
+      return {id,slot,built:id==="roadster"?n:10,stage:progress?.stupen??0,
+        paint:(paintChoice?.car===id?paintChoice.id:paint?.id)??MestoGarazLak.cars[id].defaultId};
+    });
+  }
+
+  const levelOf=s=>s?.mesto?.urovneObjektov?.GAR;
   const target=()=>state?.staveniska?.find(g=>g.id==="GAR"&&g.predmet==="slovencina");
   const words=()=>strings[state?.jazykRozhrania || state?.jazyk] || strings.sk;
   const parts=()=>Math.min(CASTI_AUTA.length,Math.max(0,state?.mesto?.rozvoj?.stages?.GAR || 0));
@@ -36,9 +75,14 @@ const MestoGarazL1 = (() => {
     dialog.setAttribute("aria-labelledby","garaz-l1-title");
     dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><button type="button" class="g-close"></button></header>'+
       '<div class="g-body"><div class="g-view"><div role="status" class="g-status"></div></div><div class="g-side">'+
-      '<div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>'+
+      '<section class="g-l2-path" aria-labelledby="g-l2-title" hidden><b id="g-l2-title"></b>'+
+        '<p class="g-l2-steps" id="g-l2-steps"></p><p class="g-l2-copy" id="g-l2-copy"></p>'+
+        '<p class="g-l2-cost" hidden></p>'+
+        '<button type="button" class="g-l2-continue" aria-describedby="g-l2-steps g-l2-copy"></button></section>'+
+      '<div class="g-shop-slot"></div><div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>'+
       '<div class="g-work"><b class="g-counter"></b><progress max="10"></progress><p class="g-next"></p><p role="status" class="g-new" hidden></p>'+
-       '<button type="button" class="g-build"></button></div><section class="g-upgrades" hidden>'+
+       '<button type="button" class="g-build"></button></div>'+
+      '<section class="g-upgrades" hidden>'+
       '<b class="g-level"></b><div class="g-series"></div><p class="g-guide"></p><div class="g-task"></div>'+
       '<p class="g-message" role="status" hidden></p><button type="button" class="g-question"></button></section>'+
       '<fieldset class="g-lak" hidden><legend></legend><p class="g-lak-current"></p>'+
@@ -48,21 +92,28 @@ const MestoGarazL1 = (() => {
     document.body.append(dialog);
     const q=s=>dialog.querySelector(s);
     ui={dialog,title:q("h2"),close:q(".g-close"),host:q(".g-view"),status:q(".g-status"),inside:q(".g-inside"),outside:q(".g-outside"),counter:q(".g-counter"),bar:q("progress"),next:q(".g-next"),added:q(".g-new"),build:q(".g-build"),classic:q(".g-classic"),upgrades:q(".g-upgrades"),upgradeLevel:q(".g-level"),series:q(".g-series"),guide:q(".g-guide"),task:q(".g-task"),message:q(".g-message"),question:q(".g-question")};
+    ui.l2={panel:q(".g-l2-path"),name:q("#g-l2-title"),steps:q(".g-l2-steps"),copy:q(".g-l2-copy"),
+      cost:q(".g-l2-cost"),go:q(".g-l2-continue")};
+    ui.l2.go.onclick=()=>{
+      const path=state?.garageL2Path;
+      if(!path||(!path.ready&&!path.practice)||!dialog.open)return;
+      dialog.close();
+      document.dispatchEvent(new Event("mesto:garaz-l2-pokracovat"));
+    };
     {
       ui.lak=q(".g-lak");
       ui.lakTitle=ui.lak.querySelector("legend");
       ui.lakCurrent=q(".g-lak-current");ui.lakWallet=q(".g-lak-wallet");ui.lakInfo=q(".g-lak-info");
       ui.lakActions=q(".g-lak-actions");ui.lakConfirm=q(".g-lak-confirm");ui.lakCancel=q(".g-lak-cancel");
       const colors=q(".g-lak-colors");
-      ui.lakButtons=paintIds.map(id=>{
+      ui.lakButtons=Array.from({length:3},()=>{
         const ob=document.createElement("button"),sw=document.createElement("span"),nm=document.createElement("span");
-        ob.type="button";ob.className="g-lak-color";ob.dataset.paintId=id;
-        sw.className="g-lak-swatch";sw.setAttribute("aria-hidden","true");sw.style.backgroundColor=MestoGarazLak.palette[id];
+        ob.type="button";ob.className="g-lak-color";
         ob.append(sw,nm);colors.append(ob);
         ob.onclick=()=>{
           if(paintBusy||!paintAllowed())return;
-          const {id:current,rev}=state.lakGaraze;
-          paintChoice=id===current?null:{id,rev};paintResult=null;
+          const id=ob.dataset.paintId,{id:current,rev}=modelState().paint;
+          paintChoice=id===current?null:{id,rev,car:selected,lot:owned(selected).lot};paintResult=null;
           update(true);
         };
         return [ob,nm];
@@ -70,11 +121,24 @@ const MestoGarazL1 = (() => {
       ui.lakConfirm.onclick=buyPaint;
       ui.lakCancel.onclick=()=>{if(!paintBusy){paintChoice=null;paintResult=null;update(true);}};
     }
+    ui.shop=MestoGarazShopUI.mount(q(".g-shop-slot"),{
+      onSelect:select,onToggle:()=>{catalogue=!catalogue;paintChoice=null;paintResult=null;update(true);},
+      async onClaim(claim){
+        if(!shopWrite)return "neulozene";
+        const result=await shopWrite(claim);
+        if(result==="obchodKupene"||result==="obchodVratene")select(claim.id);
+        return result;
+      },
+    });
     ui.inside.onclick=()=>{out=false;update(true)};
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
     ui.classic.onclick=()=>{dialog.close();document.dispatchEvent(new CustomEvent("mesto:mini",{detail:"GAR"}));};
-    ui.question.onclick=()=>{if(performance.now()>=blockedTo)commit(MestoGarazUpravy.open);};
+    ui.question.onclick=()=>{
+      if(performance.now()<blockedTo||!owned(selected))return;
+      const model=selected,lot=owned(model).lot;
+      commit(s=>MestoGarazUpravy.open(s,model,lot),false,model);
+    };
     ui.build.onclick=()=>{
       const goal=target();
       if(!goal || parts()===CASTI_AUTA.length || document.getElementById("otazkovy-dialog").open)return;
@@ -85,15 +149,15 @@ const MestoGarazL1 = (() => {
       if(dialog.open)return;
       clearTimeout(timer);clearTimeout(gateTimer);painted="";
       if(frame){frame.remove();frame=null;}
-      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;
+      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;catalogue=false;ui.shop.reset();
     });
   }
-  async function commit(change,isAnswer=false){
+  async function commit(change,isAnswer=false,model=selected){
     if(busy||!write||!ui?.dialog.open)return;
     busy=true;ui.question.disabled=true;ui.task.inert=true;
     if(isAnswer)blockedTo=performance.now()+450;
     let ok=false;
-    try{ok=await write(change);}catch(e){console.error(e);}
+    try{ok=await write(change,model);}catch(e){console.error(e);}
     finally{
       busy=false;
       if(ui?.dialog.open){
@@ -116,7 +180,8 @@ const MestoGarazL1 = (() => {
     ui.series.hidden=u.stupen===u.max;
     ui.guide.textContent=u.stupen===u.max?t[7]:t[9];
     const q=u.pending, fb=u.feedback;
-    const taskKey=q?.token||"";
+    const model=selected,lot=owned(model)?.lot;
+    const taskKey=q?model+"/"+lot+"/"+q.token:"";
     if(taskKey!==painted){
       painted=taskKey;ui.task.replaceChildren();
       if(q){
@@ -128,7 +193,7 @@ const MestoGarazL1 = (() => {
         const answers=document.createElement("div");
         ui.task.append(subject,title,answers);
         MestoOdpovede.render(answers,q.q,u.conf.jazyk,q.token,
-          value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value),true),q.lang,u.conf.rocnik);
+          value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),true,model),q.lang,u.conf.rocnik);
       }
     }
     ui.task.hidden=!q;
@@ -136,7 +201,7 @@ const MestoGarazL1 = (() => {
     ui.message.hidden=!fb;
     if(fb){
       const sol=MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
-      ui.message.textContent=fb.added?"✓ "+t[6]+": "+t[11][u.stupen-1]:
+      ui.message.textContent=fb.added?"✓ "+t[6]+": "+(model==="roadster"?t[11][u.stupen-1]:"S"+u.stupen):
         fb.correct?"✓ "+t[4]:t[5]+" "+t[8]+": "+sol;
     }
     ui.question.hidden=!!q||u.stupen===u.max;
@@ -144,20 +209,21 @@ const MestoGarazL1 = (() => {
     ui.question.textContent=fb||u.seria||u.stupen?t[3]:t[2];
   }
   function showPaint(){
-    const available=paintAllowed(),c=state.lakGaraze;
+    const available=paintAllowed(),c=modelState()?.paint;
     ui.lak.hidden=!available;
     if(!available)return;
-    const t=paintWords(),amount=state.mince??0,formatter=new Intl.NumberFormat(ui.dialog.lang);
+    const t=paintWords(),names=paintWordsForCar(),ids=paintIds(),amount=state.mince??0,formatter=new Intl.NumberFormat(ui.dialog.lang);
     if(paintChoice&&paintChoice.rev!==c.rev&&!paintBusy){
       paintResult=paintChoice.id===c.id?"garazLakBezZmeny":"garazLakMedzicasom";
       paintChoice=null;
     }
-    const selected=paintChoice?.id??c.id, cost=MestoGarazLak.cost(selected);
+    const chosen=paintChoice?.id??c.id, cost=MestoGarazLak.cost(chosen,selected);
     ui.lakTitle.textContent=t[0];
-    ui.lakCurrent.textContent=t[1]+": "+t[12][paintIds.indexOf(c.id)];
+    ui.lakCurrent.textContent=t[1]+": "+names[ids.indexOf(c.id)];
     ui.lakWallet.textContent=t[11]+": "+formatter.format(amount)+" "+t[5];
     ui.lakButtons.forEach(([ob,nm],i)=>{
-      nm.textContent=t[12][i];ob.setAttribute("aria-pressed",String(paintIds[i]===selected));
+      nm.textContent=names[i];ob.dataset.paintId=ids[i];ob.firstElementChild.style.backgroundColor=paintSpec().palette[ids[i]];
+      ob.setAttribute("aria-pressed",String(ids[i]===chosen));
       ob.disabled=paintBusy;
     });
     ui.lakActions.hidden=!paintChoice;
@@ -168,79 +234,118 @@ const MestoGarazL1 = (() => {
       garazLakBezZmeny:t[10],neulozene:t[9],garazLakNeplatny:t[9]};
     const failure=paintResult&&paintResult!=="garazLakPotvrdeny";
     ui.lakInfo.textContent=failure?messages[paintResult]:paintChoice ?
-      (!state.lakUkladanie?t[9]:amount<cost?t[7]:t[2]+": "+t[12][paintIds.indexOf(selected)]) :
+      (!state.lakUkladanie?t[9]:amount<cost?t[7]:t[2]+": "+names[ids.indexOf(chosen)]) :
       (messages[paintResult]||"");
   }
   async function buyPaint(){
     if(paintBusy||!paintWrite||!paintChoice||!paintAllowed()||!state.lakUkladanie||
-       (state.mince??0)<MestoGarazLak.cost(paintChoice.id))return;
+       (state.mince??0)<MestoGarazLak.cost(paintChoice.id,paintChoice.car))return;
     const selected=paintChoice;
     paintBusy=true;paintResult=null;showPaint();
     let result="neulozene";
-    try{result=await paintWrite(selected.id,selected.rev);}catch(e){console.error(e);}
+    try{result=await paintWrite(selected.id,selected.rev,selected.car,selected.lot);}catch(e){console.error(e);}
     finally{
       paintBusy=false;paintChoice=null;
       paintResult=["garazLakPotvrdeny","garazLakBezZmeny","garazLakMaloMinci","garazLakMedzicasom"].includes(result)?result:"neulozene";
       if(ui?.dialog.open)update(true);
     }
   }
+  function showL2Path(){
+    const path=state.garageL2Path;
+    ui.l2.panel.hidden=!path||catalogue||out;
+    if(!path)return;
+    const t=MestoGarazL2Text[ui.dialog.lang]??MestoGarazL2Text.sk;
+    ui.l2.name.textContent=t[0];
+    ui.l2.steps.textContent=t[1]+" · "+path.steps+"/"+path.target;
+    ui.l2.copy.textContent=path.ready?t[4]:t[3];
+    ui.l2.cost.hidden=!path.ready;
+    ui.l2.cost.textContent=t[6]+": "+pocetMinci(path.cost,ui.dialog.lang);
+    ui.l2.go.disabled=!path.ready&&!path.practice;
+    ui.l2.go.textContent=path.ready?t[5]:t[2];
+  }
   function update(force=false){
     if(!ui?.dialog.open)return;
-    const text=words(),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
-    const u=state.garazL1;
-    const key=[state.jazykRozhrania,n,!!goal,out,night,fallback,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,state.lakGaraze?.rev,state.mince,state.lakUkladanie].join("/");
+    const text=words(),level=" L"+levelOf(state),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
+    ensureSelection();
+    const u=modelState()?.progress;
+    const c=modelState()?.paint;
+    const plan=slots(levelOf(state),n);
+    const carStatus=selected&&!fallback?frame?.contentWindow?.garazL1View?.carState?.(selected,u?.stupen??0):null;
+    const key=[state.jazykRozhrania,level,n,!!goal,out,night,fallback,selected,catalogue,shop().rev,carStatus,state.garageL2Path?.steps,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
     if(!force&&key===lastKey)return;
     lastKey=key;
     ui.dialog.lang=state.jazykRozhrania||state.jazyk||"sk";
-    ui.title.textContent=text[0]+" L1";ui.close.textContent=text[5]+" ×";ui.inside.textContent=text[1];ui.outside.textContent=text[2];
+    ui.title.textContent=text[0]+level;ui.close.textContent=text[5]+" ×";ui.inside.textContent=text[1];ui.outside.textContent=text[2];
     ui.inside.setAttribute("aria-pressed",String(!out));ui.outside.setAttribute("aria-pressed",String(out));
+    ui.dialog.classList.toggle("g-shop-open",catalogue);
+    ui.shop.set({open:catalogue,selected,shop:shop(),carStatus,visibleSlots:Math.min(levelOf(state),3),
+      coins:state.mince??0,lang:ui.dialog.lang,writeable:state.lakUkladanie,editBusy:busy||paintBusy,
+      getStage:id=>state.garageCars?.[id]?.progress.stupen});
     ui.counter.textContent=text[6]+" · "+n+"/10";ui.bar.value=n;ui.bar.setAttribute("aria-label",text[6]);
     ui.next.textContent=n===10?text[7]:text[8]+": "+text[14][n];
     if(lastCount!==null&&n>lastCount){ui.added.textContent=text[9]+": "+text[14][n-1];ui.added.hidden=false}
     lastCount=n;
+    ui.counter.closest(".g-work").hidden=shop().complete&&selected!=="roadster";
     ui.build.hidden=!goal||n===10;
     ui.build.textContent=text[3];ui.classic.textContent=text[4];
+    showL2Path();
     showUpgrades(u);
     showPaint();
     ui.status.textContent=text[fallback?11:10];
     ui.status.hidden=launched&&!fallback;
     if(frame){
-      frame.title=text[0]+" L1 · 3D";
-      frame.contentWindow?.garazL1View?.set({built:n,upgrade:u?.stupen||0,out,night,paint:paintChoice?.id??state.lakGaraze?.id,turnLeft:text[12],turnRight:text[13],canvasLabel:text[0]+" L1 · 3D"});
+      frame.title=text[0]+level+" · 3D";
+      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[12],turnRight:text[13],canvasLabel:text[0]+level+" · 3D"});
     }
   }
   function accepts(snapshot) {
     return snapshot?.obrazovka==="hra"&&snapshot.prvyDom==null&&
-      snapshot.mesto?.postaveneObjekty?.includes("GAR")&&snapshot.mesto?.urovneObjektov?.GAR===1;
+      snapshot.mesto?.postaveneObjekty?.includes("GAR")&&[1,2,3,4,5].includes(levelOf(snapshot));
+  }
+  function mountFrame(level) {
+    clearTimeout(timer);
+    if(frame)frame.remove();
+    fallback=false;launched=false;lastKey="";
+    paintChoice=null;paintResult=null;
+    const fresh=document.createElement("iframe");
+    fresh.dataset.garazLevel=String(level);
+    fresh.src="garaz-l1/pohlad.html?v=garaz-l1-l5-v1&uroven="+level;
+    frame=fresh;
+    ui.host.prepend(fresh);
+    timer=setTimeout(()=>{if(frame===fresh&&!launched){fallback=true;update(true);}},10000);
   }
   function open(snapshot){
     if(!accepts(snapshot))return false;
-    state=snapshot; // Higher levels keep their K29 path.
+    state=snapshot;
     mount();
     if(ui.dialog.open)return true;
-    out=false;fallback=false;launched=false;lastCount=null;lastKey="";ui.added.hidden=true;paintChoice=null;paintResult=null;
-    if(frame)frame.remove();
-    frame=document.createElement("iframe");frame.src="garaz-l1/pohlad.html?v=garaz-beta1";
-    ui.host.prepend(frame);
+    out=false;lastCount=null;catalogue=false;selected=null;ui.shop.reset();ui.added.hidden=true;
+    mountFrame(levelOf(snapshot));
     ui.dialog.showModal();update(true);
-    timer=setTimeout(()=>{if(!launched){fallback=true;update(true)}},10000);
     ui.close.focus();
     return true;
   }
   document.addEventListener("mestecko:stav",event=>{
     state=event.detail;
-    if(ui?.dialog.open&&!accepts(state)){ui.dialog.close();return;}
+    if(ui?.dialog.open){
+      if(!accepts(state)){ui.dialog.close();return;}
+      if(frame?.dataset.garazLevel!==String(levelOf(state)))mountFrame(levelOf(state));
+    }
     update();
   });
   document.addEventListener("mesto:cas",()=>update());
-  window.addEventListener("garazL1:renderer-ready",()=>{
-    if(!frame||!frame.contentWindow?.garazL1View)return;
+  window.addEventListener("garazL1:renderer-ready",event=>{
+    if(!frame||event.detail!==frame.contentWindow||!frame.contentWindow?.garazL1View)return;
     launched=true;fallback=false;clearTimeout(timer);update(true);
   });
-  window.addEventListener("garazL1:renderer-error",()=>{
+  window.addEventListener("garazL1:renderer-error",event=>{
+    if(!frame||event.detail!==frame.contentWindow)return;
     fallback=true;clearTimeout(timer);update(true);
   });
-  return {open,accepts,bind(value){write=value;},bindPaint(value){paintWrite=value;},
+  window.addEventListener("garazL1:car-changed",event=>{
+    if(frame&&event.detail===frame.contentWindow)update(true);
+  });
+  return {open,accepts,bindShop(value){shopWrite=value;},bind(value){write=value;},bindPaint(value){paintWrite=value;},
     refreshPaintWallet(mince,lakUkladanie){
       if(!state||!ui?.dialog.open)return;
       state={...state,mince,lakUkladanie};update();
