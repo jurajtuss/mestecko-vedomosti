@@ -19,6 +19,35 @@ const MestoGarazL1 = (() => {
     ja:["改造","連続正解","改造を始める","次の問題","正解！","連続正解をもう一度始めよう。","新しい改造","すべての改造が完了","正しい答え","3問連続で正解すると1つ改造できるよ。","答えを保存できませんでした。もう一度お試しください。",["スポーツホイール","デュアル吸気口","フロントリップとサイドスカート","クラシックなリアウイング","レーシングストライプ"]],
     hi:["सुधार","लगातार सही","सुधार शुरू करो","अगला सवाल","सही!","सिलसिला फिर से शुरू होगा।","नया सुधार","सभी सुधार पूरे","सही जवाब","लगातार 3 सही जवाबों से एक सुधार मिलता है।","जवाब सहेजा नहीं जा सका। फिर कोशिश करो।",["स्पोर्ट्स पहिए","दो हवा के रास्ते","आगे और बगल की पट्टियाँ","पिछला विंग","रेसिंग धारियाँ"]],
   };
+  // Compact Garage controls. Other game labels and transaction modules remain native.
+  const tools=Object.freeze({
+    sk:["Autá","Preteky","Úpravy","Lak","Stavba","Pohľad","Hry","Rozšírenie garáže"],
+    en:["Cars","Race","Tune","Paint","Build","View","Games","Expand the garage"],
+    de:["Autos","Rennen","Umbau","Lack","Bauen","Ansicht","Spiele","Garage erweitern"],
+    ru:["Авто","Гонка","Тюнинг","Лак","Сборка","Вид","Игры","Расширение гаража"],
+    "zh-Hans":["车辆","比赛","改装","车漆","建造","视角","游戏","扩建车库"],
+    ja:["車","レース","改造","塗装","建設","視点","ゲーム","ガレージを拡張"],
+    hi:["कारें","दौड़","सुधार","रंग","निर्माण","दृश्य","खेल","गैराज का विस्तार"],
+  });
+  const panels=["cars","upgrades","paint","build","view"];
+  const glyphs={
+    cars:'<path d="M3 16v-3l2-2 2-4h10l2 4 2 2v3M5 16v2m14-2v2M3 16h18M5 11h14M7 13h.1m9.9 0h.1"/>',
+    race:'<path d="M5 21V4m0 1c6-4 9 3 14-1v10c-5 4-8-3-14 1M9 4v5m5-4v5m-5-1v5m5-4v5m-9-5c6-4 9 3 14-1"/>',
+    upgrades:'<path d="M14 6a5 5 0 0 0-6 6l-5 5a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-2-2 2-4Z"/><path d="M20 3v4m-2-2h4"/>',
+    paint:'<path d="M12 3S6 10 6 14a6 6 0 1 0 12 0c0-4-6-11-6-11ZM9 15a3 3 0 0 0 3 3"/>',
+    build:'<path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"/>',
+    view:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+    games:'<path d="M8 7h8c3 0 4 3 5 7 .5 2-1 4-3 3l-3-2H9l-3 2c-2 1-3.5-1-3-3 1-4 2-7 5-7Zm-2 4h4m-2-2v4m7-2h.1m2.9 2h.1"/>',
+    close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  };
+  const icon=id=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+glyphs[id]+'</svg>';
+  function toolIcon(el,id,caption,name=caption){
+    el.replaceChildren();
+    el.insertAdjacentHTML("beforeend",icon(id));
+    if(caption){const word=document.createElement("span");word.textContent=caption;el.append(word);}
+    el.setAttribute("aria-label",name);
+  }
+  let panel=null;
   let write=null,busy=false,blockedTo=0,painted="",gateTimer=0;
   let selected=null;
   let paintWrite=null,paintBusy=false,paintChoice=null,paintResult=null;
@@ -73,27 +102,35 @@ const MestoGarazL1 = (() => {
     if(ui)return;
     const dialog=document.createElement("dialog");dialog.id="garaz-l1";
     dialog.setAttribute("aria-labelledby","garaz-l1-title");
-    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><button type="button" class="g-close"></button></header>'+
+    const tile=id=>'<button type="button" class="g-tile" data-tool="'+id+'" aria-controls="g-panel-'+id+'" aria-expanded="false"></button>';
+    const toolPanel=(id,inside)=>'<section id="g-panel-'+id+'" class="g-panel" data-panel="'+id+'" hidden>'+inside+'</section>';
+    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><span class="g-header-count" hidden></span><button type="button" class="g-classic"></button><button type="button" class="g-close"></button></header>'+
       '<div class="g-body"><div class="g-view"><div role="status" class="g-status"></div></div><div class="g-side">'+
-      '<section class="g-l2-path" aria-labelledby="g-l2-title" hidden><b id="g-l2-title"></b>'+
-        '<p class="g-l2-steps" id="g-l2-steps"></p><p class="g-l2-copy" id="g-l2-copy"></p>'+
-        '<p class="g-l2-cost" hidden></p>'+
-        '<button type="button" class="g-l2-continue" aria-describedby="g-l2-steps g-l2-copy"></button></section>'+
-      '<div class="g-my-cars" hidden><label></label><select class="g-car-select" data-g-select></select><p class="g-car-info" role="status" hidden></p></div><div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>'+
-      '<div class="g-work"><b class="g-counter"></b><progress max="10"></progress><p class="g-next"></p><p role="status" class="g-new" hidden></p>'+
-       '<button type="button" class="g-build"></button></div>'+
-      '<section class="g-upgrades" hidden>'+
-      '<b class="g-level"></b><div class="g-series"></div><p class="g-guide"></p><div class="g-task"></div>'+
-      '<p class="g-message" role="status" hidden></p><button type="button" class="g-question"></button></section>'+
-      '<fieldset class="g-lak" hidden><legend></legend><p class="g-lak-current"></p>'+
-        '<div class="g-lak-colors"></div><p class="g-lak-wallet"></p><p class="g-lak-info" role="status"></p>'+
-        '<div class="g-lak-actions" hidden><button type="button" class="g-lak-confirm"></button><button type="button" class="g-lak-cancel"></button></div></fieldset>'+
-      '<button type="button" class="g-classic"></button></div></div>';
+      '<div class="g-dock">'+tile("cars")+'<div class="g-race-slot" hidden></div>'+tile("upgrades")+tile("paint")+tile("build")+tile("view")+'</div>'+
+      '<div class="g-detail" hidden>'+
+      toolPanel("cars",'<div class="g-my-cars"><label></label><select class="g-car-select" data-g-select></select><p class="g-car-info" role="status" hidden></p></div>')+
+      toolPanel("upgrades",'<section class="g-upgrades" hidden><div class="g-upgrade-meta"><b class="g-level"></b><span class="g-series"></span></div><p class="g-guide"></p><div class="g-task"></div>'+
+        '<p class="g-message" role="status" hidden></p><button type="button" class="g-question"></button></section>')+
+      toolPanel("paint",'<fieldset class="g-lak" hidden><legend class="g-sr"></legend><p class="g-lak-current g-sr"></p>'+
+        '<div class="g-lak-colors"></div><p class="g-lak-wallet" hidden></p><p class="g-lak-info" role="status"></p>'+
+        '<div class="g-lak-actions" hidden><button type="button" class="g-lak-confirm"></button><button type="button" class="g-lak-cancel"></button></div></fieldset>')+
+      toolPanel("build",'<div class="g-work"><div class="g-building-meta"><b class="g-counter"></b><progress max="10"></progress></div><p class="g-next"></p><p role="status" class="g-new" hidden></p>'+
+        '<button type="button" class="g-build"></button></div><section class="g-l2-path" hidden>'+
+        '<div class="g-building-meta"><b id="g-l2-title"></b><span class="g-l2-steps" id="g-l2-steps"></span></div>'+
+        '<button type="button" class="g-l2-continue" aria-describedby="g-l2-steps"></button></section>')+
+      toolPanel("view",'<div class="g-pohlad"><button type="button" class="g-inside"></button><button type="button" class="g-outside"></button></div>')+
+      '</div></div></div><p class="g-race-message" role="status" hidden></p>';
     document.body.append(dialog);
     const q=s=>dialog.querySelector(s);
     ui={dialog,title:q("h2"),close:q(".g-close"),host:q(".g-view"),status:q(".g-status"),inside:q(".g-inside"),outside:q(".g-outside"),counter:q(".g-counter"),bar:q("progress"),next:q(".g-next"),added:q(".g-new"),build:q(".g-build"),classic:q(".g-classic"),upgrades:q(".g-upgrades"),upgradeLevel:q(".g-level"),series:q(".g-series"),guide:q(".g-guide"),task:q(".g-task"),message:q(".g-message"),question:q(".g-question")};
-    ui.l2={panel:q(".g-l2-path"),name:q("#g-l2-title"),steps:q(".g-l2-steps"),copy:q(".g-l2-copy"),
-      cost:q(".g-l2-cost"),go:q(".g-l2-continue")};
+    ui.tools=Object.fromEntries(panels.map(id=>[id,q('[data-tool="'+id+'"]')]));
+    ui.panels=Object.fromEntries(panels.map(id=>[id,q('[data-panel="'+id+'"]')]));
+    ui.detail=q(".g-detail");ui.count=q(".g-header-count");ui.raceSlot=q(".g-race-slot");
+    for(const [id,tile] of Object.entries(ui.tools)){
+      ui.panels[id].setAttribute("aria-labelledby","g-tool-"+id);tile.id="g-tool-"+id;
+      tile.onclick=()=>openPanel(id);
+    }
+    ui.l2={panel:q(".g-l2-path"),name:q("#g-l2-title"),steps:q(".g-l2-steps"),go:q(".g-l2-continue")};
     ui.l2.go.onclick=()=>{
       const path=state?.garageL2Path;
       if(!path||(!path.ready&&!path.practice)||!dialog.open)return;
@@ -125,7 +162,17 @@ const MestoGarazL1 = (() => {
     ui.inventory.select.id="g-active-car";
     ui.inventory.who.htmlFor=ui.inventory.select.id;
     ui.inventory.select.onchange=()=>{if(!ui.inventory.select.disabled)select(ui.inventory.select.value);};
-    if(typeof K5Garage!=="undefined")ui.k5=K5Garage.button(ui.inventory.root,()=>selected?owned(selected):null);
+    if(typeof K5Garage!=="undefined"){
+      ui.k5=K5Garage.button(ui.raceSlot,()=>selected?owned(selected):null);
+      ui.race=q("#k5-choose-roadster");
+      ui.race.classList.add("g-tile");
+      const status=q(".k5-garage-start p");
+      status.textContent="";
+      const message=q(".g-race-message");
+      new MutationObserver(()=>{
+        message.textContent=status.textContent;message.hidden=!message.textContent;
+      }).observe(status,{childList:true});
+    }
     ui.inside.onclick=()=>{out=false;update(true)};
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
@@ -145,8 +192,16 @@ const MestoGarazL1 = (() => {
       if(dialog.open)return;
       clearTimeout(timer);clearTimeout(gateTimer);painted="";
       if(frame){frame.remove();frame=null;}
-      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;
+      launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;panel=null;
     });
+  }
+  function openPanel(id){
+    if(!ui.dialog.open||ui.tools[id].hidden||busy||paintBusy)return;
+    const next=panel===id?null:id;
+    if(panel==="paint"&&next!=="paint"){paintChoice=null;paintResult=null;}
+    panel=next;
+    if(panel==="paint")out=false;
+    ui.detail.scrollTop=0;update(true);
   }
   async function commit(change,isAnswer=false,model=selected){
     if(busy||!write||!ui?.dialog.open)return;
@@ -171,10 +226,12 @@ const MestoGarazL1 = (() => {
     ui.upgrades.hidden=!u?.available;
     if(!u?.available)return;
     const t=stages[ui.dialog.lang]||stages.sk;
-    ui.upgradeLevel.textContent=t[0]+" · S"+u.stupen+" / S"+u.max;
-    ui.series.textContent=t[1]+" "+u.seria+"/3  "+"●".repeat(u.seria)+"○".repeat(3-u.seria);
+    ui.upgradeLevel.textContent=u.stupen+"/"+u.max;
+    ui.upgradeLevel.setAttribute("aria-label",t[0]+" "+u.stupen+"/"+u.max);
+    ui.series.textContent="●".repeat(u.seria)+"○".repeat(3-u.seria);
+    ui.series.setAttribute("aria-label",t[1]+" "+u.seria+"/3");
     ui.series.hidden=u.stupen===u.max;
-    ui.guide.textContent=u.stupen===u.max?t[7]:t[9];
+    ui.guide.textContent=u.stupen===u.max?t[7]:t[9];ui.guide.hidden=!!u.pending;
     const q=u.pending, fb=u.feedback;
     const model=selected,lot=owned(model)?.lot;
     const taskKey=q?model+"/"+lot+"/"+q.token:"";
@@ -197,7 +254,7 @@ const MestoGarazL1 = (() => {
     ui.message.hidden=!fb;
     if(fb){
       const sol=MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
-      ui.message.textContent=fb.added?"✓ "+t[6]+": "+(model==="roadster"?t[11][u.stupen-1]:"S"+u.stupen):
+      ui.message.textContent=fb.added?"✓ "+t[6]+(model==="roadster"?": "+t[11][u.stupen-1]:""):
         fb.correct?"✓ "+t[4]:t[5]+" "+t[8]+": "+sol;
     }
     ui.question.hidden=!!q||u.stupen===u.max;
@@ -217,8 +274,11 @@ const MestoGarazL1 = (() => {
     ui.lakTitle.textContent=t[0];
     ui.lakCurrent.textContent=t[1]+": "+names[ids.indexOf(c.id)];
     ui.lakWallet.textContent=t[11]+": "+formatter.format(amount)+" "+t[5];
+    ui.lakWallet.hidden=!paintChoice;
     ui.lakButtons.forEach(([ob,nm],i)=>{
-      nm.textContent=names[i];ob.dataset.paintId=ids[i];ob.firstElementChild.style.backgroundColor=paintSpec().palette[ids[i]];
+      nm.textContent=names[i];ob.dataset.paintId=ids[i];ob.firstElementChild.className="g-lak-swatch";
+      ob.firstElementChild.style.backgroundColor=paintSpec().palette[ids[i]];
+      ob.setAttribute("aria-label",names[i]+(ids[i]===c.id?" · "+t[1]:""));
       ob.setAttribute("aria-pressed",String(ids[i]===chosen));
       ob.disabled=paintBusy;
     });
@@ -230,7 +290,7 @@ const MestoGarazL1 = (() => {
       garazLakBezZmeny:t[10],neulozene:t[9],garazLakNeplatny:t[9]};
     const failure=paintResult&&paintResult!=="garazLakPotvrdeny";
     ui.lakInfo.textContent=failure?messages[paintResult]:paintChoice ?
-      (!state.lakUkladanie?t[9]:amount<cost?t[7]:t[2]+": "+names[ids.indexOf(chosen)]) :
+      (!state.lakUkladanie?t[9]:amount<cost?t[7]:"") :
       (messages[paintResult]||"");
   }
   async function buyPaint(){
@@ -248,16 +308,15 @@ const MestoGarazL1 = (() => {
   }
   function showL2Path(){
     const path=state.garageL2Path;
-    ui.l2.panel.hidden=!path||out;
+    ui.l2.panel.hidden=!path;
     if(!path)return;
     const t=MestoGarazL2Text[ui.dialog.lang]??MestoGarazL2Text.sk;
-    ui.l2.name.textContent=t[0];
-    ui.l2.steps.textContent=t[1]+" · "+path.steps+"/"+path.target;
-    ui.l2.copy.textContent=path.ready?t[4]:t[3];
-    ui.l2.cost.hidden=!path.ready;
-    ui.l2.cost.textContent=t[6]+": "+pocetMinci(path.cost,ui.dialog.lang);
+    const upgrade=stages[ui.dialog.lang]||stages.sk;
+    ui.l2.name.textContent=(tools[ui.dialog.lang]||tools.sk)[7];
+    ui.l2.steps.textContent=path.steps+"/"+path.target;
+    ui.l2.steps.setAttribute("aria-label",t[1]+" "+ui.l2.steps.textContent);
     ui.l2.go.disabled=!path.ready&&!path.practice;
-    ui.l2.go.textContent=path.ready?t[5]:t[2];
+    ui.l2.go.textContent=path.ready?t[5]+" · "+pocetMinci(path.cost,ui.dialog.lang):upgrade[3];
   }
   function showInventory(carStatus){
     const inventory=shop(),{root,select,who,notice}=ui.inventory, lang=ui.dialog.lang;
@@ -274,38 +333,68 @@ const MestoGarazL1 = (() => {
       select.replaceChildren(...inventory.owned.map(o=>new Option(MestoGarazObchodText.name(lang,o.id),o.id)));
     }
     if(selected)select.value=selected;
-    ui.k5?.set(selected?owned(selected):null);
+  }
+  function showTools(u,n){
+    const t=tools[ui.dialog.lang]||tools.sk, text=words();
+    const available={cars:shop().complete,upgrades:!!u?.available,
+      paint:!fallback&&!!modelState()?.paint.available&&(out||panel==="paint"||paintAllowed()),
+      build:n<10||!!state.garageL2Path,view:launched&&!fallback};
+    if(panel&&!available[panel]){panel=null;paintChoice=null;}
+    const idx={cars:0,upgrades:2,paint:3,build:4,view:5};
+    for(const [key,tile] of Object.entries(ui.tools)){
+      tile.hidden=!available[key];tile.disabled=busy||paintBusy;
+      tile.setAttribute("aria-expanded",String(panel===key));
+      if(tile.dataset.lang!==ui.dialog.lang){
+        toolIcon(tile,key,t[idx[key]]);tile.dataset.lang=ui.dialog.lang;
+      }
+      ui.panels[key].hidden=panel!==key;
+    }
+    ui.detail.hidden=!panel;
+    ui.dialog.dataset.gPanel=panel??"";
+    if(ui.k5){
+      ui.k5.set(selected?owned(selected):null);
+      ui.raceSlot.hidden=ui.race.closest("section").hidden;
+      const raceName=ui.race.textContent;toolIcon(ui.race,"race",t[1],raceName);ui.race.title=raceName;
+    }
+    if(ui.close.dataset.lang!==ui.dialog.lang){
+      toolIcon(ui.classic,"games",t[6],text[4]);toolIcon(ui.close,"close","",text[5]);
+      ui.close.dataset.lang=ui.dialog.lang;
+    }
   }
   function update(force=false){
     if(!ui?.dialog.open)return;
-    const text=words(),level=" L"+levelOf(state),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
+    const text=words(),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
     ensureSelection();
     const u=modelState()?.progress;
     const c=modelState()?.paint;
     const plan=slots(levelOf(state),n);
     const carStatus=selected&&!fallback?frame?.contentWindow?.garazL1View?.carState?.(selected,u?.stupen??0):null;
-    const key=[state.jazykRozhrania,level,n,!!goal,out,night,fallback,selected,shop().rev,carStatus,state.garageL2Path?.steps,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
+    const key=[state.jazykRozhrania,levelOf(state),n,!!goal,out,night,fallback,selected,shop().rev,carStatus,state.garageL2Path?.steps,state.mesto?.rozvoj?.stages?.TR,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
     if(!force&&key===lastKey)return;
     lastKey=key;
     ui.dialog.lang=state.jazykRozhrania||state.jazyk||"sk";
-    ui.title.textContent=text[0]+level;ui.close.textContent=text[5]+" ×";ui.inside.textContent=text[1];ui.outside.textContent=text[2];
+    ui.title.textContent=text[0];ui.inside.textContent=text[1];ui.outside.textContent=text[2];
+    ui.count.hidden=n===10;ui.count.textContent=n+"/10";ui.count.setAttribute("aria-label",text[6]+" "+ui.count.textContent);
     ui.inside.setAttribute("aria-pressed",String(!out));ui.outside.setAttribute("aria-pressed",String(out));
     showInventory(carStatus);
-    ui.counter.textContent=text[6]+" · "+n+"/10";ui.bar.value=n;ui.bar.setAttribute("aria-label",text[6]);
+    ui.counter.textContent=text[6];ui.bar.value=n;ui.bar.setAttribute("aria-label",text[6]);
     ui.next.textContent=n===10?text[7]:text[8]+": "+text[14][n];
-    if(lastCount!==null&&n>lastCount){ui.added.textContent=text[9]+": "+text[14][n-1];ui.added.hidden=false}
+    if(lastCount!==null&&n>lastCount){
+      ui.added.textContent=text[9]+": "+text[14][n-1];ui.added.hidden=n===10||panel!=="build";
+    }
     lastCount=n;
-    ui.counter.closest(".g-work").hidden=shop().complete&&selected!=="roadster";
+    ui.counter.closest(".g-work").hidden=n===10;
     ui.build.hidden=!goal||n===10;
-    ui.build.textContent=text[3];ui.classic.textContent=text[4];
+    ui.build.textContent=text[3];
+    showTools(u,n);
     showL2Path();
     showUpgrades(u);
     showPaint();
     ui.status.textContent=text[fallback?11:10];
     ui.status.hidden=launched&&!fallback;
     if(frame){
-      frame.title=text[0]+level+" · 3D";
-      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[12],turnRight:text[13],canvasLabel:text[0]+level+" · 3D"});
+      frame.title=text[0]+" · 3D";
+      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[12],turnRight:text[13],canvasLabel:frame.title});
     }
   }
   function accepts(snapshot) {
@@ -329,7 +418,7 @@ const MestoGarazL1 = (() => {
     state=snapshot;
     mount();
     if(ui.dialog.open)return true;
-    out=false;lastCount=null;selected=null;ui.added.hidden=true;
+    out=false;lastCount=null;selected=null;panel=null;ui.added.hidden=true;
     mountFrame(levelOf(snapshot));
     ui.dialog.showModal();update(true);
     ui.close.focus();

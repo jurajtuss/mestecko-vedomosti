@@ -1,51 +1,101 @@
-#garaz-l1{box-sizing:border-box;position:fixed;inset:0;width:min(955px,calc(100% - 18px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid #baccb7;border-radius:20px;background:#fff9ed;color:#28463b;box-shadow:0 12px 65px #19372960;overflow:auto;font:16px/1.35 system-ui,sans-serif}
+/* Garage only: 3D is the home screen; a control opens at most one detail. */
+#garaz-l1 {
+  --g-ink:#233d32;
+  --g-muted:#4f6357;
+  --g-paper:#fffcf1;
+  --g-bg:#f9f6ec;
+  --g-border:#d2dacb;
+  --g-action:#365c4b;
+  box-sizing:border-box;position:fixed;inset:0;
+  width:min(940px,calc(100% - 12px));max-width:none;
+  height:min(820px,calc(100vh - 12px));height:min(820px,calc(100dvh - 12px));max-height:none;
+  margin:auto;padding:0;border:1px solid #c0cdbb;border-radius:20px;
+  background:var(--g-bg);color:var(--g-ink);box-shadow:0 12px 65px #19372960;
+  overflow:hidden;font:16px/1.26 system-ui,sans-serif;
+}
+#garaz-l1[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #garaz-l1::backdrop{background:#19332995}
 #garaz-l1 [hidden]{display:none!important}
-#garaz-l1 header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;gap:8px}
-#garaz-l1 h2{margin:0;color:#28463b;font:800 clamp(1.3rem,5vw,1.8rem)/1.07 system-ui,sans-serif}
-#garaz-l1 .g-body{padding:0 10px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,245px);gap:10px}
-#garaz-l1 .g-view{position:relative;min-width:0;height:clamp(235px,59dvh,510px);border:1px solid #c8d6ca;border-radius:14px;overflow:hidden;background:#d7e2d4}
+#garaz-l1>header{display:flex;align-items:center;gap:6px;padding:5px 9px}
+#garaz-l1 h2{flex:1;margin:0;font:800 clamp(1.13rem,5vw,1.55rem)/1.07 system-ui,sans-serif}
+#garaz-l1 .g-header-count{color:var(--g-muted);font-size:.83rem;font-weight:800;font-variant-numeric:tabular-nums;padding-inline:5px}
+#garaz-l1 .g-body {display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;padding:0 6px max(6px,env(safe-area-inset-bottom));min-width:0;min-height:0}
+#garaz-l1 .g-view{position:relative;min-width:0;min-height:0;border:1px solid var(--g-border);border-radius:14px;overflow:hidden;background:#d7e2d4}
 #garaz-l1 iframe{display:block;width:100%;height:100%;border:0}
-#garaz-l1 .g-status{position:absolute;inset:auto 10px 10px;padding:8px;background:#fff9ed;color:#28463b;font-size:.86rem;border-radius:8px}
-#garaz-l1 .g-side{display:grid;gap:9px;align-content:start;background:#eef3e8;border:1px solid #d5e0d0;border-radius:14px;padding:9px;min-width:0}
-#garaz-l1 .g-pohlad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#garaz-l1 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;padding:6px 9px;border:1px solid #bac9b9;border-radius:10px;background:#fffcf2;color:#23483d;font:700 .88rem/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#garaz-l1 button[aria-pressed=true],#garaz-l1 .g-build{background:#345c4d;color:white;border-color:#345c4d}
-#garaz-l1 button:focus-visible{outline:3px solid #ad862d;outline-offset:1px}
-#garaz-l1 .g-work{display:grid;gap:4px;min-width:0}
-#garaz-l1 progress{width:100%;height:12px;accent-color:#416b54}
-#garaz-l1 p{margin:0 0 2px;color:#355448;overflow-wrap:anywhere}
-#garaz-l1 .g-new{background:#f8e6ab;border-radius:8px;padding:4px 7px;font-size:.86rem}
-@media (max-width:640px) and (orientation:portrait){#garaz-l1 .g-body{grid-template-columns:minmax(0,1fr);gap:7px}#garaz-l1 .g-view{height:clamp(185px,42dvh,380px)}#garaz-l1 .g-side{gap:6px}}
-@media (max-height:470px) and (orientation:landscape){#garaz-l1 .g-view{height:max(215px,calc(100dvh - 82px))}#garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(180px,40%)}}
-#garaz-l1 .g-upgrades{display:grid;min-width:0;gap:6px;border-top:1px solid #c8d6ca;padding-top:7px}
-#garaz-l1 .g-series{font-weight:750;color:#23483d;font-size:.92rem}
-#garaz-l1 .g-guide{font-size:.82rem}
-#garaz-l1 .g-task{display:grid;gap:5px}
-#garaz-l1 .g-task h3{margin:0;color:#28463b;font:750 1rem/1.26 system-ui,sans-serif;overflow-wrap:anywhere}
-#garaz-l1 .g-subject{font-size:.8rem;color:#355448}
-#garaz-l1 .g-task .volba-mriezka{display:grid;grid-template-columns:1fr;gap:4px}
-#garaz-l1 .g-task .volba-tlacidlo{display:flex;align-items:center;text-align:left;gap:7px}
+#garaz-l1 .g-status,#garaz-l1 .g-race-message{position:absolute;inset:auto 8px 8px;padding:8px;background:var(--g-paper);font-size:.85rem;border-radius:8px;z-index:2}
+#garaz-l1 .g-race-message{inset:54px 8px auto;border:1px solid var(--g-border)}
+#garaz-l1 .g-side{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+#garaz-l1 .g-dock{display:flex;justify-content:center;align-items:stretch;gap:4px;order:1;position:relative;flex:none}
+#garaz-l1 .g-race-slot,#garaz-l1 .k5-garage-start{display:contents}
+#garaz-l1 .k5-garage-start>b,#garaz-l1 .k5-garage-start>p{display:none}
+#garaz-l1 button{
+  min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;padding:5px 8px;
+  border:1px solid #b9c9b9;border-radius:11px;background:var(--g-paper);color:var(--g-ink);
+  font:750 .87rem/1.17 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+#garaz-l1 .g-tile,#garaz-l1 .g-classic,#garaz-l1 .g-close{
+  display:grid;place-items:center;align-content:center;gap:3px;padding:2px;
+  font:800 clamp(.62rem,2.4vw,.77rem)/1.08 system-ui,sans-serif;
+}
+#garaz-l1 .g-tile{width:clamp(44px,calc((100% - 20px)/6),65px);aspect-ratio:1;flex:0 1 auto}
+#garaz-l1 .g-tile>span,#garaz-l1 .g-classic>span{white-space:nowrap;overflow-wrap:normal}
+#garaz-l1 .g-tile svg{width:clamp(19px,5.6vw,24px);height:auto}
+#garaz-l1 .g-classic,#garaz-l1 .g-close{width:44px;min-width:44px;height:44px;background:transparent;border-color:transparent}
+#garaz-l1 .g-classic svg,#garaz-l1 .g-close svg{width:19px;height:19px}
+#garaz-l1 .g-close{border-color:var(--g-border)}
+#garaz-l1 button[aria-expanded=true],#garaz-l1 button[aria-pressed=true],
+#garaz-l1 .g-build,#garaz-l1 .g-question,
+#garaz-l1 .g-lak-confirm:not(:disabled),#garaz-l1 .g-l2-continue:not(:disabled){
+  background:var(--g-action);color:white;border-color:var(--g-action)
+}
+#garaz-l1 button:disabled{opacity:.55;cursor:default}
+#garaz-l1 :is(button,select):focus-visible{outline:2px solid #a17220;outline-offset:-2px}
+#garaz-l1 .g-detail{
+  min-width:0;max-height:min(46dvh,350px);overflow:auto;overscroll-behavior:contain;
+  background:var(--g-paper);border:1px solid var(--g-border);border-radius:14px;
+}
+#garaz-l1 .g-panel{padding:7px;min-width:0}
+#garaz-l1 .g-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#garaz-l1 :is(.g-work,.g-l2-path,.g-upgrades,.g-lak,.g-my-cars,.g-task){display:grid;min-width:0;gap:5px}
+#garaz-l1 p{margin:0;color:var(--g-muted);line-height:1.26;overflow-wrap:anywhere}
+#garaz-l1 .g-car-info,#garaz-l1 .g-guide,#garaz-l1 .g-next,#garaz-l1 .g-lak p{font-size:.83rem}
+#garaz-l1 .g-my-cars label,#garaz-l1 .g-building-meta{font-size:.89rem;font-weight:800}
+#garaz-l1 .g-car-select{
+ min-width:0;width:100%;min-height:44px;background:var(--g-bg);color:var(--g-ink);
+ border:1px solid #aebfad;border-radius:8px;font:730 .93rem system-ui;padding:4px 8px
+}
+#garaz-l1 :is(.g-pohlad,.g-lak-actions){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#garaz-l1 :is(.g-upgrade-meta,.g-building-meta){display:flex;justify-content:space-between;align-items:center;gap:10px}
+#garaz-l1 .g-upgrade-meta{flex-direction:row-reverse}
+#garaz-l1 progress{width:min(55%,190px);height:10px;accent-color:var(--g-action)}
+#garaz-l1 :is(.g-level,.g-l2-steps){font-variant-numeric:tabular-nums;color:var(--g-ink);font-weight:800}
+#garaz-l1 .g-series{letter-spacing:.18em;color:var(--g-action);font-size:.93rem}
+#garaz-l1 .g-task h3{margin:0;font:750 .96rem/1.20 system-ui,sans-serif;overflow-wrap:anywhere}
+#garaz-l1 .g-subject{font-size:.76rem;color:var(--g-muted)}
+#garaz-l1 .g-task .volba-mriezka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#garaz-l1 .g-task .volba-tlacidlo{display:flex;align-items:center;text-align:left;gap:4px}
 #garaz-l1 .g-task .tap-medzera{min-width:26px;padding:3px}
 #garaz-l1 .g-task .volba-potvrdit{width:100%;margin-top:4px}
-#garaz-l1 .g-question{background:#345c4d;color:white;border:1px solid #345c4d}
-#garaz-l1 button:disabled{opacity:.55;cursor:default}
-#garaz-l1 .g-message{background:#f8eab9;border-radius:8px;padding:5px 7px;font-size:.86rem}
-#garaz-l1 .g-lak{display:grid;min-width:0;margin:0;padding:5px 6px 6px;gap:6px;border:1px solid #c8d6ca;border-radius:10px}
-#garaz-l1 .g-lak legend{font-weight:750;padding-inline:4px;line-height:1.2}
-#garaz-l1 .g-lak p{font-size:.82rem;margin:0}
+#garaz-l1 :is(.g-message,.g-new){background:#f8eab9;border-radius:8px;padding:5px 7px;font-size:.81rem}
+#garaz-l1 .g-lak{margin:0;padding:0;border:0}
 #garaz-l1 .g-lak-info:empty{display:none}
-#garaz-l1 .g-lak-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-#garaz-l1 button.g-lak-color{min-height:54px;padding:4px 3px;display:grid;align-content:center;justify-items:center;gap:3px;font-size:.73rem}
-#garaz-l1 .g-lak-swatch{display:block;width:17px;height:17px;border-radius:50%;border:1px solid #fbf7ea;box-shadow:0 0 0 1px #23483d58}
-#garaz-l1 .g-lak-actions{display:flex;flex-wrap:wrap;gap:4px}
-#garaz-l1 .g-lak-actions button{flex:1}
-#garaz-l1 .g-lak-confirm:not(:disabled){color:white;border-color:#345c4d;background:#345c4d}
-#garaz-l1 .g-my-cars{display:grid;min-width:0;gap:7px}
-#garaz-l1 .g-my-cars{padding:6px 0;border-bottom:1px solid #c8d6ca}
-#garaz-l1 .g-my-cars label{font-weight:750}
-#garaz-l1 .g-car-select{min-width:0;width:100%;min-height:44px;background:#fff9ed;color:#294a3d;border:1px solid #aebfad;border-radius:8px;font:700 1rem system-ui;padding:5px 8px}
-#mesto-dialog .g-shop-intro,#mesto-dialog .g-shop-limit,#garaz-l1 .g-car-info,#mesto-dialog .g-shop-check p{font-size:.88rem}
+#garaz-l1 .g-lak-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#garaz-l1 button.g-lak-color{min-height:53px;padding:4px 3px;display:grid;align-content:center;justify-items:center;gap:4px;font-size:.75rem}
+#garaz-l1 .g-lak-swatch{display:block;width:19px;height:19px;border-radius:40%;border:1px solid #fff9ec;box-shadow:0 0 0 1px #23483d58}
+@media(min-width:660px) and (orientation:landscape){
+ #garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(225px,37%);grid-template-rows:minmax(0,1fr);padding-inline:7px}
+ #garaz-l1 .g-dock{display:grid;grid-template-columns:repeat(3,60px);justify-content:center;gap:5px;margin-top:auto}
+ #garaz-l1 .g-tile{width:60px;font-size:.73rem}
+ #garaz-l1 .g-detail{max-height:none}
+}
+@media(min-width:660px) and (orientation:landscape) and (max-height:430px){
+ #garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(281px,38%)}
+ #garaz-l1 .g-dock{grid-template-columns:repeat(6,44px);gap:3px;justify-content:center}
+ #garaz-l1 .g-tile{width:44px;font-size:.61rem}
+ #garaz-l1 .g-tile svg{width:19px}
+}
+
+#mesto-dialog .g-shop-intro,#mesto-dialog .g-shop-limit,#mesto-dialog .g-shop-check p{font-size:.88rem}
 #mesto-dialog .g-shop-limit,#mesto-dialog .g-shop-status{background:#f8eab9;padding:5px 7px;border-radius:7px}
 #mesto-dialog .g-shop-check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border:1px solid #b2c5ad;border-radius:9px;padding:7px;background:#fff8df}
 #mesto-dialog .g-shop-check p{grid-column:1/-1}
@@ -55,19 +105,13 @@
 #mesto-dialog .g-car-card strong,#mesto-dialog .g-car-card small{overflow-wrap:anywhere;line-height:1.15}
 #mesto-dialog .g-car-card img{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:6px;background:#e5e9d8}
 #mesto-dialog .g-car-card button{min-width:0;font-size:.81rem;padding:4px}
-#garaz-l1 .g-l2-path{display:grid;min-width:0;gap:5px;border:1px solid #b9cbb8;border-radius:10px;padding:8px;background:#f8faee}
-#garaz-l1 .g-l2-steps,#garaz-l1 .g-l2-cost{font-weight:750}
-#garaz-l1 .g-l2-copy{font-size:.875rem}
-#garaz-l1 .g-l2-continue:not(:disabled){background:#345c4d;color:white;border-color:#345c4d}
 #stavba-panel [data-upgrade-id]:focus-visible{outline:2px solid #6f5630;outline-offset:2px}
-
 #mesto-dialog .market-auto-jump{display:block;min-height:44px;margin:6px 0 10px;background:#e2eee1;color:#294a3d}
 #mesto-dialog #obchod-auto{scroll-margin:60px}
 #mesto-dialog .market-cars-title{margin:8px 0 4px;color:#294a3d}
 #mesto-dialog .market-garage-cars,#mesto-dialog .g-shop{display:grid;gap:7px;min-width:0}
 #mesto-dialog .g-shop [hidden]{display:none!important}
 #mesto-dialog .g-shop button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
-
 #mesto-dialog .market-garage-cars[hidden],#mesto-dialog .market-garage-build[hidden]{display:none!important}
 #mesto-dialog .market-grid article,#mesto-dialog .market-grid article>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #mesto-dialog .market-grid button,#mesto-dialog .market-auto-jump{white-space:normal;overflow-wrap:anywhere}
