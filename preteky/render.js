@@ -30,11 +30,13 @@ const K5View=(()=>{
    holder.add(flat);scene.add(holder);return holder;
   });
   const camera=new T.PerspectiveCamera(46,1,.1,350),tag=$('player-tag');
+  const nitro=K10NitroVyfuk.create(T,fleet[0],profile.id,window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const unit=(x,y,z)=>new T.Vector3(x,z,-y);
   const from=a=>unit(a[0],a[1],a[2]);
   let last=null, bounds=null,draws=0,W=0,H=0;
-  function paint(poses,ix,driving){
-   last={poses,ix,driving};
+  function paint(poses,ix,driving,nitroProgress=null){
+   last={poses,ix,driving,nitroProgress};
+   nitro.paint(driving?nitroProgress:null);
    const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
    if(w!==W||h!==H){renderer.setSize(w,h,false);W=w;H=h;}
    camera.aspect=w/h;
@@ -68,11 +70,11 @@ const K5View=(()=>{
    tag.hidden=!(Math.abs(pt.x)<.92&&Math.abs(pt.y)<.91&&pt.z>=-1&&pt.z<=1);
    if(!tag.hidden){tag.style.left=((pt.x*.5+.5)*w)+"px";tag.style.top=((.5-pt.y*.5)*h)+"px";}
    bounds={w,h,draws,triangles:renderer.info.render.triangles,poses,stage:profile.stage,variants:opponents.map(p=>[p.id,p.tier]),
-    position:fleet.map(o=>o.position.toArray()),art:"L4_K7",removed:removedNames,artNodes,models:nodes.map(n=>n.info)};
+    position:fleet.map(o=>o.position.toArray()),art:"L4_K7",removed:removedNames,artNodes,models:nodes.map(n=>n.info),nitro:nitro.inspect()};
   }
-  const observer=new ResizeObserver(()=>{if(last)paint(last.poses,last.ix,last.driving);});
+  const observer=new ResizeObserver(()=>{if(last)paint(last.poses,last.ix,last.driving,last.nitroProgress);});
   observer.observe(view);
-  return {paint,inspect:()=>bounds,dispose(){observer.disconnect();renderer.dispose();renderer.domElement.remove();}};
+  return {paint,inspect:()=>bounds,dispose(){observer.disconnect();nitro.dispose();renderer.dispose();renderer.domElement.remove();}};
  }
  return {build};
 })();

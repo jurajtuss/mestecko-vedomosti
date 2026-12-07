@@ -7,7 +7,7 @@
  const fmt=K7Text.time,t=K7Text.t;
  K7Text.init(K5Save.uiLocale());
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
- let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="",done=false;
+ let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="",nextTimer=0;
  function gateGraphics(){
   const blocked=!gfx;
   for(const id of ["start","nitro-now","nitro-save","drive","next"])$(id).disabled=blocked;
@@ -16,7 +16,7 @@
  function message(text) {fill("save-error",text);shown("save-error",!!text);}
  function noGo(reason){
   if(!reason)return;
-  loading++;bad=reason;cancelAnimationFrame(frame);frame=0;animation=null;
+  loading++;bad=reason;clearTimeout(nextTimer);shown("race-progress",false);cancelAnimationFrame(frame);frame=0;animation=null;
   if(gfx){gfx.dispose();gfx=null;gfxKey="";}motion=null;
   shown("race-layout",false);shown("notice",true);
   fill("notice-copy",t(reason)||t("invalid"));
@@ -59,30 +59,29 @@
  function showQuestion(){
   const q=K5Race.qFor(r),feedback=r.phase==="feedback",current=K5Race.totals(r).current;
   fill("counter",t("question",{n:r.index+1}));fill("subject",q.subjectLabel);fill("prompt",q.prompt);
-  $("responses").replaceChildren(...q.options.map((o,n)=>{
+  shown("responses",!feedback);
+  $("responses").replaceChildren(...(feedback?[]:q.options).map((o,n)=>{
    const b=el("button",o);b.type="button";b.disabled=feedback||!gfx;
-   if(feedback&&n===q.correctIndex)b.classList.add("marked");
-   if(feedback&&!current.yes&&n===current.answer)b.classList.add("miss");
    b.onclick=()=>act("answer",n);return b;
   }));
   shown("answer-feedback",feedback);shown("nitro",feedback&&current.charge);shown("drive",feedback&&!current.charge);shown("nitro-info",feedback&&current.charge);
   if(feedback){
    $("answer-feedback").classList.toggle("wrong",!current.yes);
    fill("verdict",current.yes?t("correct"):t("solution",{answer:q.options[q.correctIndex]}));
-   fill("effect",current.yes?t("good")+" "+t(current.wrapped?"wrapped":"charged"):
-   t("bad")+" "+t(current.charge?"kept":"empty"));
+   fill("effect",t(current.yes?"good":"bad"));
    const part=RaceK3.parts[r.index];
-   fill("nitro-info",t("boost",{time:fmt(part.boost)})+" "+t(r.index===9?"expiry":"carry"));
+   fill("nitro-info",t("boost",{time:fmt(part.boost)})+(r.index===9?" "+t("expiry"):""));
+   $("verdict").focus({preventScroll:true});
   }else $("prompt").focus({preventScroll:true});
  }
  function render(){
-  bad="";shown("notice",false);shown("race-layout",true);
+  clearTimeout(nextTimer);bad="";shown("notice",false);shown("race-layout",true);
+  shown("race-progress",!!r);if(r)fill("race-progress",String(r.index+1)+" / 10");
   for(const id of ["ready","question","travel","finish"])shown(id,false);
   message("");
   document.body.dataset.k5State=r?.phase??"ready";delete document.body.dataset.k5Reason;
   if(!r){
    fill("profile-caption",K7Text.car(access.id)+" S"+access.stage+" · "+MestoJazyky[access.lang].rocnik+" "+String(access.grade));
-   fill("rivals-caption",K5Race.opponents(access.stage,access.id).map(o=>K7Text.car(o.id)+" S"+o.tier).join(" · "));
    shown("ready",true);fill("race-status",t("standing"));
    leaderboard(access.stage,[0,0,0,0],false);staticPose();$("start").disabled=!gfx;return;
   }
@@ -91,10 +90,14 @@
   fill("race-status",t(r.phase==="drive"?"driving":r.phase==="finish"?"finished":"standing"));
   if(r.phase==="question"||r.phase==="feedback"){shown("question",true);showQuestion();staticPose();return;}
   if(r.phase==="drive"||r.phase==="between"){
-   shown("travel",true);shown("next",r.phase==="between");fill("travel-heading",t("leg",{n:r.index+1}));
+   shown("travel",true);shown("next",false);fill("travel-heading",t("leg",{n:r.index+1}));
    const leg=time.legs.at(-1),part=RaceK3.parts[r.index];
    fill("travel-copy",r.phase==="drive"?t(leg.use?"nitroOn":"driving"):t(leg.use?"elapsedBoost":"elapsed",{time:fmt(leg.duration[0])})+" "+t("position",{rank:RaceK3.rank(tot,0)}));
-   if(r.phase==="drive")beginMotion();else{staticPose();$("next").focus({preventScroll:true});}
+   if(r.phase==="drive")beginMotion();else{
+    staticPose();
+    const ticket=r;
+    nextTimer=setTimeout(()=>{if(r===ticket&&!bad)act("next");},520);
+   }
    return;
   }
   shown("finish",true);staticPose();
@@ -106,7 +109,7 @@
   shown("daily-trophy",r.award===100);
   fill("cup-receipt",r.award===100?t("cupAward"):t("cupNoAward"));
   if(r.award===100&&lock)fill("cup-receipt",t("cupAward")+" "+t("day-locked"));
-  shown("again",!lock);
+  shown("again",!lock);shown("finish-garage",lock);
   $("finish-heading").focus({preventScroll:true});
  }
  function beginMotion(){
@@ -116,14 +119,14 @@
   const duration=reduced.matches?360:1900+(ix===9?450:0);
   let zero=null;
   animation={seq:r.seq,clock:0,finish:ix===9?motion.crossings(today):null,crossed:[],until};
-  const markTime=Math.min(...prior);
+  const markTime=Math.min(...prior), nitro=K5Race.totals(snapshot).legs[ix]?.use===true;
   function frameStep(now){
    if(bad||snapshot!==r)return;
    if(zero===null)zero=now;
-   const clock=Math.min(1,(now-zero)/duration)*until;
+   const progress=Math.min(1,(now-zero)/duration),clock=progress*until;
    animation.clock=clock;
    if(ix===9)animation.crossed=animation.finish.filter(x=>x.t<=clock+markTime);
-   gfx.paint(motion.stage(ix,prior,today,clock),ix,true);
+   gfx.paint(motion.stage(ix,prior,today,clock),ix,true,nitro?progress:null);
    if(clock<until){frame=requestAnimationFrame(frameStep);return;}
    frame=0;act("settle");
   }
@@ -156,7 +159,7 @@
    const current=action==="end"?(r??K5Save.get(K5Save.RACE)):r;
    const result=await K5Race.request(action,current,value);
    if(result.ok||result.reason==="stale"||result.reason==="resume"){await refresh();return;}
-   if(result.reason==="storage"){message(t("storage"));return;}
+   if(result.reason==="storage"){message(t("storage"));if(action==="next"){shown("next",true);$("next").focus({preventScroll:true});}return;}
    noGo(result.reason);
   }finally{busy=false;}
  }
