@@ -16,8 +16,12 @@ const K5View=(()=>{
   if(removed.length!==4)throw Error('Schválená dráha L4 nemá očakávanú štruktúru.');
   removed.forEach(o=>o.removeFromParent());scene.add(track);
   const removedNames=removed.map(o=>o.name),artNodes=track.getObjectsByProperty("isMesh",true).filter(n=>n.name.startsWith("ART_K7_")).length;
-  const fleet=nodes.map(n=>n.root);
-  fleet.forEach(o=>scene.add(o));
+  const trackLevel=Number.isInteger(profile.trackLevel)&&profile.trackLevel>=1&&profile.trackLevel<=5?profile.trackLevel:1;
+  const scenery=K12TrackArt.build(T,track,trackLevel,ROUTE_K5);
+  const fleet=nodes.map(n=>n.root), visualScale=K12TrackArt.scale;
+  // Only here, after loading a fresh instance, not in the Garage assets or
+  // motion sampler. All local children (including nitro) inherit the scale.
+  fleet.forEach(o=>{o.scale.multiplyScalar(visualScale);scene.add(o);});
   const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   renderer.domElement.setAttribute('aria-label',K7Text.t('canvasAria'));view.prepend(renderer.domElement);
@@ -26,7 +30,7 @@ const K5View=(()=>{
   const z=new T.DirectionalLight('#dfebff',.52);z.position.set(33,14,24);scene.add(z);
   const patches=fleet.map((_,i)=>{
    const holder=new T.Group(),flat=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:'#394d48',transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
-   flat.rotation.x=-Math.PI*.5;flat.scale.set(motion.width[i]*.56,motion.length[i]*.49,1);
+   flat.rotation.x=-Math.PI*.5;flat.scale.set(motion.width[i]*.56*visualScale,motion.length[i]*.49*visualScale,1);
    holder.add(flat);scene.add(holder);return holder;
   });
   const camera=new T.PerspectiveCamera(46,1,.1,350),tag=$('player-tag');
@@ -66,15 +70,15 @@ const K5View=(()=>{
     }
    }
    renderer.render(scene,camera);draws++;
-   const pt=fleet[0].position.clone().add(new T.Vector3(0,1.70,0)).project(camera);
+   const pt=fleet[0].position.clone().add(new T.Vector3(0,1.70*visualScale,0)).project(camera);
    tag.hidden=!(Math.abs(pt.x)<.92&&Math.abs(pt.y)<.91&&pt.z>=-1&&pt.z<=1);
    if(!tag.hidden){tag.style.left=((pt.x*.5+.5)*w)+"px";tag.style.top=((.5-pt.y*.5)*h)+"px";}
    bounds={w,h,draws,triangles:renderer.info.render.triangles,poses,stage:profile.stage,variants:opponents.map(p=>[p.id,p.tier]),
-    position:fleet.map(o=>o.position.toArray()),art:"L4_K7",removed:removedNames,artNodes,models:nodes.map(n=>n.info),nitro:nitro.inspect()};
+    position:fleet.map(o=>o.position.toArray()),art:trackLevel===4?"L4_K7":"L"+trackLevel+"_K1",trackLevel,sceneryNodes:scenery.shown,sceneryExtraNodes:scenery.extraNodes,sceneryDetail:scenery.metrics,removed:removedNames,artNodes,models:nodes.map(n=>n.info),nitro:nitro.inspect()};
   }
   const observer=new ResizeObserver(()=>{if(last)paint(last.poses,last.ix,last.driving,last.nitroProgress);});
   observer.observe(view);
-  return {paint,inspect:()=>bounds,dispose(){observer.disconnect();nitro.dispose();renderer.dispose();renderer.domElement.remove();}};
+  return {paint,inspect:()=>bounds,dispose(){observer.disconnect();nitro.dispose();scenery.dispose();renderer.dispose();renderer.domElement.remove();}};
  }
  return {build};
 })();

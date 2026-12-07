@@ -33,12 +33,14 @@ const K5Save=(()=>{
         if(!K7Questions.revision)return {reason:"bank"};
         if(!K7Questions.pool(lang,rocnik))return {reason:"coverage"};
       }
-      if(frozen)return {ok:true,id,lot,lang,stage:frozen.stage,grade:frozen.grade,paint:frozen.paint};
+      const trackLevel=frozen?K8Pohar.roundLevel(frozen):K8Pohar.trackLevel(s);
+      if(trackLevel===null)return {reason:"invalid"};
+      if(frozen)return {ok:true,id,lot,lang,stage:frozen.stage,grade:frozen.grade,paint:frozen.paint,trackLevel};
       const stage=(id==="roadster"?s.priebeh.garazUpravyL1:s.priebeh.garazUpravyAuta?.[id])?.stupen??0;
       if(!Number.isInteger(stage)||stage<0||stage>5)return {reason:"stage"};
       const paint=MestoGarazLak.view(s,id);
       if(!paint.available)return {reason:"bad-pick"};
-      return {ok:true,id,lot,lang,grade:rocnik,stage,paint:paint.id};
+      return {ok:true,id,lot,lang,grade:rocnik,stage,paint:paint.id,trackLevel};
     }catch(_){return {reason:"bad-pick"};}
   }
   async function pick(id,lot){
@@ -63,7 +65,7 @@ const K5Save=(()=>{
       return fn(cup.round,(next,win=false)=>{
         const proposed=K8Pohar.transaction(s,cup,next,win,d);
         if(!proposed||!platnyHernyStav(proposed))throw Error("Invalid cup transaction");
-        // Finish, daily lock receipt and +100 balance are ONE durable write.
+        // Finish, daily lock receipt and the frozen level’s prize are ONE durable write.
         // Lock key is shared with native city writes, including purchases/debits.
         return (save(PROFILE,proposed),next);
       },{profile:s,day:d,locked});

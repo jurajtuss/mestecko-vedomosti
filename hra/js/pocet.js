@@ -57,7 +57,6 @@ const MestoPocet = (() => {
   function nakup(id) {
     if (typeof id === "string" && /^[a-z0-9_]+$/.test(id)) send("nakup-" + id);
   }
-  function hlavolam() { send("hlavolam-hotovy"); }
   function rodicia() { send("pre-rodicov"); }
   function kofi() { send("kofi"); }
 
@@ -69,7 +68,7 @@ const MestoPocet = (() => {
   document.addEventListener("DOMContentLoaded", flush);
   window.addEventListener("load", flush);
 
-  const api = { send, flush, allowed, jazyk, start, rocnik, otazka, nakup, hlavolam, rodicia, kofi };
+  const api = { send, flush, allowed, jazyk, start, rocnik, otazka, nakup, rodicia, kofi };
   window.MestoPocet = api;
   return api;
 })();

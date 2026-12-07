@@ -42,7 +42,7 @@
   else gfx.paint(motion.stopping(r.index,K5Race.totals(r,r.index).total),r.index,false);
  }
  async function load(info){
-  const key=[info.id,info.stage,info.paint].join("/");
+  const key=[info.id,info.stage,info.paint,info.trackLevel].join("/");
   if(gfxKey===key&&gfx){staticPose();beginMotion();return;}
   if(gfx){gfx.dispose();gfx=null;}
   const stamp=++loading;gfxKey=key;
@@ -76,12 +76,16 @@
  }
  function render(){
   clearTimeout(nextTimer);bad="";shown("notice",false);shown("race-layout",true);
-  shown("race-progress",!!r);if(r)fill("race-progress",String(r.index+1)+" / 10");
+  const level=access.trackLevel;
+  fill("camera-title",t("track",{level}));
+  shown("race-progress",true);
+  fill("race-progress","L"+level+(r?" · "+(r.index+1)+" / 10":""));
   for(const id of ["ready","question","travel","finish"])shown(id,false);
   message("");
   document.body.dataset.k5State=r?.phase??"ready";delete document.body.dataset.k5Reason;
   if(!r){
    fill("profile-caption",K7Text.car(access.id)+" S"+access.stage+" · "+MestoJazyky[access.lang].rocnik+" "+String(access.grade));
+   fill("track-reward",t("trackReward",{amount:K8Pohar.rewardFor(level)}));
    shown("ready",true);fill("race-status",t("standing"));
    leaderboard(access.stage,[0,0,0,0],false);staticPose();$("start").disabled=!gfx;return;
   }
@@ -106,9 +110,10 @@
   fill("finish-copy",t("result",{correct:time.correct,car:K7Text.car(r.id),stage:r.stage,time:fmt(tot[0])}));
   fill("finish-rivals",t("cupRivals"));
   const lock=K5Save.cupStatus().locked;
-  shown("daily-trophy",r.award===100);
-  fill("cup-receipt",r.award===100?t("cupAward"):t("cupNoAward"));
-  if(r.award===100&&lock)fill("cup-receipt",t("cupAward")+" "+t("day-locked"));
+  const awarded=r.award>0;
+  shown("daily-trophy",awarded);
+  const receipt=awarded?t("cupAward",{amount:r.award}):t("cupNoAward");
+  fill("cup-receipt",receipt+(awarded&&lock?" "+t("day-locked"):""));
   shown("again",!lock);shown("finish-garage",lock);
   $("finish-heading").focus({preventScroll:true});
  }

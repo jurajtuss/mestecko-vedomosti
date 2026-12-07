@@ -17,17 +17,16 @@ const houseNamesEn=["Bookshop","Sloped-roof tower","Brick tower","Bell tower","G
       "Town residence","Arcaded house","Shop with a yellow awning","Rooftop garden","Shop in the arcade","Sweet shop under the awning"];
 
 const vyberStavby = {
-  sk:["Čo chceš postaviť?","Získať viac mincí","Park","Vyber si stavbu na mape alebo na obrázku. Každá správna odpoveď pomôže dokončiť jej ďalšiu časť."],
-  en:["What will you build?","Earn more coins","Park","Choose a building on the map or in the pictures. Each correct answer helps you finish its next part."],
-  de:["Was möchtest du bauen?","Mehr Münzen verdienen","Park","Wähle ein Bauwerk auf der Karte oder auf einem Bild. Jede richtige Antwort hilft dir, den nächsten Teil zu bauen."],
-  ru:["Что хочешь построить?","Заработать больше монет","Парк","Выбери постройку на карте или на картинке. Каждый верный ответ помогает построить следующую часть."],
-  "zh-Hans":["你想建什么？","赚更多金币","公园","在地图上或图片中选一座建筑。每答对一题，就离建好下一部分更近一步。"],
-  ja:["何を建てたい？","もっとコインをかせぐ","公園","地図か絵から建物を選んでね。問題に正解するたびに、次の部分が少しずつできていくよ。"],
-  hi:["तुम क्या बनाना चाहोगे?","और सिक्के कमाओ","पार्क","नक्शे पर या तस्वीरों में कोई इमारत चुनो। हर सही जवाब से उसका अगला हिस्सा बनाने में मदद मिलेगी।"]
+  sk:["Čo chceš postaviť?",null,"Park","Vyber si stavbu na mape alebo na obrázku. Každá správna odpoveď pomôže dokončiť jej ďalšiu časť."],
+  en:["What will you build?",null,"Park","Choose a building on the map or in the pictures. Each correct answer helps you finish its next part."],
+  de:["Was möchtest du bauen?",null,"Park","Wähle ein Bauwerk auf der Karte oder auf einem Bild. Jede richtige Antwort hilft dir, den nächsten Teil zu bauen."],
+  ru:["Что хочешь построить?",null,"Парк","Выбери постройку на карте или на картинке. Каждый верный ответ помогает построить следующую часть."],
+  "zh-Hans":["你想建什么？",null,"公园","在地图上或图片中选一座建筑。每答对一题，就离建好下一部分更近一步。"],
+  ja:["何を建てたい？",null,"公園","地図か絵から建物を選んでね。問題に正解するたびに、次の部分が少しずつできていくよ。"],
+  hi:["तुम क्या बनाना चाहोगे?",null,"पार्क","नक्शे पर या तस्वीरों में कोई इमारत चुनो। हर सही जवाब से उसका अगला हिस्सा बनाने में मदद मिलेगी।"]
 };
 function nazovStavby(id,nastavenia) {
   const words=vyberStavby[kodRozhrania(nastavenia)];
-  if(id==="hlavolamy")return words[1];
   if(id==="k-parkom")return pokracovanieStavby[kodRozhrania(nastavenia)][0];
   if(/^P[1-3]$/.test(id))return words[2]+" "+id.slice(1);
   if(NAZVY_PREVADZOK[id]) return hernyText(nastavenia,...NAZVY_PREVADZOK[id]);
@@ -43,8 +42,7 @@ const pokracovanieStavby={
   ja:["公園をめざそう","もっと問題に挑戦","完成！","次の建物","次は何をしたい？","工場の建物を建てよう","機械を取り付けよう","生産を始めよう"],
   hi:["पार्क की ओर","और सवाल","पूरा हो गया!","नई इमारत","अब तुम क्या करना चाहोगे?","कारखाने का हॉल बनाओ","मशीनें लगाओ","उत्पादन शुरू करो"]
 };
-function nazovTreningu(predmet,n){
-  const vetva=MestoStavba.branch(predmet,n.jazyk);
+function nazovTreningu(predmet,n,vetva=MestoStavba.branches(predmet,MestoPredmety.settings({nastavenia:n}))[0]){
   const mena={domy:["Domy a parky","Houses and parks"],auto:["Garáž a auto","Garage and car"],
     tovarne:["Továrne","Factories"],draha:NAZVY_PREVADZOK.TR,stadion:["Štadión a tím","Stadium and team"]};
   return hernyText(n,...mena[vetva]);
@@ -80,11 +78,15 @@ const slovaNavigacie={
   hi:{progress:"मेरी प्रगति",look:"रंग-रूप",upgrades:"सुधार",town:"अपने शहर का नाम रखो और घरों का रंग चुनो।",bonus:"बोनस सवाल का सही जवाब देने पर घर में कोई सरप्राइज़ मिल सकता है।",exam:"इस जाँच में दस सवाल हैं। तुम्हारे जवाबों से अगला स्तर तय होगा।"}
 };
 function temaVetvy(vetva,n){
-  const predmet={domy:"matematika",auto:"slovencina",draha:"fyzika",tovarne:n.jazyk==="sk"?"anglictina":"logika",stadion:"chemia",logika:"logika"}[vetva];
-  return temaHry(predmet,n);
+  return nazovTreningu(null,n,vetva);
 }
 function temaHry(predmet,n){
-  return MestoStavba.branch(predmet,n.jazyk)==="logika"?nazovStavby("hlavolamy",n):nazovTreningu(predmet,n);
+  // Generic subject/garage labels retain their old topic names. Actual
+  // construction cards and progress labels use their explicit branch.
+  if(predmet==="logika"&&n.jazyk==="sk")return hernyText(n,"Logika","Logic");
+  const vetva={matematika:"domy",slovencina:"auto",anglictina:"tovarne",fyzika:"draha",
+    prirodoveda:"draha",chemia:"stadion",logika:"tovarne"}[predmet];
+  return vetva?nazovTreningu(predmet,n,vetva):"";
 }
 function popisStupna(stav,level){
   const n=stav.nastavenia;

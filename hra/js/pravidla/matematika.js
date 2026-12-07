@@ -256,13 +256,13 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   } else {
     zapisatChybuMatematiky(mat, zadanie, denne.datum);
   }
-  Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", predmet.lang || "sk", spravna, pravidla, datum, {
+  const branch = predmet.vetva ?? "domy";
+  Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", branch, spravna, pravidla, datum, {
     badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
     partial: vysledok.ciastocna === true, retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
   }));
   // A capped answer can earn credit without advancing construction.
   if (staviaPrvyDom) mat.spravneDoBonusu = priebeh.prvyDom;
-  const branch = MestoStavba.branch(predmet.subject || "matematika", predmet.lang || "sk");
   mat.kroky = priebeh.vystavba.steps[branch];
   mat.spravneDoKroku = priebeh.vystavba.partial[branch] || 0;
 

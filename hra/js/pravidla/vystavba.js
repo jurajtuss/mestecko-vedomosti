@@ -90,10 +90,28 @@ const MestoStavba = (() => {
     if(!Number.isFinite(cost) || (order.price!==undefined && cost!==order.price) || (p.mince || 0)<cost)return null;
     return {...p,mince:(p.mince || 0)-cost,vystavba:s};
   }
-  function branch(subject,lang) {
-    return {matematika:"domy",slovencina:"auto",anglictina:"tovarne",chemia:"stadion",
-      fyzika:"draha",prirodoveda:"draha",logika:lang==="en"?"tovarne":"logika"}[subject];
+  // Construction branches are chosen first. Logic is deliberately shared by
+  // two projects in lower grades, never used to infer which project was chosen.
+  function subjectFor(vetva,conf) {
+    return {domy:"matematika",auto:"slovencina",
+      tovarne:conf.jazyk==="sk"?"anglictina":"logika",
+      draha:conf.rocnik>=5?"fyzika":"prirodoveda",
+      stadion:conf.rocnik>=5?"chemia":"logika"}[vetva] ?? null;
   }
+  const branchOrder=["domy","auto","tovarne","draha","stadion"];
+  function branches(subject,conf) {
+    return branchOrder.filter(vetva=>subjectFor(vetva,conf)===subject);
+  }
+  function route(state,subject,vetva) {
+    const conf=MestoPredmety.settings(state);
+    if(conf.vek==null || state.priebeh.prvyDom!=null || !vetva || subjectFor(vetva,conf)!==subject)return null;
+    return {vetva,ciel:cielVetvy(city(state.priebeh),vetva)??null,
+      jazyk:kodRozhrania(conf),rocnik:conf.rocnik};
+  }
+  const sameRoute=(a,b)=>!!a&&!!b&&a.vetva===b.vetva&&a.ciel===b.ciel&&a.jazyk===b.jazyk&&a.rocnik===b.rocnik;
+  // A just-completed factory can legitimately change the physical card shown by
+  // the existing next-question flow, without changing its selected branch.
+  const sameBranch=(a,b)=>!!a&&!!b&&a.vetva===b.vetva&&a.jazyk===b.jazyk&&a.rocnik===b.rocnik;
   // Resolve the physical target before and after awarding a step from the same catalogue.
   const casti={auto:CASTI_AUTA,draha:CASTI_DRAHY,stadion:CASTI_STADIONA};
   const zariadenia={auto:"GAR",draha:"TR",stadion:"STD"};
@@ -106,25 +124,23 @@ const MestoStavba = (() => {
     }
     if(casti[b])return n<casti[b].length ? zariadenia[b] : null;
     if(b==="tovarne")return factoryCount(s)<4 ? "F"+(factoryCount(s)+1) : null;
-    return b==="logika"?"hlavolamy":null;
+    return null;
   }
   function hranica(b){return casti[b]?.length || (b==="tovarne"?3:1);}
   // Called only once for a confirmed regular answer; bonus, exams and purchases never enter here.
-  function answer(p,subject,lang,correct,rules,day,flags={}) {
+  function answer(p,subject,b,correct,rules,day,flags={}) {
+    if(!branchOrder.includes(b))throw Error("Unknown construction branch");
     MestoPrijem.update(p,Date.now(),"answer",null);
-    const s=cloneCity(p), b=branch(subject,lang);
-    if(!b)throw Error("Unknown school subject");
+    const s=cloneCity(p);
     const daily=p.denneOdmeny && p.denneOdmeny.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
     const before=p.mince || 0;let coins=before;
-    // K26: "Earn more coins" (SK Logic) pays double for regular answers and stays outside the daily coin cap.
-    const mimoStropu=b==="logika", nasobok=mimoStropu?2:1;
-    function credit(value){if(mimoStropu){coins+=value;return;}const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
+    function credit(value){const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
     const result={};
     const uvod = staviaDom(p) && subject === "matematika";
     if(correct){
-      p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena*nasobok);
+      p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena);
       const t=s.tasks;
-      if(b==="tovarne")t.factory++;if(b==="domy")t.math++;if(b==="stadion")t.chemistry++;
+      if(b==="tovarne")t.factory++;if(b==="domy")t.math++;if(b==="stadion"&&subject==="chemia")t.chemistry++;
       if(flags.badge && !t.badges.includes(flags.badge))t.badges.push(flags.badge);
       if(flags.retry)t.repeats++;
       if(flags.fixed)t.fixes++;
@@ -140,7 +156,7 @@ const MestoStavba = (() => {
             s.partial[b]-=rules.prahKroku;
             const id=cielVetvy(s,b);
             s.steps[b]++;
-            if(id && id!=="hlavolamy"){
+            if(id){
               const dalsi=cielVetvy(s,b);
               const celkom=hranica(b);
               result.stavba={id,faza:celkom===1?1:progress(s,id),celkom,
@@ -157,8 +173,8 @@ const MestoStavba = (() => {
       }
     }else{
       s.tasks.streak=0;
-      if(flags.partial)credit(rules.odmena*nasobok/2);
-      else if(mimoStropu || daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
+      if(flags.partial)credit(rules.odmena/2);
+      else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
     p.vystavba=s;p.denneOdmeny=daily;p.mince=coins;
     p.postaveneDomy=obytneDomy(p,s);
@@ -170,13 +186,13 @@ const MestoStavba = (() => {
     if(staviaDom(p))return [{id:"06",predmet:"matematika",postup:p.prvyDom,prah:10,faza:0}];
     const s=city(p), conf=MestoPredmety.settings(state);
     const targets=[];
-    for(const predmet of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]) {
-      const vetva=branch(predmet,conf.jazyk), id=cielVetvy(s,vetva);
-      if(!id)continue;
+    for(const vetva of branchOrder) {
+      const predmet=subjectFor(vetva,conf), id=cielVetvy(s,vetva);
+      if(!predmet||!id)continue;
       const rec=predmet==="matematika"?stavMatematiky(p):MestoPredmety.stateFor(p,predmet);
       const spolocnaGaraz=id==="GAR" && s.steps.domy===houses.length && !built(s,"GAR");
       const kluc=spolocnaGaraz && vetva==="domy" ? "garaz-domy" : id;
-      targets.push({id,kluc,predmet,podvozok:spolocnaGaraz && vetva==="auto",celkom:hranica(vetva),postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
+      targets.push({id,kluc,predmet,vetva,podvozok:spolocnaGaraz && vetva==="auto",celkom:hranica(vetva),postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
         faza:PREVADZKY[id]?progress(s,id):0,stoji:!!PREVADZKY[id] && built(s,id)});
     }
     return targets;
@@ -184,7 +200,7 @@ const MestoStavba = (() => {
   function staveniska(state) {
     const seen=new Set();
     return ciele(state).filter(goal=>{
-      if(goal.id==="hlavolamy" || goal.id==="k-parkom" || seen.has(goal.id))return false;
+      if(goal.id==="k-parkom" || seen.has(goal.id))return false;
       seen.add(goal.id);return true;
     });
   }
@@ -192,8 +208,8 @@ const MestoStavba = (() => {
   function treningy(state,goals=ciele(state)){
     if(state.nastavenia.vek==null || state.priebeh.prvyDom!=null)return [];
     const conf=MestoPredmety.settings(state);
-    return ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]
-      .filter(predmet=>!goals.some(goal=>goal.predmet===predmet));
+    return branchOrder.map(vetva=>({predmet:subjectFor(vetva,conf),vetva}))
+      .filter(x=>x.predmet&&!goals.some(goal=>goal.vetva===x.vetva));
   }
 
   function view(p) {
@@ -208,5 +224,5 @@ const MestoStavba = (() => {
       rozvoj:{land,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {ciele,treningy,staveniska,staviaDom,city,branch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
+  return {ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
 })();

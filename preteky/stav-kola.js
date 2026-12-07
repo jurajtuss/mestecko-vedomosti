@@ -19,7 +19,9 @@ const K5Race=(()=>{
     if(!r||r.schema!==4||typeof r.token!=="string"||!Object.hasOwn(K7Auta.cars,r.id)||!integer(r.lot,Number.MAX_SAFE_INTEGER)||!integer(r.seq,Number.MAX_SAFE_INTEGER)||
        !K7Questions.good(r)||!integer(r.stage,5)||!Object.hasOwn(MestoGarazLak.cars[r.id].palette,r.paint)||
        !integer(r.index,9)||!phases.includes(r.phase)||!Array.isArray(r.history)||r.history.length!==r.index+Number(["drive","between","finish"].includes(r.phase)))return false;
-    if(r.phase==="finish"&&(r.index!==9||!K8Pohar.date(r.finishedDay)||![0,K8Pohar.reward].includes(r.award))||
+    const reward=K8Pohar.rewardFor(K8Pohar.roundLevel(r));
+    if(reward===null)return false;
+    if(r.phase==="finish"&&(r.index!==9||!K8Pohar.date(r.finishedDay)||![0,reward].includes(r.award))||
        r.phase==="between"&&r.index===9)return false;
     if(r.phase!=="finish"&&(Object.hasOwn(r,"finishedDay")||Object.hasOwn(r,"award")))return false;
     let charged=false;
@@ -57,9 +59,9 @@ const K5Race=(()=>{
         if(cup.locked)return {reason:"day-locked"};
         if(old&&valid(old)&&old.phase!=="finish")return {reason:"resume",value:old};
         const access=K5Save.access(K5Save.get(K5Save.PICK),null,cup.profile,cup.day);if(!access.ok)return access;
-        const {id,lot,grade,lang,stage,paint}=access,seed=crypto.randomUUID(),questionIds=K7Questions.draw(lang,grade,seed);
+        const {id,lot,grade,lang,stage,paint,trackLevel}=access,seed=crypto.randomUUID(),questionIds=K7Questions.draw(lang,grade,seed);
         if(!questionIds)return {reason:"coverage"};
-        const r={schema:4,token:crypto.randomUUID(),id,lot,stage,grade,lang,paint,seed,qrev:K7Questions.revision,questionIds,phase:"question",index:0,seq:0,answer:null,history:[]};
+        const r={schema:4,token:crypto.randomUUID(),id,lot,stage,grade,lang,paint,trackLevel,seed,qrev:K7Questions.revision,questionIds,phase:"question",index:0,seq:0,answer:null,history:[]};
         return {ok:true,value:save(r)};
       }
       if(action==="end"){
@@ -88,7 +90,7 @@ const K5Race=(()=>{
       if(r.phase==="finish"){
         const [own,...rivals]=totals(r).total;
         win=rivals.every(t=>own<t);
-        r.finishedDay=cup.day;r.award=win?K8Pohar.reward:0;
+        r.finishedDay=cup.day;r.award=win?K8Pohar.rewardFor(K8Pohar.roundLevel(r)):0;
       }
       if(!valid(r))return {reason:"invalid"};
       return {ok:true,value:save(r,win)};

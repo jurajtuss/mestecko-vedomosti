@@ -1,6 +1,15 @@
 "use strict";
 const K8Pohar=(()=>{
- const key="preteky3dV1", reward=100;
+ const key="preteky3dV1";
+ const supportedLevel=n=>Number.isInteger(n)&&n>=1&&n<=5;
+ function trackLevel(s){
+  const level=MestoStavba.city(s.priebeh).levels?.TR;
+  // Native track progression is purchased and saved; steps alone do not set a level.
+  return supportedLevel(level)?level:1;
+ }
+ // K10 rounds had no stored track level and retain the original +100 promise.
+ const roundLevel=r=>!r||!Object.hasOwn(r,"trackLevel")?1:supportedLevel(r.trackLevel)?r.trackLevel:null;
+ const rewardFor=level=>supportedLevel(level)?100*level:null;
  const date=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  function record(profile){
   const value=profile?.priebeh?.[key];
@@ -15,11 +24,13 @@ const K8Pohar=(()=>{
  const locked=(r,d)=>!!r?.wins&&Object.hasOwn(r.wins,d);
  function transaction(s,r,next,win,d){
   if(!r||!date(d))return null;
-  if(win&&(locked(r,d)||next?.phase!=="finish"||!next.token||next.finishedDay!==d||next.award!==reward))return null;
+  const level=roundLevel(next), reward=rewardFor(level);
+  if(win&&(locked(r,d)||next?.phase!=="finish"||!next.token||r.round?.token!==next.token||
+    roundLevel(r.round)!==level||reward===null||next.finishedDay!==d||next.award!==reward))return null;
   const balance=s.priebeh.mince??0;
   if(win&&(!Number.isFinite(balance)||balance<0||balance+reward>Number.MAX_SAFE_INTEGER))return null;
   const wins=win?{...r.wins,[d]:next.token}:r.wins;
   return {...s,revizia:s.revizia+1,priebeh:{...s.priebeh,[key]:{round:next,wins},...(win?{mince:balance+reward}:{})}};
  }
- return {key,reward,record,canEnter,day,date,locked,transaction};
+ return {key,trackLevel,roundLevel,rewardFor,record,canEnter,day,date,locked,transaction};
 })();

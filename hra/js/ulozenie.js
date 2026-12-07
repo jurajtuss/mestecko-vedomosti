@@ -197,6 +197,9 @@ function vytvoritUlozenieHry({
       obnovitPocitadlaRocnika(stav.priebeh);
       result.migrovane=true;
     }
+    // Cancel unresolved attempts from the removed activity without resetting
+    // any subject history, accumulated progress, or earned coins.
+    if(MestoPredmety.retireCoinAttempts(stav.priebeh,n.jazyk))result.migrovane=true;
     return result;
   }
 
@@ -317,9 +320,11 @@ function vytvoritUlozenieHry({
 
     // After changing school year, keep the town and the practice levels.
     // Evidence for the next promotion must come from the new curriculum.
-    if (stav.nastavenia.vek !== null &&
-        MestoPredmety.settings(stav).rocnik !== MestoPredmety.settings(navrh).rocnik) {
-      obnovitPocitadlaRocnika(navrh.priebeh);
+    if (stav.nastavenia.vek !== null) {
+      const inyRocnik=MestoPredmety.settings(stav).rocnik!==MestoPredmety.settings(navrh).rocnik;
+      const inyJazyk=kodRozhrania(stav.nastavenia)!==kodRozhrania(navrh.nastavenia);
+      if(inyRocnik)obnovitPocitadlaRocnika(navrh.priebeh);
+      if(inyRocnik||inyJazyk)MestoPredmety.invalidateRoutes(navrh.priebeh);
     }
     navrh.revizia += 1;
     if (!platnyHernyStav(navrh)) throw new TypeError("Neplatný návrh uloženia.");
