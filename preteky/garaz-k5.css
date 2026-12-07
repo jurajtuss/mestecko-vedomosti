@@ -1,0 +1,4 @@
+#garaz-l1 .k5-garage-start{display:grid;min-width:0;gap:6px;border:1px solid #aebfa7;background:#f7ecd5;padding:8px;border-radius:10px}
+#garaz-l1 .k5-garage-start p{font-size:.82rem}
+#garaz-l1 .k5-garage-start button{min-height:44px;background:#325e4f;color:white;border-color:#264c40}
+#garaz-l1 .k5-garage-start[hidden]{display:none}

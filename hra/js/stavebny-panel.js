@@ -181,8 +181,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const detail=n+"/"+(list?list.length:3)+(status?" · "+name(status):"")+(isBuilt?" · L"+(s.levels[id] || 1):"");
       row(name(labels),detail);
     }
-    const count=s.carUp,cost=MestoStavba.itemPrice(300,1.30,count);
-    row(tr("Vylepšenia auta","Car upgrades"),count+"/8 · +"+(12*count)+" km/h",...(count<8?[action(money(cost),purchase("car","car","coins",cost,count),!MestoStavba.built(s,"GAR") || coins<cost)]:[]));
     if(s.steps.stadion>=5){
       row(tr("Futbalový tím","Football team"),tr("Sila tímu","Team strength")+" "+MestoStavba.teamStrength(s)+" · "+tr("Tréningy","Training")+" "+(s.steps.stadion-5));
       s.players.forEach((level,i)=>{

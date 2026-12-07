@@ -82,9 +82,6 @@ const MestoStavba = (() => {
       if(method==="voucher"){if(!district || vouchers(s)<1)return null;s.vouchersUsed++;cost=0;}
       else if(method==="coins"){cost=next.cost;}else return null;
       (district?s.district:s.levels)[id]=next.level+1;
-    }else if(type==="car"){
-      if(method!=="coins" || !built(s,"GAR") || s.carUp>=8 || expected!==s.carUp)return null;
-      cost=itemPrice(300,1.3,s.carUp);s.carUp++;
     }else if(type==="player"){
       if(method!=="coins" || !Number.isInteger(id) || id<0 || id>=s.players.length || s.steps.stadion<5 ||
         s.players[id]>=10 || s.players[id]!==expected)return null;

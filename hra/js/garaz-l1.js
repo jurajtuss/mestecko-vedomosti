@@ -125,6 +125,7 @@ const MestoGarazL1 = (() => {
     ui.inventory.select.id="g-active-car";
     ui.inventory.who.htmlFor=ui.inventory.select.id;
     ui.inventory.select.onchange=()=>{if(!ui.inventory.select.disabled)select(ui.inventory.select.value);};
+    if(typeof K5Garage!=="undefined")ui.k5=K5Garage.button(ui.inventory.root,()=>selected?owned(selected):null);
     ui.inside.onclick=()=>{out=false;update(true)};
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
@@ -273,6 +274,7 @@ const MestoGarazL1 = (() => {
       select.replaceChildren(...inventory.owned.map(o=>new Option(MestoGarazObchodText.name(lang,o.id),o.id)));
     }
     if(selected)select.value=selected;
+    ui.k5?.set(selected?owned(selected):null);
   }
   function update(force=false){
     if(!ui?.dialog.open)return;

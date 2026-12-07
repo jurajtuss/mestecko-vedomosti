@@ -2,14 +2,14 @@
 const MestoMini = (() => {
   const kinds={
     vystava:{name:["Výstava áut","Car show"],branch:"auto",need:3,subject:"slovencina"},
-    preteky:{name:["Preteky","Race"],branch:"draha",need:5,subject:"fyzika"},
     zapas:{name:["Futbalový zápas","Football match"],branch:"stadion",need:5,subject:"chemia"}
   };
-  function subject(kind,conf){return (kind==="preteky" || kind==="zapas") && conf.rocnik<5?"prirodoveda":kinds[kind].subject;}
+  function subject(kind,conf){return kind==="zapas" && conf.rocnik<5?"prirodoveda":kinds[kind].subject;}
+  const active=p=>Object.hasOwn(kinds,p?.minihra?.kind)?p.minihra:null;
   function start(st,kind){
     if (st.priebeh.prvyDom != null) return null;
     const p=st.priebeh,k=kinds[kind],city=MestoStavba.city(p);
-    if(!k || p.minihra || city.steps[k.branch]<k.need)return null;
+    if(!k || active(p) || city.steps[k.branch]<k.need)return null;
     const conf=MestoPredmety.settings(st),school=subject(kind,conf),rec=MestoPredmety.stateFor(p,school);
     const core=MestoUcivo.pool(school,rec.uroven,rec.uroven,conf);
     const pairs=MestoDvojice.pool(school,rec.uroven,conf.rocnik,conf);
@@ -22,7 +22,7 @@ const MestoMini = (() => {
     return {...p,ucivo:{...p.ucivo,[school]:rec},minihra:game};
   }
   function question(st){
-    const game=st.priebeh.minihra;
+    const game=active(st.priebeh);
     if(!game || game.index===3)return null;
     const conf=MestoPredmety.settings(st),school=subject(game.kind,conf),rec=MestoPredmety.stateFor(st.priebeh,school);
     let task=game.questions[game.index];
@@ -32,10 +32,10 @@ const MestoMini = (() => {
     return {...MestoPredmety.shown({task,shuffle:(game.seed+game.index*.317)%1},school,rec,conf),school};
   }
   function wins(kind,score,city){
-    return score===3 || (score>=2 && (kind==="vystava" || (kind==="preteky" && city.carUp>0) || (kind==="zapas" && MestoStavba.teamStrength(city)>7)));
+    return Object.hasOwn(kinds,kind) && (score===3 || (score>=2 && (kind==="vystava" || (kind==="zapas" && MestoStavba.teamStrength(city)>7))));
   }
   function answer(st,id,index,taskId,value,day=miestnyDatum(),lang=null){
-    const p=st.priebeh,g=p.minihra;
+    const p=st.priebeh,g=active(p);
     if(lang && st.nastavenia.jazyk!==lang)return null;
     if(!g || g.id!==id || g.index!==index || index>=3 || !String(value).trim())return null;
     const q=question(st);if(q.task.idOtazky!==taskId)return null;
@@ -66,6 +66,6 @@ const MestoMini = (() => {
     MestoPrijem.update(progress,Date.now(),"answer",null);
     return progress;
   }
-  function finish(p,id){return p.minihra?.id===id && p.minihra.index===3?{...p,minihra:null}:null;}
-  return {kinds,start,question,answer,finish,wins};
+  function finish(p,id){return active(p)?.id===id && p.minihra.index===3?{...p,minihra:null}:null;}
+  return {kinds,active,start,question,answer,finish,wins};
 })();

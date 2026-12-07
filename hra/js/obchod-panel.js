@@ -21,7 +21,7 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
   }
   info.onclick=()=>setHelpOpen(helpBox.hidden);
   function dismiss(){
-    const g=read()?.priebeh.minihra;
+    const g=MestoMini.active(read()?.priebeh);
     if(mode==="games" && g?.index===3){
       save(s=>MestoMini.finish(s.priebeh,g.id),close);
     } else close();
@@ -124,21 +124,21 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
         if(result && celebration===p.minihra?.id && m.ohnostroj)MestoKresba.bursts(g,287,40,.43);
       }else{
         g.fillStyle="#a28f77";g.fillRect(0,107,480,4);
-        const nitro=kind==="preteky" && p.minihra?.lastGood;
-        if(nitro){g.fillStyle="#f3b053";g.beginPath();g.moveTo(143,93);g.lineTo(72,104);g.lineTo(148,105);g.fill();}
-        if(kind==="vystava")MestoKresba.exhibit(g,245,114,200,Math.min(10,city.steps.auto));
-        else MestoKresba.sprite(g,10,245,114,200);
+        MestoKresba.exhibit(g,245,114,200,Math.min(10,city.steps.auto));
       }
     });
     if(kind==="vystava"){const n=Math.min(10,city.steps.auto);body.append(el("p",tr("Diely auta","Car parts")+" · "+n+"/10 · "+CASTI_AUTA.slice(0,n).map(a=>tr(...a)).join(", ")));}
-    if(kind==="preteky")body.append(el("p",(90+12*city.carUp)+" km/h"+(p.minihra?.lastGood?" · "+tr("Nitro!","Nitro!"):"")));
     if(kind==="zapas")body.append(el("p",tr("Tvoj tím","Your team")+" "+MestoStavba.teamStrength(city)+" · "+tr("Sila súpera","Opponent strength")+" 7"));
   }
   function games(body,st){
-    const p=st.priebeh,g=p.minihra,city=MestoStavba.city(p);
+    const p=st.priebeh,g=MestoMini.active(p),city=MestoStavba.city(p);
     const code=kodRozhrania(st.nastavenia), grade=MestoPredmety.settings(st).rocnik;
     const instruction=(sk,en)=>citanieSpolocneJa(tr(sk,en),code,grade);
     if(!g){
+      const cupRow=el("section",undefined,"stavba-riadok"),cup=btn(K7Text.t("cupTitle",{},code),openCup,"preteky3d");
+      cup.disabled=!K8Pohar.canEnter(st);
+      cupRow.append(el("strong",K7Text.t("cupTitle",{},code)),el("small",K7Text.t(cup.disabled?"track-locked":"cupRules",{},code)),cup);
+      body.append(cupRow);
       const entries=Object.entries(MestoMini.kinds).sort(([a],[b])=>Number(b===focusGame)-Number(a===focusGame));
       for(const [id,k] of entries){
         const n=city.steps[k.branch],a=btn(tr("Hrať","Play"),()=>save(s=>MestoMini.start(s,id)),id);
@@ -217,17 +217,17 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
     if(!dialog.open && panel.mode!=="mini")return;
     const st=read();if(!st?.nastavenia.vek){close();return;}
     const p=st.priebeh,buildings=p.vystavba;
-    if(mode==="games" && p.minihra){
+    if(mode==="games" && MestoMini.active(p)){
       if(dialog.open)dialog.close();
       panel.show("mini",()=>{
-        const g=read()?.priebeh.minihra;
+        const g=MestoMini.active(read()?.priebeh);
         if(g?.index===3)save(s=>MestoMini.finish(s.priebeh,g.id));
       });
     }else if(panel.mode==="mini"){
       panel.hide();if(!dialog.open)dialog.showModal();
     }
     const gameStats=mode==="games" && buildings
-      ? [buildings.steps,buildings.carUp,buildings.players,buildings.levels?.STD] : null;
+      ? [buildings.steps,buildings.players,buildings.levels?.STD] : null;
     const sky=mode==="shop"?MestoCas.here():null;
     const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,p.minihra,gameStats,sky?.season,sky?sky.night>=.5:null]);
     if(key===lastKey){wallet();return;}lastKey=key;
@@ -240,7 +240,7 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
     title.textContent=tr(...titles[mode]);
     body.replaceChildren();
-    dialog.classList.toggle("aktivna-minihra",mode==="games" && Boolean(p.minihra));
+    dialog.classList.toggle("aktivna-minihra",mode==="games" && Boolean(MestoMini.active(p)));
     if(mode==="games"){
       helpBox.textContent=games(body,st);
     }else{
@@ -250,7 +250,14 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
     if(focused)[...dialog.querySelectorAll("[data-key]")].find(a=>a.dataset.key===focused)?.focus({preventScroll:true});dialog.scrollTop=scroll;
   }
   document.getElementById("otvor-obchod").onclick=()=>open("shop");
-  document.addEventListener("mesto:mini",e=>open("games",({GAR:"vystava",TR:"preteky",STD:"zapas"})[e.detail]));
+  function openCup(){
+    if(!K8Pohar.canEnter(read())){open("games");return;}
+    location.assign("../preteky/index.html");
+  }
+  document.addEventListener("mesto:mini",e=>{
+    if(e.detail==="TR"){openCup();return;}
+    open("games",({GAR:"vystava",STD:"zapas"})[e.detail]);
+  });
   document.addEventListener("mesto:cas",()=>{
     updateSky(document.getElementById("stavba-obsah"));
     if(dialog.open && mode==="shop")sync();
