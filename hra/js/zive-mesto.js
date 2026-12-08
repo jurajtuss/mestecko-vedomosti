@@ -149,7 +149,7 @@ const MestoKresba = (() => {
   }
   function tile(i,mods={}){
     const season=i===3 ? mods.season || MestoTovar.selectedSeason(mods) : null;
-    const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:i===15?["dres"]:(i<=5 || i===7 || i===8)?["moonlight"]:[];
+    const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:(i<=5 || i===7 || i===8)?["moonlight"]:[];
     const key=i+":"+relevant.filter(k=>mods[k]).join(",")+(season?":"+season:"");
     if(cache.has(key))return cache.get(key);
     const [x,y,w,h]=cells[i],can=document.createElement("canvas");can.width=w;can.height=h;
@@ -160,7 +160,7 @@ const MestoKresba = (() => {
       c.beginPath();c.moveTo(65,123);c.lineTo(178,104);c.lineTo(222,120);c.lineTo(86,151);
       c.closePath();c.fill();c.restore();
     }
-    if(mods.tricko && i===12 || mods.dres && i===15){
+    if(mods.tricko && i===12){
       const im=c.getImageData(0,0,w,h),d=im.data;
       for(let j=0;j<d.length;j+=4){
         if(d[j+3]<60)continue;
@@ -395,15 +395,6 @@ const MestoKresba = (() => {
     if(parts>=10){c.fillStyle="#4e4734";c.textAlign="center";c.font="bold 16px sans-serif";c.fillText("8",47,60);}
     c.restore();
   }
-  function bursts(c,x,y,age){
-    for(let j=0;j<3;j++){
-      const a=(age+j*.26)%1;
-      for(let k=0;k<13;k++){
-        const b=k*2*Math.PI/13,dx=Math.cos(b)*25,dy=Math.sin(b)*25;
-        stroke(c,[[x+j*22+dx*a,y-(j%2)*13+dy*a],[x+j*22+dx*(a+.12),y-(j%2)*13+dy*(a+.12)]],["#ebae48","#73dbcf","#e78781"][j],1.3);
-      }
-    }
-  }
   function glow(c,x,y,rx,ry,rgb,strength){
     c.save();c.translate(x,y);c.scale(rx,ry);
     const fade=c.createRadialGradient(0,0,0,0,0,1);
@@ -499,8 +490,6 @@ const MestoKresba = (() => {
         if(options.moonlight)lampLight(c,x,y,width);
         sprite(c,1,x,y,width,m);
       }
-    }else if(item.id==="tribuny"){
-      for(let j=0;j<4;j++)for(let k=0;k<8;k++)oval(c,22+k*10+j*2,31+j*6,3.8,2,["#307e87","#dba454"][j%2]);
     }else if(item.id==="lanovka"){
       stroke(c,[[8,27],[112,2.3]],options.moonlight?"#85888a":"#80776a",1.5);
       hangingCabin(c,54,27-(54-8)*.237,42,options.moonlight);
@@ -508,8 +497,7 @@ const MestoKresba = (() => {
       const art=spaceport(Boolean(options.moonlight));
       const height=77,width=height*art.width/art.height;
       c.drawImage(art,60-width/2,2,width,height);
-    }else if(item.id==="ohnostroj")bursts(c,36,39,.44);
-    else if(item.sprite>=0){
+    }else if(item.sprite>=0){
       const s=tile(item.sprite,m);sprite(c,item.sprite,60,74,Math.min(96,66*s.width/s.height),m);
     }else if(item.id==="strechy"){
       c.fillStyle="#d7b990";c.fillRect(34,39,50,31);
@@ -561,35 +549,6 @@ const MestoKresba = (() => {
       }
     }
     c.putImageData(im,0,0);
-  }
-  // Painted seat tops in the STD body atlases, registered in native pixels.
-  // Each patch contains x, y, width, height and a row-major, high-bit-first mask.
-  const stadiumSeatPatches={
-    2:[[23,23,25,19,"AABAAAd0AAJzQAZjMAbnMAZnOA7jOAbjOBIjOBN1KANzOAMzOAMzqAMzuAE5nAEZnAAZ3AAFzgAADgAA"],
-       [227,23,29,19,"AAgAAAJzAAd5yAGc5wAIc55AYc44AcUw4Aec84A8c88A88g0AcwwoA89soB45k4B87tIB8zJID5ybAA52gABzwAAHwAA"]],
-    3:[[21,25,27,20,"AAADAABn5ABh8gAYi4AkeEATHCAE3FAB8zAAZMwAGTMAA2TAAEmQAAkmAAElgAAtsAAEtoAAUhAAAWgAABWAAAAQAAA="],
-       [229,24,28,21,"CAAAAEAAAJnQAAJmYAAZmYAARM4AATIwAAzZwABmzAABNjQACZMgAEmbAABNkAA2yQADYNAAF0kAAaCAAAJYAAFtAAA2gAADQAA="]],
-    4:[[24,31,25,20,"AAACAAAMgABz4AHYAAOZgAZ3AA7iAAzIAA3IABnIAA2IAAzKAAzHAATNAAMlgAGSAADJYAAlkAACSAAABAAA"],
-       [78,19,126,9,"AAAAZ9/+B///A///MAAAAH7/g4//+D///B//f8D/wc///g8//+D///B//v8D//+///g9//+D///B///8D94+///g8P3eBx73A3/38Ds+86Pvg8P/+B95/A3+Z4DI7+4fHAYtLeBwx/AzAZwDIQ+5fHAd/feD//7AzvpwDc++7//g/z/yAAABAzN/wD///A=="],
-       [231,31,27,20,"CAAAB3AAAwfAAA43AAAxnAAAzMAATGYAAGJgACdmAAMzMAAzMgADc2AAdmYAAmLAAGToAARJAADNIABZMAAJAAABKAA="]],
-    5:[[52,11,213,29,"AAAAAAAAAAAAMGb9sef//oDQAAAAAAAAAAAAAAAAAAAAp+//z///3////9///ogAAAAAAAAAAAAAAAP3v//////+/////v///ufgAAAAAAAAAAAAH//f///7///3z///5///93//AAAAAAAAAAD///73///f//+ef///P///M///+AAAAAAAAf////O///5///gD///5///5v///jQAAAAAD/9///8iAAAAAAAAAAAAAAAAJ///4/yAAAAD//n/4ABtn/n///////9t/7SMAB/+P/4AAAC//8QAP/3//7//////9//+///f9AAz//8AAG7/8F///+///f//f///v/////3/v/4D//MAD7vwfv///7//7//7//////+//+/7//3B/zAD/8j/9//3/f/+v/+f/P/n//t//n/f/9/4czw/+H/////P8//2//z/5/8//9v/5/z//f/4B/n/3//+//t/3/+H/+f/P/n//j//X+f/z//4f+/j///z/+AwAAAAAAAAAAAAAAAAAH/+f//8f75////AAAAAAAAAAAAAAAAAAAAAAAAH//+R+2f//8AAAAAAAAAAAAAAAAAAAAAAAAAD//vjPH/f4AAAAAAAAAAAAAAAAAAAAAAAAAAB/7/H7//ccAAAAAAAAAAAAAAAAAAAAAAAAADh//84//weAAAAAAAAAAAAAAAAAAAAAAAAAAHjP/zn//PAAAAAAAAAAAAAAAAAAAAAAAAAAAOH/+d//zwAAAAAAAAAAAAAAAAAAAAAAAAAAAc//4P398AAAAAAAAAAAAAAAAAAAAAAAAAAAB5+fB8BfAAAAAAAAAAAAAAAAAAAAAAAAAAAAPoDwDgDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAIAGA8AAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAANPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAPIAAAN4AAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAA="]],
-  };
-  const seatOverlays=new Map();
-  function seatOverlay(level,w,h){
-    if(seatOverlays.has(level))return seatOverlays.get(level);
-    const layer=document.createElement("canvas");
-    layer.width=w;layer.height=h;
-    const ink=layer.getContext("2d");
-    ink.fillStyle="#2e97a0";
-    for(const [left,top,width,height,encoded] of stadiumSeatPatches[level]){
-      const bits=atob(encoded);
-      for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-        const bit=y*width+x;
-        if(bits.charCodeAt(bit>>3)&(128>>(bit%8)))ink.fillRect(left+x,top+y,1,1);
-      }
-    }
-    seatOverlays.set(level,layer);
-    return layer;
   }
   const beachImages=new Map();
   function beachImage(night){
@@ -734,20 +693,6 @@ const MestoKresba = (() => {
     if(!level)return;
     const {x,y,w,h}=window.MESTO_DATA.parts["STD/"+level+"/body"];
     active.pitch=[x+w*.5,y+h*(level===5?.405:.52)];
-    if(!active.options.items.tribuny || active.options.stages.STD<2)return;
-    c.save();
-    if(level===1){
-      // At L1 the two benches are drawn by milestones(), with flat-ended planks.
-      c.lineCap="butt";c.lineWidth=1.5;c.strokeStyle=active.night?"#386b77":"#36878d";
-      for(const start of [.43,.51])for(let row=0;row<3;row++){
-        const left=x+w*start,top=y+h*.27-row*2;
-        c.beginPath();c.moveTo(left+row,top);c.lineTo(left+13-row,top);c.stroke();
-      }
-    }else{
-      c.globalCompositeOperation="color";
-      c.drawImage(seatOverlay(level,w,h),x,y);
-    }
-    c.restore();
   }
   function clipBehindRoofs(c,active,x,y,width,height){
     const left=Math.floor(x-width),right=Math.ceil(x+width);
@@ -852,7 +797,7 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function draw(c,active,t,flare,reducedMotion,walker,harbourPhase=1,harbourStep){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep){
     if(!sheet)return;
     const {items:m,stages}=active.options,night=active.night;
     const sway=Math.sin(t*.8),move=(Math.sin(t*.22)+1)/2;
@@ -884,15 +829,14 @@ const MestoKresba = (() => {
     }
     if(walker)pedestrian(c,walker,m,active);
     const stadium=active.pitch || [1390,374];
-    if(stages.STD>=5){sprite(c,15,stadium[0],stadium[1]+9,6,m);if(m.maskot)sprite(c,14,stadium[0]+25,stadium[1]+19,10,m);}
+    if(stages.STD>=5)sprite(c,15,stadium[0],stadium[1]+9,6,m);
     if(m.balon)sprite(c,6,1080+70*move,157+6*Math.sin(t*.26),51,m);
     if(active.beach){
       const {image,left,top,width,height}=active.beach;
       c.drawImage(image,left,top,width,height);
     }
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : move,night);
-    if(flare>0 && m.ohnostroj)bursts(c,stadium[0]-25,stadium[1]-38,flare*.8);
     c.restore();
   }
-  return {load,preview,draw,recolor,prepare,sprite,exhibit,bursts,product,pickSquare,hitPedestrian};
+  return {load,preview,draw,recolor,prepare,sprite,exhibit,product,pickSquare,hitPedestrian};
 })();

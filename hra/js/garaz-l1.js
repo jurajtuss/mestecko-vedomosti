@@ -50,6 +50,17 @@ const MestoGarazL1 = (() => {
   let panel=null;
   let write=null,busy=false,blockedTo=0,painted="",gateTimer=0;
   let selected=null;
+  let captureCurrent=null,questionGeneration=0,questionFlight=null,questionNotice=null;
+  const resetQuestionLoad=()=>{questionGeneration++;questionFlight=null;questionNotice=null;};
+  const questionMessages={
+    sk:['Otázky sa nenačítali. Skús znova.','Novú otázku sa nepodarilo otvoriť. Skús znova.'],
+    en:['Questions did not load. Try again.','Could not open a new question. Try again.'],
+    de:['Die Fragen konnten nicht geladen werden. Versuche es erneut.','Die neue Frage konnte nicht geöffnet werden. Versuche es erneut.'],
+    ru:['Не удалось загрузить вопросы. Попробуй ещё раз.','Не удалось открыть новый вопрос. Попробуй ещё раз.'],
+    'zh-Hans':['题目未能加载，请重试。','无法打开新题目，请重试。'],
+    ja:['問題を読み込めませんでした。もう一度試してください。','新しい問題を開けませんでした。もう一度試してください。'],
+    hi:['सवाल लोड नहीं हुए। फिर कोशिश करो।','नया सवाल नहीं खुला। फिर कोशिश करो।'],
+  };
   let paintWrite=null,paintBusy=false,paintChoice=null,paintResult=null;
   let ui, frame=null, state=null, out=false, lastCount=null, fallback=null, timer=0, lastKey="", launched=false;
   const shop=()=>state.garageShop;
@@ -69,13 +80,14 @@ const MestoGarazL1 = (() => {
 
   function select(id){
     if(id===selected||!owned(id))return;
+    resetQuestionLoad();
     selected=id;paintChoice=null;paintResult=null;painted="";
     update(true);
   }
   function ensureSelection(){
     if(selected&&owned(selected))return;
     const id=owned("roadster")?"roadster":shop().owned[0]?.id??null;
-    if(id!==selected){selected=id;paintChoice=null;paintResult=null;painted="";}
+    if(id!==selected){resetQuestionLoad();selected=id;paintChoice=null;paintResult=null;painted="";}
   }
   function slots(level,n){
     const max=Math.min(level,3);
@@ -177,10 +189,24 @@ const MestoGarazL1 = (() => {
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
     ui.classic.onclick=()=>{dialog.close();document.dispatchEvent(new CustomEvent("mesto:mini",{detail:"GAR"}));};
-    ui.question.onclick=()=>{
-      if(performance.now()<blockedTo||!owned(selected))return;
-      const model=selected,lot=owned(model).lot;
-      commit(s=>MestoGarazUpravy.open(s,model,lot),false,model);
+    ui.question.onclick=async()=>{
+      if(busy||questionFlight||panel!=='upgrades'||performance.now()<blockedTo||!owned(selected))return;
+      const model=selected,lot=owned(model).lot,u=modelState()?.progress,source=captureCurrent?.();
+      if(!u||u.pending||u.stupen>=u.max||!source)return;
+      const ticket={generation:questionGeneration};
+      const current=()=>ui.dialog.open&&panel==='upgrades'&&questionGeneration===ticket.generation&&selected===model&&owned(model)?.lot===lot;
+      questionFlight=ticket;questionNotice=null;update(true);
+      let bank=null;
+      try{
+        const api=await import('./garaz-kos.mjs?v=mesto-a72b043ad638');
+        if(questionFlight===ticket&&current()&&MestoGarazUpravy.catalogueRevision===api.revision)bank=await api.prepareUpgradeCatalogue(u.conf);
+      }catch(_){/* no local fallback and no write on a failed or unavailable verified bank */}
+      if(questionFlight!==ticket)return;
+      questionFlight=null;
+      if(!current()){update(true);return;}
+      const info=questionMessages[ui.dialog.lang]||questionMessages.sk;
+      if(!bank){questionNotice=info[0];update(true);return;}
+      await commit(s=>current()&&source.matches(s)?MestoGarazUpravy.open(s,model,lot,bank,source.revision):null,false,model,info[1]);
     };
     ui.build.onclick=()=>{
       const goal=target();
@@ -190,6 +216,7 @@ const MestoGarazL1 = (() => {
     };
     dialog.addEventListener("close",()=>{
       if(dialog.open)return;
+      resetQuestionLoad();
       clearTimeout(timer);clearTimeout(gateTimer);painted="";
       if(frame){frame.remove();frame=null;}
       launched=false;lastCount=null;lastKey="";paintChoice=null;paintResult=null;selected=null;panel=null;
@@ -199,11 +226,12 @@ const MestoGarazL1 = (() => {
     if(!ui.dialog.open||ui.tools[id].hidden||busy||paintBusy)return;
     const next=panel===id?null:id;
     if(panel==="paint"&&next!=="paint"){paintChoice=null;paintResult=null;}
+    if(panel==='upgrades')resetQuestionLoad();
     panel=next;
     if(panel==="paint")out=false;
     ui.detail.scrollTop=0;update(true);
   }
-  async function commit(change,isAnswer=false,model=selected){
+  async function commit(change,isAnswer=false,model=selected,failure=null){
     if(busy||!write||!ui?.dialog.open)return;
     busy=true;ui.question.disabled=true;ui.task.inert=true;
     if(isAnswer)blockedTo=performance.now()+450;
@@ -213,9 +241,9 @@ const MestoGarazL1 = (() => {
       busy=false;
       if(ui?.dialog.open){
         update(true);
-        if(!ok){ui.message.hidden=false;ui.message.textContent=(stages[ui.dialog.lang]||stages.sk)[10];}
+        if(!ok){ui.message.hidden=false;ui.message.textContent=failure||(stages[ui.dialog.lang]||stages.sk)[10];}
         clearTimeout(gateTimer);
-        const unlock=()=>{if(ui?.dialog.open){ui.question.disabled=busy;ui.task.inert=busy;}};
+        const unlock=()=>{if(ui?.dialog.open){ui.question.disabled=busy||Boolean(questionFlight);ui.task.inert=busy;}};
         const wait=Math.max(0,blockedTo-performance.now());
         if(wait)gateTimer=setTimeout(unlock,Math.ceil(wait));
         else unlock();
@@ -241,7 +269,7 @@ const MestoGarazL1 = (() => {
         const subject=document.createElement("b");subject.className="g-subject";
         subject.textContent=temaHry(q.subject,u.conf);
         const title=document.createElement("h3");
-        title.textContent=MestoPrekladUloh.display(q.id,q.q.prompt,q.lang,u.conf.rocnik);
+        title.textContent=q.q.catalogueExact===true?q.q.prompt:MestoPrekladUloh.display(q.id,q.q.prompt,q.lang,u.conf.rocnik);
         title.lang=q.q.sourceLang||q.lang;
         const answers=document.createElement("div");
         ui.task.append(subject,title,answers);
@@ -253,12 +281,13 @@ const MestoGarazL1 = (() => {
     ui.task.inert=busy;
     ui.message.hidden=!fb;
     if(fb){
-      const sol=MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
+      const sol=fb.exact===true?fb.solution:MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
       ui.message.textContent=fb.added?"✓ "+t[6]+(model==="roadster"?": "+t[11][u.stupen-1]:""):
         fb.correct?"✓ "+t[4]:t[5]+" "+t[8]+": "+sol;
     }
     ui.question.hidden=!!q||u.stupen===u.max;
-    ui.question.disabled=busy||performance.now()<blockedTo;
+    if(questionNotice&&!q){ui.message.hidden=false;ui.message.textContent=questionNotice;}
+    ui.question.disabled=busy||Boolean(questionFlight)||performance.now()<blockedTo;
     ui.question.textContent=fb||u.seria||u.stupen?t[3]:t[2];
   }
   function showPaint(){
@@ -418,6 +447,7 @@ const MestoGarazL1 = (() => {
     state=snapshot;
     mount();
     if(ui.dialog.open)return true;
+    resetQuestionLoad();
     out=false;lastCount=null;selected=null;panel=null;ui.added.hidden=true;
     mountFrame(levelOf(snapshot));
     ui.dialog.showModal();update(true);
@@ -444,7 +474,7 @@ const MestoGarazL1 = (() => {
   window.addEventListener("garazL1:car-changed",event=>{
     if(frame&&event.detail===frame.contentWindow)update(true);
   });
-  return {open,accepts,bind(value){write=value;},bindPaint(value){paintWrite=value;},
+  return {open,accepts,bind(value,witness){write=value;captureCurrent=witness;},bindPaint(value){paintWrite=value;},
     refreshPaintWallet(mince,lakUkladanie){
       if(!state||!ui?.dialog.open)return;
       state={...state,mince,lakUkladanie};update();

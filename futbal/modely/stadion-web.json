@@ -1,0 +1,1087 @@
+{
+  "schema": "knowit-town-stadium-web-v1",
+  "source_blender_sha256": "b1eb7c4794aadc6df26d05c56fca4e7ee3c5f4ae58be541d61a34d8316dade75",
+  "units": "metres",
+  "gltf_axes": {
+    "x": "pitch length, + towards right goal",
+    "y": "up",
+    "z": "pitch width, + towards near sideline"
+  },
+  "blender_to_gltf": "(X, Z − 0.209m, −Y) for pitch and all stadiums; figures and ball are local",
+  "origin": "pitch center at grass top",
+  "pitch": {
+    "file": "ihrisko.glb",
+    "nodes": [
+      "pitch",
+      "goal_left",
+      "goal_right"
+    ],
+    "playing_rect_m": {
+      "width_z": 22,
+      "length_x": 38
+    },
+    "lateral_lines_z_m": [
+      -11,
+      11
+    ],
+    "goal_lines_x_m": [
+      -19,
+      19
+    ]
+  },
+  "architecture": [
+    {
+      "level": 1,
+      "file": "areal-l1.glb",
+      "node": "stadium_l1"
+    },
+    {
+      "level": 2,
+      "file": "areal-l2.glb",
+      "node": "stadium_l2"
+    },
+    {
+      "level": 3,
+      "file": "areal-l3.glb",
+      "node": "stadium_l3"
+    },
+    {
+      "level": 4,
+      "file": "areal-l4.glb",
+      "node": "stadium_l4"
+    },
+    {
+      "level": 5,
+      "file": "areal-l5.glb",
+      "node": "stadium_l5"
+    }
+  ],
+  "actors": {
+    "file": "postavy.glb",
+    "nodes": [
+      "home_field",
+      "home_keeper",
+      "away_field",
+      "away_keeper"
+    ],
+    "local_origin": "feet",
+    "forward": "+X",
+    "show": "Only the chosen node for each live clone; file stores four variations colocated for selection, not a formation.",
+    "body_color": "per-node <node>__jersey material",
+    "shorts_color": "per-node <node>__shorts material",
+    "contrast_pattern_color": "per-node <node>__mark material, independent from socks/gloves",
+    "team_marks": {
+      "home": "ring",
+      "away": "diagonal"
+    },
+    "source_demo_positions": [
+      {
+        "id": "figure_1",
+        "variant": "home_keeper",
+        "position_m": [
+          -17.0499992,
+          0.0,
+          -0.0
+        ],
+        "heading_deg_from_blender_plus_x": -1.0
+      },
+      {
+        "id": "figure_2",
+        "variant": "home_field",
+        "position_m": [
+          -10.3999996,
+          0.0,
+          5.0999999
+        ],
+        "heading_deg_from_blender_plus_x": 29.0
+      },
+      {
+        "id": "figure_3",
+        "variant": "home_field",
+        "position_m": [
+          -9.8500004,
+          0.0,
+          -4.23
+        ],
+        "heading_deg_from_blender_plus_x": -23.0
+      },
+      {
+        "id": "figure_4",
+        "variant": "home_field",
+        "position_m": [
+          -5.9000001,
+          0.0,
+          1.9
+        ],
+        "heading_deg_from_blender_plus_x": 7.0
+      },
+      {
+        "id": "figure_5",
+        "variant": "home_field",
+        "position_m": [
+          -3.2,
+          0.0,
+          -5.5
+        ],
+        "heading_deg_from_blender_plus_x": -9.0
+      },
+      {
+        "id": "figure_6",
+        "variant": "away_keeper",
+        "position_m": [
+          17.2000008,
+          0.0,
+          -0.0
+        ],
+        "heading_deg_from_blender_plus_x": -178.0
+      },
+      {
+        "id": "figure_7",
+        "variant": "away_field",
+        "position_m": [
+          11.3000002,
+          0.0,
+          5.1999998
+        ],
+        "heading_deg_from_blender_plus_x": 168.0
+      },
+      {
+        "id": "figure_8",
+        "variant": "away_field",
+        "position_m": [
+          8.1999998,
+          0.0,
+          -3.76
+        ],
+        "heading_deg_from_blender_plus_x": -157.0
+      },
+      {
+        "id": "figure_9",
+        "variant": "away_field",
+        "position_m": [
+          2.7,
+          0.0,
+          3.0
+        ],
+        "heading_deg_from_blender_plus_x": 174.0
+      },
+      {
+        "id": "figure_10",
+        "variant": "away_field",
+        "position_m": [
+          5.3000002,
+          0.0,
+          -5.48
+        ],
+        "heading_deg_from_blender_plus_x": -174.0
+      }
+    ]
+  },
+  "ball": {
+    "file": "lopta.glb",
+    "node": "ball",
+    "local_origin": "geometric center",
+    "rest_center_y_m": 0.1,
+    "nominal_diameter_m": 0.2
+  },
+  "camera_proposal": {
+    "fov_type": "orthographic",
+    "view_wide": {
+      "position_m": [
+        0.0,
+        33.9910011,
+        12.6000004
+      ],
+      "look_at_m": [
+        0.0,
+        0.041,
+        -0.0
+      ],
+      "horizontal_span_m": 45.4,
+      "approval_aspect": 1.6666667
+    },
+    "view_detail_static": {
+      "position_m": [
+        0.1,
+        8.1410007,
+        -2.1500001
+      ],
+      "look_at_m": [
+        -5.9000001,
+        0.311,
+        -9.9399996
+      ],
+      "horizontal_span_m": 7.8,
+      "approval_aspect": 1.6666667
+    },
+    "mobile_locator": "approved static visual locator ~9 CSS px at 320px frame; separate UI projection annotation, no mesh; integration not implemented"
+  },
+  "lights": {
+    "baked": false,
+    "files_embed_cameras_lights": false,
+    "runtime": "provide chosen environment/background and lights; no extra floor plane"
+  },
+  "visibility": "Shared pitch + one stadium level at a time; each figure variant node independently; cameras/hidden ruler/studio backdrop excluded.",
+  "source_inventory": {
+    "pitch": {
+      "source_objects": 27,
+      "nodes": 1,
+      "triangles": 6652,
+      "material_triangles": {
+        "Pruh trávy 0": 6,
+        "Pruh trávy 1": 6,
+        "Pruh trávy 2": 112,
+        "Pruh trávy 3": 4,
+        "Teplá biela · čiary a oceľ": 6524
+      },
+      "bounds_m": [
+        [
+          -19.2000008,
+          -0.088,
+          -11.1999998
+        ],
+        [
+          19.2000008,
+          0.058,
+          11.1999998
+        ]
+      ]
+    },
+    "goal_left": {
+      "source_objects": 13,
+      "nodes": 1,
+      "triangles": 1040,
+      "material_triangles": {
+        "Krémová sieť": 560,
+        "Teplá biela · čiary a oceľ": 480
+      },
+      "bounds_m": [
+        [
+          -20.5540009,
+          -0.117,
+          -1.608621
+        ],
+        [
+          -18.9449997,
+          2.1086211,
+          1.608621
+        ]
+      ]
+    },
+    "goal_right": {
+      "source_objects": 13,
+      "nodes": 1,
+      "triangles": 1040,
+      "material_triangles": {
+        "Krémová sieť": 560,
+        "Teplá biela · čiary a oceľ": 480
+      },
+      "bounds_m": [
+        [
+          18.9449997,
+          -0.117,
+          -1.608621
+        ],
+        [
+          20.5540009,
+          2.1086211,
+          1.608621
+        ]
+      ]
+    },
+    "stadium_l1": {
+      "source_objects": 1064,
+      "nodes": 1,
+      "triangles": 83552,
+      "material_triangles": {
+        "Drevo 0": 12124,
+        "Drevo 1": 13636,
+        "Drevo 2": 12832,
+        "Drevo 3": 3808,
+        "Kvety 0": 640,
+        "Kvety 1": 600,
+        "Kvety 2": 600,
+        "Kvety 3": 360,
+        "Kvety 4": 360,
+        "Lístie 0": 1040,
+        "Lístie 1": 1140,
+        "Lístie 2": 1080,
+        "Lístie 3": 1060,
+        "Lístie 4": 900,
+        "Lístie 5": 740,
+        "Okraj lúky 1": 2300,
+        "Piesok 0": 2300,
+        "Piesok 1": 2300,
+        "Piesok 2": 108,
+        "Piesok 3": 108,
+        "Terakota 0": 3676,
+        "Terakota 1": 5400,
+        "Terakota 2": 4860,
+        "Terakota 3": 4912,
+        "Terakota 4": 3888,
+        "Vápenec 0": 588,
+        "Vápenec 1": 808,
+        "Vápenec 2": 1012,
+        "Vápenec 3": 372
+      },
+      "bounds_m": [
+        [
+          -26.3999996,
+          -0.714,
+          -17.3999996
+        ],
+        [
+          26.3999996,
+          3.3654997,
+          17.9099998
+        ]
+      ]
+    },
+    "stadium_l2": {
+      "source_objects": 952,
+      "nodes": 1,
+      "triangles": 77356,
+      "material_triangles": {
+        "Drevo 0": 8932,
+        "Drevo 1": 10552,
+        "Drevo 2": 9892,
+        "Drevo 3": 2992,
+        "Kvety 0": 480,
+        "Kvety 1": 440,
+        "Kvety 2": 440,
+        "Kvety 3": 280,
+        "Kvety 4": 280,
+        "Lístie 0": 700,
+        "Lístie 1": 760,
+        "Lístie 2": 700,
+        "Lístie 3": 680,
+        "Lístie 4": 520,
+        "Lístie 5": 440,
+        "Okraj lúky 1": 2300,
+        "Piesok 0": 2300,
+        "Piesok 1": 2300,
+        "Piesok 2": 108,
+        "Piesok 3": 108,
+        "Rast · drevená doska 0": 756,
+        "Rast · drevená doska 1": 756,
+        "Rast · drevená doska 2": 432,
+        "Rast · drevená doska 3": 4784,
+        "Rast · modrá vlajka": 12,
+        "Rast · plášť 3": 20,
+        "Rast · tehlová látka": 20,
+        "Rast · tmavý nosník": 16,
+        "Terakota 0": 3676,
+        "Terakota 1": 5400,
+        "Terakota 2": 4860,
+        "Terakota 3": 4912,
+        "Terakota 4": 3888,
+        "Vápenec 0": 548,
+        "Vápenec 1": 768,
+        "Vápenec 2": 972,
+        "Vápenec 3": 332
+      },
+      "bounds_m": [
+        [
+          -26.3999996,
+          -0.714,
+          -17.3999996
+        ],
+        [
+          26.3999996,
+          4.1409998,
+          17.9099998
+        ]
+      ]
+    },
+    "stadium_l3": {
+      "source_objects": 852,
+      "nodes": 1,
+      "triangles": 66628,
+      "material_triangles": {
+        "Drevo 0": 6956,
+        "Drevo 1": 8164,
+        "Drevo 2": 7468,
+        "Drevo 3": 2224,
+        "Kvety 0": 420,
+        "Kvety 1": 400,
+        "Kvety 2": 440,
+        "Kvety 3": 280,
+        "Kvety 4": 240,
+        "Lístie 0": 600,
+        "Lístie 1": 640,
+        "Lístie 2": 620,
+        "Lístie 3": 560,
+        "Lístie 4": 500,
+        "Lístie 5": 420,
+        "Okraj lúky 1": 1340,
+        "Piesok 0": 2300,
+        "Piesok 1": 2300,
+        "Piesok 2": 108,
+        "Piesok 3": 108,
+        "Rast · drevená doska 0": 216,
+        "Rast · drevená doska 1": 216,
+        "Rast · drevená doska 3": 864,
+        "Rast · modrá 0": 40,
+        "Rast · modrá vlajka": 12,
+        "Rast · pieskovec 0": 704,
+        "Rast · pieskovec 1": 704,
+        "Rast · pieskovec 2": 352,
+        "Rast · pieskovec 3": 1760,
+        "Rast · piesok a predpolie 0": 160,
+        "Rast · piesok a predpolie 1": 108,
+        "Rast · plášť 3": 40,
+        "Rast · tmavý nosník": 48,
+        "Terakota 0": 3676,
+        "Terakota 1": 5400,
+        "Terakota 2": 4860,
+        "Terakota 3": 4912,
+        "Terakota 4": 3888,
+        "Vápenec 0": 548,
+        "Vápenec 1": 768,
+        "Vápenec 2": 932,
+        "Vápenec 3": 332
+      },
+      "bounds_m": [
+        [
+          -28.0,
+          -0.674,
+          -19.3999996
+        ],
+        [
+          28.0,
+          4.1409998,
+          20.6000004
+        ]
+      ]
+    },
+    "stadium_l4": {
+      "source_objects": 852,
+      "nodes": 1,
+      "triangles": 71272,
+      "material_triangles": {
+        "Drevo 0": 4972,
+        "Drevo 1": 5984,
+        "Drevo 2": 5372,
+        "Drevo 3": 1644,
+        "Kvety 0": 340,
+        "Kvety 1": 320,
+        "Kvety 2": 360,
+        "Kvety 3": 200,
+        "Kvety 4": 160,
+        "Lístie 0": 280,
+        "Lístie 1": 260,
+        "Lístie 2": 240,
+        "Lístie 3": 280,
+        "Lístie 4": 220,
+        "Lístie 5": 140,
+        "Okraj lúky 1": 1340,
+        "Piesok 0": 2300,
+        "Piesok 1": 2300,
+        "Piesok 2": 108,
+        "Piesok 3": 108,
+        "Rast · bledé svetlá": 1728,
+        "Rast · drevená doska 0": 216,
+        "Rast · drevená doska 1": 216,
+        "Rast · drevená doska 3": 864,
+        "Rast · modrá 0": 2646,
+        "Rast · modrá 1": 2928,
+        "Rast · modrá 2": 4052,
+        "Rast · modrá 3": 8,
+        "Rast · modrá vlajka": 18,
+        "Rast · modrý tieň": 56,
+        "Rast · pieskovec 0": 920,
+        "Rast · pieskovec 1": 920,
+        "Rast · pieskovec 2": 460,
+        "Rast · pieskovec 3": 1760,
+        "Rast · piesok a predpolie 0": 160,
+        "Rast · piesok a predpolie 1": 108,
+        "Rast · piesok a predpolie 2": 32,
+        "Rast · piesok a predpolie 3": 1728,
+        "Rast · plášť 3": 40,
+        "Rast · tmavý nosník": 288,
+        "Terakota 0": 3676,
+        "Terakota 1": 5400,
+        "Terakota 2": 4860,
+        "Terakota 3": 4912,
+        "Terakota 4": 3888,
+        "Vápenec 0": 508,
+        "Vápenec 1": 748,
+        "Vápenec 2": 912,
+        "Vápenec 3": 292
+      },
+      "bounds_m": [
+        [
+          -28.2999992,
+          -0.679,
+          -19.6499996
+        ],
+        [
+          28.2999992,
+          7.0310001,
+          20.6000004
+        ]
+      ]
+    },
+    "stadium_l5": {
+      "source_objects": 247,
+      "nodes": 1,
+      "triangles": 34140,
+      "material_triangles": {
+        "Piesok 3": 108,
+        "Rast · bledé svetlá": 1728,
+        "Rast · drevená doska 0": 216,
+        "Rast · drevená doska 1": 216,
+        "Rast · drevená doska 3": 2140,
+        "Rast · lístie 0": 560,
+        "Rast · lístie 1": 560,
+        "Rast · lístie 2": 560,
+        "Rast · lístie 3": 480,
+        "Rast · lístie 4": 480,
+        "Rast · pieskovec 0": 288,
+        "Rast · pieskovec 1": 1728,
+        "Rast · pieskovec 2": 320,
+        "Rast · piesok a predpolie 0": 1500,
+        "Rast · piesok a predpolie 1": 1448,
+        "Rast · piesok a predpolie 2": 32,
+        "Rast · piesok a predpolie 3": 1728,
+        "Rast · plášť 0": 864,
+        "Rast · plášť 1": 576,
+        "Rast · plášť 2": 13688,
+        "Rast · plášť 3": 1768,
+        "Rast · tehlová látka": 40,
+        "Rast · tmavý nosník": 232,
+        "Rast · červené sedadlá 0": 864,
+        "Rast · červené sedadlá 1": 864,
+        "Rast · červené sedadlá 2": 576,
+        "Rast · červené sedadlá 3": 576
+      },
+      "bounds_m": [
+        [
+          -32.2673187,
+          -0.664,
+          -20.641613
+        ],
+        [
+          32.0364456,
+          7.3309999,
+          23.4599991
+        ]
+      ]
+    },
+    "home_keeper": {
+      "source_objects": 33,
+      "nodes": 1,
+      "triangles": 3184,
+      "material_triangles": {
+        "Pleť 0": 712,
+        "Svetlé brankárske rukavice": 320,
+        "Svetlý vzor + svetlé ponožky": 72,
+        "Tmavé kopačky a očká": 320,
+        "Vlasy 1": 320,
+        "home_keeper__jersey": 624,
+        "home_keeper__mark": 576,
+        "home_keeper__shorts": 240
+      },
+      "bounds_m": [
+        [
+          -0.1442529,
+          -0.0,
+          -0.5247209
+        ],
+        [
+          0.235001,
+          1.4,
+          0.5247209
+        ]
+      ]
+    },
+    "home_field": {
+      "source_objects": 28,
+      "nodes": 1,
+      "triangles": 2784,
+      "material_triangles": {
+        "Pleť 1": 944,
+        "Svetlý vzor + svetlé ponožky": 72,
+        "Tmavé kopačky a očká": 320,
+        "Vlasy 2": 80,
+        "home_field__jersey": 552,
+        "home_field__mark": 576,
+        "home_field__shorts": 240
+      },
+      "bounds_m": [
+        [
+          -0.1442528,
+          -0.0,
+          -0.3948961
+        ],
+        [
+          0.2350006,
+          1.4,
+          0.3948951
+        ]
+      ]
+    },
+    "away_keeper": {
+      "source_objects": 33,
+      "nodes": 1,
+      "triangles": 2624,
+      "material_triangles": {
+        "Pleť 2": 712,
+        "Svetlé brankárske rukavice": 320,
+        "Svetlý vzor + svetlé ponožky": 72,
+        "Tmavé kopačky a očká": 320,
+        "Vlasy 3": 320,
+        "away_keeper__jersey": 624,
+        "away_keeper__mark": 16,
+        "away_keeper__shorts": 240
+      },
+      "bounds_m": [
+        [
+          -0.1431019,
+          -0.0,
+          -0.5247208
+        ],
+        [
+          0.2350012,
+          1.4,
+          0.5247209
+        ]
+      ]
+    },
+    "away_field": {
+      "source_objects": 28,
+      "nodes": 1,
+      "triangles": 2224,
+      "material_triangles": {
+        "Pleť 3": 944,
+        "Svetlý vzor + svetlé ponožky": 72,
+        "Tmavé kopačky a očká": 320,
+        "Vlasy 4": 80,
+        "away_field__jersey": 552,
+        "away_field__mark": 16,
+        "away_field__shorts": 240
+      },
+      "bounds_m": [
+        [
+          -0.1431041,
+          -0.0,
+          -0.3948958
+        ],
+        [
+          0.2350001,
+          1.4,
+          0.3948956
+        ]
+      ]
+    },
+    "ball": {
+      "source_objects": 1,
+      "nodes": 1,
+      "triangles": 116,
+      "material_triangles": {
+        "Svetlý vzor + svetlé ponožky": 80,
+        "Čierne diely lopty": 36
+      },
+      "bounds_m": [
+        [
+          -0.0994023,
+          -0.0978706,
+          -0.0940759
+        ],
+        [
+          0.0994023,
+          0.0978706,
+          0.0940759
+        ]
+      ]
+    }
+  },
+  "files": {
+    "ihrisko.glb": {
+      "bytes": 199944,
+      "sha256": "6093a658dcf67733a0fea214d857557d4581b4c6b6ad0e59eede373b48bfa7ff",
+      "nodes": {
+        "pitch": {
+          "triangles": 6652,
+          "draw_primitives": 5,
+          "bounds_m": [
+            [
+              -19.2000008,
+              -0.088,
+              -11.1999998
+            ],
+            [
+              19.2000008,
+              0.058,
+              11.1999998
+            ]
+          ],
+          "dimensions_m": [
+            38.400002,
+            0.146,
+            22.4
+          ],
+          "actual_outer_painted_lines_m": [
+            38.080235,
+            22.080234
+          ],
+          "declared_playing_rect_baseline_m": [
+            38,
+            22
+          ]
+        },
+        "goal_left": {
+          "triangles": 1040,
+          "draw_primitives": 2,
+          "bounds_m": [
+            [
+              -20.5540009,
+              -0.117,
+              -1.608621
+            ],
+            [
+              -18.9449997,
+              2.1086211,
+              1.608621
+            ]
+          ],
+          "dimensions_m": [
+            1.609001,
+            2.225621,
+            3.217242
+          ],
+          "opening_wh_from_post_mesh_m": [
+            3.002758,
+            2.001379
+          ]
+        },
+        "goal_right": {
+          "triangles": 1040,
+          "draw_primitives": 2,
+          "bounds_m": [
+            [
+              18.9449997,
+              -0.117,
+              -1.608621
+            ],
+            [
+              20.5540009,
+              2.1086211,
+              1.608621
+            ]
+          ],
+          "dimensions_m": [
+            1.609001,
+            2.225621,
+            3.217242
+          ],
+          "opening_wh_from_post_mesh_m": [
+            3.002758,
+            2.001379
+          ]
+        }
+      }
+    },
+    "areal-l1.glb": {
+      "bytes": 1999060,
+      "sha256": "31ff24cabeeb696419691b7fc84ee8dfc1281d2aa0deb195b1a0f93f25b70bc3",
+      "nodes": {
+        "stadium_l1": {
+          "triangles": 83552,
+          "draw_primitives": 29,
+          "bounds_m": [
+            [
+              -26.3999996,
+              -0.714,
+              -17.3999996
+            ],
+            [
+              26.3999996,
+              3.3654997,
+              17.9099998
+            ]
+          ],
+          "dimensions_m": [
+            52.799999,
+            4.0795,
+            35.309999
+          ]
+        }
+      }
+    },
+    "areal-l2.glb": {
+      "bytes": 1776376,
+      "sha256": "f8465bd67f38495b4cfafd0ed7f1a3b39693344a6d86a6f3904759e48d17a27d",
+      "nodes": {
+        "stadium_l2": {
+          "triangles": 77356,
+          "draw_primitives": 37,
+          "bounds_m": [
+            [
+              -26.3999996,
+              -0.714,
+              -17.3999996
+            ],
+            [
+              26.3999996,
+              4.1409998,
+              17.9099998
+            ]
+          ],
+          "dimensions_m": [
+            52.799999,
+            4.855,
+            35.309999
+          ]
+        }
+      }
+    },
+    "areal-l3.glb": {
+      "bytes": 1591424,
+      "sha256": "4f64ea15a83fd2691d570f618912dfe92754c21f4be9863862d00f45f4910a2b",
+      "nodes": {
+        "stadium_l3": {
+          "triangles": 66628,
+          "draw_primitives": 42,
+          "bounds_m": [
+            [
+              -28.0,
+              -0.674,
+              -19.3999996
+            ],
+            [
+              28.0,
+              4.1409998,
+              20.6000004
+            ]
+          ],
+          "dimensions_m": [
+            56.0,
+            4.815,
+            40.0
+          ]
+        }
+      }
+    },
+    "areal-l4.glb": {
+      "bytes": 1602600,
+      "sha256": "6251709d7961dba03913283c6df9aa24ffd80b062f2600630a5ebafca2eda8c5",
+      "nodes": {
+        "stadium_l4": {
+          "triangles": 71272,
+          "draw_primitives": 49,
+          "bounds_m": [
+            [
+              -28.2999992,
+              -0.679,
+              -19.6499996
+            ],
+            [
+              28.2999992,
+              7.0310001,
+              20.6000004
+            ]
+          ],
+          "dimensions_m": [
+            56.599998,
+            7.71,
+            40.25
+          ]
+        }
+      }
+    },
+    "areal-l5.glb": {
+      "bytes": 896136,
+      "sha256": "f203cb7429cd053be65251fbc5f3b55c46d5d4be24045344258ff8a124b256cd",
+      "nodes": {
+        "stadium_l5": {
+          "triangles": 34140,
+          "draw_primitives": 27,
+          "bounds_m": [
+            [
+              -32.2673187,
+              -0.664,
+              -20.641613
+            ],
+            [
+              32.0364456,
+              7.3309999,
+              23.4599991
+            ]
+          ],
+          "dimensions_m": [
+            64.303764,
+            7.995,
+            44.101612
+          ]
+        }
+      }
+    },
+    "postavy.glb": {
+      "bytes": 212484,
+      "sha256": "b8360b92ba4f80c68e81cd041ec56c6d407be23b8c2068540b0a2b5066418079",
+      "nodes": {
+        "home_keeper": {
+          "triangles": 3184,
+          "draw_primitives": 8,
+          "bounds_m": [
+            [
+              -0.1442529,
+              -0.0,
+              -0.5247209
+            ],
+            [
+              0.235001,
+              1.4,
+              0.5247209
+            ]
+          ],
+          "dimensions_m": [
+            0.379254,
+            1.4,
+            1.049442
+          ],
+          "recolor_materials": [
+            "home_keeper__jersey",
+            "home_keeper__shorts",
+            "home_keeper__mark"
+          ],
+          "default_srgb_slots": {
+            "home_keeper__shorts": "#304e59",
+            "home_keeper__jersey": "#285c7c",
+            "home_keeper__mark": "#f8eaca"
+          }
+        },
+        "home_field": {
+          "triangles": 2784,
+          "draw_primitives": 7,
+          "bounds_m": [
+            [
+              -0.1442528,
+              -0.0,
+              -0.3948961
+            ],
+            [
+              0.2350006,
+              1.4,
+              0.3948951
+            ]
+          ],
+          "dimensions_m": [
+            0.379253,
+            1.4,
+            0.789791
+          ],
+          "recolor_materials": [
+            "home_field__jersey",
+            "home_field__shorts",
+            "home_field__mark"
+          ],
+          "default_srgb_slots": {
+            "home_field__shorts": "#304e59",
+            "home_field__jersey": "#3979a3",
+            "home_field__mark": "#f8eaca"
+          }
+        },
+        "away_keeper": {
+          "triangles": 2624,
+          "draw_primitives": 8,
+          "bounds_m": [
+            [
+              -0.1431019,
+              -0.0,
+              -0.5247208
+            ],
+            [
+              0.2350012,
+              1.4,
+              0.5247209
+            ]
+          ],
+          "dimensions_m": [
+            0.378103,
+            1.4,
+            1.049442
+          ],
+          "recolor_materials": [
+            "away_keeper__jersey",
+            "away_keeper__shorts",
+            "away_keeper__mark"
+          ],
+          "default_srgb_slots": {
+            "away_keeper__shorts": "#66382f",
+            "away_keeper__jersey": "#854a3d",
+            "away_keeper__mark": "#f8eaca"
+          }
+        },
+        "away_field": {
+          "triangles": 2224,
+          "draw_primitives": 7,
+          "bounds_m": [
+            [
+              -0.1431041,
+              -0.0,
+              -0.3948958
+            ],
+            [
+              0.2350001,
+              1.4,
+              0.3948956
+            ]
+          ],
+          "dimensions_m": [
+            0.378104,
+            1.4,
+            0.789791
+          ],
+          "recolor_materials": [
+            "away_field__jersey",
+            "away_field__shorts",
+            "away_field__mark"
+          ],
+          "default_srgb_slots": {
+            "away_field__shorts": "#66382f",
+            "away_field__jersey": "#b85b45",
+            "away_field__mark": "#f8eaca"
+          }
+        }
+      }
+    },
+    "lopta.glb": {
+      "bytes": 5784,
+      "sha256": "4aae9c39c24bfe9955d766bc0c4706bcfb314a4daaa2e26b5b34b3e9668f3b69",
+      "nodes": {
+        "ball": {
+          "triangles": 116,
+          "draw_primitives": 2,
+          "bounds_m": [
+            [
+              -0.0994023,
+              -0.0978706,
+              -0.0940759
+            ],
+            [
+              0.0994023,
+              0.0978706,
+              0.0940759
+            ]
+          ],
+          "dimensions_m": [
+            0.198805,
+            0.195741,
+            0.188152
+          ],
+          "mesh_vertex_radial_diameter_m": 0.2000000135223771
+        }
+      }
+    }
+  },
+  "starter_download_bytes_by_level": {
+    "1": 2417272,
+    "2": 2194588,
+    "3": 2009636,
+    "4": 2020812,
+    "5": 1314348
+  },
+  "total_glb_bytes": 8283808
+}

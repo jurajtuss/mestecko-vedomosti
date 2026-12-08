@@ -10,7 +10,7 @@
  let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="",nextTimer=0;
  function gateGraphics(){
   const blocked=!gfx;
-  for(const id of ["start","nitro-now","nitro-save","drive","next"])$(id).disabled=blocked;
+  for(const id of ["start","nitro-now","nitro-save","drive","next"])$(id).disabled=blocked||(id==="start"&&busy);
   for(const b of $("responses").querySelectorAll("button"))b.disabled=blocked||r?.phase==="feedback";
  }
  function message(text) {fill("save-error",text);shown("save-error",!!text);}
@@ -87,7 +87,7 @@
    fill("profile-caption",K7Text.car(access.id)+" S"+access.stage+" · "+MestoJazyky[access.lang].rocnik+" "+String(access.grade));
    fill("track-reward",t("trackReward",{amount:K8Pohar.rewardFor(level)}));
    shown("ready",true);fill("race-status",t("standing"));
-   leaderboard(access.stage,[0,0,0,0],false);staticPose();$("start").disabled=!gfx;return;
+   leaderboard(access.stage,[0,0,0,0],false);staticPose();$("start").disabled=!gfx||busy;return;
   }
   const time=K5Race.totals(r),tot=r.phase==="drive"?K5Race.totals(r,r.index).total:time.total;
   leaderboard(r.stage,tot,true);
@@ -140,7 +140,8 @@
  async function refresh(){
   K7Text.init(K5Save.uiLocale());
   const old=K5Save.get(K5Save.RACE);
-  if(old){
+  // Legacy unfinished rounds fall through to Ready without a write or an automatic start.
+  if(old&&!K5Race.retiredRound(old)){
    const q=K5Save.access(K5Save.get(K5Save.PICK),old);
    if(!q.ok){noGo(q.reason);return;}
    if(!K5Race.valid(old)){noGo("invalid");return;}
@@ -160,13 +161,18 @@
   if(busy)return;
   if(!gfx&&action!=="end")return;
   busy=true;
+  if(action==="new"){$("start").disabled=true;$("start").setAttribute("aria-busy","true");}
   try{
    const current=action==="end"?(r??K5Save.get(K5Save.RACE)):r;
    const result=await K5Race.request(action,current,value);
    if(result.ok||result.reason==="stale"||result.reason==="resume"){await refresh();return;}
+   if(action==="new"&&(result.reason==="bank"||result.reason==="coverage")){message(t(result.reason));return;}
    if(result.reason==="storage"){message(t("storage"));if(action==="next"){shown("next",true);$("next").focus({preventScroll:true});}return;}
    noGo(result.reason);
-  }finally{busy=false;}
+  }finally{
+   busy=false;
+   if(action==="new"){$("start").removeAttribute("aria-busy");if(!bad&&!r)$("start").disabled=!gfx;}
+  }
  }
  $("start").onclick=()=>act("new");$("nitro-now").onclick=()=>act("drive",true);$("nitro-save").onclick=()=>act("drive",false);
  $("drive").onclick=()=>act("drive",false);$("next").onclick=()=>act("next");$("again").onclick=()=>act("end");

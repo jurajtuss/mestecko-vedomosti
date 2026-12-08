@@ -8,9 +8,6 @@ const MestoTovar = (() => {
     ["Postavička","Character",[
       ["ciapka","Čiapka","Cap",500,12],["tricko","Tričko","T-shirt",500,12],["okuliare","Okuliare","Glasses",600,12],["kostym","Kostým astronauta","Astronaut suit",4000,13]]],
     ["Auto","Car",[]],
-    ["Štadión","Stadium",[
-      ["dres","Nový dres tímu","Team kit",1200,15],["tribuny","Farba tribún","Seat colours",1500,15],
-      ["ohnostroj","Ohňostroj po výhre","Victory fireworks",2500,15],["maskot","Maskot","Mascot",3500,14]]],
     ["Mesto","Town",[
       ["strechy","Farby striech","Roof colours",2000,-1],["noc","Nočné osvetlenie","Decorative night lights",4000,-1],
       ["jar","Jarná téma","Spring theme",5000,-1],["leto","Letná téma","Summer theme",5000,-1],

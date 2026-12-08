@@ -3,7 +3,6 @@
 const MestoStavba = (() => {
   const houses = Array.from({length:30}, (_,i)=>String(i+1).padStart(2,"0")).filter(id=>id!=="06");
   const landById = Object.fromEntries(PARCELY.map(p=>[p.id,p]));
-  const sum = object=>Object.values(object).reduce((a,b)=>a+b,0);
   function staviaDom(p) { return Number.isInteger(p.prvyDom) && p.prvyDom < 10; }
   function obytneDomy(p,s) { return staviaDom(p) ? [] : ["06", ...houses.slice(0,s.steps.domy)]; }
   function city(p) {
@@ -14,7 +13,7 @@ const MestoStavba = (() => {
     const furthest=Math.max(0,...(p.postaveneDomy || []).map(id=>houses.indexOf(id)+1));
     steps.domy=Math.max(furthest,math.kroky || 0);
     return {steps, partial:{domy:math.spravneDoKroku || 0}, district:{}, levels:{}, land:[],
-      carUp:0, players:[1,1,1,1,1], permitsUsed:0, vouchersUsed:0, grade:"lower",
+      carUp:0, permitsUsed:0, vouchersUsed:0, grade:"lower",
       tasks:{math:p.hviezdy || 0, factory:0, chemistry:0, repeats:0, fixes:0, streak:0, runs:0, badges}, subjects:{}};
   }
   function cloneCity(p) { return skopirovatJson(city(p)); }
@@ -63,7 +62,6 @@ const MestoStavba = (() => {
   function activeLand(s) {return s.land.filter(plot=>Object.hasOwn(landById,plot.id));}
   function landPrice(s) {return CENY_UZEMI[activeLand(s).filter(plot=>plot.paid).length];}
   function landBonus(s) {return 2*activeLand(s).length;}
-  function teamStrength(s) {return sum(s.players)+Math.max(0,s.steps.stadion-5)+2*(s.levels.STD || 1);}
   function itemPrice(base,factor,n) {return Math.round(base*factor**n/10)*10;}
   // All purchases are checked against the latest locked save, including the tier quoted by the UI.
   function buy(p,order) {
@@ -82,10 +80,6 @@ const MestoStavba = (() => {
       if(method==="voucher"){if(!district || vouchers(s)<1)return null;s.vouchersUsed++;cost=0;}
       else if(method==="coins"){cost=next.cost;}else return null;
       (district?s.district:s.levels)[id]=next.level+1;
-    }else if(type==="player"){
-      if(method!=="coins" || !Number.isInteger(id) || id<0 || id>=s.players.length || s.steps.stadion<5 ||
-        s.players[id]>=10 || s.players[id]!==expected)return null;
-      cost=itemPrice(150,1.35,s.players[id]-1);s.players[id]++;
     }else return null;
     if(!Number.isFinite(cost) || (order.price!==undefined && cost!==order.price) || (p.mince || 0)<cost)return null;
     return {...p,mince:(p.mince || 0)-cost,vystavba:s};
@@ -224,5 +218,5 @@ const MestoStavba = (() => {
       rozvoj:{land,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,teamStrength,itemPrice,buy,answer,view};
+  return {ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
 })();

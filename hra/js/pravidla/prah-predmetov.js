@@ -1,0 +1,30 @@
+"use strict";
+
+globalThis.MestoPrahPredmetov=(()=>{
+  // Match the native city's threshold vocabulary without importing the full city
+  // question engine into the race. Signed exact-grade prep rows are exempt.
+  const defaults=Object.freeze({fyzika:6,chemia:7});
+  const level=n=>Number.isInteger(n)&&n>=1&&n<=9?n:1;
+  const cutoff=(subject,conf)=>{
+    const value=conf?.[subject+"Od"];
+    return value===6||value===7?value:defaults[subject];
+  };
+  function allowed(row,practice,conf){
+    const {id,grade,subject,levels}=row;
+    if(!Object.hasOwn(defaults,subject))return true;
+    const attained=level(practice);
+    if(!Number.isInteger(grade)||grade<5||grade>9||typeof id!=="string"||
+       !Array.isArray(levels)||!levels.includes(attained))return false;
+    if(id.startsWith(subject+"-priprava/atlas-v1/g"+grade+"/"))return true;
+    const start=cutoff(subject,conf);
+    if(grade<start||attained<start)return false;
+    const group=grade>=8?"g89":subject==="fyzika"?"g67":grade===6?"u6":"g7";
+    const prefix=subject+"/"+group+"/";
+    return id.startsWith(prefix)&&/^\d+$/.test(id.slice(prefix.length));
+  }
+  function raceScope(settings,progress){
+    const subjectPractice=Object.freeze({fyzika:level(progress.ucivo?.fyzika?.uroven),chemia:level(progress.ucivo?.chemia?.uroven)});
+    return Object.freeze({fyzikaOd:cutoff("fyzika",settings),chemiaOd:cutoff("chemia",settings),subjectPractice});
+  }
+  return Object.freeze({allowed,raceScope});
+})();

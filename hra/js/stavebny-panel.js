@@ -50,6 +50,17 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       let hint="dalsia";
       if(pending){
         const q=MestoPredmety.shown(pending,id,rec,conf);
+        if(!q){
+          const unavailable={sk:"Túto otázku sa nepodarilo načítať.",en:"This question could not be loaded.",
+            de:"Diese Frage konnte nicht geladen werden.",ru:"Не удалось загрузить вопрос.",
+            "zh-Hans":"未能加载这道题。",ja:"この問題を読み込めませんでした。",hi:"यह प्रश्न लोड नहीं हो सका।"};
+          task.append(node("p",unavailable[code]??unavailable.sk));
+          const retry=document.createElement("button");
+          const retryLabel={sk:"Nová otázka",en:"New question",de:"Neue Frage",ru:"Новый вопрос",
+            "zh-Hans":"换一道题",ja:"新しい問題",hi:"नया सवाल"};
+          retry.type="button";retry.textContent=retryLabel[code]??retryLabel.sk;retry.onclick=()=>ask();
+          task.append(retry);return "dalsia";
+        }
         const answer=async value=>{
           const snap=await current(st=>MestoPredmety.submit(st,id,pending.token,value,miestnyDatum(),q.task.idOtazky,branch));
           const f=snap?.stav.priebeh.ucivo?.[id]?.feedback;
@@ -73,15 +84,15 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):f.typ==="chyba"?tr("Slovo s chybou","Word with the mistake"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
         if(!f.spravna){
           const value=node("span",f.answer);
-          value.lang=["slovencina","anglictina"].includes(id)?(raw.lang || lang):code;
+          value.lang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)?(raw.lang || lang):code);
           answerTitle.append(" · ",value);
         }
         msg.append(answerTitle);
         if(!f.spravna) {
           if(f.why)hint="oprava";
           const explanation=node("p",f.why);
-          explanation.lang=["slovencina","anglictina"].includes(id)
-            ? (raw===rec.feedback ? raw.lang || lang : lang) : code;
+          explanation.lang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)
+            ? (raw===rec.feedback ? raw.lang || lang : lang) : code);
           msg.append(explanation);
           if(f.kind==="regular") msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
@@ -174,7 +185,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   }
   function structures(state,s){
     body.append(action(tr("Hrať minihry","Play minigames"),()=>{dialog.close();document.dispatchEvent(new Event("mesto:mini"));}));
-    const city=MestoStavba.view(state.priebeh), coins=state.priebeh.mince || 0;
+    const city=MestoStavba.view(state.priebeh);
     row(tr("Domy","Houses"),(1+Math.min(29,s.steps.domy))+"/30 · "+tr("Parky","Parks")+" "+Object.keys(city.parky).length+"/3");
     for(const [id,labels] of Object.entries(NAZVY_PREVADZOK)){
       const n=MestoStavba.progress(s,id), isBuilt=MestoStavba.built(s,id);
@@ -182,13 +193,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const status=list?list[n-1]:stavTovarne(id,n);
       const detail=n+"/"+(list?list.length:3)+(status?" · "+name(status):"")+(isBuilt?" · L"+(s.levels[id] || 1):"");
       row(name(labels),detail);
-    }
-    if(s.steps.stadion>=5){
-      row(tr("Futbalový tím","Football team"),tr("Sila tímu","Team strength")+" "+MestoStavba.teamStrength(s)+" · "+tr("Tréningy","Training")+" "+(s.steps.stadion-5));
-      s.players.forEach((level,i)=>{
-        const price=MestoStavba.itemPrice(150,1.35,level-1);
-        row(name(HRACI[i]),"L"+level,...(level<10?[action(money(price),purchase("player",i,"coins",price,level),coins<price)]:[]));
-      });
     }
   }
   function openGoal(key){

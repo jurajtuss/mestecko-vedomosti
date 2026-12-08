@@ -59,6 +59,31 @@ const EXTRA_HINTS = {
 };
 
 const MestoUcivo = (() => {
+  const atlas=typeof MestoPrirodovedaBank==="undefined"?null:MestoPrirodovedaBank;
+  const physicsIntro=typeof MestoFyzikaPripravaBank==="undefined"?null:MestoFyzikaPripravaBank;
+  const chemistryIntro=typeof MestoChemiaPripravaBank==="undefined"?null:MestoChemiaPripravaBank;
+  const isExactPhysicsIntroId=id=>typeof id==="string"&&id.startsWith("fyzika-priprava/atlas-v1/");
+  const isExactChemistryIntroId=id=>typeof id==="string"&&id.startsWith("chemia-priprava/atlas-v1/");
+  const logicAtlas=typeof MestoLogikaBank==="undefined"?null:MestoLogikaBank;
+  const isExactScienceId=id=>typeof id==="string"&&id.startsWith("prirodoveda/atlas-v1/");
+  const isExactLogicId=id=>typeof id==="string"&&id.startsWith("logika-nove/atlas-v1/");
+  const englishAtlas=typeof MestoAnglictinaBank==="undefined"?null:MestoAnglictinaBank;
+  const isExactEnglishId=id=>typeof id==="string"&&id.startsWith("anglictina-nova/atlas-v1/");
+  const rodnyDeAtlas=typeof MestoRodnyDeBank==="undefined"?null:MestoRodnyDeBank;
+  const isExactRodnyDeId=id=>typeof id==="string"&&id.startsWith("rodny-de/atlas-v1/");
+  const rodnyRuAtlas=typeof MestoRodnyRuBank==="undefined"?null:MestoRodnyRuBank;
+  const isExactRodnyRuId=id=>typeof id==="string"&&id.startsWith("rodny-ru/atlas-v1/");
+  const rodnyZhAtlas=typeof MestoRodnyZhBank==="undefined"?null:MestoRodnyZhBank;
+  const isExactRodnyZhId=id=>typeof id==="string"&&id.startsWith("rodny-zh/atlas-v1/");
+  const rodnyJaAtlas=typeof MestoRodnyJaBank==="undefined"?null:MestoRodnyJaBank;
+  const isExactRodnyJaId=id=>typeof id==="string"&&id.startsWith("rodny-ja/atlas-v1/");
+  const rodnyHiAtlas=typeof MestoRodnyHiBank==="undefined"?null:MestoRodnyHiBank;
+  const isExactRodnyHiId=id=>typeof id==="string"&&id.startsWith("rodny-hi/atlas-v1/");
+  const rodnySkAtlas=typeof MestoRodnySkBank==="undefined"?null:MestoRodnySkBank;
+  const isExactRodnySkId=id=>typeof id==="string"&&id.startsWith("rodny-sk/atlas-v1/");
+  const rodnyEnAtlas=typeof MestoRodnyEnBank==="undefined"?null:MestoRodnyEnBank;
+  const isExactRodnyEnId=id=>typeof id==="string"&&id.startsWith("rodny-en/atlas-v1/");
+  const isExactLocalizedId=id=>isExactPhysicsIntroId(id)||isExactChemistryIntroId(id)||isExactScienceId(id)||isExactLogicId(id)||isExactEnglishId(id)||isExactRodnyDeId(id)||isExactRodnyRuId(id)||isExactRodnyZhId(id)||isExactRodnyJaId(id)||isExactRodnyHiId(id)||isExactRodnySkId(id)||isExactRodnyEnId(id);
   function grade(age) { return Math.max(1, Math.min(9, age - 5)); }
   // Recalculate from the submitted age even when a browser autofills the field
   // without an input event. An explicit choice applies only to that same age.
@@ -119,6 +144,8 @@ const MestoUcivo = (() => {
   // Saved number-series questions keep their original indices. Authored logic questions follow them.
   const seriesPerLevel = 24;
   function logicFamily(id) {
+    if(typeof id!=="string")return "";
+    if(isExactLogicId(id))return logicAtlas?.family(id)??"";
     const [subject,group,index]=id.split('/');
     if (subject!=='logika') return '';
     if (group==='dvojice') return Number(index)<2 ? 'classify' : 'deduction';
@@ -147,6 +174,28 @@ const MestoUcivo = (() => {
     return vyberNahodne(variants.filter(q=>history.lastIndexOf(q.idOtazky)===oldest),random);
   }
 
+  // Pure single-draw swap selection: no new draw, reshuffle, or history mutation.
+  // Only regular construction Logic uses it; bonuses and requested repeats do not.
+  function rotateLogicDeck(first,queue,pool,history) {
+    if(!Array.isArray(queue)||!Array.isArray(history)||!history.length)return {task:first,swapAt:-1};
+    const byId=new Map(pool.map(q=>[q.idOtazky,q]));
+    const aliases={pattern:"series",sets:"conditions"};
+    const family=id=>{const f=logicFamily(id);return Object.hasOwn(aliases,f)?aliases[f]:f;};
+    const [last,previous]=history.slice(-2).reverse(),lastFamily=family(last),priorFamily=previous?family(previous):"";
+    const recent=new Set(history.slice(-8));
+    function score(id){
+      const f=family(id);
+      return (id===last?8:0)+(lastFamily&&f===lastFamily?4:0)+(priorFamily&&f===priorFamily?2:0)+(recent.has(id)?1:0);
+    }
+    let best=score(first.idOtazky),task=first,swapAt=-1;
+    for(let i=0;i<queue.length&&best>0;i++){
+      const alternative=byId.get(queue[i]);if(!alternative)continue;
+      const rank=score(alternative.idOtazky);
+      if(rank<best){best=rank;task=alternative;swapAt=i;}
+    }
+    return {task,swapAt};
+  }
+
   function logicCount(level) {
     return seriesPerLevel + window.OTAZKY.logika['l' + level].length;
   }
@@ -165,10 +214,22 @@ const MestoUcivo = (() => {
       default: series = [n,n+1,n+5,n+14,n+30]; rule = sk?'Prírastky sú druhé mocniny 1, 4, 9, 16.':'The increments are squares: 1, 4, 9, 16.';
     }
     const answer = String(series.pop());
-    const prompt = (sk?'Ktoré číslo nasleduje? ':'Which number comes next? ')+series.join(', ')+', …';
+    const prompt = (level===5 ? rule+' ' : '')+(sk?'Ktoré číslo nasleduje? ':'Which number comes next? ')+series.join(', ')+', …';
     return {prompt, answers:[answer], options:i%2?[]:[answer,String(+answer+2),String(+answer-1)], why:rule};
   }
   function view(q, lang) {
+    if (isExactScienceId(q.idOtazky)) return atlas?.view(q.idOtazky,lang)??null;
+    if (isExactPhysicsIntroId(q.idOtazky)) return physicsIntro?.view(q.idOtazky,lang)??null;
+    if (isExactChemistryIntroId(q.idOtazky)) return chemistryIntro?.view(q.idOtazky,lang)??null;
+    if (isExactLogicId(q.idOtazky)) return logicAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactEnglishId(q.idOtazky)) return englishAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyDeId(q.idOtazky)) return rodnyDeAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyRuId(q.idOtazky)) return rodnyRuAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyZhId(q.idOtazky)) return rodnyZhAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyJaId(q.idOtazky)) return rodnyJaAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyHiId(q.idOtazky)) return rodnyHiAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnySkId(q.idOtazky)) return rodnySkAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyEnId(q.idOtazky)) return rodnyEnAtlas?.view(q.idOtazky,lang)??null;
     if (q.legacy) return q.legacy;
     const native = MestoRodnyJazyk.view(q.idOtazky);
     if (native) return native;
@@ -260,13 +321,94 @@ const MestoUcivo = (() => {
     'chemia/g7': {7:[15,16,17,18,19,20,21,23,28,32,33,34,35,36,37,38,39,40]},
     'chemia/g89': {8:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,20,21,22,23,24,30,31,32,34,36,37,38]}
   };
+  const LOCALES=Object.freeze(['sk','en','de','ru','zh-Hans','ja','hi']);
+  const SUBJECTS=Object.freeze(['matematika','slovencina','anglictina','logika','prirodoveda','fyzika','chemia']);
+  const native=['de','ru','zh-Hans','ja','hi'];
+  // Review of the exact Slovak prompts against the primary/lower secondary SJL standards.
+  const skSjlReview=Object.freeze({
+    'slovencina/g34/30':4,'slovencina/g34/31':4,'slovencina/g34/32':4
+  });
+  const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
+  function gradeProof({id,subject,grade,locale,tag,early={}}={}) {
+    if(typeof id!=='string'||!Number.isInteger(grade)||grade<1||grade>9||!LOCALES.includes(locale)||!SUBJECTS.includes(subject))return null;
+    if((subject==='prirodoveda'&&grade>4)||(['chemia','fyzika'].includes(subject)&&grade<5)||(subject==='anglictina'&&locale!=='sk'))return null;
+    const atlas=/^(prirodoveda|logika-nove|anglictina-nova|fyzika-priprava|chemia-priprava|rodny-(sk|en|de|ru|zh|ja|hi))\/atlas-v1\/g([1-9])\/([a-z0-9][a-z0-9-]{2,63})$/.exec(id);
+    if(atlas){
+      const [,base,lane,g,slug]=atlas;
+      if(+g!==grade)return null;
+      if(base==='logika-nove'&&slug.startsWith('review-g1-'))return grade===1&&subject==='logika'&&
+        ['de','ru','zh-Hans','ja','hi'].includes(locale)&&/^review-g1-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='anglictina-nova'&&slug.startsWith('review-esl-'))return [4,6,8,9].includes(grade)&&
+        subject==='anglictina'&&locale==='sk'&&/^review-esl-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-de'&&slug.startsWith('review-de-'))return grade>=1&&grade<=6&&
+        subject==='slovencina'&&locale==='de'&&/^review-de-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-ru'&&slug.startsWith('review-ru-'))return grade>=1&&grade<=6&&
+        subject==='slovencina'&&locale==='ru'&&/^review-ru-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-zh'&&slug.startsWith('review-zh-'))return grade>=1&&grade<=6&&
+        subject==='slovencina'&&locale==='zh-Hans'&&/^review-zh-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-ja'&&slug.startsWith('review-ja-'))return grade>=1&&grade<=6&&
+        subject==='slovencina'&&locale==='ja'&&/^review-ja-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-hi'&&slug.startsWith('review-hi-'))return grade>=1&&grade<=6&&
+        subject==='slovencina'&&locale==='hi'&&/^review-hi-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-sk'&&slug.startsWith('review-sk123-'))return grade>=1&&grade<=3&&
+        subject==='slovencina'&&locale==='sk'&&/^review-sk123-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-sk'&&slug.startsWith('review-sk45-'))return grade>=4&&grade<=5&&
+        subject==='slovencina'&&locale==='sk'&&/^review-sk45-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-sk'&&slug.startsWith('review-sk6-'))return grade===6&&
+        subject==='slovencina'&&locale==='sk'&&/^review-sk6-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-sk'&&slug.startsWith('review-sk789-'))return grade>=7&&grade<=9&&
+        subject==='slovencina'&&locale==='sk'&&/^review-sk789-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-en'&&slug.startsWith('review-en123-'))return grade>=1&&grade<=3&&
+        subject==='slovencina'&&locale==='en'&&/^review-en123-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-en'&&slug.startsWith('review-en45-'))return grade>=4&&grade<=5&&
+        subject==='slovencina'&&locale==='en'&&/^review-en45-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-en'&&slug.startsWith('review-en67-'))return grade>=6&&grade<=7&&
+        subject==='slovencina'&&locale==='en'&&/^review-en67-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='rodny-en'&&slug.startsWith('review-en89-'))return grade>=8&&grade<=9&&
+        subject==='slovencina'&&locale==='en'&&/^review-en89-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
+      if(base==='chemia-priprava')return (grade>=5&&grade<=9)&&subject==='chemia'?'declared-grade':null;
+      if(base==='fyzika-priprava')return (grade>=5&&grade<=9)&&subject==='fyzika'?'declared-grade':null;
+      if(lane){
+        const inLane=lane==='en'?grade!==2:lane==='de'||lane==='ru'||lane==='zh'||lane==='ja'||lane==='hi'||grade>=7||(lane==='sk'&&grade!==2);
+        return subject==='slovencina'&&inLane&&locale===(lane==='zh'?'zh-Hans':lane)?'declared-grade':null;
+      }
+      return ({prirodoveda:'prirodoveda','logika-nove':'logika','anglictina-nova':'anglictina'})[base]===subject?'declared-grade':null;
+    }
+    const [book,group,number,...rest]=id.split('/');
+    if(book==='slovencina'&&subject==='slovencina'&&native.includes(group))return group===locale&&+number===grade&&rest.length===1&&/^\d+$/.test(rest[0]??'')? 'native-grade-slot':null;
+    if(rest.length||!/^\d+$/.test(number??'')||book!==(subject==='prirodoveda'?'fyzika':subject))return null;
+    if(group==='dvojice'||group.startsWith('common')||group==='zaklad')return null;
+    if(locale==='sk'&&subject==='slovencina'&&own(skSjlReview,id))return skSjlReview[id]===grade?'curriculum-reviewed-grade':null;
+    if(tag?.from===grade&&tag.to===grade)return 'explicit-row-grade';
+    if(tag?.from&&(grade<tag.from||grade>tag.to))return null;
+    const key=book+'/'+group;
+    if(own(early,key)&&own(early[key],grade)&&early[key][grade].includes(+number))return 'explicit-review-list';
+    const dedicated=subject==='logika'&&group==='l'+grade||subject==='prirodoveda'&&new RegExp('^priroda'+grade+'[a-d]$').test(group)||
+      ['slovencina','anglictina','prirodoveda'].includes(subject)&&grade<=2&&group==='u'+grade||subject==='chemia'&&(grade===6&&group==='u6'||grade===7&&group==='g7');
+    return dedicated?'dedicated-grade-pool':null;
+  }
+  function proofFor(task,subject,settings){
+    const id=task?.idOtazky;
+    if(typeof id!=="string"||task.legacy)return null;
+    const [book, group, index]=id.split("/");
+    const l=settings.jazykRozhrania || settings.jazyk;
+    if(/^anglictina-nova\/atlas-v1\/g[4689]\/review-esl-/.test(id)&&(settings.zvolenyJazyk!==true||settings.jazyk!=="sk"||(settings.jazykRozhrania??settings.jazyk)!=="sk"))return null;
+    if(id.startsWith("logika-nove/atlas-v1/g1/review-g1-")&&(settings.zvolenyJazyk!==true||settings.jazyk!=="en"||settings.jazykRozhrania!==l))return null;
+    const lookup=raw=>gradeProof({id,subject,grade:settings.rocnik,locale:l,early:earlyRows,
+      tag:MestoTypyOtazok.tag(raw?.[book]?.[group]?.[Number(index)])});
+    return l==="sk"?lookup(window.OTAZKY):l==="en"?lookup(window.OTAZKY_EN):
+      lookup(window.OTAZKY)&&lookup(window.OTAZKY_EN);
+  }
   const cache = new Map();
   function pool(subject, target, attained, settings, commonOnly=false) {
-    if (MestoRodnyJazyk.active(subject,settings)) return MestoRodnyJazyk.pool(target,settings);
+    if (MestoRodnyJazyk.active(subject,settings)) return MestoRodnyJazyk.pool(target,settings).filter(q=>proofFor(q,subject,settings));
     const schoolGrade = settings.rocnik;
     const group = bucket(subject,target,attained,settings);
     const key = slot(subject)+'/'+group;
-    const cacheKey = [subject,group,schoolGrade,target,commonOnly].join('/');
+    // New rows use the selected UI locale, not the legacy browser-language fallback.
+    const supplement=commonOnly?null:subject==="prirodoveda"?atlas:subject==="logika"?logicAtlas:subject==="anglictina"?englishAtlas:null;
+    const extraCode=supplement?.locale(settings)??null;
+    const cacheKey = [subject,group,schoolGrade,target,commonOnly,extraCode,settings.jazyk,settings.jazykRozhrania,settings.zvolenyJazyk===true].join('/');
     if (cache.has(cacheKey)) return cache.get(cacheKey);
     const length = subject === 'logika' ? logicCount(Number(group.slice(1))) : window.OTAZKY[slot(subject)][group].length;
     const allowed = earlyRows[key]?.[schoolGrade];
@@ -275,7 +417,7 @@ const MestoUcivo = (() => {
       // K29 rows carry a kind tag and may name the grades they are written for.
       const tag = subject === 'slovencina' ? MestoTypyOtazok.tag(window.OTAZKY.slovencina?.[group]?.[i]) : null;
       if (tag && tag.from && (schoolGrade < tag.from || schoolGrade > tag.to)) continue;
-      if (allowed && !allowed.includes(i) && !tag) continue;
+      if (allowed && !allowed.includes(i) && !tag && proofFor({idOtazky:key+"/"+i},subject,settings)!=="curriculum-reviewed-grade") continue;
       if (subject === 'logika' && schoolGrade === 1 && i < seriesPerLevel &&
           i > (target === 1 ? 5 : 14)) continue;
       if (key === 'anglictina/u1' && schoolGrade === 1 && target === 1 && i >= 52) continue;
@@ -334,8 +476,11 @@ const MestoUcivo = (() => {
       const introIds = new Set(intro.map(q => q.idOtazky));
       selected = unique([...candidates.filter(q => introIds.has(q.idOtazky)), ...byShare(candidates)]);
     }
+    // Append after the legacy difficulty cut. Exams and bonuses keep their old banks.
+    if(extraCode)selected=unique([...selected,...supplement.tasks(schoolGrade,target,extraCode)]);
+    selected=selected.filter(q=>proofFor(q,subject,settings));
     cache.set(cacheKey,selected);
     return selected;
   }
-  return {grade, bindGrade, logicFamily, pickLogic, slot, band, bucket, pool, view, translatedFeedback};
+  return {proofFor,grade, bindGrade, logicFamily, pickLogic, slot, band, bucket, pool, view, translatedFeedback, isExactScienceId, isExactLogicId, isExactEnglishId, isExactRodnyDeId, isExactRodnyRuId, isExactRodnyZhId, isExactRodnyJaId, isExactRodnyHiId, isExactRodnySkId, isExactRodnyEnId, isExactPhysicsIntroId, isExactChemistryIntroId, isExactLocalizedId, rotateLogicDeck};
 })();

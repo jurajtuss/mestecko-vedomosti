@@ -294,7 +294,7 @@
       const base=Math.min(cw/sw,ch/sh);
       return {rect,cw,ch,base,s:base*zoom};
     }
-    let frame=0,previous=0,clock=0,flareUntil=0;
+    let frame=0,previous=0,clock=0;
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     let screen=document.body.dataset.pohlad;
     function moving(){
@@ -323,7 +323,7 @@
       if(frame)cancelAnimationFrame(frame);
       frame=0;previous=0;
       if(motion.matches){
-        flareUntil=0;walker?.settle();harbourSteps.length=0;harbourTime=0;
+        walker?.settle();harbourSteps.length=0;harbourTime=0;
       }
       if(moving())frame=requestAnimationFrame(animate);
       else if(active)paint();
@@ -337,7 +337,6 @@
       clearTimeout(waveTimer);walker?.finishWave();
     }
     motion.addListener(()=>{finishWave();resume();});
-    document.addEventListener("mesto:ohnostroj",()=>{flareUntil=motion.matches?0:clock+2.6;paint();});
     function homeSite() {
       return active?.options?.staveniska?.find(site => site.id === "06");
     }
@@ -394,7 +393,7 @@
             drawWeather(ctx,model.weather,motion.matches?0:clock);
             ctx.restore();
           }
-          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,flareUntil-clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0]);ctx.restore();}
+          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0]);ctx.restore();}
         }
       }
       drawScene(ctx,active);

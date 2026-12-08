@@ -111,7 +111,6 @@ const CASTI_DRAHY = [
 ];
 const CASTI_STADIONA = [["Ihrisko","Pitch"],["Tribúny","Stands"],["Reflektory","Floodlights"],
  ["Svetelná tabuľa","Scoreboard"],["Šatne a vlajky","Changing rooms and flags"]];
-const HRACI = [["Brankár","Goalkeeper"],["Ľavý obranca","Left defender"],["Pravý obranca","Right defender"],["Záložník","Midfielder"],["Útočník","Striker"]];
 const KROKY_PARCELY = 12;
 const PARCELY = [
  {id:"breh",meno:["Priemyselný breh","Industrial shore"],vetva:"tovarne",prah:12,stavby:[["Nakladacia rampa","Loading ramp"]]},

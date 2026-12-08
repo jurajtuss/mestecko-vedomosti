@@ -55,6 +55,10 @@
       await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
     vykreslit(snap);
     return snap.vysledok==="ulozene" || (model==="roadster"&&snap.vysledok==="docasne");
+  },()=>{
+    if(!Number.isSafeInteger(stav?.revizia))return null;
+    const revision=stav.revizia,snapshot=JSON.stringify(stav);
+    return {revision,matches:current=>current?.revizia===revision&&JSON.stringify(current)===snapshot};
   });
   MestoGarazL1.bindPaint(async (kod,rev,model,lot)=>{
     const snap=await ulozenie.potvrditLakGaraze(kod,rev,model,lot);
@@ -473,7 +477,7 @@
       const snapshot=await ulozenie.nacitat();
       if(stav && snapshot.stav.revizia>=stav.revizia) {
         const relevant=s=>{
-          const {prijemBudov,mince,...pokrok}=s.priebeh;
+          const {prijemBudov,mince,futbal3dV1,...pokrok}=s.priebeh;
           return JSON.stringify([s.nastavenia,s.cakajuce,s.posledne,pokrok]);
         };
         if(relevant(snapshot.stav)===relevant(stav)){

@@ -29,10 +29,6 @@ const K5Save=(()=>{
         if(frozen.grade!==rocnik||frozen.lang!==lang)return {reason:"grade-changed"};
         if(frozen.id!==id||frozen.lot!==lot)return {reason:"different"};
       }
-      if(typeof K7Questions!=="undefined"){
-        if(!K7Questions.revision)return {reason:"bank"};
-        if(!K7Questions.pool(lang,rocnik))return {reason:"coverage"};
-      }
       const trackLevel=frozen?K8Pohar.roundLevel(frozen):K8Pohar.trackLevel(s);
       if(trackLevel===null)return {reason:"invalid"};
       if(frozen)return {ok:true,id,lot,lang,stage:frozen.stage,grade:frozen.grade,paint:frozen.paint,trackLevel};
@@ -40,7 +36,7 @@ const K5Save=(()=>{
       if(!Number.isInteger(stage)||stage<0||stage>5)return {reason:"stage"};
       const paint=MestoGarazLak.view(s,id);
       if(!paint.available)return {reason:"bad-pick"};
-      return {ok:true,id,lot,lang,grade:rocnik,stage,paint:paint.id,trackLevel};
+      return {ok:true,id,lot,lang,grade:rocnik,stage,paint:paint.id,trackLevel,...MestoPrahPredmetov.raceScope(s.nastavenia,s.priebeh)};
     }catch(_){return {reason:"bad-pick"};}
   }
   async function pick(id,lot){

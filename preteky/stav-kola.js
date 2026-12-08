@@ -12,12 +12,13 @@ const K5Race=(()=>{
     const times=base.yes.map((v,j)=>RaceK3.time(j,v,tier,base.nitro[j])+spread[j]);
     return {...p,tier,correct:base.correct,times,bonus:extra};
   });
-  const qFor=K7Questions.qFor;
+  const qFor=(r,n=r.index)=>r.schema===5?globalThis.K5QuestionSnapshot?.qFor(r,n):K7Questions.qFor(r,n);
+  const questionsOK=r=>r.schema===5?globalThis.K5QuestionSnapshot?.good(r)===true:K7Questions.good(r);
   const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
-  const canClear=r=>r?.schema===4&&typeof r.token==="string"&&integer(r.seq,Number.MAX_SAFE_INTEGER);
+  const canClear=r=>(r?.schema===4&&!retiredRound(r)||r?.schema===5&&r.qrev===globalThis.K5QuestionSnapshot?.revision)&&typeof r.token==="string"&&integer(r.seq,Number.MAX_SAFE_INTEGER);
   function valid(r){
-    if(!r||r.schema!==4||typeof r.token!=="string"||!Object.hasOwn(K7Auta.cars,r.id)||!integer(r.lot,Number.MAX_SAFE_INTEGER)||!integer(r.seq,Number.MAX_SAFE_INTEGER)||
-       !K7Questions.good(r)||!integer(r.stage,5)||!Object.hasOwn(MestoGarazLak.cars[r.id].palette,r.paint)||
+    if(!r||![4,5].includes(r.schema)||typeof r.token!=="string"||!Object.hasOwn(K7Auta.cars,r.id)||!integer(r.lot,Number.MAX_SAFE_INTEGER)||!integer(r.seq,Number.MAX_SAFE_INTEGER)||
+       !questionsOK(r)||!integer(r.stage,5)||!Object.hasOwn(MestoGarazLak.cars[r.id].palette,r.paint)||
        !integer(r.index,9)||!phases.includes(r.phase)||!Array.isArray(r.history)||r.history.length!==r.index+Number(["drive","between","finish"].includes(r.phase)))return false;
     const reward=K8Pohar.rewardFor(K8Pohar.roundLevel(r));
     if(reward===null)return false;
@@ -34,6 +35,8 @@ const K5Race=(()=>{
     const waiting=qFor(r);
     return r.phase==="feedback"?integer(r.answer,waiting.options.length-1):r.answer===null;
   }
+  // Schema 4 was the pre-catalogue 3D round. Keep every settled result and all schema 5 snapshots.
+  function retiredRound(r){return r?.schema===4&&r.phase!=="finish"&&valid(r);}
   function totals(r, upto=r.history.length) {
     let charge=false,correct=0;
     const total=[0,0,0,0], ais=opponents(r.stage,r.id);
@@ -53,21 +56,49 @@ const K5Race=(()=>{
     }
     return {total,charge,correct,legs,current,opponents:ais};
   }
-  function request(action,ticket=null,arg=null){
+  function alreadyStarted(old,cup,selected){
+    if(cup.locked)return {reason:"day-locked"};
+    if(!old||retiredRound(old))return null;
+    if(!valid(old))return {reason:"invalid"};
+    if(old.phase==="finish")return null;
+    const access=K5Save.access(selected,old,cup.profile,cup.day);
+    return access.ok?{reason:"resume",value:old}:access;
+  }
+  async function newRound(){
+    if(!K5Save.platform())return {reason:"storage"};
+    const profile=K5Save.raw();if(!profile)return {reason:"missing"};
+    const saved=K8Pohar.record(profile);if(!saved)return {reason:"storage"};
+    const day=K8Pohar.day(profile),selected=K5Save.get(K5Save.PICK);
+    if(K8Pohar.locked(saved,day)||saved.round&&!retiredRound(saved.round)&&(!valid(saved.round)||saved.round.phase!=="finish")){
+      return K5Save.atomic((old,_save,cup)=>alreadyStarted(old,cup,K5Save.get(K5Save.PICK))??{reason:"stale"});
+    }
+    const access=K5Save.access(selected,null,profile,day);if(!access.ok)return access;
+    const witness=JSON.stringify(profile),seed=crypto.randomUUID();
+    let pack;
+    try{
+      const bank=await import('./kos-preteky.mjs?v=mesto-219383938f56');
+      pack=await bank.prepareRaceQuestions(access,seed);
+    }catch(_){return {reason:"bank"};}
+    if(!pack)return {reason:"coverage"};
     return K5Save.atomic((old,save,cup)=>{
-      if(action==="new"){
-        if(cup.locked)return {reason:"day-locked"};
-        if(old&&valid(old)&&old.phase!=="finish")return {reason:"resume",value:old};
-        const access=K5Save.access(K5Save.get(K5Save.PICK),null,cup.profile,cup.day);if(!access.ok)return access;
-        const {id,lot,grade,lang,stage,paint,trackLevel}=access,seed=crypto.randomUUID(),questionIds=K7Questions.draw(lang,grade,seed);
-        if(!questionIds)return {reason:"coverage"};
-        const r={schema:4,token:crypto.randomUUID(),id,lot,stage,grade,lang,paint,trackLevel,seed,qrev:K7Questions.revision,questionIds,phase:"question",index:0,seq:0,answer:null,history:[]};
-        return {ok:true,value:save(r)};
-      }
+      const pick=K5Save.get(K5Save.PICK),active=alreadyStarted(old,cup,pick);
+      if(active)return active;
+      if(cup.day!==day||pick?.id!==access.id||pick?.lot!==access.lot||JSON.stringify(cup.profile)!==witness)return {reason:"stale"};
+      const fresh=K5Save.access(pick,null,cup.profile,cup.day);if(!fresh.ok)return fresh;
+      const {id,lot,grade,lang,stage,paint,trackLevel}=fresh;
+      const r={schema:5,token:crypto.randomUUID(),id,lot,stage,grade,lang,paint,trackLevel,seed,...pack,phase:"question",index:0,seq:0,answer:null,history:[]};
+      if(!valid(r))return {reason:"invalid"};
+      return {ok:true,value:save(r)};
+    });
+  }
+  function request(action,ticket=null,arg=null){
+    if(action==="new")return newRound().catch(()=>({reason:"storage"}));
+    return K5Save.atomic((old,save,cup)=>{
       if(action==="end"){
         if(!canClear(old)||!ticket||ticket.token!==old.token||ticket.seq!==old.seq)return {reason:"stale",value:old};
         return {ok:true,value:save(null)};
       }
+      if(retiredRound(old))return {reason:"stale"};
       if(!valid(old))return {reason:"invalid"};
       if(action==="open"){
         const again=K5Save.access(K5Save.get(K5Save.PICK),old,cup.profile,cup.day);
@@ -96,5 +127,5 @@ const K5Race=(()=>{
       return {ok:true,value:save(r,win)};
     }).catch(()=>({reason:"storage"}));
   }
-  return {request,valid,canClear,totals,qFor,opponents};
+  return {request,valid,retiredRound,canClear,totals,qFor,opponents};
 })();

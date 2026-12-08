@@ -2,7 +2,7 @@
 
 const KLUC_ULOZENIA_HRY = "mestecko-vedomosti-stav";
 const KLUC_ULOZENIA_K02 = "mestecko-vedomosti-k02";
-const VERZIA_ULOZENIA_HRY = 6;
+const VERZIA_ULOZENIA_HRY = 7;
 const DRUHY_POKUSOV = Object.freeze(["otazka", "bonus", "skuska", "nakup"]);
 
 function jeZaznamUlozenia(hodnota) {
@@ -140,6 +140,22 @@ function vytvoritIdPokusu() {
   return Array.from(bajty, (bajt) => bajt.toString(16).padStart(2, "0")).join("");
 }
 
+// Retired 2D football keys only; the transaction advances the revision once.
+function bezStarehoFutbalu(stav) {
+  const p=stav.priebeh,n={...p};
+  let changed=false;
+  if(p.minihra?.kind==="zapas"){delete n.minihra;changed=true;}
+  if(Object.hasOwn(p,"futbal2dArchivV1")){delete n.futbal2dArchivV1;changed=true;}
+  if(jeZaznamUlozenia(p.vystavba) && Object.hasOwn(p.vystavba,"players")){
+    n.vystavba={...p.vystavba};delete n.vystavba.players;changed=true;
+  }
+  if(jeZaznamUlozenia(p.ozdoby)){
+    const keys=["dres","tribuny","ohnostroj","maskot"].filter(k=>Object.hasOwn(p.ozdoby,k));
+    if(keys.length){n.ozdoby={...p.ozdoby};for(const k of keys)delete n.ozdoby[k];changed=true;}
+  }
+  return changed?{...stav,priebeh:n}:null;
+}
+
 function vytvoritUlozenieHry({
   ziskatUlozisko = () => window.localStorage,
   ziskatZamky = () => globalThis.navigator?.locks,
@@ -174,6 +190,17 @@ function vytvoritUlozenieHry({
       stavUlozenia = "odmietnute";
       return false;
     }
+  }
+
+  // Called only inside the existing exclusive native-profile Web Lock.
+  function ulozitMigracie(povinne=false,jeMigraciaV6=false) {
+    const vycisteny=bezStarehoFutbalu(stav);
+    if(!vycisteny && !povinne)return "bezZmeny";
+    const novy=vycisteny||jeMigraciaV6?{...(vycisteny??stav),revizia:stav.revizia+1}:stav;
+    if(!platnyHernyStav(novy)){stavUlozenia="odmietnute";return null;}
+    if(!zapisat(KLUC_ULOZENIA_HRY,JSON.stringify(novy)))return null;
+    stav=novy;
+    return "ulozene";
   }
 
   function nacitatHernyStav(zapis, povolitMigraciu = false) {
@@ -246,6 +273,11 @@ function vytvoritUlozenieHry({
         stav = {...data, verzia: VERZIA_ULOZENIA_HRY};
         return {migrovane: true};
       }
+      if (povolitMigraciu && platnyHernyStav(data, 6)) {
+        // Same native key and Web Lock; do not shadow or lower any durable profile.
+        stav = {...data, verzia:VERZIA_ULOZENIA_HRY};
+        return {migrovane:true, jeMigraciaV6:true};
+      }
       if (!platnyHernyStav(data)) throw new Error("Neplatný herný stav.");
       stav = data;
       return { migrovane: false };
@@ -287,10 +319,10 @@ function vytvoritUlozenieHry({
         const ulozeny = nacitatPriStarte();
         if (!ulozeny) return;
 
-        if (ulozeny.zapis === null || ulozeny.migrovane) {
-          // Prvé uloženie súčasne overí zápis a označí ukončenú migráciu.
-          if (!zapisat(KLUC_ULOZENIA_HRY, JSON.stringify(stav))) return;
-        } else {
+        // First save/old schema migration and retirement share one durable write.
+        const migracia=ulozitMigracie(ulozeny.zapis===null || ulozeny.migrovane,ulozeny.jeMigraciaV6===true);
+        if(!migracia)return;
+        if(migracia==="bezZmeny"){
           // Overíme zápis pred hraním, pričom existujúca uložená hra zostane nedotknutá.
           const sonda = KLUC_ULOZENIA_HRY + "-sonda-" + vytvoritIdPokusu();
           if (!zapisat(sonda, "1")) return;
@@ -317,6 +349,8 @@ function vytvoritUlozenieHry({
     const vysledok = uprava(navrh);
     if (!vysledok) return prehlad("bezZmeny");
     if (typeof vysledok === "string") return prehlad(vysledok);
+    // Old cached rules can run beside the new saver; reject retired writes and debits together.
+    if (bezStarehoFutbalu(navrh)) return prehlad("neulozene");
 
     // After changing school year, keep the town and the practice levels.
     // Evidence for the next promotion must come from the new curriculum.
@@ -349,7 +383,7 @@ function vytvoritUlozenieHry({
             stavUlozenia = "odmietnute";
             return prehlad("neulozene");
           }
-          if (!nacitatHernyStav(ulozeny.zapis)) return prehlad("neulozene");
+          if (!nacitatHernyStav(ulozeny.zapis) || !ulozitMigracie()) return prehlad("neulozene");
           return uprava ? upravit(uprava, true) : prehlad();
         });
       }
