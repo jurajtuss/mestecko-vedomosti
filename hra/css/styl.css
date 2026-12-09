@@ -953,3 +953,178 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
 }
 #extra-body .market-city-item h3,.market-city-item p {margin:0;}
 .market-city-item .stavba-moznosti {grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:.35rem;}
+
+/* My Progress: badges showcase, ranks, rewards, subject cards and goal bars. */
+#otvor-pokrok {position:relative;}
+.pokrok-bodka {
+  position:absolute; top:-4px; right:-4px; min-width:1.25rem; height:1.25rem; padding:0 .28rem;
+  border-radius:999px; background:linear-gradient(180deg,#f6c84c,#d58c1b); color:#2e1d04;
+  border:2px solid #fff8e9; font:700 .72rem/1.05 system-ui,sans-serif;
+  display:inline-flex; align-items:center; justify-content:center; box-shadow:0 2px 6px #183a3655;
+}
+#stavba-panel.pokrok-rezim {width:min(46rem,96vw);}
+.pokrok-hlava {
+  display:grid; gap:.65rem; padding:.85rem .95rem; margin:.25rem 0 .85rem;
+  background:linear-gradient(155deg,#fffbf0,#f1ebd5); border:1.5px solid #c9ba8f;
+  border-radius:.95rem; box-shadow:0 3px 12px #193e3814;
+}
+.pokrok-hlava-horna {display:flex; align-items:center; gap:.75rem;}
+.pokrok-hlava-text {min-width:0; flex:1;}
+.pokrok-stitek {
+  display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+  color:#7a5a18; background:#f8ebc2; border-radius:999px; padding:.1rem .55rem;
+}
+.pokrok-hlava-text h3 {margin:.2rem 0 .1rem; font:700 1.2rem/1.2 Georgia,serif; color:#17493e;}
+.pokrok-hlava-text p {margin:0; font-size:.86rem; color:#3d584e;}
+.pokrok-hodnost-pas {display:grid; gap:.28rem; font-size:.8rem; color:#486157;}
+.pokrok-pas {
+  height:.52rem; width:100%; border-radius:999px; background:#dfe3d2; overflow:hidden;
+}
+.pokrok-pas span {
+  display:block; height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#2f7d67,#48a484); transition:width .3s ease;
+}
+.pokrok-pas.zlaty span {background:linear-gradient(90deg,#d89422,#f4c752);}
+.pokrok-vyzdvihnut-vsetko {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem;
+  padding:.55rem .7rem; border-radius:.75rem;
+  background:linear-gradient(135deg,#fff2c6,#f7dc8d); border:1.5px solid #d59e2d;
+  color:#4f3305; font-size:.86rem; font-weight:600;
+}
+.pokrok-vyzdvihnut-vsetko button {
+  background:linear-gradient(180deg,#1e6253,#15493d); color:#fff9e9; border:1px solid #103a31;
+  font-weight:700; border-radius:.65rem; padding:.45rem .85rem; cursor:pointer;
+}
+.pokrok-najblizsie {
+  display:flex; align-items:center; gap:.55rem; padding:.45rem .65rem; border-radius:.7rem;
+  background:#fffdf6; border:1px solid #dfd7bc;
+}
+.pokrok-najblizsie > div {flex:1; min-width:0; display:grid; gap:.16rem;}
+.pokrok-najblizsie small {font-size:.73rem; color:#6d644b;}
+.pokrok-najblizsie strong {font-size:.85rem; color:#1c473e;}
+
+.pokrok-taby {
+  display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .85rem;
+  padding-bottom:.6rem; border-bottom:1px solid #d4d8c3;
+}
+.pokrok-taby button {
+  display:inline-flex; align-items:center; gap:.35rem; padding:.45rem .8rem;
+  border-radius:.7rem; border:1px solid #b4beaa; background:#f3efe0; color:#23473f;
+  font-weight:600; font-size:.88rem; cursor:pointer;
+}
+.pokrok-taby button[aria-selected="true"] {
+  background:#17493e; color:#fff8e6; border-color:#17493e;
+}
+.pokrok-tab-pocet {
+  display:inline-flex; align-items:center; justify-content:center; min-width:1.15rem; height:1.15rem;
+  padding:0 .25rem; border-radius:999px; background:#f3c247; color:#3d2504; font-size:.72rem; font-weight:700;
+}
+
+.odznaky-kategoria {margin:0 0 1rem;}
+.odznaky-kat-hlava {
+  display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; margin:0 0 .5rem;
+}
+.odznaky-kat-hlava h3 {margin:0; font:700 1.02rem/1.2 Georgia,serif; color:#1a4b40;}
+.odznaky-kat-hlava span {
+  font-size:.8rem; font-weight:700; color:#5a6c61; background:#ece8d7;
+  padding:.12rem .5rem; border-radius:999px;
+}
+.odznaky-mriezka {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(9.6rem,100%),1fr)); gap:.55rem;
+}
+.odznak-karta {
+  display:flex; flex-direction:column; border-radius:.85rem; overflow:hidden;
+  border:1.5px solid #d8d9c8; background:#fffdf6; transition:transform .15s ease,box-shadow .15s ease;
+}
+.odznak-karta.zamknuty {background:#f4f2e7; opacity:.88;}
+.odznak-karta.tier-1 {border-color:#cfa07a; background:linear-gradient(180deg,#fffdf8,#fbf1e6);}
+.odznak-karta.tier-2 {border-color:#9eb3c4; background:linear-gradient(180deg,#ffffff,#eef4f8);}
+.odznak-karta.tier-3 {border-color:#dbb04a; background:linear-gradient(180deg,#fffef5,#fdf3d2);}
+.odznak-karta.na-vyzdvihnutie {
+  border-color:#d89720; box-shadow:0 0 0 2px #f4c85666,0 4px 12px #b67e1a2b;
+}
+.odznak-karta.rozbaleny {grid-column:1/-1;}
+.odznak-hlava {
+  all:unset; box-sizing:border-box; width:100%; cursor:pointer; padding:.6rem .5rem .55rem;
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:.22rem;
+}
+.odznak-hlava:focus-visible {outline:2px solid #17493e; outline-offset:-2px; border-radius:.75rem;}
+.odznak-medaila {display:inline-flex; line-height:0; flex-shrink:0;}
+.odznak-hviezdy {display:flex; gap:.12rem; font-size:.82rem; line-height:1; color:#cfd3c5;}
+.odznak-hviezdy .svieti {color:#e09d1f; text-shadow:0 1px 0 #fff7d6;}
+.odznak-hlava strong {font-size:.86rem; line-height:1.18; color:#1b433a;}
+.odznak-hlava small {font-size:.76rem; color:#5d6c62;}
+.odznak-hlava .pokrok-pas {height:.38rem; margin-top:.15rem;}
+.odznak-vyzdvihnut {
+  margin:0 .45rem .5rem; padding:.38rem .5rem; font-size:.78rem; font-weight:700;
+  border-radius:.55rem; border:1px solid #c68616; color:#3d2403;
+  background:linear-gradient(180deg,#ffe082,#f1b83b); cursor:pointer;
+}
+.odznak-vyzdvihnut:hover:not(:disabled) {filter:brightness(1.04);}
+.odznak-detail {
+  padding:.55rem .7rem .65rem; border-top:1px dashed #d6cfb6; background:#fffaf0; text-align:left;
+}
+.odznak-detail p {margin:0 0 .45rem; font-size:.84rem; color:#395248;}
+.odznak-stupne {display:flex; flex-wrap:wrap; gap:.35rem;}
+.odznak-stupen {
+  font-size:.76rem; padding:.22rem .5rem; border-radius:.5rem;
+  background:#ece9da; color:#526158; border:1px solid #d5d2c0;
+}
+.odznak-stupen.splneny {
+  background:#e1f3e7; color:#16543d; border-color:#8ec5a3; font-weight:600;
+}
+
+.predmety-mriezka,.ulohy-mriezka {display:grid; gap:.55rem;}
+.predmety-mriezka {grid-template-columns:repeat(auto-fill,minmax(min(15.5rem,100%),1fr));}
+.predmet-karta {
+  display:flex; align-items:center; gap:.7rem; padding:.65rem .75rem;
+  border-radius:.85rem; background:#fffdf6; border:1.5px solid #d7dac7;
+}
+.predmet-ikona {
+  width:2.55rem; height:2.55rem; border-radius:.75rem; flex-shrink:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  font:700 1.05rem/1 system-ui,sans-serif; background:#17493e; color:#fff8e6;
+}
+.predmet-ikona.predmet-matematika {background:#235b7a;}
+.predmet-ikona.predmet-slovencina {background:#8c4b39;}
+.predmet-ikona.predmet-anglictina {background:#485d8a;}
+.predmet-ikona.predmet-prirodoveda {background:#366f4c;}
+.predmet-ikona.predmet-fyzika {background:#7c5b22;}
+.predmet-ikona.predmet-chemia {background:#5d4678;}
+.predmet-ikona.predmet-logika {background:#276a67;}
+.predmet-info {flex:1; min-width:0; display:grid; gap:.16rem;}
+.predmet-info h3 {margin:0; font-size:.94rem; color:#18453b;}
+.predmet-info small {font-size:.74rem; color:#6c776f;}
+.predmet-info p {margin:.08rem 0 .2rem; font-size:.8rem; color:#455d53;}
+
+.uloha-karta {
+  display:grid; gap:.28rem; padding:.65rem .8rem; border-radius:.85rem;
+  background:#fffdf6; border:1.5px solid #d7dac7;
+}
+.uloha-karta.splnena {border-color:#8bc19f; background:#f2fbf5;}
+.uloha-horna {display:flex; justify-content:space-between; align-items:baseline; gap:.5rem;}
+.uloha-horna h3 {margin:0; font-size:.9rem; color:#1b453c;}
+.uloha-horna strong {font-size:.86rem; color:#17493e; white-space:nowrap;}
+.uloha-odmena {font-size:.77rem; color:#7c5d1c; font-weight:600;}
+
+.odznak-toast {
+  position:fixed; top:max(.7rem,env(safe-area-inset-top)); left:50%; z-index:40;
+  transform:translate(-50%,-130%); opacity:0; transition:transform .28s ease,opacity .28s ease;
+  display:flex; align-items:center; gap:.65rem; padding:.5rem .95rem .5rem .65rem;
+  border-radius:999px; border:2px solid #d89d27; background:linear-gradient(135deg,#fff9e3,#fce8aa);
+  color:#2b1e05; box-shadow:0 10px 28px #102a2759; cursor:pointer; max-width:92vw; text-align:left;
+}
+.odznak-toast.viditelny {transform:translate(-50%,0); opacity:1;}
+.odznak-toast-text {display:grid; line-height:1.18;}
+.odznak-toast-text small {font-size:.72rem; font-weight:700; text-transform:uppercase; color:#865d10;}
+.odznak-toast-text strong {font-size:.9rem; color:#17493e;}
+.odznak-toast-text em {font-style:normal; font-size:.8rem; font-weight:700; color:#8d5607;}
+
+@media(prefers-reduced-motion:reduce){
+  .pokrok-pas span,.odznak-karta,.odznak-toast {transition:none;}
+}
+@media(max-width:520px){
+  .odznaky-mriezka {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .pokrok-hlava-horna {align-items:flex-start;}
+}
+

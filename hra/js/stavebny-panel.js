@@ -3,7 +3,8 @@
 function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
-  let tab="pokrok", subject=null, selection=null, saving=false, timer;
+  let tab="pokrok", progressTab="badges", openBadgeId=null, subject=null, selection=null, saving=false, timer;
+  let knownUnlocked=null, toastTimer=0, toastEl=null;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
     if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -138,32 +139,272 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       return hint;
     }
   }
+  function claimBadges(keys){
+    return commit(st=>MestoOdznaky.claim(st,keys)).then(snap=>{
+      if(snap && ["ulozene","docasne"].includes(snap.vysledok)){
+        document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
+      }
+    });
+  }
+  function showBadgeToast(entry,state){
+    const code=kodRozhrania(state.nastavenia), t=MestoOdznakyText.get(code);
+    const [title]=MestoOdznakyText.badge(code,entry.id);
+    if(!toastEl){
+      toastEl=document.createElement("button");
+      toastEl.type="button";
+      toastEl.className="odznak-toast";
+      toastEl.setAttribute("role","status");
+      toastEl.setAttribute("aria-live","polite");
+      toastEl.hidden=true;
+      toastEl.onclick=()=>{
+        toastEl.hidden=true;
+        progressTab="badges";
+        openBadgeId=entry.id;
+        show("pokrok");
+      };
+      document.body.append(toastEl);
+    }
+    toastEl.lang=code;
+    toastEl.replaceChildren();
+    toastEl.append(MestoOdznaky.medalElement(entry.id,entry.tier,44));
+    const copy=node("span",undefined,"odznak-toast-text");
+    const tierName=t.tiers[entry.tier]?" · "+t.tiers[entry.tier]:"";
+    copy.append(
+      node("small",t.newBadge),
+      node("strong",title+tierName),
+      node("em","+"+pocetMinci(entry.reward,code))
+    );
+    toastEl.append(copy);
+    toastEl.hidden=false;
+    toastEl.classList.remove("viditelny");
+    void toastEl.offsetWidth;
+    toastEl.classList.add("viditelny");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{
+      toastEl.classList.remove("viditelny");
+      toastTimer=setTimeout(()=>{toastEl.hidden=true;},320);
+    },4400);
+    document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
+  }
+  function syncProgressNotifications(state){
+    const summary=MestoOdznaky.evaluate(state);
+    const openBtn=document.getElementById("otvor-pokrok");
+    if(openBtn){
+      let dot=openBtn.querySelector(".pokrok-bodka");
+      const count=summary.unclaimed.length;
+      if(count>0){
+        if(!dot){dot=node("span",undefined,"pokrok-bodka");openBtn.append(dot);}
+        dot.textContent=String(count);
+        dot.hidden=false;
+      }else if(dot){
+        dot.hidden=true;
+      }
+    }
+    const unlockedNow=new Set();
+    for(const item of summary.items){
+      for(let i=0;i<item.reached;i++){
+        const tier=item.single?3:i+1;
+        unlockedNow.add(item.id+":"+tier);
+      }
+    }
+    if(knownUnlocked===null){
+      knownUnlocked=unlockedNow;
+      return summary;
+    }
+    if(state.nastavenia?.zvolenyJazyk && state.nastavenia?.vek!==null){
+      for(const u of summary.unclaimed){
+        if(!knownUnlocked.has(u.key)){
+          showBadgeToast(u,state);
+          break;
+        }
+      }
+    }
+    knownUnlocked=unlockedNow;
+    return summary;
+  }
+  function progressBar(ratio,cls=""){
+    const track=node("div",undefined,"pokrok-pas"+(cls?" "+cls:""));
+    const fill=node("span");
+    fill.style.width=Math.round(Math.max(0,Math.min(1,ratio))*100)+"%";
+    track.append(fill);
+    return track;
+  }
   function progressView(state,city){
-    const conf=MestoPredmety.settings(state);
-    body.append(node("p",tr("Školský ročník","School grade")+" "+conf.rocnik+" · ★ "+(state.priebeh.hviezdy || 0)));
-    for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
-      const rec=id==="matematika"?stavMatematiky(state.priebeh):MestoPredmety.stateFor(state.priebeh,id);
-      const label=temaHry(id,conf);
-      const badges=rec.odznaky || [];
-      const earned=badges.length?" · ★ "+tr("Majster témy!","Topic master!")+" × "+badges.length:"";
-      row(label,tr("Stupeň","Practice level")+" "+rec.uroven+earned);
+    const conf=MestoPredmety.settings(state), code=kodRozhrania(conf);
+    const t=MestoOdznakyText.get(code), summary=MestoOdznaky.evaluate(state);
+
+    // 1. Hero header: rank emblem, title, grade, stars, badge count and next-rank bar.
+    const hero=node("section",undefined,"pokrok-hlava");
+    const heroTop=node("div",undefined,"pokrok-hlava-horna");
+    const rankIcon=MestoOdznaky.medalElement(
+      ["prvy_dom","hviezdy","domy","majster","velkomesto"][summary.rank] || "hviezdy",
+      summary.rank===0?1:summary.rank<3?2:3,
+      58
+    );
+    const heroText=node("div",undefined,"pokrok-hlava-text");
+    heroText.append(
+      node("small",t.rankLabel,"pokrok-stitek"),
+      node("h3",t.ranks[summary.rank]),
+      node("p",t.grade+" "+conf.rocnik+" · ★ "+(state.priebeh.hviezdy || 0)+" · "+summary.earnedCount+"/"+summary.totalTiers+" "+t.medals)
+    );
+    heroTop.append(rankIcon,heroText);
+    hero.append(heroTop);
+    const rankLine=node("div",undefined,"pokrok-hodnost-pas");
+    rankLine.append(
+      node("span",summary.nextRankAt==null?t.maxRank:t.nextRank+": "+summary.earnedCount+"/"+summary.nextRankAt),
+      progressBar(summary.rankProgress,"zlaty")
+    );
+    hero.append(rankLine);
+
+    if(summary.totalUnclaimedCoins>0){
+      const banner=node("div",undefined,"pokrok-vyzdvihnut-vsetko");
+      banner.append(
+        node("span",t.readyToClaim+" ("+summary.unclaimed.length+") · +"+money(summary.totalUnclaimedCoins)),
+        action(t.claimAll+" · +"+money(summary.totalUnclaimedCoins),()=>claimBadges(null),saving)
+      );
+      hero.append(banner);
+    }else if(summary.closest){
+      const cItem=summary.closest.item;
+      const [cTitle]=MestoOdznakyText.badge(code,cItem.id);
+      const near=node("div",undefined,"pokrok-najblizsie");
+      near.append(MestoOdznaky.medalElement(cItem.id,cItem.tier,36));
+      const nearBody=node("div");
+      nearBody.append(
+        node("small",t.closest),
+        node("strong",cTitle+" · "+cItem.value+"/"+cItem.nextGoal),
+        progressBar(cItem.ratio)
+      );
+      near.append(nearBody);
+      hero.append(near);
     }
-    const progress=node("details"), summary=node("summary",tr("Odznaky a úlohy","Badges and goals"));
-    progress.append(summary);progress.open=true;
+    body.append(hero);
+
+    // 2. Sub-tabs inside My Progress: Badges | Subjects | Permits & vouchers.
+    const subNav=node("div",undefined,"pokrok-taby");
+    subNav.setAttribute("role","tablist");
+    for(const [key,label,badgeCount] of [
+      ["badges",t.tabs.badges,summary.unclaimed.length],
+      ["subjects",t.tabs.subjects,0],
+      ["goals",t.tabs.goals,0]
+    ]){
+      const btn=action(label,()=>{progressTab=key;render();});
+      btn.setAttribute("role","tab");
+      btn.setAttribute("aria-selected",String(progressTab===key));
+      btn.setAttribute("aria-pressed",String(progressTab===key));
+      if(badgeCount>0){
+        const pill=node("span",String(badgeCount),"pokrok-tab-pocet");
+        btn.append(pill);
+      }
+      subNav.append(btn);
+    }
+    body.append(subNav);
+
+    // 3a. Badges showcase across all 4 categories.
+    if(progressTab==="badges"){
+      for(const cat of summary.categories){
+        const list=summary.items.filter(i=>i.cat===cat);
+        const catEarned=list.reduce((sum,i)=>sum+i.reached,0);
+        const catTotal=list.reduce((sum,i)=>sum+i.goals.length,0);
+        const sec=node("section",undefined,"odznaky-kategoria");
+        const head=node("div",undefined,"odznaky-kat-hlava");
+        head.append(node("h3",t.categories[cat]),node("span",catEarned+"/"+catTotal));
+        sec.append(head);
+        const grid=node("div",undefined,"odznaky-mriezka");
+        for(const item of list){
+          const [bTitle,bDesc]=MestoOdznakyText.badge(code,item.id);
+          const card=node("article",undefined,"odznak-karta"+(item.tier?" odomknuty tier-"+item.tier:" zamknuty")+(item.unclaimedCoins?" na-vyzdvihnutie":"")+(openBadgeId===item.id?" rozbaleny":""));
+          const toggle=document.createElement("button");
+          toggle.type="button";
+          toggle.className="odznak-hlava";
+          toggle.setAttribute("aria-expanded",String(openBadgeId===item.id));
+          toggle.onclick=()=>{openBadgeId=openBadgeId===item.id?null:item.id;render();};
+          toggle.append(MestoOdznaky.medalElement(item.id,item.tier,56));
+          const stars=node("div",undefined,"odznak-hviezdy");
+          stars.setAttribute("aria-hidden","true");
+          const starTotal=item.single?1:3;
+          for(let s=1;s<=starTotal;s++){
+            const on=item.single?item.reached>=1:item.reached>=s;
+            stars.append(node("span","★",on?"svieti":""));
+          }
+          toggle.append(stars,node("strong",bTitle));
+          const tierLine=item.tier?t.tiers[item.tier]+(item.maxReached?" ✓":""):item.value+"/"+item.nextGoal;
+          toggle.append(node("small",tierLine));
+          toggle.append(progressBar(item.ratio,item.tier===3?"zlaty":""));
+          card.append(toggle);
+
+          if(item.unclaimedCoins>0){
+            const claimBtn=action(t.claim+" +"+money(item.unclaimedCoins),()=>claimBadges(item.unclaimed.map(u=>u.key)),saving);
+            claimBtn.className="stavba-akcia odznak-vyzdvihnut";
+            card.append(claimBtn);
+          }
+
+          if(openBadgeId===item.id){
+            const detail=node("div",undefined,"odznak-detail");
+            detail.append(node("p",bDesc));
+            const tiersRow=node("div",undefined,"odznak-stupne");
+            for(let idx=0;idx<item.goals.length;idx++){
+              const tierNum=item.single?3:idx+1;
+              const done=item.value>=item.goals[idx];
+              const chip=node("span",t.tiers[tierNum]+" · "+Math.min(item.value,item.goals[idx])+"/"+item.goals[idx]+" · +"+item.rewards[idx]+(done?" ✓":""),"odznak-stupen"+(done?" splneny":""));
+              tiersRow.append(chip);
+            }
+            detail.append(tiersRow);
+            card.append(detail);
+          }
+          grid.append(card);
+        }
+        sec.append(grid);
+        body.append(sec);
+      }
+      return;
+    }
+
+    // 3b. Visual subject cards.
+    if(progressTab==="subjects"){
+      const grid=node("div",undefined,"predmety-mriezka");
+      for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
+        const rec=id==="matematika"?stavMatematiky(state.priebeh):MestoPredmety.stateFor(state.priebeh,id);
+        const label=temaHry(id,conf);
+        const schoolName=id==="matematika"?tr("Matematika","Mathematics"):name(MestoPredmety.names[id]);
+        const badges=rec.odznaky || [];
+        const card=node("article",undefined,"predmet-karta");
+        const icon=node("span",MestoOdznaky.subjectIcon(id),"predmet-ikona predmet-"+id);
+        icon.setAttribute("aria-hidden","true");
+        const infoBox=node("div",undefined,"predmet-info");
+        infoBox.append(node("h3",label));
+        if(schoolName && schoolName!==label)infoBox.append(node("small",schoolName));
+        const meta=node("p",t.level+" "+rec.uroven+"/9"+(badges.length?" · ★ "+t.topicMaster+" × "+badges.length:""));
+        infoBox.append(meta,progressBar(Math.min(1,rec.uroven/9),badges.length?"zlaty":""));
+        card.append(icon,infoBox);
+        grid.append(card);
+      }
+      body.append(grid);
+      return;
+    }
+
+    // 3c. Permits & district vouchers goals with progress bars and clear reward tags.
     const tasks=city.tasks;
-    for(const [label,total,goals] of [
-      [tr("Majster témy · rôzne odznaky","Topic master · distinct badges"),tasks.badges.length,[5,10]],
-      [tr("Správne pri továrňach","Correct factory answers"),tasks.factory,[150,300]],
-      [temaHry("matematika",conf),tasks.math,[300]],
-      [name(MestoPredmety.names.chemia),tasks.chemistry,[150]],
-      [tr("Správne zopakované otázky","Correctly repeated questions"),tasks.repeats,[25]],
-      [tr("Opravené chyby","Corrected mistakes"),tasks.fixes,[60]],
-      [tr("Série desiatich správnych odpovedí","Runs of ten correct answers"),tasks.runs,[3]]
-    ]) {
-      const goal=goals.find(n=>n>total) || goals[goals.length-1];
-      progress.append(node("p",label+" · "+Math.min(total,goal)+"/"+goal+(total>=goal?" ✓":"")));
+    const goalList=node("div",undefined,"ulohy-mriezka");
+    const goalDefs=[
+      [tr("Majster témy · rôzne odznaky","Topic master · distinct badges"),tasks.badges.length,[5,10],[t.permitReward,t.voucherReward]],
+      [tr("Správne pri továrňach","Correct factory answers"),tasks.factory,[150,300],[t.permitReward,t.voucherReward]],
+      [temaHry("matematika",conf),tasks.math,[300],[t.voucherReward]],
+      [name(MestoPredmety.names.chemia),tasks.chemistry,[150],[t.voucherReward]],
+      [tr("Správne zopakované otázky","Correctly repeated questions"),tasks.repeats,[25],[t.permitReward]],
+      [tr("Opravené chyby","Corrected mistakes"),tasks.fixes,[60],[t.voucherReward]],
+      [tr("Série desiatich správnych odpovedí","Runs of ten correct answers"),tasks.runs,[3],[t.permitReward]]
+    ];
+    for(const [label,total,goals,rewards] of goalDefs){
+      const idx=goals.findIndex(n=>n>total);
+      const activeIdx=idx>=0?idx:goals.length-1;
+      const goal=goals[activeIdx], done=total>=goal;
+      const card=node("article",undefined,"uloha-karta"+(done?" splnena":""));
+      const top=node("div",undefined,"uloha-horna");
+      top.append(node("h3",label),node("strong",Math.min(total,goal)+"/"+goal+(done?" ✓":"")));
+      card.append(top,node("small",rewards[activeIdx],"uloha-odmena"),progressBar(Math.min(1,total/goal),done?"zlaty":""));
+      goalList.append(card);
     }
-    body.append(progress);
+    body.append(goalList);
   }
   function plots(state,s,host=body,preview) {
     const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
@@ -347,6 +588,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     clearTimeout(timer);
     const state=read();if(!state)return;
     goalStrip(document.getElementById("island-subjects"),state);
+    syncProgressNotifications(state);
     const conf=state.nastavenia, words=slovaNavigacie[kodRozhrania(conf)];
     const city=MestoStavba.city(state.priebeh);
     if(panel.mode==="school" && subject){
@@ -373,8 +615,9 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     body.lang=dialog.lang;
     if(!state.nastavenia.zvolenyJazyk || state.nastavenia.vek===null){dialog.close();return;}
     const progress=tab==="pokrok";
+    dialog.classList.toggle("pokrok-rezim",progress);
     document.getElementById("stavba-nazov").textContent=progress?words.progress:tr("Moje mesto","My town");
-    document.getElementById("stavba-mince").hidden=progress;
+    document.getElementById("stavba-mince").hidden=false;
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
     const nav=dialog.querySelector("nav");
     nav.replaceChildren();nav.hidden=progress;
