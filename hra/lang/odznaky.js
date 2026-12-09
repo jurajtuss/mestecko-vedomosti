@@ -3,7 +3,7 @@
 const MestoOdznakyText = (() => {
   const ui = {
     sk: {
-      tabs: { badges: "Odznaky", subjects: "Predmety", goals: "Povolenia a poukazy" },
+      tabs: { badges: "Odznaky", subjects: "Predmety", goals: "Povolenia" },
       categories: { ucenie: "Učenie a vytrvalosť", mesto: "Staviteľ mestečka", dom: "Môj dom a zberateľ", sport: "Šampión minihier" },
       tiers: ["", "Bronz", "Striebro", "Zlato"],
       ranks: ["Malý staviteľ", "Šikovný žiak", "Architekt ostrova", "Majster vedomostí", "Starosta mestečka"],
@@ -27,7 +27,7 @@ const MestoOdznakyText = (() => {
       completed: "Splnené"
     },
     en: {
-      tabs: { badges: "Badges", subjects: "Subjects", goals: "Permits & vouchers" },
+      tabs: { badges: "Badges", subjects: "Subjects", goals: "Permits" },
       categories: { ucenie: "Learning & grit", mesto: "Town builder", dom: "My house & collector", sport: "Minigame champion" },
       tiers: ["", "Bronze", "Silver", "Gold"],
       ranks: ["Little Builder", "Clever Learner", "Island Architect", "Master of Knowledge", "Town Mayor"],
@@ -51,7 +51,7 @@ const MestoOdznakyText = (() => {
       completed: "Completed"
     },
     de: {
-      tabs: { badges: "Abzeichen", subjects: "Fächer", goals: "Baugenehmigungen" },
+      tabs: { badges: "Abzeichen", subjects: "Fächer", goals: "Ziele" },
       categories: { ucenie: "Lernen & Ausdauer", mesto: "Stadtbaumeister", dom: "Mein Haus & Sammler", sport: "Minispiel-Champion" },
       tiers: ["", "Bronze", "Silber", "Gold"],
       ranks: ["Kleiner Baumeister", "Kluger Schüler", "Inselarchitekt", "Meister des Wissens", "Bürgermeister"],
@@ -75,7 +75,7 @@ const MestoOdznakyText = (() => {
       completed: "Geschafft"
     },
     ru: {
-      tabs: { badges: "Значки", subjects: "Предметы", goals: "Разрешения и купоны" },
+      tabs: { badges: "Значки", subjects: "Предметы", goals: "Цели" },
       categories: { ucenie: "Учёба и упорство", mesto: "Строитель городка", dom: "Мой дом и коллекция", sport: "Чемпион мини-игр" },
       tiers: ["", "Бронза", "Серебро", "Золото"],
       ranks: ["Юный строитель", "Умный ученик", "Архитектор острова", "Мастер знаний", "Мэр городка"],
@@ -99,7 +99,7 @@ const MestoOdznakyText = (() => {
       completed: "Выполнено"
     },
     "zh-Hans": {
-      tabs: { badges: "徽章", subjects: "学科", goals: "许可证与礼券" },
+      tabs: { badges: "徽章", subjects: "学科", goals: "许可证" },
       categories: { ucenie: "学习与毅力", mesto: "小镇建设者", dom: "我的家与收藏", sport: "小游戏冠军" },
       tiers: ["", "铜牌", "银牌", "金牌"],
       ranks: ["小小建筑师", "聪明小学者", "海岛设计师", "知识大师", "小镇镇长"],
@@ -123,7 +123,7 @@ const MestoOdznakyText = (() => {
       completed: "已完成"
     },
     ja: {
-      tabs: { badges: "バッジ", subjects: "教科", goals: "許可証とチケット" },
+      tabs: { badges: "バッジ", subjects: "教科", goals: "許可証" },
       categories: { ucenie: "学びとねばり強さ", mesto: "町のビルダー", dom: "マイホームとコレクション", sport: "ミニゲーム王者" },
       tiers: ["", "ブロンズ", "シルバー", "ゴールド"],
       ranks: ["見習いビルダー", "かしこい学び手", "島の建築家", "知識のマスター", "町の町長"],
@@ -147,7 +147,7 @@ const MestoOdznakyText = (() => {
       completed: "達成"
     },
     hi: {
-      tabs: { badges: "बैज", subjects: "विषय", goals: "परमिट और वाउचर" },
+      tabs: { badges: "बैज", subjects: "विषय", goals: "परमिट" },
       categories: { ucenie: "सीख और लगन", mesto: "कस्बे का निर्माता", dom: "मेरा घर और संग्रह", sport: "मिनीगेम चैंपियन" },
       tiers: ["", "कांस्य", "रजत", "स्वर्ण"],
       ranks: ["नन्हा निर्माता", "होशियार विद्यार्थी", "द्वीप वास्तुकार", "ज्ञान का उस्ताद", "कस्बे का महापौर"],

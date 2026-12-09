@@ -242,10 +242,16 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       58
     );
     const heroText=node("div",undefined,"pokrok-hlava-text");
+    const heroMeta=node("p",undefined,"pokrok-hlava-meta");
+    heroMeta.append(
+      node("span",t.grade+" "+conf.rocnik),
+      node("span","★ "+(state.priebeh.hviezdy || 0)),
+      node("span",summary.earnedCount+"/"+summary.totalTiers+" "+t.medals)
+    );
     heroText.append(
       node("small",t.rankLabel,"pokrok-stitek"),
       node("h3",t.ranks[summary.rank]),
-      node("p",t.grade+" "+conf.rocnik+" · ★ "+(state.priebeh.hviezdy || 0)+" · "+summary.earnedCount+"/"+summary.totalTiers+" "+t.medals)
+      heroMeta
     );
     heroTop.append(rankIcon,heroText);
     hero.append(heroTop);

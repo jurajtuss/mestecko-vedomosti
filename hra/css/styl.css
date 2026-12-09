@@ -974,8 +974,10 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
   display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
   color:#7a5a18; background:#f8ebc2; border-radius:999px; padding:.1rem .55rem;
 }
-.pokrok-hlava-text h3 {margin:.2rem 0 .1rem; font:700 1.2rem/1.2 Georgia,serif; color:#17493e;}
-.pokrok-hlava-text p {margin:0; font-size:.86rem; color:#3d584e;}
+.pokrok-hlava-text h3 {margin:.2rem 0 .2rem; font:700 1.2rem/1.2 Georgia,serif; color:#17493e;}
+.pokrok-hlava-text p {margin:0; font-size:.84rem; color:#3d584e;}
+.pokrok-hlava-meta {display:flex; flex-wrap:wrap; gap:.25rem .55rem; align-items:center;}
+.pokrok-hlava-meta span {white-space:nowrap;}
 .pokrok-hodnost-pas {display:grid; gap:.28rem; font-size:.8rem; color:#486157;}
 .pokrok-pas {
   height:.52rem; width:100%; border-radius:999px; background:#dfe3d2; overflow:hidden;
@@ -1004,20 +1006,25 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
 .pokrok-najblizsie strong {font-size:.85rem; color:#1c473e;}
 
 .pokrok-taby {
-  display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .85rem;
-  padding-bottom:.6rem; border-bottom:1px solid #d4d8c3;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem;
+  margin:0 0 .9rem; padding:.24rem; border-radius:.85rem;
+  background:#ebe6d4; border:1px solid #d1d4be;
 }
 .pokrok-taby button {
-  display:inline-flex; align-items:center; gap:.35rem; padding:.45rem .8rem;
-  border-radius:.7rem; border:1px solid #b4beaa; background:#f3efe0; color:#23473f;
-  font-weight:600; font-size:.88rem; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-width:0;
+  padding:.5rem .35rem; border-radius:.65rem; border:1px solid transparent;
+  background:transparent; color:#2b4f46; font-weight:600;
+  font-size:clamp(.78rem,3.2vw,.9rem); line-height:1.15; text-align:center;
+  white-space:nowrap; cursor:pointer; transition:background .15s ease,color .15s ease;
 }
+.pokrok-taby button:hover:not([aria-selected="true"]) {background:#f6f2e4;}
 .pokrok-taby button[aria-selected="true"] {
-  background:#17493e; color:#fff8e6; border-color:#17493e;
+  background:#17493e; color:#fff8e6; border-color:#133d34;
+  box-shadow:0 2px 6px #17493e36;
 }
 .pokrok-tab-pocet {
   display:inline-flex; align-items:center; justify-content:center; min-width:1.15rem; height:1.15rem;
-  padding:0 .25rem; border-radius:999px; background:#f3c247; color:#3d2504; font-size:.72rem; font-weight:700;
+  padding:0 .26rem; border-radius:999px; background:#f3c247; color:#3d2504; font-size:.7rem; font-weight:700;
 }
 
 .odznaky-kategoria {margin:0 0 1rem;}
