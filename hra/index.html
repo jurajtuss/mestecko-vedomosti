@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#96d8dc">
   <title>Mestečko vedomostí</title>
-  <link rel="stylesheet" href="css/styl.css">
+  <link rel="stylesheet" href="css/styl.css?v=mesto-1f6927373e9e">
   <link rel="stylesheet" href="../preteky/garaz-k5.css?v=k9-denny-pohar-rc1">
   <link rel="stylesheet" href="css/garaz-l1.css?v=garaz-ikony1">
   <script>
@@ -20,7 +20,7 @@
   <script defer src="js/kompatibilita.js"></script>
   <script defer src="js/pocet.js?v=stavby-bez-bonusu1"></script>
   <script defer src="data/casove-pasma.js"></script>
-  <script defer src="lang/prvy-dom.js?v=stavby-bez-bonusu1"></script>
+  <script defer src="lang/prvy-dom.js?v=mesto-efd350e2542a"></script>
   <script defer src="lang/jazyky.js"></script>
   <script defer src="lang/mesto.js"></script>
   <script defer src="lang/spolocne-ucivo.js?v=mesto-cf8e7023b185"></script>
@@ -80,7 +80,7 @@
   <script defer src="js/testovaci-okruh.js"></script>
   <script defer src="js/treningove-centrum.js"></script>
   <script defer src="js/rozsirenia.js"></script>
-  <script defer src="js/stavebny-panel.js?v=mesto-7ce0ed593d7a"></script>
+  <script defer src="js/stavebny-panel.js?v=mesto-20d5b7b86ca7"></script>
   <script defer src="js/pravidla/matematika.js?v=stavby-predmety1"></script>
   <script defer src="js/ulozenie.js?v=mesto-7f673a42f8ce"></script>
   <script defer src="../preteky/k7-i18n.js?v=track-levels-1"></script>
@@ -90,7 +90,7 @@
   <script defer src="js/zvuk.js"></script>
   <script defer src="../katalog.js"></script>
   <script defer src="js/chodza.js"></script>
-  <script defer src="js/zive-mesto.js?v=mesto-db609fe5744d"></script>
+  <script defer src="js/zive-mesto.js?v=mesto-b8f8631d1b9f"></script>
   <script defer src="../assets/garaz-l5-prazdny-box.js?v=garaz-cista-mapa1"></script>
   <script defer src="../ostrov.js?v=mesto-8f7e57244385"></script>
   <script defer src="js/ostrov-cesta.js"></script>
@@ -110,13 +110,14 @@
   <script defer src="js/garaz-obchod-ui.js?v=obchod-auto-skuska1"></script>
   <script defer src="lang/garaz-l2-cesta.js?v=garaz-l1-l5-v1"></script>
   <script defer src="js/garaz-l1.js?v=mesto-002f88506659"></script>
-  <script defer src="js/scena.js?v=garaz-beta1"></script>
+  <script defer src="js/scena.js?v=mesto-9ce937c1623e"></script>
   <script defer src="data/obchod.js?v=mesto-80fd842882dc"></script>
-  <script defer src="js/pravidla/obchod.js"></script>
+  <script defer src="js/pravidla/obchod.js?v=mesto-20d645b149e5"></script>
   <script defer src="js/pravidla/minihry.js?v=mesto-953a49887cc9"></script>
   <script defer src="js/futbal-most.js?v=mesto-7f4bd200f3c8"></script>
-  <script defer src="js/obchod-panel.js?v=mesto-8a844cc5bf3c"></script>
-  <script defer src="js/ui.js?v=mesto-50f3573331c4"></script>
+  <script defer src="lang/obchod.js?v=mesto-f7052b2bdb42"></script>
+  <script defer src="js/obchod-panel.js?v=mesto-c3718eed12f6"></script>
+  <script defer src="js/ui.js?v=mesto-17b1f624c91a"></script>
 </head>
 <body>
   <main class="svet">
@@ -162,7 +163,7 @@
     <section data-obrazovka="hra" hidden>
       <header class="hlavicka">
         <time class="miestny-cas"><strong></strong><span></span><small></small></time>
-        <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov" data-sk="Mestečko vedomostí" data-en="Know-It Town">Mestečko vedomostí</h1></div>
+        <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov">Mestečko</h1></div>
         <div class="penazenka"><span class="minca" aria-hidden="true">✦</span><span class="sr-only" data-sk="Mince" data-en="Coins">Mince</span><strong id="mince">0</strong></div>
       </header>
       <div class="dok-pas">
@@ -171,7 +172,6 @@
         <button type="button" id="otvor-obchod"><span aria-hidden="true">✿</span><span data-sk="Obchod" data-en="Shop">Obchod</span></button>
         <button type="button" id="otvor-rodic"><span aria-hidden="true">⚙</span><span data-sk="Pre rodičov" data-en="For parents">Pre rodičov</span></button>
         <button type="button" data-akcia="moj-dom"><span aria-hidden="true">⌂</span><span data-sk="Môj dom" data-en="My house">Môj dom</span></button>
-        <button type="button" id="otvor-mesto"><span aria-hidden="true">☀</span><span data-sk="Moje mesto" data-en="My town">Moje mesto</span></button>
         <button type="button" data-akcia="matematika" hidden></button>
       </nav>
       <button type="button" class="dok-sipka" aria-hidden="true" tabindex="-1" hidden>›</button>

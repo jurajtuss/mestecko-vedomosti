@@ -193,7 +193,6 @@
     ostrov.querySelector("canvas").tabIndex = current.obrazovka === "hra" ? 0 : -1;
     document.getElementById("mapa-vyber").hidden = current.obrazovka !== "hra";
     ostrov.setAttribute("inert", "");if(current.obrazovka==="hra")ostrov.removeAttribute("inert");
-    if(current.meno)document.getElementById("nazov").textContent=current.meno;
     renderTown(current.postaveneDomy||["06"]);camera();
     if (jazykZmeneny || previous.obrazovka !== current.obrazovka) refreshPicker();
   });

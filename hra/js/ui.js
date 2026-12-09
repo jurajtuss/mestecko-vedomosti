@@ -75,6 +75,12 @@
   }});
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   const extra=pripravitMestoPanel({panel,read:()=>stav,write:changeHome,
+    openTown:stavebnyPanel.openTown,
+    writeTown:async change=>{
+      const snap=await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
+      vykreslit(snap);
+      return snap.vysledok==="ulozene";
+    },
     canWriteCar:()=>stavUlozenia==="dostupne",
     writeCar:async claim=>{
       const snap=await ulozenie.potvrditObchodGaraze(claim);
@@ -196,7 +202,7 @@
       panel.hidden = panel.dataset.obrazovka !== obrazovka;
     }
     const nazov = prvok("nazov");
-    if (nazov) nazov.textContent = document.title;
+    if (nazov) nazov.textContent = stav.priebeh.mesto?.meno || MestoObchodText.get(kod).defaultName;
     volbaJazyka.value = kod;
     if (obrazovka === "jazyk") prvok("pokyn-vyber-jazyka").textContent = uvod.vyber;
     if (obrazovka === "vek") {

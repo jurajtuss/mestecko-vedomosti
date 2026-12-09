@@ -479,9 +479,26 @@ const MestoKresba = (() => {
     sprite(c,3,62,65,56,{season,moonlight:night});
     c.restore();
   }
+  async function housePreview(c,color,roofs,stillCurrent=()=>true){
+    const key="06-pilot",data=window.MESTO_DATA,f=data.parts[key],atlas=await MestoOstrov.picture(f.bank+"-den");
+    if(!stillCurrent())return;
+    const sample=document.createElement("canvas");sample.width=f.w;sample.height=f.h;
+    sample.getContext("2d").drawImage(atlas,f.u,f.v,f.w,f.h,0,0,f.w,f.h);
+    if(color||roofs){
+      const mask=atob(data.hits[key]||"");
+      recolor(sample,{items:{strechy:Boolean(roofs)},color},[{id:"06",x:0,y:0,w:f.w,h:f.h}],(x,y)=>{
+        const i=y*f.w+x;
+        return mask.charCodeAt(i>>3)&(128>>(i%8))?"06":null;
+      },false);
+    }
+    const w=c.canvas.width,h=c.canvas.height,scale=Math.min((w-10)/f.w,(h-10)/f.h);
+    c.clearRect(0,0,w,h);
+    c.drawImage(sample,(w-scale*f.w)/2,(h-scale*f.h)/2,scale*f.w,scale*f.h);
+  }
   function preview(c,item,options={}){
     c.clearRect(0,0,c.canvas.width,c.canvas.height);if(!sheet)return;
     if(item.id==="noc")return nightLightsPreview(c);
+    if(item.id==="strechy")return housePreview(c,null,true);
     if(MestoTovar.seasons.includes(item.id))return seasonPreview(c,item.id,options.moonlight);
     const w=c.canvas.width,h=c.canvas.height,m={...options,[item.id]:true};
     c.save();c.scale(w/120,h/82);
@@ -499,10 +516,7 @@ const MestoKresba = (() => {
       c.drawImage(art,60-width/2,2,width,height);
     }else if(item.sprite>=0){
       const s=tile(item.sprite,m);sprite(c,item.sprite,60,74,Math.min(96,66*s.width/s.height),m);
-    }else if(item.id==="strechy"){
-      c.fillStyle="#d7b990";c.fillRect(34,39,50,31);
-      c.fillStyle="#468e87";c.beginPath();c.moveTo(27,40);c.lineTo(58,16);c.lineTo(91,40);c.fill();
-      for(const x of [43,64]){c.fillStyle="#7b9aab";c.fillRect(x,45,10,13);}
+
     }
     c.restore();
   }
@@ -838,5 +852,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : move,night);
     c.restore();
   }
-  return {load,preview,draw,recolor,prepare,sprite,exhibit,product,pickSquare,hitPedestrian};
+  return {load,preview,housePreview,draw,recolor,prepare,sprite,exhibit,product,pickSquare,hitPedestrian};
 })();

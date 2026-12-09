@@ -14,11 +14,21 @@ const MestoObchod = (() => {
     }
     return {...p,mince:coins,ozdoby:items};
   }
-  function town(p,key,value){
-    if(key==="meno" && typeof value==="string")value=Array.from(value.trim()).slice(0,40).join("");
-    else if(key==="farba" && (value===null || MestoTovar.colors.includes(value))) {}
-    else return null;
-    return {...p,mesto:{...p.mesto,[key]:value}};
+  const townPrice=50;
+  const townName=value=>Array.from(value.trim()).slice(0,40).join("");
+  function quoteTown(p,key,value,defaultName) {
+    if(key==="meno" && typeof value==="string"){
+      value=townName(value);
+      if(value===defaultName)value="";
+    }else if(key!=="farba" || (value!==null && !MestoTovar.colors.includes(value)))return null;
+    const previous=p.mesto?.[key]??(key==="meno"?"":null);
+    if(value===previous)return null;
+    return {value,cost:value ? townPrice : 0};
   }
-  return {change,town};
+  function town(p,key,value,defaultName) {
+    const quote=quoteTown(p,key,value,defaultName),coins=p.mince??0;
+    if(!quote || !Number.isFinite(coins) || coins<quote.cost || coins>Number.MAX_SAFE_INTEGER)return null;
+    return {...p,mince:coins-quote.cost,mesto:{...p.mesto,[key]:quote.value}};
+  }
+  return {change,town,quoteTown,townPrice};
 })();

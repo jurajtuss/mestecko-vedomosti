@@ -122,7 +122,7 @@ function pripravitOtazkovyDialog(read,goToTown){
   function back(){
     const leave=onExit,target=launcher;
     hide();leave?.();goToTown();
-    const fallback=document.querySelector('#uvitanie-dom:not([hidden]) button:not([hidden]),#island-subjects [data-ciel],#otvor-mesto');
+    const fallback=document.querySelector('#uvitanie-dom:not([hidden]) button:not([hidden]),#island-subjects [data-ciel],#otvor-obchod');
     (target?.isConnected && target.getClientRects().length?target:fallback)?.focus({preventScroll:true});
   }
   info.onclick=()=>toggle(help.hidden);

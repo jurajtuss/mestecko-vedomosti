@@ -1,10 +1,12 @@
 "use strict";
-function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
+function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,openTown}){
   const dialog=document.getElementById("mesto-dialog");
   const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
   const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
   let mode="shop",saving=false,lastKey="",focusGame=null;
   let carMarketHost=null,carMarket=null;
+  let category="town",townPanel="",nameDraft,colorDraft,townFeedback="",townWallet=null;
+  const shopText=()=>MestoObchodText.get(kodRozhrania(read().nastavenia));
   dialog.addEventListener("close",()=>{if(!dialog.open)carMarket?.reset();});
   const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
   function el(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
@@ -31,7 +33,8 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
   function open(which,chosen=null){
     if(!read()?.nastavenia?.vek)return;
     mode=which;focusGame=chosen;lastKey="";
-    title.textContent=tr(...titles[mode]);
+    if(which==="shop"){category="town";townPanel="";nameDraft=colorDraft=undefined;townFeedback="";}
+    title.textContent=mode==="shop"?shopText().shop:tr(...titles[mode]);
     setHelpOpen(false);
     if(!dialog.open)dialog.showModal();
     sync();
@@ -43,7 +46,8 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
     if(!dialog.open)return;
     const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
     for(const a of dialog.querySelectorAll("button[data-cost]"))a.disabled=(p.mince || 0)<Number(a.dataset.cost);
-    if(mode==="shop"&&carMarket){
+    townWallet?.(p);
+    if(mode==="shop"&&category==="cars"&&carMarket){
       const st=read(),lang=kodRozhrania(st.nastavenia);
       const access=MestoGarazObchodAuta.view(st);
       const note=dialog.querySelector(".market-garage-build");
@@ -53,32 +57,23 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
         writeable:canWriteCar(),getStage:id=>MestoGarazUpravy.view(st,id).stupen});
     }
   }
-  function shop(body,p){
-    const balance=el("output");balance.dataset.balance="";body.append(balance);
-    const lang=kodRozhrania(read().nastavenia),auto=MestoSpojenyObchodText(lang);
-    const jump=btn(auto[0],()=>{
-      const section=dialog.querySelector("#obchod-auto");
-      section?.focus({preventScroll:true});section?.scrollIntoView({block:"start"});
-    },"obchod-auto");
-    jump.className="market-auto-jump";body.append(jump);
+  function canvas(cls=""){
+    const c=el("canvas",undefined,cls);c.width=120;c.height=82;c.setAttribute("aria-hidden","true");return c;
+  }
+  function stockPreview(c,item,time,p){
+    return MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{
+      moonlight:time.night>=.5,season:MestoCas.theme(p.ozdoby,time.season)
+    })).catch(()=>{c.hidden=true;});
+  }
+  function stock(host,p,groups){
     const time=MestoCas.here();
-    for(const [i,group] of MestoTovar.groups.entries()){
-      const heading=el("h3",group[0]==="Auto"?auto[0]:tr(...group.slice(0,2)));
-      const isCars=group[0]==="Auto";
-      if(isCars){
-        heading.id="obchod-auto";heading.tabIndex=-1;body.append(heading);
-        if(!carMarketHost){
-          carMarketHost=el("div",undefined,"market-garage-cars");
-          carMarket=MestoGarazShopUI.mount(carMarketHost,{onClaim:writeCar});
-        }
-        // Keep the catalogue and its guarded quote alive through ordinary wallet refreshes.
-        body.append(el("h4",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
-        continue;
-      }else body.append(heading);
-      const grid=el("div",undefined,"market-grid");body.append(grid);
-      for(const item of MestoTovar.items.filter(o=>o.group===i)){
-        const card=el("article"),c=el("canvas");c.width=120;c.height=82;c.setAttribute("aria-hidden","true");
-        MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{moonlight:time.night>=.5,season:MestoCas.theme(p.ozdoby,time.season)})).catch(()=>{c.hidden=true;});
+    for(const i of groups){
+      const group=MestoTovar.groups[i];
+      if(groups.length>1)host.append(el("h3",tr(...group.slice(0,2))));
+      const grid=el("div",undefined,"market-grid");host.append(grid);
+      for(const item of MestoTovar.items.filter(o=>o.group===i).sort((a,b)=>a.price-b.price)){
+        const card=el("article"),c=canvas();
+        stockPreview(c,item,time,p);
         const owned=Object.hasOwn(p.ozdoby || {},item.id),on=p.ozdoby?.[item.id];
         if(owned && MestoTovar.seasons.includes(item.id)){
           card.append(c,el("h4",tr(...item.name)),el("small",tr("Kúpené","Owned")),el("strong",item.id===time.season?tr("Práve v meste","In town now"):tr("Aktivuje sa v sezóne","Active in season")));
@@ -91,21 +86,193 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
         grid.append(card);
       }
     }
+  }
+  function cars(host){
+    const lang=kodRozhrania(read().nastavenia),auto=MestoSpojenyObchodText(lang);
+    if(!carMarketHost){
+      carMarketHost=el("div",undefined,"market-garage-cars");
+      carMarket=MestoGarazShopUI.mount(carMarketHost,{onClaim:writeCar});
+    }
+    host.append(el("h3",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
+  }
+  function categoryArt(a,key,p,time){
+    if(key==="cars"){
+      const img=el("img");img.alt="";img.width=240;img.height=120;
+      img.src="garaz-l1/katalog-aut/roadster.jpg";a.prepend(img);return;
+    }
+    const c=canvas();a.prepend(c);
+    if(key==="character"){stockPreview(c,{id:"ciapka",sprite:12},time,p);return;}
+    const id=key==="town"?"06":"STD";
+    MestoOstrov.sitePicture(id).then(icon=>{
+      if(icon)c.getContext("2d").drawImage(icon,0,0,c.width,c.height);
+      else c.hidden=true;
+    }).catch(()=>{c.hidden=true;});
+  }
+  function shop(host,p){
+    const w=shopText(),balance=el("output",undefined,"market-balance");balance.dataset.balance="";
+    balance.setAttribute("aria-label",w.balance);host.append(balance);
+    const nav=el("nav",undefined,"market-categories");
+    nav.setAttribute("aria-label",w.categories);
+    const time=MestoCas.here();
+    for(const key of ["town","cars","character","stadium"]){
+      const a=btn(undefined,()=>{
+        if(category===key)return;
+        if(category==="cars")carMarket?.reset();
+        category=key;lastKey="";sync();
+      },"shop-"+key);
+      a.dataset.shopCategory=key;a.setAttribute("aria-pressed",String(category===key));
+      a.append(el("span",w[key]));categoryArt(a,key,p,time);nav.append(a);
+    }
+    host.append(nav);
+    const section=el("section",undefined,"market-section");section.dataset.shopSection=category;host.append(section);
+    if(category==="town"){
+      townEditor(section,p);
+      const buildings=btn(w.buildings,()=>{close();openTown();},"shop-buildings");
+      buildings.dataset.shopBuildings="";
+      stock(section,p,[0,3]);section.append(buildings);
+    }else if(category==="cars"){
+      cars(section);
+    }else if(category==="character"){
+      stock(section,p,[1]);
+    }else{
+      const card=el("article",undefined,"market-stadium");
+      const c=canvas();c.width=240;c.height=115;
+      MestoOstrov.sitePicture("STD").then(icon=>{
+        if(icon)c.getContext("2d").drawImage(icon,0,0,c.width,c.height);
+        else c.hidden=true;
+      }).catch(()=>{c.hidden=true;});
+      const status=el("p");status.setAttribute("role","status");status.hidden=true;
+      const enter=btn(w.stadiumOpen,()=>{
+        const opened=globalThis.MestoFutbalVstup?.open(read());
+        status.hidden=Boolean(opened);status.textContent=opened?"":w.unavailable;
+      },"shop-stadium-open");
+      enter.className="hlavne";enter.dataset.shopStadiumOpen="";
+      card.append(c,el("p",w.stadiumHint),enter,status);section.append(card);
+    }
     wallet();
   }
-  function city(body,p){
-    const form=el("form"),label=el("label",tr("Názov mesta","Town name")),input=el("input");
-    input.maxLength=40;input.value=p.mesto?.meno || "";input.placeholder=tr("Mestečko vedomostí","Know-It Town");input.dataset.key="meno";
-    const apply=el("button",tr("Uložiť názov","Save name"));form.onsubmit=e=>{e.preventDefault();save(st=>MestoObchod.town(st.priebeh,"meno",input.value));};
-    label.append(input);form.append(label,apply);body.append(form,el("h3",tr("Farba domov","House colour")));
-    const palette=el("div",undefined,"palette"),names=["Sand","Rose","Gold","Green","Mint","Blue","Violet","Grey"].map((en,i)=>tr(["Piesková","Ružová","Zlatá","Zelená","Mätová","Modrá","Fialová","Sivá"][i],en));
-    MestoTovar.colors.forEach((color,i)=>{
-      const a=btn("",()=>save(st=>MestoObchod.town(st.priebeh,"farba",color)),color);a.style.background=color;
-      a.setAttribute("aria-label",names[i]);a.title=names[i];a.setAttribute("aria-pressed",String(p.mesto?.farba===color));palette.append(a);
-    });
-    body.append(palette,btn(tr("Pôvodné farby","Original colours"),()=>save(st=>MestoObchod.town(st.priebeh,"farba",null)),"povodne"),el("h3",tr("Pohľad na ostrov","Island view")));
-    const status=el("p");status.dataset.obloha="";body.append(status);
-    updateSky(body);
+  async function commitTown(field,rawValue){
+    if(saving)return;
+    const before=read(),locale=kodRozhrania(before.nastavenia),words=MestoObchodText.get(locale);
+    const quote=MestoObchod.quoteTown(before.priebeh,field,rawValue,words.defaultName);
+    if(!quote || (before.priebeh.mince??0)<quote.cost)return;
+    saving=true;townFeedback="";wallet();
+    try{
+      const saved=await writeTown(st=>{
+        if(kodRozhrania(st.nastavenia)!==locale)return null;
+        return MestoObchod.town(st.priebeh,field,rawValue,words.defaultName);
+      });
+      if(saved){
+        if(field==="meno")nameDraft=undefined;else colorDraft=undefined;
+      }
+      townFeedback=saved?"saved":"notSaved";
+    }catch(error){
+      console.error(error);townFeedback="notSaved";
+    }finally{
+      saving=false;
+      if(dialog.open && mode==="shop" && category==="town"){
+        const focused=document.activeElement?.dataset.key;
+        lastKey="";sync();
+        if(focused==="town-name-submit" || focused==="town-color-submit"){
+          const target=dialog.querySelector(focused==="town-name-submit"?"[data-town-name]":"[data-town-color][aria-pressed=true]");
+          if(document.activeElement===document.body)target?.focus({preventScroll:true});
+        }
+      }
+    }
+  }
+  function townEditor(host,p){
+    const w=shopText(),lang=kodRozhrania(read().nastavenia),colors=MestoObchodText.colors(lang);
+    const actionsBar=el("div",undefined,"market-town-items");
+    host.append(actionsBar);
+    const card=el("div",undefined,"market-town-editor");
+    card.id="shop-town-editor";
+    const form=el("form"),label=el("label",w.name),input=el("input");
+    input.maxLength=40;input.value=nameDraft??p.mesto?.meno??"";input.placeholder=w.defaultName;
+    input.dataset.key="town-name";input.dataset.townName="";label.append(input);
+    const apply=el("button");apply.dataset.key="town-name-submit";apply.dataset.townNameSubmit="";
+    const reset=btn(w.original,()=>{nameDraft="";input.value="";townFeedback="";wallet();input.focus();},"town-name-reset");
+    reset.dataset.townNameReset="";
+    const actions=el("div",undefined,"market-town-actions");actions.append(apply,reset);form.append(label,actions);
+    form.onsubmit=e=>{e.preventDefault();commitTown("meno",input.value);};
+    input.oninput=()=>{nameDraft=input.value;townFeedback="";wallet();};
+    const palette=el("div",undefined,"palette"),heading=el("h3",w.colour);
+    palette.setAttribute("role","group");palette.setAttribute("aria-label",w.colour);
+    const preview=canvas("market-town-preview");preview.width=240;preview.height=114;
+    preview.removeAttribute("aria-hidden");preview.setAttribute("role","img");preview.dataset.townPreview="";
+    const colorApply=btn(undefined,()=>commitTown("farba",currentColor()),"town-color-submit");colorApply.dataset.townColorSubmit="";
+    const status=el("p",undefined,"market-town-status");status.setAttribute("role","status");
+    function currentColor(){return colorDraft===undefined?(read().priebeh.mesto?.farba??null):colorDraft;}
+    let previewId=0;
+    function drawColour(){
+      const value=currentColor(),serial=++previewId,name=colors[MestoTovar.colors.indexOf(value)]??w.original;
+      preview.setAttribute("aria-label",w.preview+" · "+name);
+      preview.dataset.selectedColor=value??"original";
+      MestoKresba.housePreview(preview.getContext("2d"),value,p.ozdoby?.strechy,()=>serial===previewId)
+        .catch(()=>{preview.hidden=true;});
+    }
+    function swatch(value,name){
+      const code=value??"original";
+      const a=btn(value?"":name,()=>{colorDraft=value;townFeedback="";drawColour();wallet();},"town-color-"+code);
+      a.dataset.townColor=code;a.setAttribute("aria-label",name);a.title=name;
+      if(value)a.style.background=value;
+      else a.className="market-original";
+      palette.append(a);
+    }
+    MestoTovar.colors.forEach((value,i)=>swatch(value,colors[i]));swatch(null,w.original);
+    const colours=el("div",undefined,"market-town-colours");
+    colours.append(heading,preview,palette,colorApply);
+    card.append(el("p",w.price,"market-price-note"),form,colours,status);
+    host.append(card);
+    function showEditor(){
+      card.hidden=!townPanel;
+      form.hidden=townPanel!=="name";
+      colours.hidden=townPanel!=="colour";
+      for(const a of actionsBar.children)a.setAttribute("aria-expanded",String(a.dataset.townEditorOpen===townPanel));
+      if(townPanel==="colour")drawColour();
+    }
+    const icons={
+      name:"M4 5h16v10H4z M8 9h8 M8 12h5 M10 15v5 M14 15v5",
+      colour:"M6 4h12v8H6z M6 8H3v7h9v2 M10 17h4v4h-4z"
+    };
+    for(const [key,label] of [["name",w.name],["colour",w.colour]]){
+      const a=btn(undefined,()=>{
+        if(saving)return;
+        townPanel=townPanel===key?"":key;
+        townFeedback="";showEditor();wallet();
+      },"town-open-"+key);
+      a.dataset.townEditorOpen=key;
+      a.setAttribute("aria-controls",card.id);
+      const ns="http://www.w3.org/2000/svg",art=document.createElementNS(ns,"svg"),shape=document.createElementNS(ns,"path");
+      art.setAttribute("viewBox","0 0 24 24");art.setAttribute("class","market-town-icon");
+      art.setAttribute("aria-hidden","true");shape.setAttribute("d",icons[key]);art.append(shape);
+      a.append(art,el("span",label),el("small",coin(MestoObchod.townPrice)));
+      actionsBar.append(a);
+    }
+    showEditor();
+    const updateButton=(button,label,quote,coins)=>{
+      button.textContent=label+(quote?" · "+(quote.cost?coin(quote.cost):w.free):"");
+      button.disabled=saving||!quote||coins<quote.cost;
+    };
+    townWallet=latest=>{
+      const coins=latest.mince??0;
+      const nameQuote=MestoObchod.quoteTown(latest,"meno",input.value,w.defaultName);
+      const colorQuote=MestoObchod.quoteTown(latest,"farba",currentColor(),w.defaultName);
+      updateButton(apply,w.saveName,nameQuote,coins);
+      updateButton(colorApply,w.applyColour,colorQuote,coins);
+      reset.disabled=saving||!input.value;input.disabled=saving;
+      for(const a of palette.children){
+        a.disabled=saving;
+        a.setAttribute("aria-pressed",String(a.dataset.townColor===(currentColor()??"original")));
+      }
+      status.textContent=townFeedback?w[townFeedback]:"";
+    };
+  }
+  function city(host){
+    const status=el("p");status.dataset.obloha="";host.append(status);
+    host.append(btn(shopText().townShop,()=>{
+      document.getElementById("stavba-panel").close();open("shop");
+    },"town-shop"));
+    updateSky(host);
   }
   function updateSky(container){
     const node=container.querySelector("[data-obloha]");if(!node)return;
@@ -224,7 +391,7 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
     const gameStats=mode==="games" && buildings
       ? [buildings.steps] : null;
     const sky=mode==="shop"?MestoCas.here():null;
-    const key=JSON.stringify([mode,st.nastavenia,p.mesto,p.ozdoby,MestoMini.active(p),gameStats,sky?.season,sky?sky.night>=.5:null]);
+    const key=JSON.stringify([mode,category,st.nastavenia,p.mesto,p.ozdoby,MestoMini.active(p),gameStats,sky?.season,sky?sky.night>=.5:null]);
     if(key===lastKey){wallet();return;}lastKey=key;
     if(panel.mode==="mini"){
       const host=document.getElementById("mini-uloha"),g=MestoMini.active(p);
@@ -235,8 +402,8 @@ function pripravitMestoPanel({read,write,panel,writeCar,canWriteCar}){
       return;
     }
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
-    title.textContent=tr(...titles[mode]);
-    body.replaceChildren();
+    title.textContent=mode==="shop"?shopText().shop:tr(...titles[mode]);
+    townWallet=null;body.replaceChildren();
     dialog.classList.toggle("aktivna-minihra",mode==="games" && Boolean(MestoMini.active(p)));
     if(mode==="games"){
       helpBox.textContent=games(body,st);

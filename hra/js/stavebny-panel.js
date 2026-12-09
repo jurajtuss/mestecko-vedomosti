@@ -390,6 +390,5 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
-  document.getElementById("otvor-mesto").onclick=()=>show("vzhlad");
-  return {render,wallet,garageL2Path};
+  return {render,wallet,garageL2Path,openTown:()=>show("stavby")};
 }

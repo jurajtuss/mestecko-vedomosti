@@ -868,3 +868,66 @@ body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok button {flex:0 0 7.
 .tap-medzera::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:0;border-left:2px dotted #ad8967;transform:translateX(-50%);}
 .tap-medzera[aria-pressed="true"]::before{width:6px;border-left:0;background:#32604e;border-radius:3px;}
 .tap-medzera:hover::before{border-left-color:#7a452f;}
+
+/* Shop catalogue and the four always-visible map controls. */
+body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"]) .dok-pas .dok {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,32rem);flex:0 1 auto;
+  overflow:visible;touch-action:auto;scroll-snap-type:none;
+}
+[data-pohlad="hra"] .dok-pas .dok button {min-height:44px;}
+.market-balance {display:block;margin:.2rem 0 .45rem;font-weight:700;}
+.market-categories {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:0 0 .7rem;}
+.market-categories button {
+  display:grid;grid-template-rows:1fr auto;justify-items:center;align-content:center;
+  gap:.15rem;min-height:64px;min-width:0;padding:.28rem .12rem;
+  font-size:clamp(.65rem,2.7vw,.92rem);line-height:1.15;overflow-wrap:anywhere;white-space:normal;
+  border:1px solid #8eac98;border-radius:.65rem;background:#fff9e9;color:#193f42;
+}
+.market-categories button[aria-pressed=true] {background:#dcebdd;}
+.market-categories canvas,.market-categories img {display:block;width:min(100%,4.3rem);height:2.1rem;object-fit:contain;align-self:center;}
+.market-section {min-width:0;}
+.market-section button {white-space:normal;overflow-wrap:anywhere;}
+.market-section .market-grid {grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));}
+.market-town-editor,.market-stadium {
+  display:grid;gap:.45rem;min-width:0;padding:.6rem;margin-bottom:.6rem;
+  border:1px solid #b1c6b0;border-radius:.8rem;background:#f8f2e4;color:#193f42;
+}
+.market-town-editor label,.market-town-editor form {display:grid;gap:.3rem;min-width:0;}
+.market-town-editor input {width:100%;min-width:0;max-width:100%;padding:.4rem;border:1px solid #718a7e;border-radius:.45rem;}
+.market-town-editor button,.market-section [data-shop-buildings] {min-height:44px;padding:.3rem .6rem;}
+.market-town-actions {display:flex;flex-wrap:wrap;gap:.35rem;}
+.market-town-editor .market-price-note,.market-stadium p,.market-town-status {margin:0;overflow-wrap:anywhere;}
+.market-town-status:empty {display:none;}
+#extra-body .market-town-editor h3 {margin:.3rem 0 0;}
+.market-town-preview {
+  display:block;width:min(100%,15rem);height:auto;justify-self:center;
+  background:linear-gradient(#c6e2d9,#e8ead1);border:1px solid #abbba4;border-radius:.4rem;
+}
+.market-stadium canvas {width:min(100%,15rem);height:auto;justify-self:center;}
+.market-town-editor .palette button {width:44px;height:44px;padding:.15rem;border:1px solid #718a7e;}
+.market-town-editor .palette .market-original {width:auto;padding-inline:.5rem;}
+#extra-body .market-town-editor .palette button[aria-pressed=true] {outline:2px solid #143d34;outline-offset:1px;}
+#extra-body .market-town-editor [data-town-name-submit]:enabled,#extra-body .market-town-editor [data-town-color-submit]:enabled {background:#255a4d;color:#fff;}
+@media(max-width:600px){
+  [data-pohlad="hra"] .dok-pas .dok button {font-size:clamp(.65rem,2.9vw,.78rem);padding:.22rem .15rem;}
+  .market-town-actions {gap:.27rem;}
+}
+
+.market-town-items {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:0 0 .45rem;
+}
+.market-town-items button {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;
+  gap:.05rem .35rem;min-height:44px;min-width:0;padding:.25rem .4rem;text-align:start;
+  line-height:1.13;border:1px solid #8eac98;border-radius:.65rem;background:#fff9e9;color:#193f42;
+}
+.market-town-items button[aria-expanded=true] {background:#dcebdd;}
+.market-town-icon {
+  grid-row:span 2;align-self:center;width:1.4rem;height:1.4rem;fill:none;stroke:#32604e;
+  stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;
+}
+.market-town-items small {font-size:.76em;line-height:1.05;}
+.market-town-colours {display:grid;gap:.35rem;min-width:0;}
+.market-town-editor[hidden],.market-town-editor form[hidden],.market-town-colours[hidden] {display:none;}
+.market-town-colours .market-town-preview {width:min(100%,10rem);}
+.market-town-editor .palette {gap:.22rem;}
