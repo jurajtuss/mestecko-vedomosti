@@ -1,11 +1,11 @@
 "use strict";
-function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,openTown}){
+function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,renderCatalogue}){
   const dialog=document.getElementById("mesto-dialog");
   const body=document.getElementById("extra-body"), helpBox=document.getElementById("extra-help");
   const info=document.getElementById("extra-info"), title=document.getElementById("extra-title");
   let mode="shop",saving=false,lastKey="",focusGame=null;
   let carMarketHost=null,carMarket=null;
-  let category="town",townPanel="",nameDraft,colorDraft,townFeedback="",townWallet=null;
+  let category="town",townPanel="",townCatalogue="",nameDraft,colorDraft,townFeedback="",townWallet=null;
   const shopText=()=>MestoObchodText.get(kodRozhrania(read().nastavenia));
   dialog.addEventListener("close",()=>{if(!dialog.open)carMarket?.reset();});
   const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
@@ -33,7 +33,7 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
   function open(which,chosen=null){
     if(!read()?.nastavenia?.vek)return;
     mode=which;focusGame=chosen;lastKey="";
-    if(which==="shop"){category="town";townPanel="";nameDraft=colorDraft=undefined;townFeedback="";}
+    if(which==="shop"){category="town";townPanel="";townCatalogue="";nameDraft=colorDraft=undefined;townFeedback="";}
     title.textContent=mode==="shop"?shopText().shop:tr(...titles[mode]);
     setHelpOpen(false);
     if(!dialog.open)dialog.showModal();
@@ -118,7 +118,7 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
       const a=btn(undefined,()=>{
         if(category===key)return;
         if(category==="cars")carMarket?.reset();
-        category=key;lastKey="";sync();
+        category=key;townCatalogue="";lastKey="";sync();
       },"shop-"+key);
       a.dataset.shopCategory=key;a.setAttribute("aria-pressed",String(category===key));
       a.append(el("span",w[key]));categoryArt(a,key,p,time);nav.append(a);
@@ -126,10 +126,16 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
     host.append(nav);
     const section=el("section",undefined,"market-section");section.dataset.shopSection=category;host.append(section);
     if(category==="town"){
-      townEditor(section,p);
-      const buildings=btn(w.buildings,()=>{close();openTown();},"shop-buildings");
-      buildings.dataset.shopBuildings="";
-      stock(section,p,[0,3]);section.append(buildings);
+      if(townCatalogue)showCatalogue(section,w);
+      else {
+        townEditor(section,p);
+        const buildings=btn(undefined,()=>selectCatalogue("buildings"),"shop-buildings");
+        buildings.dataset.shopBuildings="";
+        buildings.append(catalogueArt("overview"),el("span",w.buildings),el("span","›","market-city-chevron"));
+        buildings.lastElementChild.setAttribute("aria-hidden","true");
+        section.append(buildings);
+        stock(section,p,[0,3]);
+      }
     }else if(category==="cars"){
       cars(section);
     }else if(category==="character"){
@@ -150,6 +156,81 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
       card.append(c,el("p",w.stadiumHint),enter,status);section.append(card);
     }
     wallet();
+  }
+  function catalogueArt(id){
+    const art=canvas("market-city-art"),ctx=art.getContext("2d");
+    art.width=88;art.height=58;
+    const plot=({breh:1,pristav:2,okruh:3,trening:4})[id]||0;
+    const district=({sever:1,juhozapad:2,juhovychod:3})[id]||0;
+    function trace(color,pts){
+      ctx.beginPath();ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    }
+    // A compact plan view for districts and plots without a standalone sprite.
+    trace(plot===1||plot===2?"#63a9b0":"#b9cc9b",[[5,32],[44,12],[83,31],[45,52]]);
+    trace("#719976",[[5,32],[45,52],[45,56],[5,36]]);
+    trace("#547d66",[[45,52],[83,31],[83,35],[45,56]]);
+    trace("#e6d2a6",[[15,31],[43,17],[72,31],[44,46]]);
+    if(district){
+      const roofs=["#a15e54","#9b7860","#6f8890"];
+      for(const [x,y] of [[34,25],[51,30],[40,36]]){
+        trace("#fcf1d5",[[x-5,y],[x+5,y],[x+5,y+6],[x-5,y+6]]);
+        trace(roofs[district-1],[[x-7,y],[x,y-6],[x+7,y]]);
+      }
+    }else if(plot===1){
+      // Three broad stepped levels of an industrial loading ramp.
+      trace("#717d79",[[16,28],[40,16],[57,24],[57,29],[32,41],[16,34]]);
+      trace("#b4b1a3",[[16,28],[40,16],[47,20],[23,32]]);
+      trace("#96998e",[[23,33],[47,21],[53,24],[29,36]]);
+      trace("#e6bc6c",[[29,37],[53,25],[58,28],[34,40]]);
+    }else if(plot===2){
+      // Small cargo boat and a crane on the quay.
+      trace("#a58257",[[16,31],[39,19],[53,26],[29,38]]);
+      ctx.beginPath();ctx.moveTo(29,30);ctx.lineTo(29,16);ctx.lineTo(52,19);
+      ctx.lineTo(52,25);ctx.lineWidth=2;ctx.strokeStyle="#73583c";ctx.stroke();
+      trace("#ad5d50",[[42,35],[65,24],[77,27],[72,35],[52,44],[44,41]]);
+      trace("#f8e6bf",[[43,35],[63,25],[73,27],[53,38]]);
+      trace("#678486",[[52,31],[60,27],[65,29],[57,34]]);
+    }else if(plot===3){
+      ctx.save();ctx.translate(44,32);ctx.scale(1,.48);
+      ctx.beginPath();ctx.ellipse(0,0,20,20,0,0,2*Math.PI);ctx.lineWidth=7;ctx.strokeStyle="#626e6b";ctx.stroke();ctx.restore();
+    }else if(plot===4){
+      trace("#83ae6d",[[23,31],[43,21],[65,31],[44,42]]);
+      ctx.beginPath();ctx.moveTo(33,26);ctx.lineTo(54,37);ctx.strokeStyle="#fff6de";ctx.stroke();
+    }
+    const overview=id==="overview";
+    if(overview){
+      // Keep a visible plot next to the original house, not a second house-only tab.
+      trace("#9eba79",[[43,35],[61,26],[75,33],[57,43]]);
+      trace("#688c61",[[50,35],[63,29],[66,31],[53,37]]);
+      trace("#688c61",[[54,38],[67,32],[70,34],[57,40]]);
+      trace("#f6e5bb",[[25,31],[35,25],[43,31],[43,40],[25,40]]);
+      trace("#ac6655",[[22,31],[35,21],[46,31]]);
+    }
+    if(!plot&&!district)MestoOstrov.sitePicture(overview?"06":id).then(icon=>{
+      if(!icon)return;
+      if(overview)ctx.drawImage(icon,0,-1,50,43);
+      else {ctx.clearRect(0,0,88,58);ctx.drawImage(icon,0,0);}
+    }).catch(()=>{});
+    return art;
+  }
+  function selectCatalogue(section){
+    townCatalogue=section;lastKey="";sync();dialog.scrollTop=0;
+    dialog.querySelector(section?"[data-town-catalogue][aria-pressed=true]":"[data-shop-buildings]")?.focus({preventScroll:true});
+  }
+  function showCatalogue(section,w){
+    const controls=el("div",undefined,"market-city-controls");
+    const back=btn("‹ "+w.catalogueBack,()=>selectCatalogue(""),"catalogue-back");
+    back.dataset.townCatalogueBack="";controls.append(back);
+    const tabs=el("div",undefined,"market-city-tabs");
+    tabs.setAttribute("role","group");tabs.setAttribute("aria-label",w.buildings);
+    for(const [key,label] of [["buildings",w.catalogueBuildings],["plots",w.cataloguePlots]]){
+      const a=btn(label,()=>{if(key!==townCatalogue)selectCatalogue(key);},"catalogue-"+key);
+      a.dataset.townCatalogue=key;a.setAttribute("aria-pressed",String(key===townCatalogue));tabs.append(a);
+    }
+    controls.append(tabs);
+    const items=el("div",undefined,"market-city-catalogue");items.dataset.townCatalogueContent=townCatalogue;
+    section.append(controls,items);renderCatalogue(items,townCatalogue,catalogueArt);
   }
   async function commitTown(field,rawValue){
     if(saving)return;
@@ -391,7 +472,7 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
     const gameStats=mode==="games" && buildings
       ? [buildings.steps] : null;
     const sky=mode==="shop"?MestoCas.here():null;
-    const key=JSON.stringify([mode,category,st.nastavenia,p.mesto,p.ozdoby,MestoMini.active(p),gameStats,sky?.season,sky?sky.night>=.5:null]);
+    const key=JSON.stringify([mode,category,st.nastavenia,p.mesto,p.ozdoby,MestoMini.active(p),gameStats,townCatalogue,townCatalogue?[p.vystavba,p.mince]:null,sky?.season,sky?sky.night>=.5:null]);
     if(key===lastKey){wallet();return;}lastKey=key;
     if(panel.mode==="mini"){
       const host=document.getElementById("mini-uloha"),g=MestoMini.active(p);
@@ -411,7 +492,15 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,op
       helpBox.textContent=tr(...help[mode]);
       if(mode==="shop")shop(body,p);else city(body,p);
     }
-    if(focused)[...dialog.querySelectorAll("[data-key]")].find(a=>a.dataset.key===focused)?.focus({preventScroll:true});dialog.scrollTop=scroll;
+    if(focused){
+      const target=[...dialog.querySelectorAll("[data-key]")].find(a=>a.dataset.key===focused);
+      if(target&&!target.disabled)target.focus({preventScroll:true});
+      else if(focused.startsWith("catalogue-")&&focused.includes(":")){
+        const id=focused.slice("catalogue-".length).split(":")[0];
+        dialog.querySelector('[data-town-catalogue-item="'+id+'"]')?.focus({preventScroll:true});
+      }
+    }
+    dialog.scrollTop=scroll;
   }
   document.getElementById("otvor-obchod").onclick=()=>open("shop");
   function openCup(){

@@ -75,7 +75,7 @@
   }});
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   const extra=pripravitMestoPanel({panel,read:()=>stav,write:changeHome,
-    openTown:stavebnyPanel.openTown,
+    renderCatalogue:stavebnyPanel.catalogue,
     writeTown:async change=>{
       const snap=await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
       vykreslit(snap);

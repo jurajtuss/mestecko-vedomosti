@@ -13,10 +13,17 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     button.onclick=fn;return button;
   }
   function row(title,detail,...buttons){
-    const li=node("section",undefined,"stavba-riadok"), text=node("div");text.append(node("h3",title));
+    return rowIn(body,title,detail,buttons);
+  }
+  function rowIn(host,title,detail,buttons,art){
+    const li=node("section",undefined,art?"market-city-item":"stavba-riadok"), text=node("div");text.append(node("h3",title));
+    if(art){li.dataset.townCatalogueItem=art.id;li.tabIndex=-1;li.append(art.preview(art.id));}
     if(detail)text.append(node("p",detail));li.append(text);
     if(buttons.length){const div=node("div",undefined,"stavba-moznosti");div.append(...buttons);li.append(div);}
-    body.append(li);
+    host.append(li);
+    if(art)for(const button of buttons){
+      button.dataset.key="catalogue-"+button.dataset.cataloguePurchase;
+    }
     return li;
   }
   function tr(sk,en){return hernyText(read().nastavenia,sk,en);}
@@ -28,6 +35,11 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   }
   function purchase(type,id,method,price,expected){
     return ()=>commit(st=>MestoStavba.buy(st.priebeh,{type,id,method,price,expected}));
+  }
+  function purchaseButton(label,type,id,method,price,expected,disabled){
+    const button=action(label,purchase(type,id,method,price,expected),disabled);
+    button.dataset.cataloguePurchase=id+":"+method;
+    return button;
   }
   function learn(state,city,body,route){
     const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
@@ -153,33 +165,35 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     }
     body.append(progress);
   }
-  function plots(state,s) {
+  function plots(state,s,host=body,preview) {
+    const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
     const coins=state.priebeh.mince || 0,price=MestoStavba.landPrice(s);
-    body.append(node("p",tr("Stavebné povolenia","Building permits")+" · "+MestoStavba.permits(s)+"   ·   "+tr("Príplatok za krok","Extra per step")+" +"+MestoStavba.landBonus(s)));
+    host.append(node("p",tr("Stavebné povolenia","Building permits")+" · "+MestoStavba.permits(s)+"   ·   "+tr("Príplatok za krok","Extra per step")+" +"+MestoStavba.landBonus(s)));
     for(const land of PARCELY){
       const own=s.land.find(l=>l.id===land.id),title=name(land.meno);
       if(own){
-        row(title,lokalizovat(kodRozhrania(state.nastavenia),popisPriebehuParcely(land,s.land,state.nastavenia.jazyk)));continue;
+        put(land.id,title,lokalizovat(kodRozhrania(state.nastavenia),popisPriebehuParcely(land,s.land,state.nastavenia.jazyk)));continue;
       }
       const ready=MestoStavba.unlocked(s,land);
       const count=s.steps[land.vetva];
       const detail=temaVetvy(land.vetva,state.nastavenia)+" · "+Math.min(count,land.prah)+"/"+land.prah;
-      row(title,detail,action(money(price),purchase("land",land.id,"coins",price),!ready || coins<price),
-        action(tr("Povolenie","Permit"),purchase("land",land.id,"permit",0),!ready || !MestoStavba.permits(s)));
+      put(land.id,title,detail,purchaseButton(money(price),"land",land.id,"coins",price,undefined,!ready || coins<price),
+        purchaseButton(tr("Povolenie","Permit"),"land",land.id,"permit",0,undefined,!ready || !MestoStavba.permits(s)));
     }
   }
-  function upgrades(state,s){
+  function upgrades(state,s,host=body,preview){
+    const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
     const coins=state.priebeh.mince || 0;
-    body.append(node("p",tr("Poukazy na štvrť","District vouchers")+" · "+MestoStavba.vouchers(s)));
+    host.append(node("p",tr("Poukazy na štvrť","District vouchers")+" · "+MestoStavba.vouchers(s)));
     for(const [id,n] of Object.entries({...OBVODY,...NAZVY_PREVADZOK})){
       const next=MestoStavba.upgrade(s,id), district=Object.hasOwn(OBVODY,id);
-      if(!next){row(name(n),"L5");continue;}
+      if(!next){put(id,name(n),"L5");continue;}
       const requirement=district?
         temaHry("matematika",state.nastavenia)+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
         temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
-      const buttons=[action(money(next.cost),purchase("upgrade",id,"coins",next.cost,next.level),!next.ready || coins<next.cost)];
-      if(district)buttons.push(action(tr("Poukaz","Voucher"),purchase("upgrade",id,"voucher",0,next.level),!next.ready || !MestoStavba.vouchers(s)));
-      const item=row(name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
+      const buttons=[purchaseButton(money(next.cost),"upgrade",id,"coins",next.cost,next.level,!next.ready || coins<next.cost)];
+      if(district)buttons.push(purchaseButton(tr("Poukaz","Voucher"),"upgrade",id,"voucher",0,next.level,!next.ready || !MestoStavba.vouchers(s)));
+      const item=put(id,name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
       if(id==="GAR"){item.dataset.upgradeId=id;item.tabIndex=-1;}
     }
   }
@@ -390,5 +404,8 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
-  return {render,wallet,garageL2Path,openTown:()=>show("stavby")};
+  return {render,wallet,garageL2Path,catalogue(host,section,preview){
+    const state=read(),city=MestoStavba.city(state.priebeh);
+    (section==="plots"?plots:upgrades)(state,city,host,preview);
+  }};
 }
