@@ -171,52 +171,88 @@
     layer.width=width;layer.height=height;
     return layer;
   }
+  // Mountain skyline traced on the registered ground paintings so drifting clouds pass behind the peaks.
+  const mountainRidge=[[140,145],[152,132],[166,128],[184,134],[198,126],[220,134],[248,120],
+    [288,104],[312,112],[326,118],[344,117],[375,105],[396,95],[430,83],[452,86],[476,94],
+    [498,105],[520,97],[536,112],[545,123],[565,122],[582,126],[600,124],[614,132],[624,145]];
+  function ridgeHeight(px){
+    if(px<=mountainRidge[0][0] || px>=mountainRidge[mountainRidge.length-1][0])return 145;
+    for(let i=1;i<mountainRidge.length;i++){
+      const a=mountainRidge[i-1], b=mountainRidge[i];
+      if(px<=b[0])return a[1]+(b[1]-a[1])*(px-a[0])/(b[0]-a[0]);
+    }
+    return 145;
+  }
+  const cloudLayers=[
+    {i:0,y:-12,w:315,h:68,speed:4.8,offset:140,alpha:.86,bob:2.2,freq:.11},
+    {i:1,y:8,  w:280,h:62,speed:6.4,offset:620,alpha:.82,bob:2.8,freq:.14},
+    {i:2,y:34, w:260,h:56,speed:8.2,offset:1090,alpha:.78,bob:3.0,freq:.17},
+    {i:3,y:16, w:248,h:54,speed:5.5,offset:1540,alpha:.74,bob:2.4,freq:.13},
+    {i:1,y:52, w:228,h:50,speed:9.6,offset:340,alpha:.68,bob:2.6,freq:.19},
+    {i:2,y:66, w:212,h:46,speed:7.1,offset:890,alpha:.64,bob:2.1,freq:.16}
+  ];
   function landscapePaint(model,source) {
     const night=model.night;
-    // Mask the town against its empty sky once, including towers in the finished painting.
+    // Mask the town and mountain peaks against the open sky once, including towers in the finished painting.
     const skyHeight=145, skyFront=paintLayer(w,skyHeight), skyInk=skyFront.getContext("2d");
     skyInk.drawImage(source,0,0);
     const reference=skyInk.getImageData(0,0,w,skyHeight).data;
     skyInk.drawImage(model.scene,0,0);
     const front=skyInk.getImageData(0,0,w,skyHeight), rgba=front.data;
-    for(let k=0;k<rgba.length;k+=4){
-      const difference=Math.max(Math.abs(reference[k]-rgba[k]),Math.abs(reference[k+1]-rgba[k+1]),Math.abs(reference[k+2]-rgba[k+2]));
-      rgba[k+3]=Math.round(255*clamp((difference-4)/14,0,1));
+    for(let row=0;row<skyHeight;row++){
+      for(let col=0;col<w;col++){
+        const k=(row*w+col)*4;
+        const difference=Math.max(Math.abs(reference[k]-rgba[k]),Math.abs(reference[k+1]-rgba[k+1]),Math.abs(reference[k+2]-rgba[k+2]));
+        let alpha=clamp((difference-4)/14,0,1);
+        if(col>=140 && col<=624 && row>=80){
+          const ridge=ridgeHeight(col);
+          if(row>=ridge-1.5)alpha=Math.max(alpha,clamp((row-ridge+1.5)/2.5,0,1));
+        }
+        rgba[k+3]=Math.round(255*alpha);
+      }
     }
     skyInk.putImageData(front,0,0);
-    // Sample only open water. The near strip follows the curved southern beach;
-    // the other two stay clear of the harbour, boats, lighthouse and rocks.
-    function water(x,y,width,height,shore){
+    // Sample only open water across six safe masked zones clear of rocks, harbour, lighthouse and headlands.
+    function water(x,y,width,height,shore,kind="near"){
       const layer=paintLayer(width,height),c=layer.getContext("2d");
       c.drawImage(model.scene,x,y,width,height,0,0,width,height);
       const image=c.getImageData(0,0,width,height);
+      const edgeX=Math.min(18,width*.22);
       for(let col=0;col<width;col++){
         const upper=shore(col/width);
+        const hFade=clamp(Math.min(col,width-1-col)/edgeX,0,1);
         for(let row=0;row<height;row++){
-          const fade=clamp(Math.min(col,width-1-col)/18,0,1)*clamp((row-upper)/5,0,1)*clamp((height-row)/5,0,1);
+          const fade=hFade*clamp((row-upper)/5,0,1)*clamp((height-row)/5,0,1);
           image.data[(row*width+col)*4+3]=Math.round(255*fade);
         }
       }
       c.putImageData(image,0,0);
-      return {x,y,width,height,layer};
+      return {x,y,width,height,layer,kind};
     }
-    const waters=[water(606,748,376,h-748,u=>4+35*(u-.48)**2*4),
-      water(995,859,490,h-859,()=>2),water(866,153,464,30,()=>3)];
-    // Lift two different painted cloud shapes, retaining the day or night palette.
+    const waters=[
+      water(560,748,428,h-748,u=>u<.45?4+28*((.45-u)/.45)**2:4+24*((u-.45)/.55)**2,"near"),
+      water(995,859,w-995,h-859,()=>2,"near"),
+      water(0,880,550,h-880,()=>3,"near"),
+      water(0,505,84,108,()=>4,"cove"),
+      water(845,153,w-845,32,()=>2,"distant"),
+      water(1558,185,w-1558,118,()=>3,"cove")
+    ];
+    // Lift four distinct painted cloud shapes from the open sky (staying clear of the moon at x~1507, y~75).
     function cloudCutout(sourceX,sourceY){
       const layer=paintLayer(224,64), ink=layer.getContext("2d");
       ink.drawImage(source,sourceX,sourceY,224,64,0,0,224,64);
       const im=ink.getImageData(0,0,224,64), px=im.data;
       for(let j=0;j<64;j++)for(let i=0;i<224;i++){
         const k=(j*224+i)*4;
-        const brush=night ? clamp((px[k]-5)/20,0,1) : clamp((px[k]-px[k+2]+62)/60,0,1);
+        const brush=night ? clamp((px[k]-7)/21,0,1) : clamp((px[k]-px[k+2]+62)/60,0,1);
         const edge=clamp(Math.min(i/24,(223-i)/24,j/9,(63-j)/9),0,1);
         px[k+3]=Math.round(255*brush*edge);
       }
       ink.putImageData(im,0,0);
       return layer;
     }
-    const clouds=[cloudCutout(night?75:239,night?12:3),cloudCutout(night?1140:675,night?3:52)];
+    const cloudCoords=night?[[75,12],[620,26],[1140,3],[1090,56]]:[[12,2],[239,3],[675,52],[110,34]];
+    const clouds=cloudCoords.map(([sx,sy])=>cloudCutout(sx,sy));
     // Only the few pixels directly bordering the print continue into the
     // surround. The feather samples real sky and water from that very edge.
     function edge(top) {
@@ -229,24 +265,58 @@
       fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
       c.fillStyle=fade;c.fillRect(0,0,strip.width,40);return strip;
     }
-    return {waters,clouds,skyFront,skyEdge:edge(true),waterEdge:edge(false)};
+    return {night,waters,clouds,skyFront,skyEdge:edge(true),waterEdge:edge(false)};
   }
   function drawWeather(ink,paint,time){
-    // Two drifting banks remain in view over the square and the distant sea.
-    // All placements sit above the terrain. Restore just the facades crossing this band.
-    ink.drawImage(paint.clouds[0],535+82*Math.sin(time*.13),17+4*Math.sin(time*.19),293,62);
-    ink.drawImage(paint.clouds[1],815+77*Math.sin(time*.16+.6),61+3*Math.sin(time*.22+1),240,54);
-    ink.drawImage(paint.clouds[0],1155+59*Math.sin(time*.12+2),-14,198,42);
+    // Six parallax cloud banks drift smoothly from left to right across the full sky, behind skyFront.
+    for(const layer of cloudLayers){
+      const span=w+layer.w+120;
+      const progress=((layer.offset+time*layer.speed)%span+span)%span;
+      const cx=progress-layer.w-60;
+      const cy=layer.y+layer.bob*Math.sin(time*layer.freq+layer.offset*.01);
+      const fade=clamp(Math.min(progress/220,(span-progress)/220),0,1);
+      const smooth=fade*fade*(3-2*fade);
+      if(smooth<=.002)continue;
+      ink.save();
+      ink.globalAlpha*=layer.alpha*smooth;
+      ink.drawImage(paint.clouds[layer.i],cx,cy,layer.w,layer.h);
+      ink.restore();
+    }
+    if(paint.night){
+      // Soft breathing halo around the full moon in the eastern night sky.
+      const breath=.5+.5*Math.sin(time*.68);
+      const mx=1504, my=58;
+      ink.save();
+      ink.globalCompositeOperation="screen";
+      const outer=ink.createRadialGradient(mx,my,12,mx,my,132+14*breath);
+      outer.addColorStop(0,`rgba(218,236,255,${.24+.10*breath})`);
+      outer.addColorStop(.32,`rgba(164,202,245,${.12+.06*breath})`);
+      outer.addColorStop(1,"rgba(120,168,230,0)");
+      ink.fillStyle=outer;
+      ink.fillRect(1350,0,310,152);
+      const inner=ink.createRadialGradient(mx,my,14,mx,my,44+5*breath);
+      inner.addColorStop(0,`rgba(240,248,255,${.22+.09*breath})`);
+      inner.addColorStop(.55,`rgba(195,222,252,${.09+.04*breath})`);
+      inner.addColorStop(1,"rgba(160,198,245,0)");
+      ink.fillStyle=inner;
+      ink.fillRect(1445,0,120,120);
+      ink.restore();
+    }
     ink.drawImage(paint.skyFront,0,0);
     for(const water of paint.waters){
-      const distant=water.height<40, band=distant?3:5;
+      const distant=water.kind==="distant", cove=water.kind==="cove";
+      const band=distant?3:cove?4:5;
+      const amp=distant?2.6:cove?3.2:5.6;
+      const liftAmp=distant?0:cove?.7:1.45;
+      const freqY=distant?.13:cove?.09:.069;
+      const speed=distant?1.1:cove?1.25:1.5;
       for(let row=0;row<water.height;row+=band){
         const size=Math.min(band,water.height-row);
-        const phase=row*(distant?.13:.069)-time*(distant?1.1:1.5);
-        const drift=Math.sin(phase)*(distant?3:6)+Math.sin(phase*.59-time*.42);
-        const lift=distant?0:1.5*Math.sin(phase);
+        const phase=row*freqY-time*speed;
+        const drift=Math.sin(phase)*amp+Math.sin(phase*.59-time*.42)*(distant?.6:cove?.7:1);
+        const lift=liftAmp?liftAmp*Math.sin(phase):0;
         // Adjacent bands meet exactly, even as a swell compresses the brushwork.
-        const nextLift=distant?0:1.5*Math.sin(phase+size*.069);
+        const nextLift=liftAmp?liftAmp*Math.sin(phase+size*freqY):0;
         ink.drawImage(water.layer,0,row,water.width,size,water.x+drift,water.y+row+lift,water.width,size+nextLift-lift+.4);
       }
     }
@@ -303,7 +373,7 @@
     }
     function animate(now){
       frame=0;if(!moving()){previous=0;return;}
-      if(!previous || now-previous>=32){
+      if(!previous || now-previous>=15){
         const dt=previous?Math.min(100,now-previous)/1000:0;
         clock+=dt;previous=now;
         const pose=walker?.pose();
@@ -336,7 +406,9 @@
     function finishWave(){
       clearTimeout(waveTimer);walker?.finishWave();
     }
-    motion.addListener(()=>{finishWave();resume();});
+    const onMotionChange=()=>{finishWave();resume();};
+    if(motion.addEventListener)motion.addEventListener("change",onMotionChange);
+    else if(motion.addListener)motion.addListener(onMotionChange);
     function homeSite() {
       return active?.options?.staveniska?.find(site => site.id === "06");
     }

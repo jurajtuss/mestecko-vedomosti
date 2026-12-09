@@ -115,6 +115,8 @@ const MestoChodza = (() => {
     return best;
   }
   function canStep(grid,id,k) {
+    const col=id%cols+dx[k], row=Math.floor(id/cols)+dy[k];
+    if(col<0 || col>=cols || row<0 || row>=rows)return false;
     return grid[id+offsets[k]] && (k<4 || (grid[id+dx[k]] && grid[id+dy[k]*cols]));
   }
   const queue=new Int32Array(cols*rows);
@@ -125,7 +127,7 @@ const MestoChodza = (() => {
       const id=queue[head++];
       for(let k=0;k<8;k++){
         const next=id+offsets[k];
-        if(!visited[next] && canStep(grid,id,k)){visited[next]=k+1;queue[tail++]=next;}
+        if(canStep(grid,id,k) && !visited[next]){visited[next]=k+1;queue[tail++]=next;}
       }
     }
     return visited;

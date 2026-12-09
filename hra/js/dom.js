@@ -225,9 +225,11 @@ function prepareHouse({read,write,goHome}) {
       if(room){++sceneVersion;cancelAnimationFrame(frame);room=null;key="";images.clear();layers=[];filled=null;}
     } else {
       const entries=K16_ART.miestnosti.filter(r=>r.uroven===h.level);
+      if(selected>=entries.length)selected=0;
       const next=entries[selected], changed=room!==next;
       if(changed){caption.textContent="";preview=null;detailed=false;}
       room=next;
+      while(selector.children.length>entries.length)selector.lastElementChild.remove();
       entries.forEach((entry,i)=>{
         let choice=selector.children[i];
         if(!choice){

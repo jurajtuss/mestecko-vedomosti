@@ -424,31 +424,151 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function fountainWater(c,f,t,night){
+  function fountainWater(c,f,t,night,litPool){
     c.save();
     c.translate(f.x+f.w/2,f.y+f.h*.60);
     c.scale(f.w/175,f.h/111);
     c.lineCap="round";
-    const lit=night?"rgba(157,211,236,.77)":"rgba(240,253,255,.9)";
-    const shade=night?"rgba(89,158,192,.55)":"rgba(91,176,190,.64)";
+    const pal=litPool ? {
+      lit:"rgba(202,255,238,.90)",
+      foam:"rgba(224,255,246,.82)",
+      shade:"rgba(74,216,198,.62)",
+      ripple:"rgba(154,252,228,.64)",
+      caustic:"108,248,218",
+      mist:"144,252,228",
+      core:"rgba(232,255,248,.92)"
+    } : night ? {
+      lit:"rgba(176,222,244,.82)",
+      foam:"rgba(196,232,248,.70)",
+      shade:"rgba(82,148,184,.54)",
+      ripple:"rgba(148,204,234,.50)",
+      caustic:"138,198,232",
+      mist:"170,218,242",
+      core:"rgba(208,236,252,.86)"
+    } : {
+      lit:"rgba(244,254,255,.92)",
+      foam:"rgba(250,255,255,.86)",
+      shade:"rgba(92,182,196,.64)",
+      ripple:"rgba(235,252,255,.68)",
+      caustic:"218,250,255",
+      mist:"242,253,255",
+      core:"rgba(255,255,255,.95)"
+    };
+    // (a) Clipped basin surface: 4 expanding concentric ripples, gentle caustics and bubbling foam around the nozzle.
+    c.save();
+    c.beginPath();c.ellipse(0,.5,71.5,21.3,0,0,Math.PI*2);c.clip();
+    for(let r=0;r<4;r++){
+      const phase=(t*.34+r/4)%1;
+      const rx=8+phase*59, ry=2.4+phase*17.4;
+      const alpha=Math.sin(phase*Math.PI)*(1-phase*.38)*(night?(litPool?.78:.56):.72);
+      c.save();
+      c.globalAlpha*=alpha;
+      c.beginPath();c.ellipse(0,1,rx,ry,0,0,Math.PI*2);
+      c.strokeStyle=pal.ripple;c.lineWidth=1.15-.45*phase;c.stroke();
+      c.restore();
+    }
+    c.save();
+    c.globalCompositeOperation="screen";
+    for(let i=0;i<14;i++){
+      const ang=i*2.39996+Math.sin(t*.42+i)*.18;
+      const dist=12+((i*19)%48)+3*Math.sin(t*.75+i*1.3);
+      const cx=Math.cos(ang)*dist, cy=.6+Math.sin(ang)*dist*.28;
+      const pulse=Math.max(0,Math.sin(t*(1.4+(i%4)*.35)+i*1.7));
+      const strength=(night?(litPool?.34:.16):.24)*pulse*pulse;
+      if(strength>.01)glow(c,cx,cy,5.2+(i%3)*1.8,1.7+(i%2)*.6,pal.caustic,strength);
+    }
+    c.restore();
+    // Bubbling collar of foam around the nozzle base.
+    glow(c,0,1.2,11.5,3.8,pal.mist,night?(litPool?.44:.24):.36);
+    for(let b=0;b<8;b++){
+      const phase=(t*1.15+b/8)%1;
+      const ang=b*Math.PI/4+Math.sin(t*.9+b)*.25;
+      const rad=2.2+phase*7.5;
+      c.save();
+      c.globalAlpha*=(1-phase)*.85;
+      oval(c,Math.cos(ang)*rad,1+Math.sin(ang)*rad*.33,1.25-.45*phase,.65-.2*phase,pal.foam);
+      c.restore();
+    }
+    const jets=[
+      {dist:17,landY:5.4,peak:19.5,speed:.92,phase:.05},
+      {dist:30,landY:1.8,peak:28.5,speed:.84,phase:.37},
+      {dist:43,landY:-2.2,peak:34.5,speed:.78,phase:.69}
+    ];
+    // (b-ripples) Clipped impact ripples inside the basin for all six parabolic side jets.
     for(const side of [-1,1]){
-      for(let stream=0;stream<2;stream++){
-        const reach=side*(15+stream*10),peak=18+stream*9+2*Math.sin(t*2.4+stream);
-        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(reach*.48,-peak*2,reach,2);
-        c.strokeStyle=shade;c.lineWidth=1.6;c.stroke();
-        for(let j=0;j<4;j++){
-          const u=(t*.85+j/4+stream*.13)%1;
-          oval(c,reach*u,-4*peak*u*(1-u)+2*u,.9,1.4,lit);
-        }
-        const phase=(t*.79+stream*.46+(side+1)*.12)%1;
-        c.save();c.globalAlpha*=1-phase;c.beginPath();
-        c.ellipse(reach,2,2+phase*10,1+phase*2.6,0,0,2*Math.PI);
-        c.strokeStyle=lit;c.lineWidth=.95;c.stroke();c.restore();
+      for(let s=0;s<jets.length;s++){
+        const jet=jets[s], reach=side*jet.dist, landY=jet.landY;
+        const splashPhase=(t*.82+jet.phase+(side>0?.18:0))%1;
+        c.save();
+        c.globalAlpha*=(1-splashPhase)*(night?(litPool?.86:.68):.82);
+        c.beginPath();c.ellipse(reach,landY,2+splashPhase*11.5,.8+splashPhase*3.1,0,0,Math.PI*2);
+        c.strokeStyle=pal.lit;c.lineWidth=1.05-.35*splashPhase;c.stroke();
+        c.restore();
       }
     }
-    for(let j=0;j<9;j++){
-      const u=(t*.95+j/9)%1,peak=48+3*Math.sin(t*2.1);
-      oval(c,Math.sin(j*2.4+t)*(.7+u*1.7),-peak*u,1.3-.55*u,2.3,lit);
+    c.restore();
+    // (b) Six parabolic side jets (3 left, 3 right) with droplets and impact splashes above the basin rim.
+    for(const side of [-1,1]){
+      for(let s=0;s<jets.length;s++){
+        const jet=jets[s], reach=side*jet.dist, landY=jet.landY;
+        const peak=jet.peak+2.1*Math.sin(t*2.3+s*1.4+side*.5);
+        const ctrlX=reach*.47, ctrlY=-peak*2;
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(ctrlX,ctrlY,reach,landY);
+        c.strokeStyle=pal.shade;c.lineWidth=1.75-s*.12;c.stroke();
+        c.beginPath();c.moveTo(0,-1);c.quadraticCurveTo(ctrlX,ctrlY+1.5,reach,landY);
+        c.strokeStyle=pal.lit;c.lineWidth=.65;c.stroke();
+        for(let j=0;j<5;j++){
+          const u=(t*jet.speed+j/5+jet.phase+(side>0?.09:0))%1;
+          const inv=1-u;
+          const dx=2*inv*u*ctrlX+u*u*reach;
+          const dy=2*inv*u*ctrlY+u*u*landY;
+          oval(c,dx,dy,.95-.2*u,1.45-.25*u,pal.lit);
+        }
+        // Fine splash droplets bouncing upward at each jet's landing point.
+        for(let sp=0;sp<3;sp++){
+          const p=(t*1.45+sp/3+jet.phase+side*.2)%1;
+          const spread=(sp-1)*3.6+Math.sin(sp*4.1+side)*1.1;
+          const sx=reach+spread*p, sy=landY-7.5*p*(1-p)*1.8;
+          c.save();c.globalAlpha*=(1-p)*.88;
+          oval(c,sx,sy,.85-.3*p,.85-.3*p,pal.foam);
+          c.restore();
+        }
+      }
+    }
+    // (c) Strong central geyser with misty plume crown and falling pearls.
+    const gPeak=50+3.2*Math.sin(t*2.15)+1.3*Math.sin(t*4.6);
+    const colGrad=c.createLinearGradient(0,1,0,-gPeak);
+    colGrad.addColorStop(0,pal.shade);
+    colGrad.addColorStop(.65,pal.lit);
+    colGrad.addColorStop(1,"rgba(255,255,255,0)");
+    c.beginPath();
+    c.moveTo(-3.6,1.2);c.quadraticCurveTo(-2.1,-gPeak*.55,-1.2,-gPeak);
+    c.lineTo(1.2,-gPeak);c.quadraticCurveTo(2.1,-gPeak*.55,3.6,1.2);
+    c.closePath();c.fillStyle=colGrad;c.fill();
+    c.beginPath();c.moveTo(0,1);c.lineTo(Math.sin(t*3.1)*.6,-gPeak*.92);
+    c.strokeStyle=pal.core;c.lineWidth=1.45;c.stroke();
+    for(let j=0;j<10;j++){
+      const u=(t*1.08+j/10)%1;
+      const wx=Math.sin(j*2.7+t*2.2)*(.6+u*1.8);
+      oval(c,wx,-gPeak*u,1.25-.45*u,2.4-.7*u,pal.core);
+    }
+    // Misty crown at the apex of the geyser.
+    const mistPulse=.86+.14*Math.sin(t*3.2);
+    glow(c,Math.sin(t*1.7)*.8,-gPeak+3,9.5*mistPulse,7.2*mistPulse,pal.mist,night?(litPool?.62:.38):.52);
+    for(let m=0;m<5;m++){
+      const a=m*1.26+t*.8;
+      oval(c,Math.cos(a)*3.4,-gPeak+2+Math.sin(a)*2.2,2.4,1.9,pal.foam);
+    }
+    // Falling pearls arching down from the geyser crown back into the basin.
+    for(let p=0;p<12;p++){
+      const u=(t*.86+p/12)%1;
+      const side=p%2===0?1:-1;
+      const drift=side*(3.5+(p%3)*3.4);
+      const px=drift*u+Math.sin(p*1.9)*1.2*u;
+      const py=-gPeak*(1-u*u)+(p%3-1)*1.4*u;
+      c.save();c.globalAlpha*=Math.min(1,u*5)*(1-u*.55);
+      oval(c,px,py,.92-.22*u,1.35-.2*u,pal.core);
+      c.restore();
     }
     c.restore();
   }
@@ -636,9 +756,12 @@ const MestoKresba = (() => {
     for(let i=items.length-1;i>=0;i--){
       const item=items[i];
       let dx=wx-item.x,dy=wy-item.y;
-      if(item.id==="ovocny_strom" && active.treeAngle){
-        const cos=Math.cos(active.treeAngle),sin=Math.sin(active.treeAngle);
-        [dx,dy]=[cos*dx+sin*dy,-sin*dx+cos*dy];
+      if(item.id==="ovocny_strom" && (active.treeAngle || active.treeSkew)){
+        if(active.treeSkew)dx-=active.treeSkew*dy;
+        if(active.treeAngle){
+          const cos=Math.cos(active.treeAngle),sin=Math.sin(active.treeAngle);
+          [dx,dy]=[cos*dx+sin*dy,-sin*dx+cos*dy];
+        }
       }
       const hit=item.hit,x=Math.floor(dx)-hit.left,y=Math.floor(dy)-hit.top;
       if(x<0 || x>=hit.width || y<0 || y>=hit.height)continue;
@@ -811,45 +934,326 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  // Coastal surf curves along the southern beach (trimmed at x~974 when the harbour is built).
+  const beachWest=[[415,786],[458,775],[510,765],[565,757],[628,749],[698,747],[774,748],[848,753],[916,761],[974,770]];
+  const beachEastRetreated=[[974,770],[1031,767],[1060,761],[1126,749],[1225,735],[1306,732],[1368,735]];
+  const beachEastOriginal=[[974,770],[1040,784],[1120,804],[1200,824],[1270,820],[1320,792],[1365,772]];
+  // Prominent coastal rocks surrounded by gentle tidal foam rings.
+  const coastalRocks=[
+    [232,862,24,8.5],[286,828,30,10],[408,834,42,12],[534,860,28,9],[358,786,19,6.5],
+    [1368,825,38,11],[1544,810,32,10],[1588,725,31,10],[1536,616,23,8],[48,668,21,8]
+  ];
+  // Night stars placed strictly on clear open sky (clear of mountains, L5 skyscrapers and the moon).
+  const nightStars=[
+    [28,24,1.1,.9],[64,52,.9,2.1],[96,18,1.25,3.4],[118,86,.85,1.5],[148,42,1.0,4.2],
+    [186,16,1.15,5.1],[224,64,.9,2.7],[256,30,1.2,.4],[298,54,.85,3.9],[338,22,1.1,1.8],
+    [376,48,.95,4.7],[422,19,1.2,2.4],[466,44,.9,5.5],
+    [1102,26,1.15,1.1],[1138,68,.9,3.6],[1174,18,1.25,2.2],[1208,92,.85,4.9],[1244,44,1.1,.7],
+    [1278,16,1.0,3.1],[1312,74,1.2,5.3],[1346,32,.95,1.6],[1382,104,.85,4.0],[1414,24,1.15,2.8],
+    [1436,84,.9,5.8],[1566,22,1.1,1.9],[1592,66,.95,4.4],[1618,34,1.2,.6],[1642,96,.85,3.3],
+    [1656,18,1.0,5.0],[1580,114,.9,2.5]
+  ];
+  // Six one-way gulls gliding across the island with alternating wingbeats and soaring phases.
+  const gulls=[
+    {start:120,y:106,speed:26,size:4.4,phase:.08,amp:6.5},
+    {start:410,y:132,speed:31,size:4.9,phase:.31,amp:5.5},
+    {start:730,y:96, speed:23,size:3.7,phase:.54,amp:7.0},
+    {start:1040,y:148,speed:34,size:5.1,phase:.76,amp:5.0},
+    {start:1340,y:118,speed:28,size:4.2,phase:.19,amp:6.0},
+    {start:1610,y:168,speed:30,size:4.6,phase:.63,amp:4.8}
+  ];
+  // Meadow zones for night fireflies and daytime breeze motes.
+  const fireflies=[
+    [235,512,18,10,.45,.1],[312,480,22,12,.38,1.4],[420,254,24,11,.42,2.6],
+    [336,640,20,10,.50,3.8],[462,654,18,9,.46,5.0],[1210,596,24,12,.40,.9],
+    [1318,554,22,11,.44,2.1],[1384,618,18,9,.52,4.3],[1164,274,20,10,.39,3.2]
+  ];
+  function drawCoastalSurf(c,active,time,night){
+    const hasHarbour=Boolean(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav"));
+    const shore=hasHarbour ? beachWest : beachWest.concat((active.growth ? beachEastRetreated : beachEastOriginal).slice(1));
+    const foamRGB=night?"182,216,238":"250,253,246";
+    const glowRGB=night?"140,188,218":"232,248,244";
+    c.save();
+    c.lineCap="round";c.lineJoin="round";
+    for(let w=0;w<3;w++){
+      const phase=(time*.24+w/3)%1;
+      const rush=1-(1-phase)*(1-phase);
+      const wash=Math.sin(phase*Math.PI);
+      const offset=(1-rush)*13.5-wash*2.6;
+      const alpha=Math.pow(wash,1.15)*(night?.36:.66);
+      if(alpha<=.01)continue;
+      const pts=[];
+      for(let i=0;i<shore.length-1;i++){
+        const [x0,y0]=shore[i], [x1,y1]=shore[i+1];
+        const steps=Math.max(2,Math.round((x1-x0)/18));
+        for(let s=0;s<(i===shore.length-2?steps+1:steps);s++){
+          const f=s/steps, px=x0+(x1-x0)*f, py=y0+(y1-y0)*f;
+          const swell=Math.sin(px*.028-time*.85+w*2.1)*1.8+Math.sin(px*.067+time*.45)*.7;
+          pts.push([px,py+offset+swell]);
+        }
+      }
+      // Fade softly at both ends of the shoreline (including x~974 next to the harbour).
+      for(let i=0;i<pts.length-1;i++){
+        const u=(i+.5)/(pts.length-1);
+        const endFade=Math.min(1,u*8,(1-u)*8);
+        const segAlpha=alpha*endFade;
+        if(segAlpha<=.01)continue;
+        c.strokeStyle=`rgba(${glowRGB},${(segAlpha*.45).toFixed(3)})`;
+        c.lineWidth=3.4-phase*1.1;
+        c.beginPath();c.moveTo(pts[i][0],pts[i][1]+1.2);c.lineTo(pts[i+1][0],pts[i+1][1]+1.2);c.stroke();
+        c.strokeStyle=`rgba(${foamRGB},${segAlpha.toFixed(3)})`;
+        c.lineWidth=1.55-.45*phase;
+        c.beginPath();c.moveTo(pts[i][0],pts[i][1]);c.lineTo(pts[i+1][0],pts[i+1][1]);c.stroke();
+      }
+    }
+    // Gentle tidal foam rings around coastal rocks.
+    for(let i=0;i<coastalRocks.length;i++){
+      const [rx,ry,radX,radY]=coastalRocks[i];
+      for(let r=0;r<2;r++){
+        const p=(time*.29+i*.19+r*.5)%1;
+        const a=Math.sin(p*Math.PI)*(1-p*.3)*(night?.26:.46);
+        if(a<=.01)continue;
+        const expand=1+p*.26;
+        c.save();
+        c.strokeStyle=`rgba(${foamRGB},${a.toFixed(3)})`;
+        c.lineWidth=1.15-.4*p;
+        c.setLineDash([7+radX*.18,4.5,5,3.5]);
+        c.lineDashOffset=-time*4-i*7;
+        c.beginPath();c.ellipse(rx,ry+1.5,radX*expand,radY*expand,0,0,Math.PI*2);c.stroke();
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  function drawWaterShimmer(c,active,time,night){
+    const hasHarbour=Boolean(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav"));
+    c.save();
+    if(!night){
+      // Daytime sun glints across the southern shallows, northern horizon, east sea and west cove.
+      c.globalCompositeOperation="screen";
+      const drawGlint=(gx,gy,len,phase,speed,strength)=>{
+        const s=Math.max(0,Math.sin(time*speed+phase));
+        const b=s*s*s*s*strength;
+        if(b<=.02)return;
+        c.strokeStyle=`rgba(255,253,234,${b.toFixed(3)})`;
+        c.lineWidth=1.05;c.lineCap="round";
+        c.beginPath();c.moveTo(gx-len,gy);c.lineTo(gx+len,gy);c.stroke();
+        if(b>.32)oval(c,gx,gy,1.25,.65,`rgba(255,255,244,${(b*.85).toFixed(3)})`);
+      };
+      for(let i=0;i<26;i++){
+        const gx=570+((i*173+29)%(hasHarbour?405:760));
+        const gy=776+((i*47)%146)+Math.sin(time*.6+i)*1.5;
+        if(hasHarbour && gx>978 && gy<865)continue;
+        drawGlint(gx,gy,2.6+(i%3)*1.2,i*1.9,1.7+(i%5)*.32,.62);
+      }
+      for(let i=0;i<16;i++){
+        const gx=860+((i*211+37)%795);
+        const gy=156+((i*17)%25);
+        drawGlint(gx,gy,2.2+(i%3)*.9,i*2.3,1.5+(i%4)*.38,.52);
+      }
+      for(let i=0;i<9;i++){
+        const gx=1566+((i*37)%96);
+        const gy=190+((i*29)%104);
+        drawGlint(gx,gy,2.4+(i%2)*1.0,i*1.6,1.6+(i%3)*.4,.50);
+      }
+      for(let i=0;i<6;i++){
+        const gx=10+((i*23)%64);
+        const gy=514+((i*29)%88);
+        drawGlint(gx,gy,2.1+(i%2)*.9,i*2.1,1.55+(i%3)*.35,.46);
+      }
+    }else{
+      // Night silver moon path trembling on the eastern sea under the full moon.
+      c.globalCompositeOperation="screen";
+      c.lineCap="round";
+      const breath=.86+.14*Math.sin(time*.68);
+      const bands=[
+        {y0:156,y1:244,step:3.6,cx:y=>1518+(y-156)*.14,spread:y=>14+(y-156)*.15,amp:1.0},
+        {y0:270,y1:288,step:4.2,cx:y=>1532+(y-270)*.35,spread:()=>22,amp:.72},
+        {y0:326,y1:362,step:5.2,cx:y=>1632+(y-326)*.65,spread:()=>16,amp:.42}
+      ];
+      for(const b of bands){
+        let row=0;
+        for(let y=b.y0;y<=b.y1;y+=b.step,row++){
+          const center=b.cx(y), half=b.spread(y);
+          const wave=Math.sin(time*1.85-y*.19+row*.5);
+          const shimmer=.42+.58*Math.pow(.5+.5*Math.sin(time*(2.1+(row%4)*.35)+row*1.7),2);
+          const alpha=b.amp*breath*shimmer*.58;
+          const drift=wave*2.6+Math.sin(time*.9+row)*1.2;
+          const w1=half*(.48+.36*shimmer);
+          c.strokeStyle=`rgba(218,238,255,${alpha.toFixed(3)})`;
+          c.lineWidth=1.15+(y>210?.25:0);
+          c.beginPath();c.moveTo(center+drift-w1,y);c.lineTo(center+drift+w1,y);c.stroke();
+          const sparkle=Math.pow(Math.max(0,Math.sin(time*2.7+row*2.3)),3);
+          if(sparkle>.12){
+            const sx=center+Math.sin(row*3.1+time*.6)*(half*.65);
+            c.strokeStyle=`rgba(244,250,255,${(b.amp*sparkle*.78).toFixed(3)})`;
+            c.lineWidth=1.35;
+            c.beginPath();c.moveTo(sx-3.2,y);c.lineTo(sx+3.2,y);c.stroke();
+          }
+        }
+      }
+    }
+    c.restore();
+  }
+  function drawSkyAtmosphere(c,time,night){
+    c.save();
+    if(night){
+      // Gently twinkling stars strictly in open night sky.
+      for(let i=0;i<nightStars.length;i++){
+        const [sx,sy,r,phase]=nightStars[i];
+        const twinkle=.38+.62*Math.pow(.5+.5*Math.sin(time*(1.15+(i%5)*.28)+phase),2.2);
+        c.fillStyle=`rgba(232,243,255,${(twinkle*.82).toFixed(3)})`;
+        c.beginPath();c.arc(sx,sy,r*(.82+.25*twinkle),0,Math.PI*2);c.fill();
+        if(r>1.12 && twinkle>.68){
+          c.strokeStyle=`rgba(214,234,255,${((twinkle-.55)*.7).toFixed(3)})`;
+          c.lineWidth=.55;
+          c.beginPath();c.moveTo(sx-r*2.4,sy);c.lineTo(sx+r*2.4,sy);
+          c.moveTo(sx,sy-r*2.4);c.lineTo(sx,sy+r*2.4);c.stroke();
+        }
+      }
+    }
+    // Six gulls gliding one-way left-to-right across the island with natural flap/glide cycles.
+    const span=1840;
+    const gullStroke=night?"rgba(164,194,218,.56)":"#eef5f6";
+    const gullEdge=night?"rgba(74,98,124,.50)":"#4b5e63";
+    c.lineCap="round";
+    for(const g of gulls){
+      const pos=((g.start+time*g.speed)%span+span)%span;
+      const gx=pos-85;
+      const edgeFade=Math.max(0,Math.min(1,pos/130,(span-pos)/130));
+      if(edgeFade<=.01)continue;
+      const cycle=(time*.21+g.phase)%1;
+      const flapping=cycle<.44;
+      const flapEnv=flapping ? Math.sin((cycle/.44)*Math.PI) : 0;
+      const wingBeat=flapping ? Math.sin(time*6.2+g.phase*14)*flapEnv : -.18;
+      const lift=flapping ? -wingBeat*.65 : Math.sin(time*.8+g.phase*6)*.45;
+      const gy=g.y+Math.sin(time*.36+g.phase*9)*g.amp+lift;
+      const s=g.size, tipY=-s*(.28+wingBeat*.58), midY=-s*(.36+wingBeat*.22);
+      c.save();
+      c.globalAlpha*=edgeFade;
+      c.beginPath();
+      c.moveTo(gx-s*1.5,gy+tipY);
+      c.quadraticCurveTo(gx-s*.65,gy+midY,gx,gy+.4);
+      c.quadraticCurveTo(gx+s*.65,gy+midY,gx+s*1.5,gy+tipY);
+      c.strokeStyle=gullEdge;c.lineWidth=1.55;c.stroke();
+      c.strokeStyle=gullStroke;c.lineWidth=.9;c.stroke();
+      c.restore();
+    }
+    c.restore();
+  }
+  function drawMeadowAtmosphere(c,time,night){
+    c.save();
+    if(night){
+      // A handful of warm fireflies drifting lazily over the meadows.
+      c.globalCompositeOperation="screen";
+      for(let i=0;i<fireflies.length;i++){
+        const [bx,by,rx,ry,speed,phase]=fireflies[i];
+        const fx=bx+Math.sin(time*speed+phase)*rx+Math.cos(time*speed*.6+i)*5;
+        const fy=by+Math.cos(time*speed*.82+phase)*ry;
+        const pulse=Math.pow(Math.max(0,Math.sin(time*(1.1+(i%3)*.32)+phase*1.7)),2.4);
+        if(pulse<=.02)continue;
+        glow(c,fx,fy,6.5+3*pulse,6.5+3*pulse,"255,228,128",.34*pulse);
+        oval(c,fx,fy,1.15+.35*pulse,1.15+.35*pulse,`rgba(255,248,196,${(.88*pulse).toFixed(3)})`);
+      }
+    }else{
+      // Subtle warm sunlit breeze motes floating over the daytime meadows.
+      for(let i=0;i<18;i++){
+        const span=320;
+        const baseX=170+((i*197)%1180);
+        const baseY=235+((i*89)%415);
+        const drift=((time*(9+(i%4)*2.6)+i*43)%span);
+        const u=drift/span;
+        const alpha=Math.sin(u*Math.PI)*(.22+(i%3)*.09);
+        if(alpha<=.01)continue;
+        const mx=baseX+drift-span*.5;
+        const my=baseY+Math.sin(time*(.7+(i%3)*.25)+i)*9;
+        oval(c,mx,my,1.15+(i%2)*.45,1.05+(i%2)*.35,`rgba(255,250,224,${alpha.toFixed(3)})`);
+      }
+    }
+    c.restore();
+  }
+  function drawNightLampGlow(c,active,time){
+    c.save();
+    c.globalCompositeOperation="screen";
+    for(const item of active.squareItems){
+      if(item.id!=="lampa" && item.id!=="noc")continue;
+      const pulse=.5+.5*Math.sin(time*1.35+item.x*.07+item.y*.05);
+      const scale=item.width/10;
+      c.save();c.translate(item.x,item.y);c.scale(scale,scale);
+      glow(c,2,-18.8,5.6+1.4*pulse,6.1+1.5*pulse,"255,196,104",.14+.16*pulse);
+      glow(c,1.5,-.3,11.5+1.8*pulse,3.8+.6*pulse,"255,176,75",.08+.11*pulse);
+      c.restore();
+    }
+    c.restore();
+  }
+  function cableProgress(time){
+    // Smooth cable-car round trip (26 s period) with natural brief stops at both terminals.
+    const period=26, dwell=3, leg=10;
+    const phase=((time%period)+period)%period;
+    const ease=u=>u*u*u*(u*(u*6-15)+10);
+    if(phase<dwell)return 0;
+    if(phase<dwell+leg)return ease((phase-dwell)/leg);
+    if(phase<dwell*2+leg)return 1;
+    return 1-ease((phase-dwell*2-leg)/leg);
+  }
   function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep){
     if(!sheet)return;
     const {items:m,stages}=active.options,night=active.night;
-    const sway=Math.sin(t*.8),move=(Math.sin(t*.22)+1)/2;
+    const time=reducedMotion ? 0 : t;
+    const sway=Math.sin(time*.8);
     c.save();
-    drawSeaMist(c,active.seaMist,reducedMotion ? 0 : t);
-    for(let i=0;i<23;i++){const x=(i*349+39)%1650,y=842+i*13%88+Math.sin(t*.45+i)*2;
-      stroke(c,[[x,y],[x+3,y+.6],[x+9+2*sway,y]],night?"rgba(126,195,212,.25)":"rgba(239,252,242,.48)",.85);}
-    for(let i=0;i<5;i++){const x=400+i*39+move*58,y=138+i%3*8+2*Math.sin(t+i);stroke(c,[[x-3,y-1.6*sway],[x,y+.7],[x+3,y-1.6*sway]],"#4a5d61",.9);}
-    fountainWater(c,window.MESTO_DATA.parts.fontana,reducedMotion?0:t,night);
+    drawSkyAtmosphere(c,time,night);
+    drawSeaMist(c,active.seaMist,time);
+    drawCoastalSurf(c,active,time,night);
+    drawWaterShimmer(c,active,time,night);
+    for(let i=0;i<20;i++){const x=(i*349+39)%1650,y=866+i*11%66+Math.sin(time*.45+i)*1.8;
+      stroke(c,[[x,y],[x+3,y+.6],[x+9+2*sway,y]],night?"rgba(126,195,212,.22)":"rgba(239,252,242,.42)",.85);}
+    fountainWater(c,window.MESTO_DATA.parts.fontana,time,night,Boolean(night && m.noc));
     for(const {item:f,leaf} of active.trees || []){
-      c.save();c.translate(f.x+f.w*.5,f.y+f.h*.72);c.rotate(.014*Math.sin(t*.66+f.x));c.drawImage(leaf,-f.w*.5,-leaf.height);c.restore();
+      const wind=reducedMotion ? 0 : Math.sin(time*.68+f.x*.05)*.68+Math.sin(time*1.58+f.x*.09)*.32;
+      c.save();c.translate(f.x+f.w*.5,f.y+f.h*.72);
+      c.transform(1,0,wind*.025,1,0,0);
+      c.rotate(wind*.012);
+      c.drawImage(leaf,-f.w*.5,-leaf.height);c.restore();
     }
     active.harbour?.draw(c,harbourPhase,harbourStep);
-    if(!harbourStep)active.boats?.(c,reducedMotion ? 0 : t);
+    if(!harbourStep)active.boats?.(c,time);
     for(const line of active.production){
-      const phase=reducedMotion ? 0.5 : (t*.24+line.x*.01)%1;
+      const phase=reducedMotion ? 0.5 : (time*.24+line.x*.01)%1;
       c.save();
       c.globalAlpha=Math.min(1,phase*12,(1-phase)*12)*(night ? 0.77 : 1);
       c.drawImage(line.icon,line.x+line.travel*phase,line.y-5-phase,8,5.3);
       c.restore();
     }
-    active.drawSmoke?.(c,reducedMotion ? 0 : t);
-    active.treeAngle=reducedMotion ? 0 : sway*.017;
+    active.drawSmoke?.(c,time);
+    const squareWind=reducedMotion ? 0 : Math.sin(time*.74)*.66+Math.sin(time*1.66+.9)*.34;
+    active.treeAngle=squareWind*.014;
+    active.treeSkew=squareWind*.022;
     for(const item of active.squareItems){
       c.save();c.translate(item.x,item.y);
-      if(item.id==="ovocny_strom")c.rotate(active.treeAngle);
+      if(item.id==="ovocny_strom"){
+        c.transform(1,0,active.treeSkew,1,0,0);
+        c.rotate(active.treeAngle);
+      }
       c.drawImage(item.image,-item.width/2,-item.height,item.width,item.height);
       c.restore();
     }
+    if(night)drawNightLampGlow(c,active,time);
+    drawMeadowAtmosphere(c,time,night);
     if(walker)pedestrian(c,walker,m,active);
     const stadium=active.pitch || [1390,374];
     if(stages.STD>=5)sprite(c,15,stadium[0],stadium[1]+9,6,m);
-    if(m.balon)sprite(c,6,1080+70*move,157+6*Math.sin(t*.26),51,m);
+    if(m.balon){
+      const bx=1118+56*Math.sin(time*.14)+12*Math.sin(time*.29+.8);
+      const by=152+9.5*Math.sin(time*.21+.4)+3.2*Math.cos(time*.37);
+      const tilt=reducedMotion ? 0 : Math.cos(time*.14)*.024;
+      sprite(c,6,bx,by,51,m,tilt);
+    }
     if(active.beach){
       const {image,left,top,width,height}=active.beach;
       c.drawImage(image,left,top,width,height);
     }
-    if(m.lanovka)cableCar(c,reducedMotion ? .5 : move,night);
+    if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
   return {load,preview,housePreview,draw,recolor,prepare,sprite,exhibit,product,pickSquare,hitPedestrian};
