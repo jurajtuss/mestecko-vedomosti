@@ -137,7 +137,6 @@ const textyOblasti = {
   "Seat colours": ["Sitzfarben", "Цвета сидений", "座椅颜色", "観客席の色", "सीटों के रंग"],
   "Victory fireworks": ["Siegesfeuerwerk", "Победный салют", "胜利烟花", "勝利の花火", "विजय आतिशबाजी"],
   "Mascot": ["Maskottchen", "Талисман команды", "吉祥物", "マスコット", "शुभंकर"],
-  "Roof colours": ["Dachfarben", "Цвета крыш", "屋顶颜色", "屋根の色", "छत के रंग"],
   "Decorative night lights": ["Nächtliche Festbeleuchtung", "Декоративная ночная подсветка", "夜间装饰灯", "夜のイルミネーション", "सजावटी रात रोशनी"],
   "Spring theme": ["Frühlingsmotiv", "Весенняя тема", "春季主题", "春のテーマ", "वसंत ऋतु"],
   "Summer theme": ["Sommermotiv", "Летняя тема", "夏季主题", "夏のテーマ", "ग्रीष्म ऋतु"],

@@ -407,20 +407,28 @@ const MestoKresba = (() => {
   function squareLighting(c,fountain){
     c.save();c.translate(fountain.x+fountain.w/2,fountain.y+fountain.h*.60);
     c.scale(fountain.w/175,fountain.h/111);
+    // Warm festive wash across the surrounding circular cobble plaza.
+    c.save();c.globalCompositeOperation="screen";
+    glow(c,0,10,168,58,"255,184,82",.34);
+    glow(c,0,4,104,36,"62,226,204",.32);
+    c.restore();
     // Submerged lights brighten the painted water while keeping the stone lip in front.
     c.save();c.beginPath();c.ellipse(0,.5,71.5,21.3,0,0,Math.PI*2);c.clip();
     c.globalCompositeOperation="screen";
-    glow(c,0,1,70,24,"37,191,179",.64);
-    for(const x of [-48,0,48]){
-      const y=x===0?13:7;
-      glow(c,x,y,23,7,"88,243,206",.75);
-      oval(c,x,y,2.7,.72,"rgba(190,255,226,.75)");
+    glow(c,0,1,72,25,"46,214,200",.84);
+    for(const x of [-52,-25,0,25,52]){
+      const y=x===0?13:Math.abs(x)===25?11:6;
+      glow(c,x,y,25,8,"110,252,222",.84);
+      oval(c,x,y,2.9,.8,"rgba(218,255,240,.88)");
     }
     c.restore();
-    // Flush amber fittings cast low pools of light across the cobbles.
-    for(const [x,y] of [[-95,2],[95,2],[-52,38],[52,38]]){
-      c.save();c.globalCompositeOperation="screen";glow(c,x,y,17,6.8,"255,176,71",.77);c.restore();
-      oval(c,x,y,2.1,1.05,"#967347");oval(c,x,y-.18,1.4,.62,"#ffdfa0");
+    // Eight flush amber fittings ring the plaza and cast rich golden pools across the cobbles.
+    for(const [x,y] of [[-108,-4],[108,-4],[-94,20],[94,20],[-52,38],[52,38],[-64,-28],[64,-28]]){
+      c.save();c.globalCompositeOperation="screen";
+      glow(c,x,y,26,10.5,"255,182,76",.88);
+      glow(c,x,y,10,4.2,"255,226,148",.62);
+      c.restore();
+      oval(c,x,y,2.3,1.15,"#9a7445");oval(c,x,y-.18,1.6,.72,"#ffe9b2");
     }
     c.restore();
   }
@@ -572,25 +580,64 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function lampLight(c,x,y,width){
+  function lampLight(c,x,y,width,enhanced=false){
     c.save();c.translate(x,y);c.scale(width/10,width/10);
     c.globalCompositeOperation="screen";
-    glow(c,1.5,-.3,10,3.3,"255,176,75",.49);
-    // Centre of the hanging glass in the original 93 × 246 painting.
-    glow(c,2,-18.8,4.2,4.7,"255,189,91",.40);
+    if(enhanced){
+      // Soft downward light cone from the lantern glass to the pavement.
+      const cone=c.createLinearGradient(2,-18,2,1);
+      cone.addColorStop(0,"rgba(255,220,136,.36)");
+      cone.addColorStop(.55,"rgba(255,186,84,.16)");
+      cone.addColorStop(1,"rgba(255,172,68,0)");
+      c.fillStyle=cone;
+      c.beginPath();c.moveTo(-.6,-17.5);c.lineTo(4.6,-17.5);c.lineTo(14,1.5);c.lineTo(-10,1.5);c.closePath();c.fill();
+      glow(c,1.5,-.2,22,7.8,"255,178,72",.72);
+      glow(c,1.5,-.3,10.5,3.8,"255,224,142",.66);
+      // Centre of the hanging glass in the original 93 × 246 painting.
+      glow(c,2,-18.8,8.8,9.6,"255,202,102",.78);
+      glow(c,2,-18.8,3.4,3.8,"255,244,198",.84);
+    }else{
+      glow(c,1.5,-.3,10,3.3,"255,176,75",.49);
+      glow(c,2,-18.8,4.2,4.7,"255,189,91",.40);
+    }
+    c.restore();
+  }
+  function drawGarland(c,x1,y1,x2,y2,sag,bulbs,time,alpha=1){
+    c.save();
+    const mx=(x1+x2)/2, my=(y1+y2)/2+sag;
+    c.strokeStyle=`rgba(54,48,46,${(.55*alpha).toFixed(3)})`;
+    c.lineWidth=.55;
+    c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(mx,my,x2,y2);c.stroke();
+    c.globalCompositeOperation="screen";
+    for(let i=1;i<bulbs;i++){
+      const u=i/bulbs, inv=1-u;
+      const bx=inv*inv*x1+2*inv*u*mx+u*u*x2;
+      const by=inv*inv*y1+2*inv*u*my+u*u*y2;
+      const pulse=.72+.28*Math.sin(time*1.9+bx*.09+i*1.3);
+      const warm=i%3===0?"255,232,162":i%3===1?"255,196,98":"255,214,126";
+      glow(c,bx,by,5.4*pulse,5.4*pulse,warm,.58*alpha*pulse);
+      oval(c,bx,by,1.05,1.05,`rgba(255,248,214,${(.92*alpha*pulse).toFixed(3)})`);
+    }
     c.restore();
   }
   async function nightLightsPreview(c){
     const f=window.MESTO_DATA.parts.fontana,atlas=await MestoOstrov.picture(f.bank+"-noc");
-    const w=c.canvas.width,h=c.canvas.height,scale=Math.min(w/237,h/145);
+    const w=c.canvas.width,h=c.canvas.height,scale=Math.min(w/255,h/150);
     c.save();
     const sky=c.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,"#233847");sky.addColorStop(1,"#405662");
+    sky.addColorStop(0,"#162638");sky.addColorStop(1,"#2f4659");
     c.fillStyle=sky;c.fillRect(0,0,w,h);
     c.translate(w/2,h/2);c.scale(scale,scale);
     c.translate(-f.x-f.w/2,-f.y-f.h*.58);
     c.drawImage(atlas,f.u,f.v,f.w,f.h,f.x,f.y,f.w,f.h);
-    squareLighting(c,f);c.restore();
+    squareLighting(c,f);
+    const lx=f.x-16, rx=f.x+f.w+16, ly=f.y+f.h*.74;
+    for(const px of [lx,rx]){
+      lampLight(c,px,ly,14,true);
+      sprite(c,1,px,ly,14,{moonlight:true});
+    }
+    drawGarland(c,lx+3,ly-25,rx-3,ly-25,18,11,0,.95);
+    c.restore();
   }
   async function seasonPreview(c,season,night){
     const ground=await seasonalGround(season,night),w=c.canvas.width,h=c.canvas.height;
@@ -599,14 +646,14 @@ const MestoKresba = (() => {
     sprite(c,3,62,65,56,{season,moonlight:night});
     c.restore();
   }
-  async function housePreview(c,color,roofs,stillCurrent=()=>true){
+  async function housePreview(c,color,stillCurrent=()=>true){
     const key="06-pilot",data=window.MESTO_DATA,f=data.parts[key],atlas=await MestoOstrov.picture(f.bank+"-den");
     if(!stillCurrent())return;
     const sample=document.createElement("canvas");sample.width=f.w;sample.height=f.h;
     sample.getContext("2d").drawImage(atlas,f.u,f.v,f.w,f.h,0,0,f.w,f.h);
-    if(color||roofs){
+    if(color){
       const mask=atob(data.hits[key]||"");
-      recolor(sample,{items:{strechy:Boolean(roofs)},color},[{id:"06",x:0,y:0,w:f.w,h:f.h}],(x,y)=>{
+      recolor(sample,{items:{},color},[{id:"06",x:0,y:0,w:f.w,h:f.h}],(x,y)=>{
         const i=y*f.w+x;
         return mask.charCodeAt(i>>3)&(128>>(i%8))?"06":null;
       },false);
@@ -618,13 +665,12 @@ const MestoKresba = (() => {
   function preview(c,item,options={}){
     c.clearRect(0,0,c.canvas.width,c.canvas.height);if(!sheet)return;
     if(item.id==="noc")return nightLightsPreview(c);
-    if(item.id==="strechy")return housePreview(c,null,true);
     if(MestoTovar.seasons.includes(item.id))return seasonPreview(c,item.id,options.moonlight);
     const w=c.canvas.width,h=c.canvas.height,m={...options,[item.id]:true};
     c.save();c.scale(w/120,h/82);
     if(item.id==="lampa"){
       for(const [x,y,width] of [[37,66,17],[79,75,22]]){
-        if(options.moonlight)lampLight(c,x,y,width);
+        if(options.moonlight)lampLight(c,x,y,width,false);
         sprite(c,1,x,y,width,m);
       }
     }else if(item.id==="lanovka"){
@@ -643,7 +689,7 @@ const MestoKresba = (() => {
   function recolor(scene,options,front,pick,night){
     const {items:m,color}=options;
     const season=MestoTovar.selectedSeason(m);
-    if(!season && !m.strechy && !color)return;
+    if(!season && !color)return;
     const c=scene.getContext("2d"),im=c.getImageData(0,0,scene.width,scene.height),d=im.data,sw=im.width;
     if(season){
       const palette=leafPalettes[season][night?"night":"day"];
@@ -669,16 +715,15 @@ const MestoKresba = (() => {
         }
       }
     }
-    if(m.strechy||color){
-      const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):null;
+    if(color){
+      const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
       for(const f of front.filter(e=>/^\d\d$/.test(e.id))){
         for(let y=f.y;y<f.y+f.h;y++)for(let x=f.x;x<f.x+f.w;x++){
           const j=4*(y*sw+x),r=d[j],g=d[j+1],b=d[j+2],dy=(y-f.y)/f.h;
-          const roof=m.strechy && dy<.55 && r>g*1.13 && g>b*1.12;
-          const wall=rgb && dy>.25 && dy<.84 && r>g*.99 && r<g*1.35 && g>b && g<b*1.61 && r>65;
-          if(!(roof||wall) || pick(x,y)!==f.id)continue;
-          const l=(r*.45+g*.45+b*.1),tone=roof?[118,168,160]:rgb;
-          for(let k=0;k<3;k++)d[j+k]=d[j+k]*.24+tone[k]*(l/176)*.76;
+          const wall=dy>.25 && dy<.84 && r>g*.99 && r<g*1.35 && g>b && g<b*1.61 && r>65;
+          if(!wall || pick(x,y)!==f.id)continue;
+          const l=(r*.45+g*.45+b*.1);
+          for(let k=0;k<3;k++)d[j+k]=d[j+k]*.24+rgb[k]*(l/176)*.76;
         }
       }
     }
@@ -728,9 +773,75 @@ const MestoKresba = (() => {
     ["ovocny_strom",3,431,434,30],["socha",5,458,377,17],["lampa",1,739,375,10],
     ["lampa",1,830,375,10],["lavicka",0,660,398,18],["zahon",2,953,398,20],["fontana",4,1268,601,26]
   ];
-  // Foot of each standard on the verge of the painted street, in island coordinates.
-  const roadLights=[[761,536],[861,544],[751,591],[863,606],[743,639],[867,641],
-    [597,533],[1007,567],[488,558],[1222,582],[736,344],[810,302]];
+  // Foot of each standard on the verge of the painted streets, square ring and promenade, in island coordinates.
+  const roadLights=[
+    // Main southern avenue
+    [761,536],[861,544],[751,591],[863,606],[743,639],[867,641],
+    // Circular square perimeter
+    [652,424],[944,424],[674,498],[920,498],
+    // Southern seafront promenade balustrade pillars
+    [358,667],[424,682],[504,678],[640,660],[725,656],
+    [890,657],[988,648],[1128,658],[1235,674],[1330,665],
+    // Residential avenues, west & east promenades, and north avenue
+    [597,533],[1007,567],[488,558],[1222,582],
+    [298,554],[375,546],[1115,574],[1330,570],
+    [285,480],[1355,495],[736,344],[810,302],[760,260],[1135,342],[1248,298]
+  ];
+  function cityNightLighting(c,active){
+    c.save();
+    c.globalCompositeOperation="screen";
+    // Warm golden boulevard wash down the central avenue to the beach steps and along the promenade.
+    glow(c,808,582,82,92,"255,176,74",.32);
+    glow(c,808,658,125,38,"255,186,86",.34);
+    glow(c,535,668,185,34,"255,178,76",.24);
+    glow(c,1115,664,195,36,"255,178,76",.24);
+    // Warm uplights into the two public square trees.
+    for(const t of active.front.filter(f=>f.id==="strom-zapad" || f.id==="strom-vychod")){
+      glow(c,t.x+t.w*.5,t.y+t.h*.58,t.w*.58,t.h*.46,"255,194,96",.38);
+    }
+    // Architectural night lighting for all built houses, towers, stadium, racetrack, garage and factories.
+    const highTowers=[];
+    for(const f of active.front){
+      const cx=f.x+f.w*.5, cy=f.y+f.h*.52;
+      if(/^(?:\d\d|D\d+)$/.test(f.id)){
+        const tall=f.h>95;
+        // Ground-floor warm spill and facade uplighting.
+        glow(c,cx,f.y+f.h*.78,Math.max(24,f.w*.68),Math.max(16,f.h*.34),"255,184,78",tall?.42:.34);
+        glow(c,cx,cy,Math.max(20,f.w*.58),Math.max(18,f.h*.44),"255,204,110",tall?.36:.26);
+        if(tall){
+          // Skyscraper crown accent and subtle vertical architectural light wash.
+          glow(c,cx,f.y+f.h*.16,f.w*.52,f.h*.24,"255,216,136",.36);
+          highTowers.push({x:cx,y:f.y+Math.max(3,f.h*.035),w:f.w,h:f.h});
+        }
+      }else if(f.id==="STD"){
+        // Iconic bright stadium floodlights illuminating the pitch and arena rim.
+        glow(c,cx,f.y+f.h*.48,f.w*.48,f.h*.34,"255,248,218",.68);
+        glow(c,cx,f.y+f.h*.46,f.w*.64,f.h*.48,"255,222,148",.38);
+        for(const [ux,uy] of [[.18,.28],[.82,.26],[.22,.70],[.78,.68]]){
+          glow(c,f.x+f.w*ux,f.y+f.h*uy,26,18,"255,244,200",.62);
+        }
+      }else if(f.id==="TR"){
+        // Warm racetrack floodlights around the circuit.
+        glow(c,cx,cy,f.w*.54,f.h*.48,"255,198,104",.36);
+        for(const [ux,uy] of [[.22,.35],[.52,.25],[.78,.42],[.35,.72],[.68,.70]]){
+          glow(c,f.x+f.w*ux,f.y+f.h*uy,34,18,"255,212,126",.34);
+        }
+      }else if(f.id==="GAR"){
+        glow(c,cx,f.y+f.h*.72,f.w*.62,f.h*.42,"255,202,108",.46);
+      }else if(/^F[1-4]$/.test(f.id)){
+        glow(c,cx,f.y+f.h*.68,f.w*.56,f.h*.40,"255,186,84",.40);
+      }
+    }
+    // Harbour quay floodlights and warm reflection on the bay water when built.
+    if(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav")){
+      for(const [hx,hy] of [[1072,732],[1175,716],[1295,708],[1395,720]]){
+        glow(c,hx,hy,36,16,"255,198,98",.46);
+        glow(c,hx,hy+36,28,22,"255,182,82",.22);
+      }
+    }
+    active.nightTowers=highTowers;
+    c.restore();
+  }
   const squareMasks=new Map();
   function prepareSquare(active,c){
     const mods=active.squareDecorations;
@@ -747,7 +858,7 @@ const MestoKresba = (() => {
         squareMasks.set(i,MestoPobrezie.paintedMask(id,left,top,ink,id==="lavicka"?8:64));
       }
       active.squareItems.push({id,image,x,y,width,height,hit:squareMasks.get(i)});
-      if(i===1 && active.night)lampLight(c,x,y,width);
+      if(i===1 && active.night)lampLight(c,x,y,width,Boolean(mods.noc));
     }
   }
   function pickSquare(active,wx,wy){
@@ -808,7 +919,10 @@ const MestoKresba = (() => {
     active.seaMist=paintedSeaMist(active.scene,active.night);
     active.squareDecorations={...items,season:MestoTovar.selectedSeason(items),moonlight:active.night};
     if(items.plaz)prepareBeach(active);
-    if(active.night && items.noc)squareLighting(c,window.MESTO_DATA.parts.fontana);
+    if(active.night && items.noc){
+      squareLighting(c,window.MESTO_DATA.parts.fontana);
+      cityNightLighting(c,active);
+    }
     prepareSquare(active,c);
     active.production=active.front.filter(f=>VYROBA_TOVARNI[f.id] && active.options.stages[f.id]===3)
       .map(f=>({icon:product(f.id),x:f.x+f.w*.70,y:f.y+f.h*.76,travel:f.w*.12}));
@@ -1172,7 +1286,18 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function drawNightLampGlow(c,active,time){
+  // Festive string-light spans linking the square ring, central avenue, and seafront promenade.
+  const nightGarlands=[
+    // Around the central square
+    [654,405,741,356,11,7],[832,356,946,405,11,7],
+    [654,405,676,479,10,6],[946,405,922,479,10,6],
+    // Across the main southern avenue
+    [763,517,863,525,11,8],[753,572,865,587,12,8],[745,620,869,622,12,9],
+    // Along the seafront promenade balustrade
+    [360,648,426,663,7,6],[426,663,506,659,8,6],[506,659,642,641,10,9],[642,641,727,637,8,6],
+    [892,638,990,629,8,7],[990,629,1130,639,10,9],[1130,639,1237,655,8,7],[1237,655,1332,646,8,7]
+  ];
+  function drawNightLampGlow(c,active,time,enhanced){
     c.save();
     c.globalCompositeOperation="screen";
     for(const item of active.squareItems){
@@ -1180,10 +1305,68 @@ const MestoKresba = (() => {
       const pulse=.5+.5*Math.sin(time*1.35+item.x*.07+item.y*.05);
       const scale=item.width/10;
       c.save();c.translate(item.x,item.y);c.scale(scale,scale);
-      glow(c,2,-18.8,5.6+1.4*pulse,6.1+1.5*pulse,"255,196,104",.14+.16*pulse);
-      glow(c,1.5,-.3,11.5+1.8*pulse,3.8+.6*pulse,"255,176,75",.08+.11*pulse);
+      if(enhanced){
+        glow(c,2,-18.8,10.5+2.6*pulse,11.2+2.6*pulse,"255,204,108",.28+.24*pulse);
+        glow(c,1.5,-.2,24+3.5*pulse,8.5+1.2*pulse,"255,180,74",.16+.16*pulse);
+      }else{
+        glow(c,2,-18.8,5.6+1.4*pulse,6.1+1.5*pulse,"255,196,104",.14+.16*pulse);
+        glow(c,1.5,-.3,11.5+1.8*pulse,3.8+.6*pulse,"255,176,75",.08+.11*pulse);
+      }
       c.restore();
     }
+    c.restore();
+  }
+  function drawNightCityLights(c,active,time){
+    c.save();
+    // Festive warm string lights spanning the square, avenue and seafront promenade.
+    for(const [x1,y1,x2,y2,sag,bulbs] of nightGarlands){
+      drawGarland(c,x1,y1,x2,y2,sag,bulbs,time,.96);
+    }
+    c.globalCompositeOperation="screen";
+    // Living stadium floodlight sky beams and perimeter light heads when the stadium is built.
+    const stdLevel=active.levels?.STD;
+    if(stdLevel){
+      const std=window.MESTO_DATA.parts["STD/"+stdLevel+"/body"];
+      if(std){
+        const breath=.84+.16*Math.sin(time*.85);
+        for(const [ux,uy,dx] of [[.17,.29,-48],[.83,.27,48],[.25,.64,-30],[.75,.62,30]]){
+          const sx=std.x+std.w*ux, sy=std.y+std.h*uy;
+          const beam=c.createLinearGradient(sx,sy,sx+dx,sy-128);
+          beam.addColorStop(0,`rgba(255,248,214,${(.52*breath).toFixed(3)})`);
+          beam.addColorStop(.45,`rgba(236,244,255,${(.22*breath).toFixed(3)})`);
+          beam.addColorStop(1,"rgba(220,238,255,0)");
+          c.fillStyle=beam;
+          c.beginPath();c.moveTo(sx-5,sy);c.lineTo(sx+5,sy);
+          c.lineTo(sx+dx+30,sy-128);c.lineTo(sx+dx-30,sy-128);c.closePath();c.fill();
+          glow(c,sx,sy,15*breath,12*breath,"255,246,204",.62*breath);
+          oval(c,sx,sy,2.1,1.6,`rgba(255,253,236,${(.92*breath).toFixed(3)})`);
+        }
+      }
+    }
+    // Harbour quay floodlights, crane beacon and warm reflections drawn over active.harbour.
+    if(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav")){
+      const hBreath=.86+.14*Math.sin(time*1.1);
+      for(const [hx,hy] of [[1078,730],[1168,718],[1272,712],[1388,722]]){
+        glow(c,hx,hy,40*hBreath,18*hBreath,"255,198,96",.54*hBreath);
+        glow(c,hx,hy-10,12*hBreath,12*hBreath,"255,234,168",.64*hBreath);
+        oval(c,hx,hy-10,1.6,1.6,"rgba(255,250,224,.92)");
+        // Shimmering golden reflection cast onto the dark harbour bay water.
+        const drift=Math.sin(time*1.6+hx*.05)*3;
+        glow(c,hx+drift,hy+38,32,20,"255,184,78",.32*hBreath);
+      }
+    }
+    // Gentle pulsing crown & aviation beacons on tall towers/skyscrapers.
+    for(let i=0;i<(active.nightTowers?.length || 0);i++){
+      const t=active.nightTowers[i];
+      const blink=.38+.62*Math.pow(.5+.5*Math.sin(time*1.8+i*1.9),2);
+      const color=i%3===0?"255,148,112":"255,222,138";
+      glow(c,t.x,t.y,8.5*blink,8.5*blink,color,.54*blink);
+      oval(c,t.x,t.y,1.25,1.25,`rgba(255,244,218,${(.9*blink).toFixed(3)})`);
+    }
+    // Warm living night city glow rising gently over the plaza, avenues and skyline.
+    const skyPulse=.88+.12*Math.sin(time*.55);
+    glow(c,808,390,340,175,"255,186,88",.15*skyPulse);
+    glow(c,808,520,250,115,"255,180,78",.12*skyPulse);
     c.restore();
   }
   function cableProgress(time){
@@ -1238,7 +1421,10 @@ const MestoKresba = (() => {
       c.drawImage(item.image,-item.width/2,-item.height,item.width,item.height);
       c.restore();
     }
-    if(night)drawNightLampGlow(c,active,time);
+    if(night){
+      drawNightLampGlow(c,active,time,Boolean(m.noc));
+      if(m.noc)drawNightCityLights(c,active,time);
+    }
     drawMeadowAtmosphere(c,time,night);
     if(walker)pedestrian(c,walker,m,active);
     const stadium=active.pitch || [1390,374];

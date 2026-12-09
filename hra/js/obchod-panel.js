@@ -288,7 +288,7 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,re
       const value=currentColor(),serial=++previewId,name=colors[MestoTovar.colors.indexOf(value)]??w.original;
       preview.setAttribute("aria-label",w.preview+" · "+name);
       preview.dataset.selectedColor=value??"original";
-      MestoKresba.housePreview(preview.getContext("2d"),value,p.ozdoby?.strechy,()=>serial===previewId)
+      MestoKresba.housePreview(preview.getContext("2d"),value,()=>serial===previewId)
         .catch(()=>{preview.hidden=true;});
     }
     function swatch(value,name){
