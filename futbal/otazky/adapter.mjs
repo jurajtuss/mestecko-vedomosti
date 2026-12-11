@@ -28,3 +28,28 @@ export function createFootballFeed({locale, grade}, prepareFeed) {
   return prepareFeed({id:BANK_VERSION+'/'+locale+'/'+grade, grade, locale, questions,
     reserveId:RESERVE_VERSION+'/'+locale+'/'+grade, reserveQuestions});
 }
+
+// These eight fields identify the original Slovak Q1 text used by saved matches
+// from before the language correction. New matches never import this module.
+const originalSlovakFields={
+ 'sk/1/slovencina/u1/50':{prompt:'Kto je mláďa mačky?'},
+ 'sk/1/anglictina/u1/48':{prompt:'Čo je head?'},
+ 'sk/1/fyzika/u1/0':{options:['pozorujeme','meriame čas bez pozerania na predmet','hádame naslepo','spieme']},
+ 'sk/1/anglictina/u1/49':{prompt:'Čo sú eyes?'},
+ 'sk/1/anglictina/u1/50':{prompt:'Čo je nose?'},
+ 'sk/1/anglictina/u1/51':{prompt:'Čo je mouth?'},
+ 'sk/1/anglictina/u1/31':{prompt:'Kto je baby?'},
+ 'sk/2/slovencina/u2/8':{prompt:'Ktoré písmená sú samohlásky?'}
+};
+export function restoreOriginalFeed(saved,prepareFeed){
+ const {grade,locale,feed}=saved;
+ let prepared=createFootballFeed({grade,locale},prepareFeed);
+ if(feed.id!==prepared.id)throw new RangeError('Unexpected original football feed');
+ if(prepared.stamp!==feed.stamp&&locale==='sk'&&grade<=2){
+  const questions=prepared.items.map(q=>({...q,...originalSlovakFields[q.id]}));
+  prepared=prepareFeed({id:prepared.id,grade,locale,questions,reserveId:prepared.reserveId,reserveQuestions:prepared.reserveItems});
+ }
+ if(prepared.stamp!==feed.stamp||(feed.reserveId!==undefined&&
+    (prepared.reserveId!==feed.reserveId||prepared.reserveStamp!==feed.reserveStamp)))throw new RangeError('Original football questions changed');
+ return prepared;
+}

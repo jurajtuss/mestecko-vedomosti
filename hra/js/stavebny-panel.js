@@ -453,7 +453,11 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const list=id==="GAR"?CASTI_AUTA:id==="TR"?CASTI_DRAHY:id==="STD"?CASTI_STADIONA:null;
       const status=list?list[n-1]:stavTovarne(id,n);
       const detail=n+"/"+(list?list.length:3)+(status?" · "+name(status):"")+(isBuilt?" · L"+(s.levels[id] || 1):"");
-      row(name(labels),detail);
+      if (FactoryRules.ids.includes(id) && n===3) {
+        row(name(labels),FactoryWorkshop.mapTitle(id),action(FactoryText.get(kodRozhrania(state.nastavenia),"open"),()=>{
+          dialog.close(); FactoryWorkshop.open(id);
+        }));
+      } else row(name(labels),detail);
     }
   }
   function openGoal(key){
@@ -518,7 +522,8 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   function goalStrip(strip,state) {
     const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
     const treningy=MestoStavba.treningy(state,goals), words=pokracovanieStavby[code];
-    const key=JSON.stringify([code,goals,treningy]);
+    const workshops=FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)&&!state.priebeh.tovarne3d?.[id]?.active);
+    const key=JSON.stringify([code,goals,treningy,workshops]);
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
     const boloOtvorene=strip.querySelector("details")?.open;
@@ -526,6 +531,19 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const stavanie=goals.length>0;
     const title=stavanie?vyberStavby[code][0]:words[1];
     strip.setAttribute("aria-label",title);
+    if(workshops.length){
+      const invite=node("div",undefined,"fw-invite");
+      const name=id=>FactoryText.get(code,id);
+      const launch=action(workshops.length===1?"⚙ "+name(workshops[0])+" · "+name("open"):"⚙ "+name("open"),
+        ()=>FactoryWorkshop.open(select?.value || workshops[0]));
+      let select=null;
+      if(workshops.length>1){
+        select=document.createElement("select");select.setAttribute("aria-label",name("workshop"));
+        for(const id of workshops)select.add(new Option(name(id),id));
+        invite.append(select);
+      }
+      invite.append(launch);strip.append(invite);
+    }
     if(!goals.length && !treningy.length)return;
     strip.append(node("h2",title,"ciel-pokyn"));
     const choices=node("div",undefined,"ciel-volby");

@@ -924,7 +924,7 @@ const MestoKresba = (() => {
       cityNightLighting(c,active);
     }
     prepareSquare(active,c);
-    active.production=active.front.filter(f=>VYROBA_TOVARNI[f.id] && active.options.stages[f.id]===3)
+    active.production=active.front.filter(f=>VYROBA_TOVARNI[f.id] && active.options.factoryActive?.includes(f.id))
       .map(f=>({icon:product(f.id),x:f.x+f.w*.70,y:f.y+f.h*.76,travel:f.w*.12}));
     active.trees=[];
     for(const item of active.front.filter(f=>f.id==="strom-zapad" || f.id==="strom-vychod")){

@@ -1,4 +1,4 @@
-import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=sk-20261211';
+import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=sk-korektura2-20261211';
 import {MATH} from './matematika-kos.mjs?v=race-kos-1';
 const P=globalThis.K5QuestionSnapshot;
 export const snapshotRevision=P.revision;

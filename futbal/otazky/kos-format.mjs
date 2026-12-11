@@ -3,6 +3,7 @@ export const RESERVE_VERSION='FUTBAL-Q2-2228ca009f443e02e9680a794fb4af7eef585767
 const locales=['sk','en','de','ru','zh-Hans','ja','hi'];
 const allowed=['matematika','slovencina','anglictina','logika','prirodoveda','fyzika','chemia'];
 const questionKeys=['id','grade','locale','subject','prompt','options','correctIndex'];
+export const reserveSize=120;
 const packKeys=['version','catalogue','locale','grade','id','stamp','reserveId','reserveStamp','questions'];
 export const scope=(l,g)=>locales.includes(l)&&Number.isInteger(g)&&g>=1&&g<=9;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -40,18 +41,40 @@ export function stamp(questions){
  return v;
 }
 export const pin=p=>({id:p.id,stamp:p.stamp,reserveId:p.reserveId,reserveStamp:p.reserveStamp});
+export const sharedReserveId=(catalogue,locale,grade)=>'FOOTBALL-KOS-R2:'+catalogue+'/'+locale+'/'+grade;
 export function validPack(p){
- if(!obj(p)||Object.keys(p).length!==packKeys.length||!packKeys.every(k=>Object.hasOwn(p,k))||p.version!==1||
-    !scope(p.locale,p.grade)||!revisionOK(p.catalogue)||p.id!==idFor(p.catalogue,p.locale,p.grade)||
-    !stampOK(p.stamp)||p.reserveId!==exactReserveId(p.locale,p.grade)||!stampOK(p.reserveStamp)||!Array.isArray(p.questions))return false;
+ if(!obj(p)||!scope(p.locale,p.grade)||!revisionOK(p.catalogue)||p.id!==idFor(p.catalogue,p.locale,p.grade)||
+    !stampOK(p.stamp)||!stampOK(p.reserveStamp)||!Array.isArray(p.questions))return false;
+ const shared=p.version===2;
+ if(!shared&&p.version!==1)return false;
+ const keys=shared?[...packKeys,'reserveQuestions']:packKeys;
+ if(Object.keys(p).length!==keys.length||!keys.every(k=>Object.hasOwn(p,k)))return false;
  const limits=quota(p.locale,p.grade);
  if(p.questions.length!==Object.values(limits).reduce((a,b)=>a+b,0))return false;
+ if(shared){
+  if(p.reserveId!==sharedReserveId(p.catalogue,p.locale,p.grade)||!Array.isArray(p.reserveQuestions)||
+     p.reserveQuestions.length!==reserveSize)return false;
+ }else if(p.reserveId!==exactReserveId(p.locale,p.grade))return false;
  const ids=new Set(),prompts=new Set();
- for(const q of p.questions){
-  if(!validQuestion(q,p.locale,p.grade)||!Object.hasOwn(limits,q.subject)||limits[q.subject]--<=0||ids.has(q.id)||prompts.has(norm(q.prompt)))return false;
-  ids.add(q.id);prompts.add(norm(q.prompt));
+ function distinct(q){
+  if(!validQuestion(q,p.locale,p.grade)||ids.has(q.id)||prompts.has(norm(q.prompt)))return false;
+  ids.add(q.id);prompts.add(norm(q.prompt));return true;
  }
- return stamp(p.questions)===p.stamp;
+ for(const q of p.questions){
+  if(!distinct(q)||(!shared&&(!Object.hasOwn(limits,q.subject)||limits[q.subject]--<=0)))return false;
+ }
+ if(stamp(p.questions)!==p.stamp)return false;
+ if(!shared)return true;
+ return new Set(p.questions.map(q=>q.subject)).size>=2&&p.reserveQuestions.every(distinct)&&
+  new Set(p.reserveQuestions.map(q=>q.subject)).size>=2&&stamp(p.reserveQuestions)===p.reserveStamp;
+}
+export function feedFromPack(pack,prepareFeed,reserveQuestions=pack?.reserveQuestions){
+ if(!validPack(pack)||typeof prepareFeed!=='function'||!Array.isArray(reserveQuestions)||
+    stamp(reserveQuestions)!==pack.reserveStamp)throw new TypeError('Invalid saved football questions');
+ const {id,grade,locale,questions,reserveId}=pack;
+ const prepared=prepareFeed({id,grade,locale,questions,reserveId,reserveQuestions});
+ if(!Object.entries(pin(pack)).every(([k,x])=>prepared?.[k]===x))throw new RangeError('Football feed changed');
+ return prepared;
 }
 export function matchesPack(launch,s){
  const p=launch?.questionPack;

@@ -15,6 +15,22 @@ function icon(doc,key){
 }
 
 /** Explicit host entry. Importing this page does not choose a profile or start a match. */
+async function savedFeedBuilder(input){
+ const pack=input.questionPack;
+ if(pack?.version===2){
+  const {feedFromPack}=await import('./otazky/kos-format.mjs?v=futbal-spolocny-2');
+  return prepare=>feedFromPack(pack,prepare);
+ }
+ if(pack?.version===1){
+  const {makeFeed}=await import('./otazky/kos-obnova.mjs?v=futbal-spolocny-2');
+  return prepare=>makeFeed(pack,prepare);
+ }
+ if(!pack&&typeof input.savedRound==='string'){
+  const {restoreOriginalFeed}=await import('./otazky/adapter.mjs?v=futbal-spolocny-2');
+  return prepare=>restoreOriginalFeed(JSON.parse(input.savedRound),prepare);
+ }
+ throw new Error('Missing saved football questions');
+}
 export async function mountFootball(input,root=document.getElementById('football')){
   if(!root)throw new TypeError('Football root missing');
   const doc=root.ownerDocument, w=doc.defaultView;
@@ -186,9 +202,9 @@ export async function mountFootball(input,root=document.getElementById('football
     stop(t.invalid,true);return api;
   }
   try{
-    const [logic,questions]=await Promise.all([import('./jadro/jadro-zapasu.mjs'),import('./otazky/kos-obnova.mjs?v=futbal-kos-1')]);
+    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs'),savedFeedBuilder(input)]);
     if(!active)return api;
-    core=logic;feed=questions.makeFeed(input.questionPack,logic.prepareFeed);
+    core=logic;feed=buildFeed(logic.prepareFeed);
     if(feed.grade!==input.grade||feed.locale!==input.locale)throw new TypeError('The question scope changed');
     if(input.savedRound!==undefined){
       state=logic.restoreMatch(input.savedRound,feed);

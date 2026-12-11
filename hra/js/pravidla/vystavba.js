@@ -82,6 +82,8 @@ const MestoStavba = (() => {
       (district?s.district:s.levels)[id]=next.level+1;
     }else return null;
     if(!Number.isFinite(cost) || (order.price!==undefined && cost!==order.price) || (p.mince || 0)<cost)return null;
+    if(type==="upgrade" && p.tovarne3d?.[id]?.active)
+      FactoryRules.settle(p.tovarne3d[id],id,expected,Date.now());
     return {...p,mince:(p.mince || 0)-cost,vystavba:s};
   }
   // Construction branches are chosen first. Logic is deliberately shared by

@@ -1,7 +1,7 @@
-import {mountFootball} from './host.mjs?v=futbal-kos-1';
+import {mountFootball} from './host.mjs?v=futbal-spolocny-2';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
-import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=futbal-kos-1';
+import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=futbal-spolocny-2';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
 import {NATIVE_UI} from './mince-texty.mjs?v=sk-20261211';
 import {mountClubUI} from './hraci-ui-v3.mjs?v=sk-20261211';
@@ -65,7 +65,7 @@ function paintSetup(note=''){
    $('team-last').hidden=false;
  }
  if(saved.locked){$('team-status').textContent=NATIVE_UI[cfg.locale][3];return;}
- if(saved.state&&saved.state.phase!=='finished'&&!saved.restartRequired){
+ if(saved.state&&saved.state.phase!=='finished'){
    if(same(saved.record))resume.hidden=false;else $('team-status').textContent=t[12];
    return;
  }
@@ -111,7 +111,7 @@ async function begin(wantsResume){
   await navigator.locks.request(LOCK,{mode:'exclusive',ifAvailable:true},async lock=>{
    if(epoch!==generation)return;
    if(!lock){$('team-status').textContent=t[10];return;}
-   const old=read(), open=!!old.state&&old.state.phase!=='finished'&&!old.restartRequired;
+   const old=read(), open=!!old.state&&old.state.phase!=='finished';
    if(old.locked){paintSetup(NATIVE_UI[cfg.locale][3]);return;}
    if(open&&!same(old.record)){paintSetup(t[12]);return;}
    if(open!==wantsResume){paintSetup();return;}
@@ -135,7 +135,7 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-futbal.mjs?v=sk-20261211').then(m=>m.loadQuestionPack(launch,launch.seed));
+      const loading=import('./otazky/kos-vyber.mjs?v=futbal-spolocny-2').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
       launch.questionPack=pack;

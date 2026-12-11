@@ -45,6 +45,11 @@
   let oneskorenyVysledok = null;
   let casovac;
   const panel=pripravitOtazkovyDialog(()=>stav,()=>ukazatMiesto("hra"));
+  FactoryWorkshop.bind(() => stav, async change => {
+    const snapshot = await ulozenie.upravitPriebeh(change);
+    if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
+    return snapshot.vysledok === "ulozene" || snapshot.vysledok === "docasne";
+  });
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
     math:()=>sAkciou("matematika")[0].click()
@@ -251,6 +256,7 @@
     prvok("cena").textContent = textOdmeny(priebeh,pravidla,kod);
     vykreslitMatematiku(texty, jazyk, otvorena);
 
+    FactoryWorkshop.refreshMap();
     parentZone.sync();extra.sync();
     stavebnyPanel.render();
     const garageShop=MestoGarazObchodAuta.view(stav);
@@ -472,6 +478,7 @@
       const rules=pravidlaOdmenMatematiky(stavMatematiky(priebeh));
       prvok("cena").textContent=textOdmeny(priebeh,rules,kodRozhrania(nastavenia));
     }
+    FactoryWorkshop.refreshMap();
     stavebnyPanel.wallet();extra.wallet();
     MestoGarazL1.refreshPaintWallet(priebeh.mince??0,stavUlozenia==="dostupne");
   }
@@ -504,7 +511,12 @@
     if(!stav || stav.nastavenia.vek===null || (event==="tick" && document.hidden))return;
     const snapshot=await ulozenie.upravitPriebeh(current=>{
       const p=current.priebeh;
-      MestoPrijem.update(p,Date.now(),event,incomeTab);
+      const now=Date.now();
+      MestoPrijem.update(p,now,event,incomeTab);
+      for(const id of FactoryRules.ids){
+        const f=p.tovarne3d?.[id];
+        if(f?.active)FactoryRules.settle(f,id,FactoryRules.level(p,id),now);
+      }
       return p;
     });
     if (!stav || snapshot.stav.revizia>=stav.revizia) {

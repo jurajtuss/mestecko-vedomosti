@@ -2,7 +2,7 @@
 
 const MestoGarazUpravy = (() => {
   const max=5, roadster="roadster";
-  const catalogueRevision='KOS-V1-78c01a34a510664eda578375791ee01fdf80575a52ab95b3b7e027fda223aedc';
+  const catalogueRevision='KOS-V1-2a3b73e989e479b0beeeea824eac48bf37222687be32f3e54e4298ef2ec245ee';
   const locales=['sk','en','de','ru','zh-Hans','ja','hi'];
   const supported=['choice-one','choice-many','tap-error'];
   const nonempty=x=>typeof x==='string'&&x.trim()===x&&x.length>0;
@@ -76,18 +76,32 @@ const MestoGarazUpravy = (() => {
     const lang=conf.jazykRozhrania===undefined?conf.jazyk:conf.jazykRozhrania;
     if(r.stupen>=max||(cataloguePending(r.pending)&&r.pending.cfg===cfg)||conf.zvolenyJazyk!==true||!locales.includes(lang)||conf.jazyk!==(lang==='sk'?'sk':'en')||
       !Number.isInteger(conf.rocnik)||conf.rocnik<1||conf.rocnik>9||bank?.revision!==catalogueRevision||bank.locale!==lang||bank.grade!==conf.rocnik||!Array.isArray(bank.items))return null;
+    const pending=pickQuestion(s,bank,r.lastSubject,r.recent,subjects(conf,r.lastSubject));
+    if(!pending)return null;
+    const feedback=r.pending&&!cataloguePending(r.pending)?r.feedback:null;
+    return store(s.priebeh,model,{...r,lastSubject:pending.subject,feedback,pending});
+  }
+  function randomSubjects(conf,lastSubject){
+    const deck=offered(conf).filter(subject=>subject!==lastSubject);
+    for(let i=deck.length-1;i>0;i--){
+      const next=Math.floor(Math.random()*(i+1));
+      [deck[i],deck[next]]=[deck[next],deck[i]];
+    }
+    if(offered(conf).includes(lastSubject))deck.push(lastSubject);
+    return deck;
+  }
+  function pickQuestion(s,bank,lastSubject,history={},order) {
+    const conf=settings(s),cfg=config(s),lang=kodRozhrania(conf);
+    if(bank?.revision!==catalogueRevision || bank.locale!==lang || bank.grade!==conf.rocnik)return null;
     const token=vytvoritIdPokusu();
-    for(const subject of subjects(conf,r.lastSubject)) {
+    for(const subject of order || randomSubjects(conf,lastSubject)) {
       const pool=questions(s,subject,token,bank,conf,lang);
-      const recent=r.recent[subject]||[];
+      const recent=history[subject]||[];
       for(const candidates of [pool.filter(x=>!recent.includes(x.id)),pool.filter(x=>recent.includes(x.id))]){
         while(candidates.length){
           const [{id,make}]=candidates.splice(Math.floor(Math.random()*candidates.length),1),q=make();
           if(!usable(q))continue;
-          // Replacing an ungraded legacy question is not an answer or a progress reset.
-          const feedback=r.pending&&!cataloguePending(r.pending)?r.feedback:null;
-          return store(s.priebeh,model,{...r,lastSubject:subject,feedback,
-            pending:{token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang}});
+          return {token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang};
         }
       }
     }
@@ -110,5 +124,5 @@ const MestoGarazUpravy = (() => {
     return {stupen:r.stupen,seria:r.seria,max,available:ready(s,model),pending,
       feedback:!pending&&r.feedback?.lang===kodRozhrania(settings(s))?r.feedback:null,conf:settings(s)};
   }
-  return {open,submit,view,offered,catalogueRevision};
+  return {open,submit,view,offered,catalogueRevision,pickQuestion};
 })();

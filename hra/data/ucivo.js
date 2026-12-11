@@ -5,37 +5,37 @@ const DOPLNENE_RADY = {
   'anglictina/g34': [
     'So zámenom „I“ má sloveso „be“ tvar „am“.', 'So zámenom „she“ má sloveso „be“ tvar „is“.',
     'So zámenom „they“ má sloveso „be“ tvar „are“.', 'So zámenom „we“ používame tvar „are“.',
-    'Pravidelné množné číslo tvoríme pridaním -s.', 'Po koncovom x pridávame -es.',
-    'Child má nepravidelné množné číslo children.', 'Pri mouse sa v množnom čísle mení aj samohláska.',
-    'Man a men rozlišuje samohláska uprostred slova.', 'Vo vete My brother is here hovoríme o bratovi.',
-    'Vo vete My sister is here hovoríme o sestre.'
+    'Pravidelné množné číslo tvoríme pridaním -s.', 'Slovo „box“ sa končí na x. V množnom čísle pridáme koncovku -es.',
+    'Slovo „child“ má nepravidelné množné číslo „children“.', 'Množné číslo slova „mouse“ je „mice“. Mení sa aj samohláska.',
+    'Slová „man“ a „men“ sa líšia samohláskou uprostred slova.', 'Vo vete „My brother is here“ hovoríme o bratovi.',
+    'Vo vete „My sister is here“ hovoríme o sestre.'
   ],
   'anglictina/g56': [
     'So zámenom „she“ má sloveso „go“ v jednoduchom prítomnom čase tvar „goes“.', 'So zámenom „he“ pridávame k slovesu „play“ koncovku -s.',
-    'Look! nás upozorňuje na dej práve teraz. Použijeme is a sloveso s -ing.', 'Now označuje prebiehajúci dej. S I použijeme am a sloveso s -ing.',
-    'Last year označuje minulosť. K they patrí were.', 'Yesterday je v minulosti. Pri I má be tvar was.',
-    'Go je nepravidelné sloveso. V minulom čase sa zmení na went.', 'See je nepravidelné. V minulom čase má tvar saw.',
-    'V minulom čase sa eat mení na ate.', 'Pri nepravidelnom have použijeme minulý tvar had.',
-    'Play je pravidelné sloveso, preto pridáme -ed.'
+    'Zvolanie „Look!“ upozorňuje na to, čo sa práve deje. Použijeme „is“ a sloveso s koncovkou -ing.', 'Slovo „now“ tu označuje dej, ktorý práve prebieha. Po zámene „I“ použijeme „am“ a sloveso s koncovkou -ing.',
+    'Spojenie „last year“ znamená „minulý rok“. So zámenom „they“ má sloveso „be“ v minulom čase tvar „were“.', 'Slovo „yesterday“ znamená „včera“. So zámenom „I“ má sloveso „be“ v minulom čase tvar „was“.',
+    'Nepravidelné sloveso „go“ má v minulom čase tvar „went“.', 'Nepravidelné sloveso „see“ má v minulom čase tvar „saw“.',
+    'Sloveso „eat“ má v minulom čase tvar „ate“.', 'Sloveso „have“ má v minulom čase tvar „had“.',
+    'Sloveso „play“ je pravidelné. Minulý čas vytvoríme pridaním koncovky -ed.'
   ],
   'anglictina/g79': [
-    'Already vyjadruje, že sa niečo už stalo.', 'Po have používame tretí tvar slovesa be, teda been.',
-    'Since označuje začiatok obdobia, napríklad konkrétny rok.', 'For označuje dĺžku obdobia, v tomto prípade päť rokov.',
-    'Ago umiestni udalosť o daný čas pred dnešok.', 'Pri stupňovaní big zdvojíme g a pridáme -er.',
-    'Good má nepravidelné tvary better a the best.', 'Bad má nepravidelný druhý stupeň worse.',
-    'Dlhšie prídavné mená často stupňujeme slovom more.', 'Than uvádza porovnanie. Pri tall pridáme -er.',
-    'Pri tejto reálnej podmienke použijeme v hlavnej vete will a základný tvar slovesa.'
+    'Slovo „already“ vyjadruje, že sa niečo už stalo.', 'V tejto vete po „have“ použijeme tretí tvar slovesa „be“, teda „been“.',
+    'Slovo „since“ označuje začiatok obdobia, napríklad konkrétny rok.', 'Slovo „for“ označuje dĺžku obdobia, v tomto prípade päť rokov.',
+    'Slovo „ago“ vyjadruje, pred akým časom sa niečo stalo.', 'Pri tvorení druhého stupňa slova „big“ zdvojíme g a pridáme koncovku -er.',
+    'Prídavné meno „good“ má nepravidelné tvary „better“ a „the best“.', 'Druhý stupeň prídavného mena „bad“ je „worse“.',
+    'Pri tvorení druhého stupňa dlhších prídavných mien často používame slovo „more“.', 'Pri porovnávaní použijeme „than“. Druhý stupeň slova „tall“ je „taller“.',
+    'V hlavnej vete po „will“ nasleduje základný tvar slovesa.'
   ],
   'fyzika/zaklad': [
     'Pri bežnom tlaku sa čistá voda mení na ľad pri nule stupňov Celzia.', 'Pri bežnom tlaku vrie čistá voda pri sto stupňoch Celzia.',
     'Pri izbovej teplote voda tečie a prispôsobí sa tvaru nádoby.', 'Železo patrí medzi materiály, ktoré magnet priťahuje.',
-    'Zem pôsobí na predmet gravitačnou silou.', 'Zem je planéta slnečnej sústavy a obieha našu hviezdu.',
+    'Zem pôsobí na predmet gravitačnou silou.', 'Zem je planéta slnečnej sústavy a obieha okolo Slnka.',
     'Jedno otočenie Zeme spôsobí striedanie dňa a noci.', 'Rok je čas jedného obehu Zeme okolo Slnka.',
     'Rastlina potrebuje vodu, svetlo a oxid uhličitý zo vzduchu.', 'Po jari prichádza leto, potom jeseň a zima.'
   ],
   'chemia/zaklad': [
     'Ľad je pevná látka, preto si zachováva svoj tvar.', 'Vodná para je voda v plynnom stave.',
-    'Mlieko tečie a má tvar nádoby, do ktorej ho nalejeme.', 'Vzduch tvorí zmes plynov.',
+    'Mlieko tečie a má tvar nádoby, do ktorej ho nalejeme.', 'Vzduch je zmes plynov.',
     'Pri rozpúšťaní sa cukor rozptýli v celej vode.', 'Voda pretečie cez filter, zrnká piesku na ňom ostanú.',
     'Voda sa odparuje, rozpustená soľ v nádobe zostáva.', 'Zmes obsahuje aspoň dve rôzne látky.',
     'Morská voda obsahuje vodu aj rozpustené soli.'
@@ -211,7 +211,7 @@ const MestoUcivo = (() => {
       case 6: series = [n,n+2,n+1,n+3,n+2]; rule = sk?'Striedaj +2 a −1.':'Alternate +2 and −1.'; break;
       case 7: series = [n,n+1,2*n+1,3*n+2,5*n+3]; rule = sk?'Sčítaj dve predchádzajúce čísla.':'Add the two previous numbers.'; break;
       case 8: series = [n,3*n+1,9*n+4,27*n+13]; rule = sk?'Vynásob číslom 3 a pripočítaj 1.':'Multiply by 3 and add 1.'; break;
-      default: series = [n,n+1,n+5,n+14,n+30]; rule = sk?'Prírastky sú druhé mocniny 1, 4, 9, 16.':'The increments are squares: 1, 4, 9, 16.';
+      default: series = [n,n+1,n+5,n+14,n+30]; rule = sk?'Postupne pripočítavaj druhé mocniny čísel 1 až 4, teda 1, 4, 9 a 16.':'The increments are squares: 1, 4, 9, 16.';
     }
     const answer = String(series.pop());
     const prompt = (level===5 ? rule+' ' : '')+(sk?'Ktoré číslo nasleduje? ':'Which number comes next? ')+series.join(', ')+', …';

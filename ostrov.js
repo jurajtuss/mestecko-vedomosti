@@ -448,6 +448,7 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const halfX=Math.min(sw/2,cw/(2*s)),halfY=Math.min(sh/2,ch/(2*s));
       x=clamp(x,halfX,sw-halfX); y=clamp(y,halfY,sh-halfY);
+      if(typeof FactoryWorkshop!=="undefined") FactoryWorkshop.placeCrate({cw,ch,s,x,y});
       function drawScene(ctx,model){
         ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
         if(model){

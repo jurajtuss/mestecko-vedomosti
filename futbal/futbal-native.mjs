@@ -1,6 +1,6 @@
 import {CATALOG} from './katalog-hracov.mjs';
 import {roster,validPlan} from './hraci-v3.mjs';
-import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=futbal-kos-1';
+import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=futbal-spolocny-2';
 export const FIELD='futbal3dV1';
 export const FIREWORKS_COST=2500;
 // Working intermediate awards and daily interpretation; release policy still to be confirmed.
@@ -52,6 +52,13 @@ function record(profile){
  }
  return value;
 }
+function sameSavedFeed(record,state){
+ if(Object.hasOwn(record.launch,'questionPack'))return matchesPack(record.launch,state);
+ if(!isLegacy(record.launch,state))return false;
+ const previous=inspect(record.snapshot)?.feed;
+ return previous?.id===state.feed.id&&previous.stamp===state.feed.stamp&&
+  (previous.reserveId===undefined||(previous.reserveId===state.feed.reserveId&&previous.reserveStamp===state.feed.reserveStamp));
+}
 function kickoffAllowed(launch,picks,owned){
  const list=roster(owned), byId=new Map(list.map(p=>[p.id,p]));
  const all=[...(launch.home?.on??[]),...(launch.home?.bench??[])];
@@ -74,8 +81,7 @@ export function nativeFootball({hooks,config,storage,locks,uuid}){
  function view(){
   const a=latest(),r=a.current.round,s=r?inspect(r.snapshot):null;
   return {data:{revision:a.current.clubRevision,coins:a.coins,owned:[...a.current.owned]},record:r,state:s,
-   restartRequired:!!s&&s.phase!=='finished'&&isLegacy(r.launch,s),
-   day:a.day,locked:a.locked,epoch:a.current.epoch,nativeRevision:a.profile.revizia,nativeWitness:raw=>raw===a.raw,last:a.current.last??null,
+   day:a.day,questionScope:a.context.questionScope,locked:a.locked,epoch:a.current.epoch,nativeRevision:a.profile.revizia,nativeWitness:raw=>raw===a.raw,last:a.current.last??null,
    fireworksAvailable:true,fireworksUnlocked:a.current.fireworksUnlocked===true};
  }
  async function atomic(propose){
@@ -122,11 +128,11 @@ export function nativeFootball({hooks,config,storage,locks,uuid}){
   if(!s||!matches(s,launch)||s.locale!==config.locale||s.grade!==config.grade||!obj(picks)||a.current.epoch!==expectedEpoch)return {response:fail('stale')};
   if(create){
    const current=r?inspect(r.snapshot):null;
-   if(a.locked||(current&&current.phase!=='finished'&&!isLegacy(r.launch,current))||a.profile.revizia!==nativeRevision
+   if(a.locked||(current&&current.phase!=='finished')||a.profile.revizia!==nativeRevision
      ||expectedDay!==a.day||typeof nativeWitness!=='function'||!nativeWitness(a.raw)||launch.level!==a.context.level
-     ||s.phase!=='play'||s.revision!==0||s.elapsedMs!==0||!matchesPack(launch,s)||!kickoffAllowed(launch,picks,a.current.owned))return {response:fail('stale')};
+     ||s.phase!=='play'||s.revision!==0||s.elapsedMs!==0||launch.questionPack?.version!==2||!matchesPack(launch,s)||!kickoffAllowed(launch,picks,a.current.owned))return {response:fail('stale')};
   }else{
-   if(!r||r.launch.roundId!==launch.roundId||r.revision!==previous||r.launch.level!==launch.level||!matchesPack(r.launch,s))return {response:fail('stale')};
+   if(!r||r.launch.roundId!==launch.roundId||r.revision!==previous||r.launch.level!==launch.level||!sameSavedFeed(r,s))return {response:fail('stale')};
    if(r.snapshot===snapshot)return {response:{ok:true,epoch:a.current.epoch,settlement:r.settlement}};
    if(a.locked||r.settlement!==null||s.revision<=r.revision)return {response:fail('stale')};
    // Established kickoff cannot be replaced by a later request.

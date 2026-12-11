@@ -16,6 +16,8 @@
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
+      if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
+        return FactoryWorkshop.mapTitle(id);
       if (id.startsWith("stavba/")) {
         const objekt=id.slice(7);
         if (objekt==="06") return uvodDomu[kod()].building;
@@ -62,16 +64,10 @@
       }
       const title=titleFor(id,name);
       if(Object.hasOwn(VYROBA_TOVARNI,id)){
-        const language=current.jazyk==="en"?1:0;
         const stage=current.mesto?.vzhlad?.stages[id];
+        if(stage===3){ label.hidden=true; FactoryWorkshop.open(id); return; }
         const status=stavTovarne(id,stage);
-        label.textContent=[title,detail.level && "L"+detail.level,status && preklad(status[language])].filter(Boolean).join(" · ");
-        if(stage===3){
-          const sample=document.createElement("canvas");
-          sample.width=30;sample.height=20;sample.setAttribute("aria-hidden","true");
-          sample.getContext("2d").drawImage(MestoKresba.product(id),0,0,sample.width,sample.height);
-          label.prepend(sample);
-        }
+        label.textContent=[title,status && preklad(status[current.jazyk==="en"?1:0])].filter(Boolean).join(" · ");
         return;
       }
       if(id==="plaz" || id.startsWith("ozdoba/")){
@@ -90,7 +86,7 @@
     function refreshPicker() {
       if (current.obrazovka !== "hra") return;
       const objects = window.aktivnyOstrov.selectableObjects();
-      const key = JSON.stringify([kod(), objects.map(item => item.id)]);
+      const key = JSON.stringify([kod(), objects.map(item => titleFor(item.id,item.name))]);
       if (key === previousOptions) return;
       previousOptions = key;
       const previous = select.value;
@@ -125,7 +121,7 @@
     const parks={};
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
     const sky=MestoCas.here();
-    const appearance=city.vzhlad && {...city.vzhlad,staveniska:current.staveniska || [],items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const appearance=city.vzhlad && {...city.vzhlad,staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
     const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=MestoCas.theme(city.vzhlad?.items,sky.season) || "";
