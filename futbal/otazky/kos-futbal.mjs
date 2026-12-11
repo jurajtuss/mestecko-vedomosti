@@ -1,4 +1,4 @@
-import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=mesto-a72b043ad638';
+import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=sk-20261211';
 import {MATH} from '../../preteky/matematika-kos.mjs?v=race-kos-1';
 import {scope,quota,norm,portable,idFor,exactReserveId,validQuestion,validPack,stamp} from './kos-format.mjs?v=futbal-kos-1';
 import {reserve} from './kos-obnova.mjs?v=futbal-kos-1';

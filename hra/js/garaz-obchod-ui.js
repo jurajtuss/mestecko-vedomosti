@@ -20,7 +20,7 @@ const MestoGarazShopUI=(() => {
     let args=null,purchase=null,result=null,busy=false,lastOpen=false;
     const t=()=>MestoGarazObchodText.row(args.lang);
     const model=id=>MestoGarazObchodText.name(args.lang,id);
-    const coin=n=>new Intl.NumberFormat(args.lang).format(n)+" "+t()[14];
+    const coin=n=>args.lang==="sk" ? pocetMinci(n,"sk") : new Intl.NumberFormat(args.lang).format(n)+" "+t()[14];
     const current=id=>args.shop.owned.find(o=>o.id===id);
     const invalid=()=>!args.shop.available||!args.writeable||busy;
     function put(res){result=res;draw()}

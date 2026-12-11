@@ -116,7 +116,7 @@
       const parcela=spravaParcely(vysledok,stav.nastavenia);
       if(parcela)vety.push(parcela);
     } else {
-      if(vysledok.ciastocna)vety.push(lokalizovat(code,jazyk==="sk"?"Jedna z dvoch správne · polovica odmeny.":"One of two correct · half reward."));
+      if(vysledok.ciastocna)vety.push(lokalizovat(code,jazyk==="sk"?"Jedna správna odpoveď z dvoch · polovica odmeny.":"One of two correct · half reward."));
       const riesenie=zadanie.dveMoznosti?MestoOdpovede.math(zadanie,jazyk,vysledok.id).answers.join(" · "):cislo;
       const label=zadanie.dveMoznosti ? (jazyk==="sk"?"Správne odpovede":"Correct answers") : texty.nespravne;
       vety.push(lokalizovat(code,label) + ": " + riesenie + sentenceEnd);

@@ -3,15 +3,15 @@
 // Explanations for older Slovak rows in the bilingual question catalogue.
 const DOPLNENE_RADY = {
   'anglictina/g34': [
-    'Pri I má sloveso be tvar am.', 'Pri she má sloveso be tvar is.',
-    'Pri they má sloveso be tvar are.', 'Pri we používame are.',
+    'So zámenom „I“ má sloveso „be“ tvar „am“.', 'So zámenom „she“ má sloveso „be“ tvar „is“.',
+    'So zámenom „they“ má sloveso „be“ tvar „are“.', 'So zámenom „we“ používame tvar „are“.',
     'Pravidelné množné číslo tvoríme pridaním -s.', 'Po koncovom x pridávame -es.',
     'Child má nepravidelné množné číslo children.', 'Pri mouse sa v množnom čísle mení aj samohláska.',
     'Man a men rozlišuje samohláska uprostred slova.', 'Vo vete My brother is here hovoríme o bratovi.',
     'Vo vete My sister is here hovoríme o sestre.'
   ],
   'anglictina/g56': [
-    'Pri she pridávame v prítomnom jednoduchom čase ku go koncovku -es.', 'Pri he pridávame ku play koncovku -s.',
+    'So zámenom „she“ má sloveso „go“ v jednoduchom prítomnom čase tvar „goes“.', 'So zámenom „he“ pridávame k slovesu „play“ koncovku -s.',
     'Look! nás upozorňuje na dej práve teraz. Použijeme is a sloveso s -ing.', 'Now označuje prebiehajúci dej. S I použijeme am a sloveso s -ing.',
     'Last year označuje minulosť. K they patrí were.', 'Yesterday je v minulosti. Pri I má be tvar was.',
     'Go je nepravidelné sloveso. V minulom čase sa zmení na went.', 'See je nepravidelné. V minulom čase má tvar saw.',
@@ -34,20 +34,20 @@ const DOPLNENE_RADY = {
     'Rastlina potrebuje vodu, svetlo a oxid uhličitý zo vzduchu.', 'Po jari prichádza leto, potom jeseň a zima.'
   ],
   'chemia/zaklad': [
-    'Ľad si drží vlastný tvar, čo je vlastnosť pevnej látky.', 'Vodná para je voda v plynnom stave.',
+    'Ľad je pevná látka, preto si zachováva svoj tvar.', 'Vodná para je voda v plynnom stave.',
     'Mlieko tečie a má tvar nádoby, do ktorej ho nalejeme.', 'Vzduch tvorí zmes plynov.',
     'Pri rozpúšťaní sa cukor rozptýli v celej vode.', 'Voda pretečie cez filter, zrnká piesku na ňom ostanú.',
     'Voda sa odparuje, rozpustená soľ v nádobe zostáva.', 'Zmes obsahuje aspoň dve rôzne látky.',
     'Morská voda obsahuje vodu aj rozpustené soli.'
   ],
-  'chemia/g7': ['Názov oxygenium dal kyslíku značku O.', 'Značka H pochádza zo slova hydrogenium.',
+  'chemia/g7': ['Značka kyslíka O pochádza z názvu oxygenium.', 'Značka H pochádza zo slova hydrogenium.',
     'Značka C pochádza z názvu carboneum.', 'Fe sú prvé dve písmená názvu ferrum.',
     'Sodík má latinský názov natrium.', 'Zlato dostalo značku Au z názvu aurum.',
     'Pri striebre pochádza Ag z názvu argentum.', 'Cu sú prvé dve písmená názvu cuprum.',
     'Dusík má medzinárodný názov nitrogenium.', 'Ca je skratka názvu calcium.', 'Značka síry pochádza z názvu sulfur.'],
   'chemia/g89': ['Pri reakcii sa atómy preskupia a vytvoria nové látky.', 'Horením vznikajú iné látky, napríklad oxid uhličitý.',
     'Reakčná šípka vedie od reaktantov k produktom.', 'Produkty zapisujeme napravo od reakčnej šípky.',
-    'Molekulu vody tvoria dva atómy vodíka a jeden atóm kyslíka.', 'V bežných podmienkach je neutrálna hodnota uprostred stupnice pH, pri 7.',
+    'Molekulu vody tvoria dva atómy vodíka a jeden atóm kyslíka.', 'Pri teplote 25 °C má neutrálny vodný roztok pH 7.',
     'Hodnoty pH menšie než 7 označujú kyslý roztok.', 'Hodnoty pH nad 7 označujú zásaditý roztok.']
 };
 

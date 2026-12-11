@@ -28,7 +28,7 @@ function textOdmeny(priebeh, rules, lang) {
   const coins = n => pocetMinci(n, lang);
   if (left === 0) {
     return en ? label("Daily limit reached ({coins}). No more coins earned or lost here today.").replace("{coins}",coins(rules.stropMinci))
-      : `Denný limit ${coins(rules.stropMinci)} je plný. Pri ďalších otázkach dnes mince nezískaš ani nestratíš.`;
+      : `Dosiahol si denný limit (${coins(rules.stropMinci)}). Pri ďalších otázkach dnes mince nezískaš ani nestratíš.`;
   }
   const correct = Math.min(left, rules.odmena);
   const penalty = Math.min(2, priebeh.mince || 0);

@@ -27,7 +27,7 @@ function vytvoritMatematickyPriklad(uroven, nahodne) {
         const b = cele(1, 10);
         const text = a + " + " + b + " = ?";
         return priklad("scitanie", a + b <= 10 ? 1 : 2, a + b, text, text,
-          "Začni od väčšieho čísla a pripočítavaj po jednej.",
+          "Začni od väčšieho čísla a pripočítavaj po jednej jednotke.",
           "Start from the bigger number and count on in ones.");
       }
       if (x < 0.75) {
@@ -149,7 +149,7 @@ function vytvoritMatematickyPriklad(uroven, nahodne) {
         const n = cele(101, 989);
         return priklad("zaokruhlovanie", 1, Math.round(n / 10) * 10,
           `Zaokrúhli ${n} na desiatky.`, `Round ${n} to the nearest 10.`,
-          "Jednotky 0–4 zaokrúhľujeme nadol a 5–9 nahor.", "Round down for a ones digit of 0–4 and up for 5–9.");
+          "Ak je na mieste jednotiek číslica 0 až 4, zaokrúhli nadol. Ak je tam 5 až 9, zaokrúhli nahor.", "Round down for a ones digit of 0–4 and up for 5–9.");
       }
       const a = cele(3, 15);
       const b = cele(2, 12);
@@ -226,7 +226,7 @@ function vytvoritMatematickyPriklad(uroven, nahodne) {
         const b = cele(1, 20);
         return priklad("rovnice", 3, y,
           `${a}x + ${b} = ${a * y + b}. Koľko je x?`, `${a}x + ${b} = ${a * y + b}. What is x?`,
-          `Najprv odčítaj ${b}, potom vydeľ číslom ${a}.`, `First subtract ${b}, then divide by ${a}.`);
+          `Od oboch strán odčítaj ${b} a potom obe strany vydeľ číslom ${a}.`, `First subtract ${b}, then divide by ${a}.`);
       }
       if (x < 0.8) {
         const n = cele(2, 15);
@@ -234,7 +234,7 @@ function vytvoritMatematickyPriklad(uroven, nahodne) {
           return priklad("mocnina", 1, n * n, `${n}² = ?`, `${n}² = ?`, `${n}² = ${n} · ${n}.`, `${n}² = ${n} × ${n}.`);
         }
         return priklad("odmocnina", 1, n, `√${n * n} = ?`, `√${n * n} = ?`,
-          "Ktoré číslo vynásobené samo sebou dá výsledok pod odmocninou?",
+          "Ktoré nezáporné číslo vynásobené samým sebou dá číslo pod odmocninou?",
           "Which number multiplied by itself gives the number under the square root?");
       }
       const k = cele(2, 10);
@@ -336,7 +336,7 @@ function matematikaPreRocnik(stupen, rocnik) {
           idOtazky:`mat-8-vyraz-${a}-${b}`, skolskyPredmet:"matematika", tema:"vyraz",
           uroven:stupen, narocnost:2, spravnaOdpoved:String(2*a+b),
           texty:{sk:`Ak x = ${a}, koľko je 2 · x + ${b}?`, en:`If x = ${a}, what is 2 × x + ${b}?`},
-          vysvetlenie:{sk:`Dosaď ${a} za x. Najprv vynásob 2 · ${a}, potom pripočítaj ${b}.`,
+          vysvetlenie:{sk:`Dosaď ${a} za x. Najprv vypočítaj 2 · ${a}, potom pripočítaj ${b}.`,
             en:`Replace x with ${a}. First multiply 2 × ${a}, then add ${b}.`}
         });
       }

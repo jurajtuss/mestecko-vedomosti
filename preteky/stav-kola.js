@@ -76,7 +76,7 @@ const K5Race=(()=>{
     const witness=JSON.stringify(profile),seed=crypto.randomUUID();
     let pack;
     try{
-      const bank=await import('./kos-preteky.mjs?v=mesto-219383938f56');
+      const bank=await import('./kos-preteky.mjs?v=sk-20261211');
       pack=await bank.prepareRaceQuestions(access,seed);
     }catch(_){return {reason:"bank"};}
     if(!pack)return {reason:"coverage"};

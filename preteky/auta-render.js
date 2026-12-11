@@ -73,7 +73,7 @@ async function load(T,loader,car,stage,id){
    };
    o.material=Array.isArray(o.material)?o.material.map(adjust):adjust(o.material);
   });
-  if(changed&&slots!==7)throw Error("Pôvodný lak Roadsteru sa nezhoduje.");
+  if(changed&&slots!==7)throw Error("Pôvodný lak auta Roadster sa nezhoduje.");
   return {root,info:{car,stage,paint,slots,visible:root.children.filter(n=>n.visible).length}};
  }
  const url="../hra/garaz-l1/lak-stage/"+car;

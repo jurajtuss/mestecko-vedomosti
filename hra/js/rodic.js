@@ -101,7 +101,7 @@ function prepareParent({read,update}) {
     });
     if(isPin)first=field(f,tr("Štvormiestny PIN","Four-digit PIN"),pinInput());
     else{
-      f.append(element("p",tr("Pre vstup vyriešte oba príklady.","Solve both problems to enter.")));
+      f.append(element("p",tr("Ak chcete vstúpiť, vyriešte oba príklady.","Solve both problems to enter.")));
       first=field(f,a+" × "+b,input("number"));second=field(f,c+" − "+d,input("number"));
       first.inputMode=second.inputMode="numeric";
     }
@@ -169,7 +169,7 @@ function prepareParent({read,update}) {
     refresh=placeSettings;
     const heading=tr("Miesto a čas","Place and time");
     const why=tr(
-      "Vyberte obec, kde sa dieťa nachádza. Podľa nej hra nastaví hodiny, dátum, svitanie, súmrak aj ročné obdobie. VPN môže ukazovať inú krajinu. Hra preto používa váš výber. Nezisťuje IP adresu ani polohu cez GPS.",
+      "Vyberte obec, kde sa dieťa nachádza. Podľa nej hra nastaví hodiny, dátum, svitanie, súmrak aj ročné obdobie. VPN môže ukazovať inú krajinu. Hra preto používa váš výber. Nezisťuje adresu IP ani polohu cez GPS.",
       "Choose the town where your child is. It sets the clock, date, dawn, dusk and season. A VPN can show a different country, so the game uses your choice. It does not look up your IP address or use GPS.");
     start(heading,tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
     dialog.append(element("p",why));
@@ -266,7 +266,7 @@ function prepareParent({read,update}) {
     if(firstVisit)dialog.append(element("p",tr("Príklady ste vyriešili. Nastavte si štvormiestny PIN a nabudúce ním otvoríte rodičovskú zónu.",
       "You solved both problems. Set a four-digit PIN to open the parent zone next time.")));
     const [f,save]=form(dialog,tr("Uložiť PIN","Save PIN"),async()=>{
-      if(code.value!==again.value){notice(tr("Obidva zadania PIN-u musia byť rovnaké.","Both PIN entries must match."));return;}
+      if(code.value!==again.value){notice(tr("Do oboch polí zadajte rovnaký PIN.","Both PIN entries must match."));return;}
       const stamp=epoch,salt=hex(crypto.getRandomValues(new Uint8Array(16)));
       const digest=await pinDigest(code.value,salt);
       if(stamp!==epoch || !grant)return;

@@ -244,7 +244,7 @@ function prepareHouse({read,write,goHome}) {
         choice.setAttribute("aria-pressed",String(i===selected));
       });
       $("dom-level").textContent="L"+h.level+" · "+HouseRules.collection(p).length+"/44";
-      $("dom-level").setAttribute("aria-label",tr("Úroveň domu","House level")+" "+h.level+", "+HouseRules.collection(p).length+" "+tr("vecí zo 44","of 44 items"));
+      $("dom-level").setAttribute("aria-label",tr("Úroveň domu","House level")+" "+h.level+", "+(kodRozhrania(read().nastavenia)==="sk" ? "počet získaných vecí: "+HouseRules.collection(p).length+" zo 44" : HouseRules.collection(p).length+" "+tr("vecí zo 44","of 44 items")));
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
       $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
       $("dom-zoznam").textContent=tr("Veci v izbe","Items in this room");
@@ -343,10 +343,10 @@ function prepareHouse({read,write,goHome}) {
       note.textContent=paid?tr("Náhľad je zadarmo. Nová farba do tejto izby stojí 100 mincí.","Preview is free. A new colour for this room costs 100 coins."):tr("Použitie tejto farby je zadarmo.","You can use this colour for free.");
       const wallet=read().priebeh.mince || 0;
       const code=kodRozhrania(read().nastavenia);
-      note.textContent+=" "+(code==="sk" || code==="en" ? tr("V peňaženke máš "+wallet+" mincí.","Your balance is "+wallet+" coins.")
+      note.textContent+=" "+(code==="sk" || code==="en" ? tr("Zostatok: "+pocetMinci(wallet,"sk")+".","Your balance is "+wallet+" coins.")
         : tr("Zostatok","Balance")+" · "+pocetMinci(wallet,code));
       apply.disabled=Boolean(paid && wallet<100);
-      apply.textContent=apply.disabled?tr("Chýba mincí","Coins needed")+" · "+(100-wallet):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
+      apply.textContent=apply.disabled?tr("Chýbajúce mince","Coins needed")+" · "+(100-wallet):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
     }
     select.onchange=update;dialog.append(select,note,apply);update();
   }
@@ -358,7 +358,7 @@ function prepareHouse({read,write,goHome}) {
            "Choose a name from the list. The list will close and the name will appear below the room. If you're zoomed in, the view will move to the item.")
       : tr("Keď získaš prvú vec do tejto izby, nájdeš ju v tomto zozname. Zatiaľ môžeš zoznam zavrieť a pozrieť si inú izbu.",
            "When you earn your first item for this room, you'll find it in this list. For now, you can close the list and explore another room."));
-    if(!items.length)dialog.append(element("p",tr("Za správny bonus môžeš získať vec do tejto izby.","A correct bonus answer can earn you an item for this room.")));
+    if(!items.length)dialog.append(element("p",tr("Za správnu odpoveď na bonusovú otázku môžeš získať vec do tejto izby.","A correct bonus answer can earn you an item for this room.")));
     items.forEach(o=>dialog.append(button(name(o),()=>{dialog.close();focusItem(o);})));
   };
   dialog.addEventListener("cancel",event=>{

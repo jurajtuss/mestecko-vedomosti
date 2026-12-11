@@ -4,7 +4,7 @@ const MestoOdznakyText = (() => {
   const ui = {
     sk: {
       tabs: { badges: "Odznaky", subjects: "Predmety", goals: "Povolenia" },
-      categories: { ucenie: "Učenie a vytrvalosť", mesto: "Staviteľ mestečka", dom: "Môj dom a zberateľ", sport: "Šampión minihier" },
+      categories: { ucenie: "Učenie a vytrvalosť", mesto: "Staviteľ mestečka", dom: "Môj dom a zbierky", sport: "Šampión minihier" },
       tiers: ["", "Bronz", "Striebro", "Zlato"],
       ranks: ["Malý staviteľ", "Šikovný žiak", "Architekt ostrova", "Majster vedomostí", "Starosta mestečka"],
       rankLabel: "Hodnosť",
@@ -178,8 +178,8 @@ const MestoOdznakyText = (() => {
       hviezdy: ["Hviezdny žiak", "Nazbieraj hviezdičky za správne odpovede."],
       serie: ["Blesková séria", "Zvládni série desiatich správnych odpovedí po sebe."],
       opravy: ["Nevzdávam sa!", "Oprav svoje predchádzajúce chyby správnou odpoveďou."],
-      opakovania: ["Pamäť ako slon", "Správne zopakuj už zvládnuté otázky."],
-      majster: ["Majster tém", "Získaj rôzne odznaky Majster témy naprieč predmetmi."],
+      opakovania: ["Pamäť ako slon", "Znova správne odpovedz na otázky, ktoré si už zvládol."],
+      majster: ["Majster tém", "Získaj odznak „Majster témy“ vo viacerých predmetoch."],
       prvy_dom: ["Prvý domček", "Postav svoj vlastný prvý dom a nasťahuj sa."],
       domy: ["Rozkvitajúce ulice", "Postav ďalšie obytné domy v mestečku."],
       tovarne: ["Priemyselný génius", "Dokonči továrne na východnom pobreží."],

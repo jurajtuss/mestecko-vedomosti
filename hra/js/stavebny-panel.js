@@ -93,7 +93,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         MestoOdpovede.render(choices,q,lang,pending.token,answer,code,conf.rocnik);
       } else if(f) {
         const msg=node("div");msg.setAttribute("role","status");
-        if(f.ciastocna)msg.append(node("strong",tr("Jedna z dvoch správne · polovica odmeny","One of two correct · half reward")));
+        if(f.ciastocna)msg.append(node("strong",tr("Jedna správna odpoveď z dvoch · polovica odmeny","One of two correct · half reward")));
         const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):f.typ==="chyba"?tr("Slovo s chybou","Word with the mistake"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
         if(!f.spravna){
           const value=node("span",f.answer);

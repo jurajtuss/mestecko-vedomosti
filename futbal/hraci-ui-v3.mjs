@@ -1,7 +1,7 @@
 import {stock,roster,SHAPES,ROLES,PRICES,slots,validPlan,pickPlan,changeSlot} from './hraci-v3.mjs';
-import {NATIVE_UI} from './mince-texty.mjs';
+import {NATIVE_UI} from './mince-texty.mjs?v=sk-20261211';
 const STR={
- sk:['Hráči',null,null,'Pozícia','Cena','Všetky ceny','Brankár','Obranca','Záložník','Útočník','Výdrž','Prihrávka','Strela','Reflexy','Kúpiť','Potvrdiť nákup','Zrušiť','V kádri',null,null,'Späť','Rozostavenie','Obrana','Rovnováha','Útok','Lavička','Vlastnení hráči nestačia na túto zostavu.','Žiadni hráči v tomto filtri.',null],
+ sk:['Hráči',null,null,'Pozícia','Cena','Všetky ceny','Brankár','Obranca','Záložník','Útočník','Výdrž','Prihrávka','Strela','Reflexy','Kúpiť','Potvrdiť nákup','Zrušiť','V kádri',null,null,'Späť','Rozostavenie','Obrana','Rovnováha','Útok','Lavička','S hráčmi, ktorých máš, túto zostavu neposkladáš.','Tomuto výberu nezodpovedá žiadny hráč.',null],
  en:['Players',null,null,'Position','Price','All prices','Goalkeeper','Defender','Midfielder','Attacker','Stamina','Passing','Shooting','Reflexes','Buy','Confirm purchase','Cancel','In squad',null,null,'Back','Formation','Defense','Balance','Attack','Bench','Not enough owned players for this line-up.','No players match this filter.',null],
  de:['Spieler',null,null,'Position','Preis','Alle Preise','Torwart','Verteidigung','Mittelfeld','Angriff','Ausdauer','Pässe','Schuss','Reflexe','Kaufen','Kauf bestätigen','Abbrechen','Im Kader',null,null,'Zurück','Aufstellung','Abwehr','Balance','Angriff','Bank','Nicht genug Spieler für diese Aufstellung.','Keine Spieler in diesem Filter.',null],
  ru:['Игроки',null,null,'Позиция','Цена','Все цены','Вратарь','Защитник','Полузащитник','Нападающий','Выносливость','Пасы','Удар','Рефлексы','Купить','Подтвердить покупку','Отмена','В составе',null,null,'Назад','Расстановка','Защита','Баланс','Атака','Запас','Для этой расстановки не хватает игроков.','Нет игроков с такими параметрами.',null],

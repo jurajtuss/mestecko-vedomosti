@@ -409,7 +409,7 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,re
         }else if(switched && correction.translated==null && g.lastKind!=="chyba"){
           label=correction.lang==="sk"?tr("Odpoveď v slovenčine","Answer in Slovak"):tr("Odpoveď v angličtine","Answer in English");
         }
-        if(g.lastPartial)label=instruction("Jedna z dvoch správne","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
+        if(g.lastPartial)label=instruction("Jedna správna odpoveď z dvoch","One of two correct")+" · +"+coin(g.lastQuestionCoins)+" · "+label;
         const hasTranslation=switched && !nativeHistory && correction.translated!=null;
         const sourceLanguage=hasTranslation ? st.nastavenia.jazyk : (correction?.lang || st.nastavenia.jazyk);
         const previousId=correction?.questionId || g.questions[g.index-1]?.idOtazky;

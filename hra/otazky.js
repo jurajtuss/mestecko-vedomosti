@@ -8,7 +8,7 @@ l1: [
 "[pattern] Koráliky sa striedajú: žltý, modrý, žltý, modrý. Aký pridáš?|žltý|modrý|zelený#Vždy sa opakuje dvojica žltý a modrý.",
 "[order] Miško stojí pred Evou. V rade sú iba oni dvaja. Kto je posledný?|Eva|Miško|obaja#Keď Miško stojí vpredu, Eva stojí za ním.",
 "[classify] Čo má rohy ako štvorec?|obdĺžnik|kruh|guľa#Obdĺžnik má štyri rohy. Kruh ani guľa rohy nemajú.",
-"[space] Kocka je v taške a taška je v skrini. Kde je aj kocka?|v skrini|pod skriňou|na skrini#Všetko vo vnútri tašky je spolu s ňou v skrini.",
+"[space] Kocka je v taške a taška je v skrini. Kde je aj kocka?|v skrini|pod skriňou|na skrini#Všetko v taške je spolu s ňou v skrini.",
 "[matching] Oto má na každej ruke jednu rukavicu. Jednu si dá dole. Koľko ich má ešte na rukách?|1|0|2#Na jednej ruke už rukavica nie je. Na druhej zostala.",
 "[space] Na stole je tanier. Na ňom je obrúsok a na obrúsku lyžička. Čo je medzi tanierom a lyžičkou?|obrúsok|stôl|lyžička|tanier#Odspodu ležia tanier, obrúsok a lyžička. Obrúsok je v strede.",
 "[deduction] Minca je pod jedným z dvoch hrnčekov, bieleho alebo modrého. Zdvihneš biely a je prázdny. Kam sa pozrieš?|pod modrý hrnček|znova pod biely hrnček|do vrecka|pod stôl#Hrnčeky sú len dva. Keď pod bielym minca nie je, musí byť pod modrým.",
@@ -127,27 +127,27 @@ u2: [ /* Učiteľ – vloz_do_hry.py */
 "[sl-u2-005 abeceda] Ktoré písmeno ide v abecede hneď po písmene „z“?|ž|y|s|a#V abecede po z nasleduje ž.",
 "[sl-u2-006 abeceda] Ktoré slová sú zoradené podľa abecedy?|auto, dom, škola|dom, auto, škola|škola, dom, auto|auto, škola, dom#Slová auto, dom, škola idú podľa prvého písmena: a, potom d, potom š.",
 "[sl-u2-007 abeceda] Ktoré slovo je v abecede prvé: jablko, hruška alebo čerešňa?|čerešňa|jablko|hruška|všetky sú na rovnakom mieste#Čerešňa sa začína na č a č je v abecede pred h aj pred j.",
-"[sl-u2-008 abeceda] Ktorým písmenom začína slovenská abeceda?|a|b|á|e#Slovenská abeceda sa začína písmenom a.",
-"[sl-u2-009 slabiky] Ktoré písmená sú samohlásky?|a, ä, e, i, o, u, y|b, c, d, f|k, l, m, n|č, š, ž#Samohlásky sú a, ä, e, i, o, u a y.",
+"[sl-u2-008 abeceda] Ktorým písmenom sa začína slovenská abeceda?|a|b|á|e#Slovenská abeceda sa začína písmenom a.",
+"[sl-u2-009 slabiky] V ktorej skupine sú iba písmená označujúce krátke samohlásky?|a, ä, e, i, o, u, y|b, c, d, f|k, l, m, n|č, š, ž#Písmenami a, ä, e, i, o, u a y zapisujeme krátke samohlásky.",
 "[sl-u2-010 slabiky] Ktorá samohláska je krátka?|e|é|í|ó#Písmeno e je krátka samohláska, nemá dĺžeň.",
 "[sl-u2-011 slabiky] Ktorá samohláska je dlhá?|ú|u|o|a#Písmeno ú je dlhá samohláska, má dĺžeň.",
 "[sl-u2-012 slabiky] Ktoré slovo má dlhú samohlásku?|múka|voda|pero|kolo#V slove múka je dlhé ú.",
-"[sl-u2-013 slabiky] Ktoré slovo má v prvej slabike krátku samohlásku?|pero|síto|múka|bábika#V slove pero je v prvej slabike „pe“ krátke e.",
-"[sl-u2-014 slabiky] Čo patrí k samohláske „o“ ako jej dlhá dvojica?|ó|á|ú|í#Ku krátkemu o patrí ako dlhá dvojica písmeno ó.",
+"[sl-u2-013 slabiky] Ktoré slovo má v prvej slabike krátku samohlásku?|pero|sýpka|múka|bábika#V slove pero je v prvej slabike „pe“ krátke e.",
+"[sl-u2-014 slabiky] Ktorá samohláska je dlhým náprotivkom krátkeho o?|ó|á|ú|í#Dlhým náprotivkom krátkeho o je ó.",
 "[sl-u2-015 slabiky] Ktorá dvojica slov sa líši dĺžkou samohlásky a má iný význam?|vila a víla|pes a les|dom a lom|mak a rok#Vila je budova a víla je rozprávková bytosť. Slová sa líšia dĺžkou samohlásky.",
 "[sl-u2-016 slabiky] Koľko krátkych samohlások je v slove „pes“?|1|2|3|0#V slove pes je jedna krátka samohláska e.",
-"[sl-u2-017 dvojhlasky] Ktoré spojenie písmen je dvojhláska?|ia|ch|á|st#Spojenie ia je dvojhláska, počujeme ju v jednej slabike.",
+"[sl-u2-017 dvojhlasky] Ktorá dvojica písmen označuje dvojhlásku?|ia|ch|á|st#Spojenie ia je dvojhláska, počujeme ju v jednej slabike.",
 "[sl-u2-018 dvojhlasky] Ktoré slovo obsahuje dvojhlásku ie?|chlieb|pes|mak|dom#V slove chlieb je dvojhláska ie.",
 "[sl-u2-019 dvojhlasky] Ktoré slovo obsahuje dvojhlásku ô?|stôl|sklo|krík|ryba#V slove stôl je dvojhláska ô.",
 "[sl-u2-020 dvojhlasky] Ktoré slovo obsahuje dvojhlásku ia?|piatok|pes|kvet|les#V slove piatok je dvojhláska ia.",
-"[sl-u2-021 dvojhlasky] Ktoré skupiny písmen sú dvojhlásky?|ia, ie, iu, ô|a, e, i, o|á, é, í, ó|b, c, d, f#Dvojhlásky sú ia, ie, iu a ô.",
+"[sl-u2-021 dvojhlasky] V ktorom riadku sú iba dvojhlásky?|ia, ie, iu, ô|a, e, i, o|á, é, í, ó|b, c, d, f#Dvojhlásky sú ia, ie, iu a ô.",
 "[sl-u2-022 dvojhlasky] Koľko slabík má slovo „chlieb“?|1|2|3|4#Slovo chlieb má len jednu slabiku, aj keď obsahuje dvojhlásku.",
 "[sl-u2-023 spoluhlasky] Ktoré z písmen š, k, g, h je mäkká spoluhláska?|š|k|g|h#Písmeno š je mäkká spoluhláska. K, g a h sú tvrdé.",
 "[sl-u2-024 spoluhlasky] Ktoré z písmen ť, t, d, n je mäkká spoluhláska?|ť|t|d|n#Písmeno ť je mäkká spoluhláska. T, d a n sú tvrdé.",
 "[sl-u2-025 spoluhlasky] Ktoré z písmen g, š, č, j je tvrdá spoluhláska?|g|š|č|j#Písmeno g je tvrdá spoluhláska. Š, č a j sú mäkké.",
 "[sl-u2-026 spoluhlasky] Ktoré z písmen ch, ž, c, ň je tvrdá spoluhláska?|ch|ž|c|ň#Písmeno ch je tvrdá spoluhláska. Ž, c a ň sú mäkké.",
-"[sl-u2-027 spoluhlasky] Ktorá skupina sú mäkké spoluhlásky?|č, š, ž|k, g, h|d, t, n|b, p, m#Mäkké spoluhlásky sú napríklad č, š a ž.",
-"[sl-u2-028 spoluhlasky] Ktorá skupina sú tvrdé spoluhlásky?|h, ch, k, g, d, t, n, l|c, č, š, ž|b, m, p, r|a, e, i, o#Tvrdé spoluhlásky sú h, ch, k, g, d, t, n, l.",
+"[sl-u2-027 spoluhlasky] V ktorej skupine sú iba mäkké spoluhlásky?|č, š, ž|k, g, h|d, t, n|b, p, m#Mäkké spoluhlásky sú napríklad č, š a ž.",
+"[sl-u2-028 spoluhlasky] V ktorej skupine sú iba tvrdé spoluhlásky?|h, ch, k, g, d, t, n, l|c, č, š, ž|b, m, p, r|a, e, i, o#Tvrdé spoluhlásky sú h, ch, k, g, d, t, n, l.",
 "[sl-u2-029 spoluhlasky] Ktoré písmeno je obojaká spoluhláska?|r|k|č|h#Písmeno r je obojaká spoluhláska, po nej môže byť i aj y.",
 "[sl-u2-030 spoluhlasky] Po mäkkej spoluhláske píšeme:|i alebo í|y alebo ý|iba y|hocijaké písmeno#Po mäkkej spoluhláske píšeme i alebo í.",
 "[sl-u2-031 iy] Doplň i, í, y alebo ý: ch_trý (šikovný)|chytrý|chitrý|chýtrý|chítrý#Po tvrdej spoluhláske ch píšeme y, preto je správne chytrý.",
@@ -214,8 +214,8 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[sl-u1-003 abeceda] Akým písmenom sa začína slovo na obrázku lopty?|l|d|b|r#Slovo lopta sa začína písmenom l.",
 "[sl-u1-004 abeceda] Akým písmenom sa končí slovo les?|s|b|a|o#Slovo les sa končí písmenom s.",
 "[sl-u1-005 abeceda] Akým písmenom sa začína slovo „auto“?|a|u|t|o#Slovo auto sa začína písmenom a.",
-"[sl-u1-006 slabiky] Ktoré z týchto písmen je samohláska?|e|b|s|t#Samohlásky sú a, ä, e, i, y, o, u, preto je e samohláska.",
-"[sl-u1-007 slabiky] Ktoré písmeno vieme predĺžiť ako spev: iii?|i|d|l|p#Hlásku i vieme predĺžiť ako spev, lebo je to samohláska.",
+"[sl-u1-006 slabiky] Ktoré z týchto písmen je samohláska?|e|b|s|t#Písmenom e zapisujeme krátku samohlásku.",
+"[sl-u1-007 slabiky] Ktorú samohlásku počuješ na začiatku slova „ihla“?|i|d|l|p#Na začiatku slova „ihla“ počujeme samohlásku i.",
 "[sl-u1-008 spoluhlasky] Ktoré z týchto písmen je spoluhláska?|k|a|e|u#Písmeno k je spoluhláska, lebo ho na rozdiel od samohlások nevieme dlho vyslovovať samostatne, otvorenou ústnou dutinou.",
 "[sl-u1-009 spoluhlasky] Ktoré písmeno nie je samohláska?|n|o|i|á#Písmeno n nie je samohláska, je to spoluhláska.",
 "[sl-u1-010 citanie] Ako ideme pri čítaní po riadku?|zľava doprava|sprava doľava|odzadu na stred#Pri čítaní ideme po riadku zľava doprava.",
@@ -226,16 +226,16 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[sl-u1-015 slabiky] Koľko slabík má slovo „mäso“?|2|1|3#Slovo mäso rozdelíme na mä-so, to sú dve slabiky.",
 "[sl-u1-016 slabiky] Koľko slabík má slovo „dom“?|1|2|3#Slovo dom má len jednu slabiku.",
 "[sl-u1-017 slabiky] Koľko slabík má slovo „banán“?|2|3|4#Slovo banán rozdelíme na ba-nán, to sú dve slabiky.",
-"[sl-u1-018 vety] Koľko slov je vo vete: Pes beží.|2|1|3|4#Vo vete „Pes beží.“ sú dve slová: Pes a beží.",
-"[sl-u1-019 vety] Koľko slov je vo vete: Mama má mak.|3|2|4#Vo vete „Mama má mak.“ sú tri slová.",
-"[sl-u1-020 abeceda] Ktoré je slovo, nie len písmeno?|dom|m|t#Dom je slovo: má viac písmen a niečo znamená.",
-"[sl-u1-021 abeceda] Ktoré je písmeno, nie slovo?|t|les|pes#Písmeno t nie je slovo, je to len jedno písmeno.",
+"[sl-u1-018 vety] Koľko slov má veta „Pes beží“?|2|1|3|4#Vo vete „Pes beží.“ sú dve slová: Pes a beží.",
+"[sl-u1-019 vety] Koľko slov má veta „Mama má mak“?|3|2|4#Vo vete „Mama má mak.“ sú tri slová.",
+"[sl-u1-020 abeceda] Ktorá možnosť pomenúva budovu?|dom|m|t#Slovo „dom“ pomenúva budovu.",
+"[sl-u1-021 abeceda] Kde je iba jedno písmeno?|t|les|pes#Písmeno t nie je slovo, je to len jedno písmeno.",
 "[sl-u1-022 abeceda] Ktoré slovo sa začína na „k“ ako kvet?|kolo|mama|auto|les#Slovo kolo sa začína na k, tak ako kvet.",
 "[sl-u1-023 vety] Čím sa začína veta?|veľkým písmenom|malým písmenom|čiarkou#Vetu vždy začíname veľkým písmenom.",
 "[sl-u1-024 vety] Ktorá veta je napísaná správne?|Pes spí.|pes spí.|pes Spí#Veta „Pes spí.“ sa začína veľkým písmenom a končí bodkou.",
-"[sl-u1-025 vety] Aké znamienko dáme na koniec vety: „Ide mama“|.|?|!#Veta „Ide mama“ niečo oznamuje, preto na koniec dáme bodku.",
-"[sl-u1-026 vety] Aké znamienko dáme na koniec vety: „Kde je pes“|?|.|!#Veta „Kde je pes“ sa pýta, preto na koniec dáme otáznik.",
-"[sl-u1-027 vety] Aké znamienko dáme na koniec vety: „Pozri“|!|.|?#Veta „Pozri“ niekoho vyzýva, preto na koniec dáme výkričník.",
+"[sl-u1-025 vety] Aké znamienko patrí na koniec oznámenia „Ide mama“?|.|?|!#Veta „Ide mama“ niečo oznamuje, preto na koniec dáme bodku.",
+"[sl-u1-026 vety] Aké znamienko patrí na koniec otázky „Kde je pes“?|?|.|!#Veta „Kde je pes“ sa pýta, preto na koniec dáme otáznik.",
+"[sl-u1-027 vety] Ktoré znamienko na konci slova „Pozri“ vyjadrí dôraznú výzvu?|!|.|?#Dôraznú výzvu „Pozri!“ ukončíme výkričníkom.",
 "[sl-u1-028 vety] Táto veta niečo oznamuje: „Prší.“ Čo to je?|oznámenie|otázka|výzva#Veta „Prší.“ niečo oznamuje, je to oznámenie.",
 "[sl-u1-029 vety] Táto veta sa pýta: „Kde je mama?“ Čo to je?|otázka|oznámenie|výzva#Veta „Kde je mama?“ sa pýta, je to otázka.",
 "[sl-u1-030 vety] Táto veta niekoho vyzýva: „Poď sem!“ Čo to je?|výzva|otázka|oznámenie#Veta „Poď sem!“ niekoho vyzýva, je to výzva.",
@@ -259,7 +259,7 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[sl-u1-048 vyznam] Ktoré slovo sa rýmuje so slovom „dom“?|strom|les|auto#Slovo strom sa rýmuje so slovom dom, lebo sa končí rovnako.",
 "[sl-u1-049 vyznam] Ktoré slovo sa rýmuje so slovom „kvet“?|svet|kolo|mama#Slovo svet sa rýmuje so slovom kvet, lebo sa končí rovnako.",
 "[sl-u1-050 vyznam] Ktoré slová patria k sebe?|topánka a noha|topánka a ucho|topánka a nos#Topánka a noha patria k sebe, lebo topánku si obúvame na nohu.",
-"[sl-u1-051 vyznam] Kto je mláďa mačky?|mačiatko|šteňa|teľa#Mláďa mačky je mačiatko.",
+"[sl-u1-051 vyznam] Ako sa volá mláďa mačky?|mačiatko|šteňa|teľa#Mláďa mačky je mačiatko.",
 "[sl-u1-052 vyznam] Ako zmenšene povieme slovo „dom“?|domček|domovník|dvere#Dom zmenšene povieme domček.",
 "[sl-u1-053 komunikacia] Čo povieš, keď dostaneš darček?|Ďakujem.|Nie.|Zmizni.#Keď dostaneš darček, slušne povieš „Ďakujem.“",
 "[sl-u1-054 komunikacia] Čo povieš, keď niekomu nechtiac stúpiš na nohu?|Prepáč.|Ďakujem.|Dobrú chuť.#Keď niekomu nechtiac ublížiš, povieš „Prepáč.“",
@@ -441,7 +441,7 @@ g56: [
 "[sl-g56-016 pady] Podľa akého vzoru sa skloňuje slovo „kura“?|dievča|mesto|srdce|žena#Kura je stredného rodu, označuje mláďa a v 2. páde má tvar „kuraťa“ ako „dievčaťa“, preto sa skloňuje podľa vzoru dievča.",
 "[sl-g56-017 pady] Podľa akého vzoru sa skloňuje slovo „pole“?|srdce|mesto|vysvedčenie|dievča#Pole je stredného rodu a končí sa na -e, preto sa skloňuje podľa vzoru srdce.",
 "[sl-g56-018 pady] Podľa akého vzoru sa skloňuje slovo „báseň“?|dlaň|kosť|žena|ulica#Báseň je ženského rodu, končí sa na mäkkú spoluhlásku a v 2. páde má tvar „básne“ ako „dlane“, preto sa skloňuje podľa vzoru dlaň.",
-"[sl-g56-019 druhy] Aký slovný druh je slovo „rýchlo“?|príslovka|prídavné meno|sloveso#Slovo „rýchlo“ odpovedá na otázku ako a bližšie určuje dej, preto je to príslovka.",
+"[sl-g56-019 druhy] Aký slovný druh je slovo „rýchlo“?|príslovka|prídavné meno|sloveso#Na otázku „Ako?“ odpovedáme slovom „rýchlo“. Je to príslovka, ktorá bližšie určuje dej.",
 "[sl-g56-020 druhy] Aký slovný druh je „na“ vo vete „Kniha je na stole.“?|predložka|spojka|príslovka",
 "[sl-g56-021 druhy] Aký slovný druh je „a“ vo vete „Mama a otec spievajú.“?|spojka|predložka|častica",
 "[sl-g56-022 druhy] Aký slovný druh je slovo „au“?|citoslovce|častica|príslovka#Slovo „au“ vyjadruje bolesť, preto je to citoslovce.",
@@ -678,20 +678,20 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[an-u1-025 zvierata] Ktoré anglické slovo patrí k obrázku žaby?|frog|sheep|rabbit#K obrázku žaby patrí anglické slovo frog.",
 "[an-u1-026 zvierata] Ktoré anglické slovo patrí k obrázku ovce?|sheep|bear|mouse#K obrázku ovce patrí anglické slovo sheep.",
 "[an-u1-027 zvierata] Ktoré anglické slovo patrí k obrázku kačice?|duck|hen|pig#K obrázku kačice patrí anglické slovo duck.",
-"[an-u1-028 rodina] Kto je sister?|sestra|brat|babička#Slovo sister znamená sestra.",
-"[an-u1-029 rodina] Kto je brother?|brat|sestra|mama#Slovo brother znamená brat.",
-"[an-u1-030 rodina] Kto je grandma?|babička|dedko|mama#Slovo grandma znamená babička.",
-"[an-u1-031 rodina] Kto je grandpa?|dedko|babička|otec#Slovo grandpa znamená dedko.",
-"[an-u1-032 rodina] Kto je baby?|bábätko|pes|učiteľ#Slovo baby znamená bábätko.",
+"[an-u1-028 rodina] Čo znamená anglické slovo „sister“?|sestra|brat|babička#Anglické slovo „sister“ znamená „sestra“.",
+"[an-u1-029 rodina] Čo znamená anglické slovo „brother“?|brat|sestra|mama#Anglické slovo „brother“ znamená „brat“.",
+"[an-u1-030 rodina] Čo znamená anglické slovo „grandma“?|babička|dedko|mama#Anglické slovo „grandma“ znamená „babička“.",
+"[an-u1-031 rodina] Čo znamená anglické slovo „grandpa“?|dedko|babička|otec#Anglické slovo „grandpa“ znamená „dedko“.",
+"[an-u1-032 rodina] Čo znamená anglické slovo „baby“?|bábätko|pes|učiteľ#Anglické slovo „baby“ znamená „bábätko“.",
 "[an-u1-033 domov] Ktoré anglické slovo patrí k obrázku domu?|house|car|book#K obrázku domu patrí anglické slovo house.",
-"[an-u1-034 rodina] Ktoré anglické slovo znamená rodina?|family|school|friend#Rodina je po anglicky family.",
+"[an-u1-034 rodina] Ako sa po anglicky povie „rodina“?|family|school|friend#Rodina je po anglicky family.",
 "[an-u1-035 skola] Ktoré anglické slovo patrí k obrázku ceruzky?|pencil|rubber|bag#K obrázku ceruzky patrí anglické slovo pencil.",
 "[an-u1-036 skola] Ktoré anglické slovo patrí k obrázku tašky?|bag|pencil|ruler#K obrázku tašky patrí anglické slovo bag.",
 "[an-u1-037 skola] Ktoré anglické slovo patrí k obrázku gumy na mazanie?|rubber|pencil|pen#K obrázku gumy na mazanie patrí anglické slovo rubber.",
 "[an-u1-038 domov] Ktoré anglické slovo patrí k obrázku bábiky?|doll|ball|car#K obrázku bábiky patrí anglické slovo doll.",
 "[an-u1-039 domov] Ktoré anglické slovo patrí k obrázku plyšového medvedíka?|teddy|doll|bag#K obrázku plyšového medvedíka patrí anglické slovo teddy.",
 "[an-u1-040 skola] Ktoré anglické slovo patrí k obrázku školy?|school|house|park#K obrázku školy patrí anglické slovo school.",
-"[an-u1-041 skola] Kto je teacher?|učiteľ alebo učiteľka|žiak|vodič#Slovo teacher znamená učiteľ alebo učiteľka.",
+"[an-u1-041 skola] Čo znamená anglické slovo „teacher“?|učiteľ alebo učiteľka|žiak|vodič#Anglické slovo „teacher“ znamená „učiteľ alebo učiteľka“.",
 "[an-u1-042 jedlo] Ktoré anglické slovo patrí k obrázku banánu?|banana|milk|bread#K obrázku banánu patrí anglické slovo banana.",
 "[an-u1-043 jedlo] Ktoré anglické slovo patrí k obrázku mlieka?|milk|water|juice#K obrázku mlieka patrí anglické slovo milk.",
 "[an-u1-044 jedlo] Ktoré anglické slovo patrí k obrázku chleba?|bread|cake|egg#K obrázku chleba patrí anglické slovo bread.",
@@ -699,10 +699,10 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[an-u1-046 jedlo] Ktoré anglické slovo patrí k obrázku koláča?|cake|bread|cheese#K obrázku koláča patrí anglické slovo cake.",
 "[an-u1-047 jedlo] Ktoré anglické slovo patrí k obrázku vajíčka?|egg|cheese|banana#K obrázku vajíčka patrí anglické slovo egg.",
 "[an-u1-048 jedlo] Ktoré anglické slovo patrí k obrázku syra?|cheese|bread|milk#K obrázku syra patrí anglické slovo cheese.",
-"[an-u1-049 telo_pokyny] Čo je head?|hlava|ruka|noha#Slovo head znamená hlava.",
-"[an-u1-050 telo_pokyny] Čo sú eyes?|oči|uši|ústa#Slovo eyes znamená oči.",
-"[an-u1-051 telo_pokyny] Čo je nose?|nos|ústa|ucho#Slovo nose znamená nos.",
-"[an-u1-052 telo_pokyny] Čo je mouth?|ústa|nos|oko#Slovo mouth znamená ústa.",
+"[an-u1-049 telo_pokyny] Čo znamená anglické slovo „head“?|hlava|ruka|noha#Anglické slovo „head“ znamená „hlava“.",
+"[an-u1-050 telo_pokyny] Čo znamená anglické slovo „eyes“?|oči|uši|ústa#Anglické slovo „eyes“ znamená „oči“.",
+"[an-u1-051 telo_pokyny] Čo znamená anglické slovo „nose“?|nos|ústa|ucho#Anglické slovo „nose“ znamená „nos“.",
+"[an-u1-052 telo_pokyny] Čo znamená anglické slovo „mouth“?|ústa|nos|oko#Anglické slovo „mouth“ znamená „ústa“.",
 "[an-u1-053 telo_pokyny] Čo znamená Sit down?|sadni si|vstaň|pozeraj#Sit down znamená sadni si.",
 "[an-u1-054 telo_pokyny] Čo znamená Stand up?|vstaň|sadni si|počúvaj#Stand up znamená vstaň.",
 "[an-u1-055 telo_pokyny] Čo znamená Listen?|počúvaj|skákaj|spi#Slovo Listen znamená počúvaj.",
@@ -1040,7 +1040,7 @@ priroda4b: [
 "Chceš rovnakou pákou ľahšie nadvihnúť bremeno. Kde zatlačíš, ak podpera aj bremeno ostanú na mieste?|ďalej od podpery na voľnom ramene|priamo na podpere|hneď vedľa podpery na tom istom ramene#Dlhšie rameno na strane ruky umožní zdvihnúť rovnaké bremeno menšou silou.",
 "Baterka svieti na loptu, ktorá predstavuje Zem. Čo zodpovedá noci?|strana lopty odvrátená od lampy|miesto priamo pod svetlom|celá lopta naraz#Na strane odvrátenej od zdroja nedopadá priame svetlo.",
 "V parku kvitne menej rastlín než vlani. Ktorý zdroj potravy môže chýbať čmeľom?|nektár a peľ|semená zo šišiek ako hlavná potrava|lístie na dne jazierka#Čmele získavajú nektár a peľ z kvetov.",
-"Rovnakú debničku treba vytlačiť do rovnakej výšky po jednej z dvoch hladkých rámp. Ktorá vyžaduje menšiu silu?|dlhšia a miernejšia|kratšia a strmšia|obe vždy rovnakú silu#Miernejšia rampa rozloží výstup na dlhšiu dráhu.",
+"Rovnakú debničku treba vytlačiť do rovnakej výšky po jednej z dvoch hladkých rámp. Ktorá vyžaduje menšiu silu?|dlhšia a miernejšia|kratšia s väčším sklonom|obe vždy rovnakú silu#Miernejšia rampa rozloží výstup na dlhšiu dráhu.",
 "Ktorá zmena najlepšie ochráni vodu v potoku pri školskom výlete?|odniesť odpad až do koša|pustiť papierové obaly po prúde|zasypať odpad štrkom pri brehu#Odnesený odpad sa pri daždi nedostane z brehu do potoka.",
 "Z dvoch papierov rovnakej veľkosti a hmotnosti jeden pokrčíš. Ktorý zvyčajne padá vo vzduchu rýchlejšie?|pokrčený|rozprestretý|nikdy sa nemôžu líšiť#Pokrčený papier zvyčajne kladie vzduchu pri páde menší odpor.",
 "Pri ktorom postupe získaš zo slanej vody späť soľ?|necháš vodu pomaly odpariť z misky|preleješ ju cez hrubé sitko|prileješ vodu až po okraj#Voda odchádza ako para a rozpustená soľ zostáva v miske.",
@@ -1134,7 +1134,7 @@ u2: [ /* Učiteľ – vloz_do_hry.py */
 "[fy-u2-060 priroda] Prečo chránime prírodu?|potrebujeme ju na život|prírodu človek nepotrebuje|odpad prírode vždy pomáha|stromy vzduch neovplyvňujú#Prírodu chránime, lebo ju potrebujeme na život."
 ],
 u1: [ /* Učiteľ – vloz_do_hry.py */
-"[fy-u1-001 pozorovanie] Čo robíme, keď si niečo pozorne pozeráme a všímame si to?|pozorujeme|hádame naslepo|spieme#Keď si niečo pozorne pozeráme a všímame si to, pozorujeme.",
+"[fy-u1-001 pozorovanie] Čo robíme, keď si niečo pozorne pozeráme a všímame si to?|pozorujeme|hádame naslepo|spíme#Keď si niečo pozorne pozeráme a všímame si to, pozorujeme.",
 "[fy-u1-002 pozorovanie] Ktoré dve veci patria k sebe podľa farby?|červené jablko a červený balón|červené jablko a modrá lopta|červené jablko a žltá kačička#Červené jablko a červený balón majú rovnakú farbu, preto patria k sebe.",
 "[fy-u1-003 pozorovanie] Ktoré dve veci patria k sebe podľa tvaru?|lopta a pomaranč|lopta a kniha|lopta a ceruzka#Lopta a pomaranč majú podobný okrúhly tvar, preto patria k sebe.",
 "[fy-u1-004 pozorovanie] Ktorá vec je najťažšia?|kameň|pero|pierko#Kameň je ťažší ako pero aj pierko.",
@@ -1174,13 +1174,13 @@ u1: [ /* Učiteľ – vloz_do_hry.py */
 "[fy-u1-038 rastliny] Ktorá časť rastliny býva farebná a voňavá?|kvet|koreň|hlina#Kvet rastliny býva farebný a voňavý.",
 "[fy-u1-039 rastliny] Čo sa vyvinie z kvetu jablone?|plod (jablko)|koreň|tieň#Z kvetu jablone sa vyvinie plod, jablko.",
 "[fy-u1-040 rastliny] Z ktorej časti rastliny je mrkva, ktorú jeme?|z koreňa|z kvetu|z listu#Mrkva, ktorú jeme, je koreň rastliny.",
-"[fy-u1-041 rastliny] Čo je vo vnútri jablka, z čoho môže vyrásť nový strom?|semená|iba šťava bez semien|kôra#Vo vnútri jablka sú semená, z ktorých môže vyrásť nový strom.",
+"[fy-u1-041 rastliny] Čo v jablku môže dať vznik novému stromu?|semená|iba šťava bez semien|kôra#V jablku sú semená, z ktorých môže vyrásť nový strom.",
 "[fy-u1-042 rastliny] Prečo sú pre nás rastliny dôležité?|lebo nám pomáhajú dýchať a dávajú potravu|lebo nám prekážajú na ceste|lebo nerobia nič užitočné#Rastliny sú dôležité, lebo nám pomáhajú dýchať a dávajú potravu.",
 "[fy-u1-043 priroda] Ktoré zviera žije u nás doma ako miláčik?|mačka|srna|líška#Mačka žije u nás doma ako miláčik.",
 "[fy-u1-044 priroda] Ktoré zviera patrí na farmu?|krava|veľryba|tučniak#Krava patrí na farmu medzi hospodárske zvieratá.",
 "[fy-u1-045 priroda] Ktoré zviera žije vo voľnej prírode, nie ako domáci miláčik?|jeleň|pes|mačka#Jeleň žije vo voľnej prírode, nie ako domáci miláčik.",
-"[fy-u1-046 priroda] Kto je mláďa kravy?|teľa|kuriatko|prasiatko#Mláďa kravy je teľa.",
-"[fy-u1-047 priroda] Kto je mláďa sliepky?|kuriatko|teľa|šteňa#Mláďa sliepky je kuriatko.",
+"[fy-u1-046 priroda] Ako sa volá mláďa kravy?|teľa|kuriatko|prasiatko#Mláďa kravy je teľa.",
+"[fy-u1-047 priroda] Ako sa volá mláďa sliepky?|kuriatko|teľa|šteňa#Mláďa sliepky je kuriatko.",
 "[fy-u1-048 priroda] Komu sa šteňa najviac podobá?|psovi|kačici|rybe#Šteňa je mláďa psa, preto sa najviac podobá psovi.",
 "[fy-u1-049 priroda] Ktoré zviera lieta?|vták|ryba|krt#Vták je zviera, ktoré lieta.",
 "[fy-u1-050 priroda] Ktoré zviera žije vo vode a dýcha žiabrami?|ryba|pes|vrabec#Ryba žije vo vode a dýcha žiabrami.",
@@ -1714,7 +1714,7 @@ window.OTAZKY_TIPY={
 "en": "Look quietly at a tree or a bird through the window for a while, then say what you noticed."
 },
 "fy-u1-002": {
-"sk": "Triedte ponožky alebo kocky podľa farby.",
+"sk": "Trieďte ponožky alebo kocky podľa farby.",
 "en": "Sort socks or bricks by colour together."
 },
 "fy-u1-003": {
@@ -1990,7 +1990,7 @@ window.OTAZKY_TIPY={
 "en": "Say the word sound by sound: s-u-n. Each sound is one part of the word."
 },
 "sl-u1-012": {
-"sk": "Klapnite pri každej hláske: m-a-k.",
+"sk": "Vyslovte slovo mak po hláskach a pri každej tlesknite: m-a-k.",
 "en": "Clap once for each sound: m-a-p."
 },
 "sl-u1-013": {
@@ -2142,7 +2142,7 @@ window.OTAZKY_TIPY={
 "en": "Sing a short nursery rhyme and look for words that sound the same at the end."
 },
 "sl-u1-050": {
-"sk": "Triedte obrázky: čo nosíme, čo jeme, kto je z rodiny.",
+"sk": "Trieďte obrázky: čo nosíme, čo jeme, kto je z rodiny.",
 "en": "Sort pictures together: things we wear, things we eat, people in the family."
 },
 "sl-u1-051": {
@@ -2158,7 +2158,7 @@ window.OTAZKY_TIPY={
 "en": "Practise saying thank you whenever you pass your child a toy or some food."
 },
 "sl-u1-054": {
-"sk": "Cvičte ospravedlnenie v krátkych scenkách.",
+"sk": "Cvičte ospravedlnenie v krátkych scénkach.",
 "en": "Practise saying sorry in short role-plays."
 },
 "sl-u1-055": {
@@ -2638,7 +2638,7 @@ window.OTAZKY_TIPY={
 "en": "Compare a stone and a cat: a cat moves, breathes, grows and eats, but a stone does not."
 },
 "fy-u2-054": {
-"sk": "Triedte predmety na živé a neživé. Rastliny sú živé, aj keď sa neprechádzajú ako živočíchy.",
+"sk": "Trieďte predmety na živé a neživé. Rastliny sú živé, aj keď sa neprechádzajú ako živočíchy.",
 "en": "Sort objects into living and non-living things. Plants are alive, even though they do not walk about like animals."
 },
 "fy-u2-055": {
@@ -2762,7 +2762,7 @@ window.OTAZKY_TIPY={
 "en": "Say the vowels a, e, i, o, u, then find them in a short word."
 },
 "sl-u2-025": {
-"sk": "Tvrdé spoluhlásky sú k, g, h, ch, d, t, n, l. Po k, g, h, ch píšeme vždy y alebo ý.",
+"sk": "Tvrdé spoluhlásky sú k, g, h, ch, d, t, n, l. Po týchto spoluhláskach sa v domácich slovách spravidla píše y alebo ý.",
 "en": "Explain that c often says s before e, i or y, as in city, ice and face."
 },
 "sl-u2-026": {
@@ -2782,7 +2782,7 @@ window.OTAZKY_TIPY={
 "en": "Read yes, yellow, my and fly together and listen to the sound of y."
 },
 "sl-u2-030": {
-"sk": "Opakujte pravidlo: po mäkkej i/í, po tvrdej k, g, h, ch vždy y/ý.",
+"sk": "Porovnajte slová „šípka“ a „kývať“. Po mäkkej spoluhláske š je v prvom slove í a po tvrdej spoluhláske k je v druhom slove ý.",
 "en": "Write duck, back and sock and underline ck together."
 },
 "sl-u2-031": {
@@ -2842,7 +2842,7 @@ window.OTAZKY_TIPY={
 "en": "Clap together: el-e-phant. Try more animal names, such as tiger and kangaroo."
 },
 "sl-u2-045": {
-"sk": "Každá slabika má samohlásku. V slove jahoda sú tri samohlásky, teda tri slabiky.",
+"sk": "Vyslovte slovo jahoda po slabikách: ja-ho-da. V každej z jeho troch slabík počuť jednu samohlásku.",
 "en": "Every syllable has a vowel sound. Banana has three vowel sounds, so it has three syllables."
 },
 "sl-u2-046": {

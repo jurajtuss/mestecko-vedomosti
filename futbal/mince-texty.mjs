@@ -1,5 +1,5 @@
 export const NATIVE_UI=Object.freeze({
- sk:['Mestské mince','Pracovná verzia: nákup odpočíta mince z profilu tejto kópie.','Nedostatok mincí','Dnes už máš futbalovú výhru. Ďalší zápas je dostupný zajtra.','Odmena','Posledný výsledok','Mince alebo zápas sa nepodarilo bezpečne uložiť.'],
+ sk:['Mestské mince','Pracovná verzia: nákup odpočíta mince z profilu tejto kópie.','Nedostatok mincí','Dnes si už vyhral futbalový zápas. Ďalší si môžeš zahrať zajtra.','Odmena','Posledný výsledok','Nákup alebo zápas sa nepodarilo uložiť.'],
  en:['Town coins','Working version: purchases spend coins from this copy’s profile.','Not enough coins','You have a football win today. The next match is available tomorrow.','Reward','Last result','The purchase or match could not be saved safely.'],
  de:['Stadtmünzen','Arbeitsversion: Käufe werden aus dem Profil dieser Kopie bezahlt.','Zu wenig Münzen','Du hast heute schon gewonnen. Das nächste Spiel ist morgen verfügbar.','Belohnung','Letztes Ergebnis','Der Kauf oder das Spiel konnte nicht sicher gespeichert werden.'],
  ru:['Монеты города','Рабочая версия: покупка списывает монеты из профиля этой копии.','Не хватает монет','Сегодня у тебя уже есть победа. Следующий матч будет доступен завтра.','Награда','Последний результат','Не удалось безопасно сохранить покупку или матч.'],

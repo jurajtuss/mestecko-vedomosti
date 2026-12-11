@@ -3398,7 +3398,7 @@ const MestoUpravyOtazok = {
    ".",
    "?"
   ],
-  "why": "Veta „Pozri“ niekoho vyzýva, preto na koniec dáme výkričník."
+  "why": "Dôraznú výzvu „Pozri!“ ukončíme výkričníkom."
  },
  "sk:slovencina/u1/43": {
   "prompt": "Ktorý tvar slovesa „mať“ patrí do vety „Ja ___ knihu“?",

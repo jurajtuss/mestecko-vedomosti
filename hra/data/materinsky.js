@@ -39,7 +39,7 @@ const MestoMaterinsky = (() => {
     if(level===1 || level===2) {
       const first=level===1;
       const answer=(first?name[0]:name[name.length-1]).toLowerCase();
-      return q(t('Vyber '+(first?'prvé':'posledné')+' písmeno mena ','Choose the '+(first?'first':'last')+' letter of the name ')+name+'.',answer,
+      return q(t('Vyber '+(first?'prvé':'posledné')+' písmeno v mene ','Choose the '+(first?'first':'last')+' letter of the name ')+name+'.',answer,
         t('Prečítaj meno po písmenách: ','Read the name letter by letter: ')+[...name].join(' · ')+'.', [...new Set((name.toLowerCase()+'abekmnor').split(''))].filter(c=>c!==answer).slice(0,3));
     }
     const sentence=t(name+' '+adv+' '+v+' '+adj+' '+obj+'.',name+' '+w+' '+(/^(a|an) /.test(enObj)?(/^[aeiou]/.test(enAdj)?'an ':'a '):'')+enAdj+' '+word+' '+enAdv+'.');
@@ -54,7 +54,7 @@ const MestoMaterinsky = (() => {
     const context='„'+part+', '+main+'“. ';
     if(level===8) return q(context+t('Vyber vedľajšiu vetu.','Choose the subordinate clause.'),part,
       t('Vedľajšiu vetu uvádza spojka '+skPart.split(' ')[0].toLowerCase()+'.','The subordinate clause begins with '+enPart.split(' ')[0].toLowerCase()+'.'),[main,part.split(' ')[0],main.split(' ').slice(-1)[0]]);
-    return q(context+t('Čo vyjadruje prvá veta súvetia?','What does the first clause express?'),t(skType,enType),
+    return q(context+t('Čo vyjadruje vedľajšia veta v tomto súvetí?','What does the first clause express?'),t(skType,enType),
       skType==='čas'?t('Spojka keď určuje, kedy sa druhý dej stane.','When indicates the time of the second event.'):t('Spojka ak určuje, za akej podmienky nastane druhý dej.','If states a condition for the second event.'),
       [skType==='čas'?t('podmienku','condition'):t('čas','time'),t('príčinu','cause'),t('účel','purpose')]);
   }

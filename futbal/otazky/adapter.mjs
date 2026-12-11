@@ -1,4 +1,4 @@
-import {BANK, BANK_VERSION} from './banka.mjs';
+import {BANK, BANK_VERSION} from './banka.mjs?v=sk-20261211';
 import {RESERVES, RESERVE_VERSION, RESERVE_COUNT} from './rezerva.mjs';
 export {BANK_VERSION};
 // grade is the authoritative selected grade, locale the exact UI language.

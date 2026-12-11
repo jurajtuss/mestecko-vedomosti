@@ -3,8 +3,8 @@ import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
 import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=futbal-kos-1';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
-import {NATIVE_UI} from './mince-texty.mjs';
-import {mountClubUI} from './hraci-ui-v3.mjs';
+import {NATIVE_UI} from './mince-texty.mjs?v=sk-20261211';
+import {mountClubUI} from './hraci-ui-v3.mjs?v=sk-20261211';
 const PROTO='mestecko-football-save-v7';
 const NS='mestecko-private-football-v2:'+new URL('.',location.href).pathname;
 const LOCK=NS+':writer';
@@ -135,7 +135,7 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-futbal.mjs?v=mesto-b3642c5fb5e3').then(m=>m.loadQuestionPack(launch,launch.seed));
+      const loading=import('./otazky/kos-futbal.mjs?v=sk-20261211').then(m=>m.loadQuestionPack(launch,launch.seed));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
       launch.questionPack=pack;

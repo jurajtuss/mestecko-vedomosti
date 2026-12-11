@@ -102,7 +102,7 @@ function stavTovarne(id, krok) {
 }
 const CASTI_AUTA = [
  ["Podvozok","Chassis"],["Kolesá","Wheels"],["Karoséria","Body"],["Motor","Engine"],["Okná","Windows"],
- ["Svetlá","Lights"],["Lak","Paint"],["Spojler","Spoiler"],["Výfuk","Exhaust"],["Závodné číslo","Racing number"],
+ ["Svetlá","Lights"],["Lak","Paint"],["Spojler","Spoiler"],["Výfuk","Exhaust"],["Štartové číslo","Racing number"],
 ];
 const CASTI_DRAHY = [
  ["Asfalt","Tarmac"],["Obrubníky","Kerbs"],["Tribúna","Grandstand"],["Štartová brána","Starting gate"],

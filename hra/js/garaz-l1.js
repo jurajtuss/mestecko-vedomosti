@@ -2,7 +2,7 @@
 
 const MestoGarazL1 = (() => {
   const strings={
-    sk:["Garáž","Dielňa","Zvonka","Stavať ďalší diel","Pôvodné minihry","Zavrieť","Diely auta","Auto je hotové","Ďalší diel","Pribudlo","Načítavam 3D dielňu…","3D tu nie je dostupné. V stavbe môžeš pokračovať.","Pohľad zľava","Pohľad sprava",["Podvozok","Kolesá","Karoséria","Motor","Okná","Svetlá","Lak","Spojler","Výfuk","Závodné číslo"]],
+    sk:["Garáž","Dielňa","Zvonka","Stavať ďalší diel","Pôvodné minihry","Zavrieť","Diely auta","Auto je hotové","Ďalší diel","Pribudlo","Načítavam 3D dielňu…","3D zobrazenie tu nie je dostupné. V stavbe môžeš pokračovať.","Pohľad zľava","Pohľad sprava",["Podvozok","Kolesá","Karoséria","Motor","Okná","Svetlá","Lak","Spojler","Výfuk","Štartové číslo"]],
     en:["Garage","Workshop","Outside","Build the next part","Original minigames","Close","Car parts","Car complete","Next part","Added","Loading the 3D workshop…","3D is not available here. You can keep building.","View from left","View from right",["Chassis","Wheels","Body","Engine","Windows","Lights","Paint","Spoiler","Exhaust","Racing number"]],
     de:["Garage","Werkstatt","Außen","Nächstes Teil bauen","Bisherige Minispiele","Schließen","Autoteile","Auto fertig","Nächstes Teil","Neu","3D-Werkstatt wird geladen…","3D ist nicht verfügbar. Du kannst weiterbauen.","Ansicht von links","Ansicht von rechts",["Fahrgestell","Räder","Karosserie","Motor","Scheiben","Lichter","Lack","Spoiler","Auspuff","Startnummer"]],
     ru:["Гараж","Мастерская","Снаружи","Собрать следующую деталь","Прежние мини-игры","Закрыть","Детали машины","Машина готова","Следующая деталь","Добавлено","Загружается 3D-мастерская…","3D недоступно. Можно продолжать сборку.","Вид слева","Вид справа",["Шасси","Колёса","Кузов","Двигатель","Стёкла","Фары","Краска","Спойлер","Выхлоп","Гоночный номер"]],
@@ -11,7 +11,7 @@ const MestoGarazL1 = (() => {
     hi:["गैराज","कार्यशाला","बाहर","अगला पुर्जा बनाओ","पुराने मिनीगेम","बंद करें","गाड़ी के पुर्जे","गाड़ी तैयार है","अगला पुर्जा","जुड़ा","3D कार्यशाला लोड हो रही है…","यहाँ 3D नहीं दिख सकता। तुम गाड़ी बनाना जारी रख सकते हो।","बाईं ओर से देखें","दाईं ओर से देखें",["चेसिस","पहिए","बॉडी","इंजन","खिड़कियाँ","लाइटें","रंग","स्पॉइलर","एग्ज़ॉस्ट","रेस नंबर"]],
   };
   const stages={
-    sk:["Úpravy","Správne po sebe","Začať úpravy","Ďalšia otázka","Správne!","Séria začína odznova.","Nová úprava","Všetky úpravy hotové","Správna odpoveď","3 správne po sebe pridajú jednu úpravu.","Odpoveď sa nepodarilo uložiť. Skús znova.",["Športové disky","Dvojité nasávanie","Predná lišta a prahy","Dobové zadné krídlo","Pretekárske pruhy"]],
+    sk:["Úpravy","Správne po sebe","Začať úpravy","Ďalšia otázka","Správne!","Séria sa začína odznova.","Nová úprava","Všetky úpravy hotové","Správna odpoveď","Za tri správne odpovede po sebe získaš jednu úpravu auta.","Odpoveď sa nepodarilo uložiť. Skús znova.",["Športové disky","Dvojité nasávanie","Predná lišta a prahy","Dobové zadné krídlo","Pretekárske pruhy"]],
     en:["Upgrades","Correct in a row","Start upgrading","Next question","Correct!","Try a new streak.","New upgrade","All upgrades complete","Correct answer","Get 3 right in a row for an upgrade.","Could not save your answer. Try again.",["Sport wheels","Twin air intakes","Front lip and side skirts","Vintage rear wing","Racing stripes"]],
     de:["Umbauten","Richtig in Folge","Umbauen","Nächste Frage","Richtig!","Die Serie beginnt neu.","Neuer Umbau","Alle Umbauten fertig","Richtige Antwort","3 richtige Antworten in Folge ergeben einen Umbau.","Speichern fehlgeschlagen. Versuche es erneut.",["Sportfelgen","Doppellufteinlass","Frontlippe und Seitenschweller","Klassischer Heckflügel","Rennstreifen"]],
     ru:["Улучшения","Верно подряд","Улучшать машину","Следующий вопрос","Верно!","Серия начинается заново.","Новое улучшение","Все улучшения готовы","Правильный ответ","3 верных ответа подряд дают улучшение.","Не удалось сохранить ответ. Попробуй ещё раз.",["Спортивные диски","Двойной воздухозаборник","Передняя накладка и пороги","Классическое антикрыло","Гоночные полосы"]],
@@ -198,7 +198,7 @@ const MestoGarazL1 = (() => {
       questionFlight=ticket;questionNotice=null;update(true);
       let bank=null;
       try{
-        const api=await import('./garaz-kos.mjs?v=mesto-a72b043ad638');
+        const api=await import('./garaz-kos.mjs?v=sk-20261211');
         if(questionFlight===ticket&&current()&&MestoGarazUpravy.catalogueRevision===api.revision)bank=await api.prepareUpgradeCatalogue(u.conf);
       }catch(_){/* no local fallback and no write on a failed or unavailable verified bank */}
       if(questionFlight!==ticket)return;
@@ -302,7 +302,7 @@ const MestoGarazL1 = (() => {
     const chosen=paintChoice?.id??c.id, cost=MestoGarazLak.cost(chosen,selected);
     ui.lakTitle.textContent=t[0];
     ui.lakCurrent.textContent=t[1]+": "+names[ids.indexOf(c.id)];
-    ui.lakWallet.textContent=t[11]+": "+formatter.format(amount)+" "+t[5];
+    ui.lakWallet.textContent=t[11]+": "+(ui.dialog.lang==="sk" ? pocetMinci(amount,"sk") : formatter.format(amount)+" "+t[5]);
     ui.lakWallet.hidden=!paintChoice;
     ui.lakButtons.forEach(([ob,nm],i)=>{
       nm.textContent=names[i];ob.dataset.paintId=ids[i];ob.firstElementChild.className="g-lak-swatch";
