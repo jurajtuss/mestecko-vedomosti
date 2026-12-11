@@ -121,6 +121,7 @@ const FACTORY_TEXT_ROWS = [
   ["guideFirst", "Vyber Miešačku a polož ju na zvýraznené políčko hneď napravo od vstupnej debny.", "Choose the Mixer and place it on the highlighted tile just to the right of the input crate.", "Wähle den Mischer und stelle ihn auf das markierte Feld direkt rechts neben der Eingangskiste.", "Выбери смеситель и поставь его на подсвеченную клетку сразу справа от входного ящика.", "选择搅拌机，把它放在入口箱右边紧挨着的高亮格子上。", "ミキサーを選んで、入口の箱のすぐ右にある光ったマスに置いてね。", "मिक्सर चुनो और उसे प्रवेश के डिब्बे के ठीक दाईं ओर वाले चमकते खाने में रखो।"],
   ["guideFirstOther", "Vyber prvý stroj z receptu a polož ho pri vstupe.", "Choose the first machine in the recipe and place it by the input.", "Wähle die erste Maschine im Rezept und stelle sie neben den Eingang.", "Выбери первую машину из рецепта и поставь её у входа.", "选择配方中的第一台机器，把它放在入口旁边。", "レシピの最初の機械を選んで、入口の近くに置いてね。", "तरीके की पहली मशीन चुनो और उसे प्रवेश के पास रखो।"],
   ["helpClose", "Rozumiem", "Got it", "Verstanden", "Понятно", "知道了", "わかった", "समझ गया"],
+  ["guideBeltDirection", "Daj si pozor na to, ako máš otočený pás. Šípky ukazujú, ktorým smerom pôjde výrobok.", "Check which way your belt is turned. Arrows show where the item will go.", "Schau, in welche Richtung dein Förderband zeigt. Die Pfeile zeigen, wohin das Teil fährt.", "Проверь, куда направлена лента. Стрелки показывают, куда поедет изделие.", "看看传送带朝向哪里。箭头会告诉你物品往哪边走。", "ベルトがどちらを向いているか見てね。矢印が品物の進む向きを教えてくれるよ。", "देखो, बेल्ट किस ओर मुड़ी है। तीर बताते हैं कि सामान किस दिशा में जाएगा।"],
 ];
 
 const FactoryText = {

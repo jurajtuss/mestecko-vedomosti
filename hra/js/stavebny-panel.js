@@ -367,6 +367,19 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
 
     // 3b. Visual subject cards.
     if(progressTab==="subjects"){
+      const practice=MestoStavba.treningy(state);
+      if(practice.length){
+        const section=node("section"), buttons=node("div",undefined,"stavba-moznosti");
+        for(const {predmet,vetva} of practice){
+          const button=action(nazovTreningu(predmet,conf,vetva),()=>{
+            dialog.close();
+            openQuestions(predmet,vetva);
+          });
+          button.dataset.trening=predmet;button.dataset.vetva=vetva;buttons.append(button);
+        }
+        section.append(node("h3",pokracovanieStavby[code][1]),buttons);
+        body.append(section);
+      }
       const grid=node("div",undefined,"predmety-mriezka");
       for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
         const rec=id==="matematika"?stavMatematiky(state.priebeh):MestoPredmety.stateFor(state.priebeh,id);
@@ -502,8 +515,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       target?.focus({preventScroll:true});
       item?.scrollIntoView({block:"nearest"});
     }else if(path.practice){
-      // Exactly the same question flow as Ďalšie otázky → Garáž a auto.
-      // It deliberately does not call the garage upgrade question/reward rules.
       openQuestions(path.practice,"auto");
     }
   });
@@ -521,7 +532,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   }
   function goalStrip(strip,state) {
     const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
-    const treningy=MestoStavba.treningy(state,goals), words=pokracovanieStavby[code];
+    const words=pokracovanieStavby[code];
     const city=MestoStavba.city(state.priebeh),games=[];
     if(state.priebeh.prvyDom==null){
       if(MestoStavba.built(city,"GAR"))games.push("GAR");
@@ -530,13 +541,12 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       games.push(...FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)));
       if(city.steps.auto>=MestoMini.kinds.vystava.need)games.push("vystava");
     }
-    const key=JSON.stringify([code,goals,treningy,games]);
+    const key=JSON.stringify([code,goals,games]);
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
-    const boloOtvorene=strip.querySelector("details")?.open;
     strip.lang=code;strip.replaceChildren();
     const stavanie=goals.length>0;
-    const title=stavanie?vyberStavby[code][0]:words[1];
+    const title=stavanie?vyberStavby[code][0]:FactoryText.get(code,"minigames");
     strip.setAttribute("aria-label",title);
     if(stavanie)strip.append(node("h2",title,"ciel-pokyn"));
     const choices=node("div",undefined,"ciel-volby");
@@ -576,21 +586,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         tile.append(FactoryWorkshop.picture(id),node("span",name));list.append(tile);
       }
       section.append(heading,list);strip.append(section);
-    }
-    if(treningy.length){
-      if(!stavanie)strip.append(node("h2",words[1],"ciel-pokyn"));
-      const more=document.createElement(stavanie?"details":"div");
-      more.className="dalsie-otazky";
-      if(stavanie){
-        more.open=Boolean(boloOtvorene);
-        more.append(node("summary",words[1]));
-      }
-      const buttons=node("div",undefined,"trening-volby");
-      for(const {predmet,vetva} of treningy){
-        const button=action(nazovTreningu(predmet,conf,vetva),()=>openQuestions(predmet,vetva));
-        button.dataset.trening=predmet;button.dataset.vetva=vetva;buttons.append(button);
-      }
-      more.append(buttons);strip.append(more);
     }
   }
   const hints={

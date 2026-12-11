@@ -296,6 +296,7 @@ const FactoryWorkshop = (() => {
       if(art==="belt"){
         visual.className="fw-bend-demo";
         for(const arrow of ["→","↴","↓"])visual.append(node("i","",arrow));
+        label.append(node("strong","fw-belt-tip",t("guideBeltDirection")));
       }
       li.append(visual,label);list.append(li);
     }

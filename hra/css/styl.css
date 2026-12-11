@@ -744,13 +744,6 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty) {
 }
 
 .vysledok-stavby,#vysledok {white-space:pre-line;}
-#island-subjects .dalsie-otazky {justify-self:center;max-width:100%;text-align:center;}
-.dalsie-otazky summary {cursor:pointer;color:#265647;font-weight:650;padding:.3rem .6rem;}
-.trening-volby {display:flex;justify-content:center;gap:.3rem;flex-wrap:wrap;}
-#island-subjects .trening-volby button {min-height:44px;padding:.3rem .55rem;white-space:normal;}
-@media(max-height:550px){
- .dalsie-otazky[open] .trening-volby {max-height:27dvh;overflow-y:auto;}
-}
 
 /* A single question card keeps the map in view on small screens. */
 #otazkovy-dialog {
