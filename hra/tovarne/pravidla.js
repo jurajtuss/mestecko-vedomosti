@@ -55,7 +55,53 @@ const FactoryRules = (() => {
     return x>=0 && x<width && y>=0 && y<height ? y*width+x : -1;
   }
   function allowed(id,groups) {return ["belt",...recipes[id].slice(0,groups+1).flat()];}
+  function direction(from,to) {
+    if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=count||to>=count)return -1;
+    return [0,1,2,3].findIndex(d=>step(from,d)===to);
+  }
+  function beltEntry(f,id,at) {
+    const incoming=[0,1,2,3].filter(dir=>{
+      const prev=step(at,(dir+2)%4),fixed=endpoints[id][prev],part=f.cells[prev];
+      return part?.dir===dir || (dir===0 && (fixed==="source"||fixed==="sourceB"));
+    });
+    return incoming.length===1?incoming[0]:null;
+  }
+  // Validate the entire stroke before editing. A route may start or end at a machine.
+  function layBelt(f,id,path) {
+    if(!Array.isArray(path)||!path.length||path.length>count||new Set(path).size!==path.length)return false;
+    const edits={};
+    for(let i=0;i<path.length;i++){
+      const at=path[i];
+      if(!Number.isInteger(at)||at<0||at>=count)return false;
+      const incoming=i?direction(path[i-1],at):null;
+      if(incoming===-1)return false;
+      const first=i===0,last=i===path.length-1,part=f.cells[at],fixed=endpoints[id][at];
+      if(fixed || (part&&part.kind!=="belt")){
+        if((!first&&!last)||path.length===1||fixed==="power"||(first&&fixed==="exit")||(last&&fixed?.startsWith("source")))return false;
+        continue;
+      }
+      if(part && !first){
+        if(!last||part.dir===(incoming+2)%4)return false;
+        continue;
+      }
+      const entry=incoming??part?.entry??beltEntry(f,id,at);
+      let dir=last?(incoming??entry??0):direction(at,path[i+1]);
+      if(dir<0)return false;
+      if(last){
+        // Point the loose end at an adjacent receiving machine or dispatch pallet.
+        const targets=[0,1,2,3].filter(d=>{
+          const next=step(at,d),target=f.cells[next];
+          return next>=0&&next!==path[i-1]&&(endpoints[id][next]==="exit" || (target && target.kind!=="belt" && target.dir===d));
+        });
+        if(targets.length===1)dir=targets[0];
+      }
+      edits[at]={kind:"belt",dir,...(entry!=null?{entry}:{})};
+    }
+    if(!Object.keys(edits).length)return false;
+    Object.assign(f.cells,edits);return true;
+  }
   function edit(f,id,op) {
+    if(op.type==="beltPath")return layBelt(f,id,op.path);
     const {at,to,type}=op;
     if (!Number.isInteger(at) || at<0 || at>=count) return false;
     const part=f.cells[at];
@@ -65,10 +111,10 @@ const FactoryRules = (() => {
       return true;
     }
     if (endpoints[id][at]) return false;
-    if (type==="rotate" && part) part.dir=(part.dir+1)%4;
+    if (type==="rotate" && part) {part.dir=(part.dir+1)%4;delete part.entry;}
     else if (type==="remove" && part) delete f.cells[at];
     else if (type==="move" && part && Number.isInteger(to) && to>=0 && to<count && !endpoints[id][to] && !f.cells[to]) {
-      f.cells[to]=part; delete f.cells[at];
+      f.cells[to]=part;delete part.entry;delete f.cells[at];
     } else if (type==="place" && !part && op.kind!=="wire" && allowed(id,f.groups).includes(op.kind)) {
       if (op.kind!=="belt" && Object.values(f.cells).some(cell=>cell.kind===op.kind)) return false;
       f.cells[at]={kind:op.kind,dir:0};
@@ -189,5 +235,5 @@ const FactoryRules = (() => {
     }else f.failures=Math.min(2,f.failures+1);
     return result;
   }
-  return {ids,width,height,count,recipes,endpoints,colors,unit,state,level,available,rate,stockAt,coins,settle,collect,step,allowed,edit,energized,simulate,test};
+  return {ids,width,height,count,recipes,endpoints,colors,unit,state,level,available,rate,stockAt,coins,settle,collect,step,direction,beltEntry,allowed,edit,energized,simulate,test};
 })();

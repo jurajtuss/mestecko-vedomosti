@@ -37,6 +37,27 @@ const bent=example("F1");
 for(const at of [20,21,22])delete bent.cells[at];
 for(const [at,kind,dir] of [[20,"belt",1],[28,"belt",0],[29,"wrap",0],[30,"belt",3],[22,"belt",0]])bent.cells[at]={kind,dir};
 assert.ok(R.simulate("F1",bent).ok);
+// A single gesture and consecutive taps must produce the same two bends.
+for(const id of R.ids){
+  const stroke=R.state({},id),tapped=R.state({},id);
+  const path=[1,2,10,11,3];
+  assert.ok(R.edit(stroke,id,{type:"beltPath",path}));
+  assert.ok(R.edit(tapped,id,{type:"beltPath",path:[1]}));
+  for(let i=1;i<path.length;i++)assert.ok(R.edit(tapped,id,{type:"beltPath",path:path.slice(i-1,i+1)}));
+  assert.deepEqual(tapped.cells,stroke.cells);
+  assert.deepEqual(path.map(at=>stroke.cells[at].dir),[0,1,0,3,3]);
+  const before=JSON.stringify(stroke);
+  for(const invalid of [[6,7,8],[6,14,13,14],[1,2,3],[-1],[40],[2,4]]){
+    assert.equal(R.edit(stroke,id,{type:"beltPath",path:invalid}),false);
+    assert.equal(JSON.stringify(stroke),before);
+  }
+}
+const drawn=example("F1");
+for(const at of [20,21,22])delete drawn.cells[at];
+drawn.cells[29]={kind:"wrap",dir:0};
+for(const path of [[19,20,28,29],[29,30,22,23]])assert.ok(R.edit(drawn,"F1",{type:"beltPath",path}));
+assert.ok(R.simulate("F1",drawn).ok);
+assert.equal(drawn.cells[20].entry,0);assert.equal(drawn.cells[20].dir,1);
 const soft=example("F1");soft.cells[19]=soft.cells[20];delete soft.cells[20];assert.equal(R.simulate("F1",soft).error.key,"soft");
 const missingCool=example("F1");delete missingCool.cells[19];
 const coolError=R.simulate("F1",missingCool).error;

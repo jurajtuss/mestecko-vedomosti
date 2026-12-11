@@ -5,7 +5,7 @@ export const symbols={
   source:"▤",sourceB:"▥",exit:"▦",power:"ϟ",belt:"➜",wire:"ϟ",mix:"◉",pour:"▼",cool:"❄",wrap:"▧",cut:"✂",sew:"✣",fill:"◒",check:"✓",finish:"✤",bow:"⋈",
   frame:"△",paint:"◐",wheel:"◎",pump:"↥",joinBike:"⚙",rollers:"◉",body:"▣",chip:"▦",joinBot:"⚙",charge:"ϟ",track:"⚑"
 };
-export function createScene(host,id,onCell,aimAtFloor) {
+export function createScene(host,id,onCell,isMoving) {
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.8));
   renderer.outputColorSpace=T.SRGBColorSpace;
@@ -93,7 +93,7 @@ export function createScene(host,id,onCell,aimAtFloor) {
     const head=mesh(a,geometry("arrow",()=>new T.ConeGeometry(.15,.23,3)),color,.34,offset,.02);
     head.rotation.z=-Math.PI/2;
   }
-  function machine(pos,k,dir,live,color){
+  function machine(pos,k,dir,live,color,entry){
     const [x,z]=pts(pos), g=group(parts,x,.01,z);g.userData.tile=pos;
     if(k==="source"||k==="sourceB"||k==="exit"){
       for(const dz of [-.29,0,.29])box(g,wood,0,.09,dz,.85,.16,.17);
@@ -116,10 +116,21 @@ export function createScene(host,id,onCell,aimAtFloor) {
       box(g,brass,0,.28,0,.68,.5,.5);cyl(g,iron,-.18,.56,0,.12,.13);cyl(g,iron,.18,.56,0,.12,.13);badge(g,k,.72);return;
     }
     if(k==="belt"){
-      g.rotation.y=-dir*Math.PI/2;
-      box(g,blue,0,.09,0,.96,.16,.57);
-      for(const dx of [-.38,-.2,0,.2,.38]){const roll=cyl(g,0x92a6a2,dx,.17,0,.09,.51);roll.rotation.x=Math.PI/2;}
-      arrow(g,0,cream,.235);return;
+      if(entry!=null && entry%2!==dir%2){
+        // Two half-belts meet at the corner. The arrow shows the outgoing leg.
+        for(const heading of [(entry+2)%4,dir]){
+          const arm=group(g);arm.rotation.y=-heading*Math.PI/2;
+          box(arm,blue,.23,.09,0,.54,.16,.54);
+          for(const dx of [.16,.36]){const r=cyl(arm,0x92a6a2,dx,.17,0,.09,.48);r.rotation.x=Math.PI/2;}
+        }
+        cyl(g,blue,0,.13,0,.52,.11);arrow(g,dir,cream,.24);
+      }else{
+        g.rotation.y=-dir*Math.PI/2;
+        box(g,blue,0,.09,0,.96,.16,.57);
+        for(const dx of [-.38,-.2,0,.2,.38]){const roll=cyl(g,0x92a6a2,dx,.17,0,.09,.51);roll.rotation.x=Math.PI/2;}
+        arrow(g,0,cream,.235);
+      }
+      return;
     }
     // Each silhouette depicts the action the machine performs.
     orb(g,0xc8b995,.04,.012,.05,.92,.026,.81);
@@ -294,7 +305,7 @@ export function createScene(host,id,onCell,aimAtFloor) {
         }
       }
       const fixed=FactoryRules.endpoints[id][i],cell=f.cells[i];
-      if(fixed || cell)machine(i,fixed||cell.kind,cell?.dir||0,live.has(i),FactoryRules.colors[f.color]);
+      if(fixed || cell)machine(i,fixed||cell.kind,cell?.dir||0,live.has(i),FactoryRules.colors[f.color],cell?.kind==="belt"?(cell.entry??FactoryRules.beltEntry(f,id,i)):null);
     });
     if(selected!=null)corners(selected,0x25816c);
     if(error?.pos>=0){
@@ -329,21 +340,26 @@ export function createScene(host,id,onCell,aimAtFloor) {
     renderer.setSize(w,h,false);draw();
   }
   const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0);
-  function click(e){
+  function floorAt(clientX,clientY){
     const r=renderer.domElement.getBoundingClientRect();
-    ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-2*(e.clientY-r.top)/r.height),camera);
-    const v=ray.ray.intersectPlane(floor,new T.Vector3());
-    if(!v)return;
+    if(!r.width||!r.height)return null;
+    ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,1-2*(clientY-r.top)/r.height),camera);
+    const v=ray.ray.intersectPlane(floor,new T.Vector3());if(!v)return null;
     const x=Math.floor(v.x+4),z=Math.floor(v.z+2.5);
-    const floorPos=x>=0&&x<8&&z>=0&&z<5?z*8+x:null;
-    // When placing parts, the visible floor grid determines where the part lands.
-    if(aimAtFloor()&&floorPos!=null){onCell(floorPos);return;}
-    for(const hit of ray.intersectObjects(parts.children,true)){
-      let node=hit.object;while(node&&node.parent!==parts)node=node.parent;
-      if(Number.isInteger(node?.userData.tile)){onCell(node.userData.tile);return;}
-    }
-    if(floorPos!=null)onCell(floorPos);
+    return x>=0&&x<8&&z>=0&&z<5?z*8+x:null;
   }
+  function tileAt(x,y){
+    const floorPos=floorAt(x,y);
+    // A tap on the model selects its machine. Dragging belts uses floorAt directly.
+    if(isMoving()&&floorPos!=null)return floorPos;
+    for(const hit of ray.intersectObjects(parts.children,true)){
+      if(hit.object.isSprite)continue;
+      let node=hit.object;while(node&&node.parent!==parts)node=node.parent;
+      if(Number.isInteger(node?.userData.tile))return node.userData.tile;
+    }
+    return floorPos;
+  }
+  function click(e){const at=tileAt(e.clientX,e.clientY);if(at!=null)onCell(at);}
   renderer.domElement.addEventListener("click",click);
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   function animate(from,to,fraction,color,action,dwell,reduced){
@@ -375,7 +391,15 @@ export function createScene(host,id,onCell,aimAtFloor) {
     cargo.position.set(x+(xx-x)*fraction,.92+(reduced?0:.05*Math.sin(fraction*Math.PI)),z+(zz-z)*fraction+.07);
     cargo.rotation.y=action==="track"?-.18+.32*Math.sin(dwell*Math.PI):0;draw();
   }
-  return {show,animate,resize,dispose(){
+  const traceOverlay=group(scene);
+  function preview(path){
+    traceOverlay.clear();
+    for(const i of path){
+      const [x,z]=pts(i);box(traceOverlay,0x50ac91,x,.16,z,.82,.055,.82);
+    }
+    draw();
+  }
+  return {show,animate,resize,floorAt,tileAt,preview,dispose(){
     observer.disconnect();renderer.domElement.removeEventListener("click",click);
     for(const g of geometries.values())g.dispose();
     for(const m of [...materials.values(),...labelCache.values()])m.dispose();

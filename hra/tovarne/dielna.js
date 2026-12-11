@@ -2,13 +2,12 @@
 
 const FactoryWorkshop = (() => {
   const R=FactoryRules;
-  const icons={source:"📦",sourceB:"📦",exit:"▤",power:"⚡",belt:"➜",wire:"ϟ",mix:"◉",pour:"▼",cool:"❄",wrap:"▧",cut:"✂",sew:"✣",fill:"◒",check:"✓",finish:"✤",bow:"⋈",frame:"△",paint:"◐",wheel:"◎",pump:"↥",joinBike:"⚙",rollers:"◉",body:"▣",chip:"▦",joinBot:"⚙",charge:"ϟ",track:"⚑"};
   const goods={F1:"🍫",F2:"🧸",F3:"🚲",F4:"🤖"};
   function inputName(id,k){
     if(k!=="source" && k!=="sourceB")return k;
     return ({F3:{source:"rawFrame",sourceB:"rawWheel"},F4:{source:"rawBody",sourceB:"rawChip"}})[id]?.[k] || k;
   }
-  const inputIcons={rawFrame:"△",rawWheel:"◎",rawBody:"▣",rawChip:"▦"};
+  const inputPictures={rawFrame:"frame",rawWheel:"wheel",rawBody:"body",rawChip:"chip"};
   const arrows=["→","↓","←","↑"];
   const plans={
     F1:[["mix","pour","cool","wrap"]], F2:[["cut","sew","fill","check","finish","bow"]],
@@ -27,6 +26,14 @@ const FactoryWorkshop = (() => {
   function button(key,callback,cls,caption){
     const b=node("button",cls,caption??t(key));
     b.type="button";b.dataset.action=key;b.onclick=callback;return b;
+  }
+  function picture(key){const icon=node("span","fw-picture fw-pic-"+key);icon.ariaHidden="true";return icon;}
+  function caption(b,key,text){b.replaceChildren(picture(key),node("span","fw-caption",text));}
+  function illustrated(key,callback,cls,text,art=key){
+    const b=button(key,callback,cls);caption(b,art,text??t(key));return b;
+  }
+  function firstTile(s,f){
+    return !s.playing && !s.error && s.tool===plans[s.id][0][0] && !Object.keys(f.cells).length?(s.id==="F1"||s.id==="F2"?17:9):null;
   }
   function activeIds(){
     const p=read()?.priebeh;
@@ -96,7 +103,7 @@ const FactoryWorkshop = (() => {
     const pile=Math.ceil(stock/(24*3600000*R.rate(s.id,l))*5);
     const signature=[f.rev,s.selected,s.error?.pos,l,Math.round(night*25),pile].join("/");
     if(force || s.sceneKey!==signature){
-      s.scene.show(f,s.selected,s.error,night);
+      s.scene.show(f,s.selected??firstTile(s,f),s.error,night);
       s.sceneKey=signature;
     }
   }
@@ -105,24 +112,24 @@ const FactoryWorkshop = (() => {
     s.tools.replaceChildren();
     s.unlock.hidden=f.groups>=R.recipes[s.id].length-1;
     s.unlock.disabled=s.playing;
-    if(!s.unlock.hidden)s.unlock.textContent="🔒 "+t("unlock")+" · "+R.recipes[s.id][f.groups+1].map(t).join(" + ");
+    if(!s.unlock.hidden)caption(s.unlock,"unlock",t("unlock")+" · "+R.recipes[s.id][f.groups+1].map(t).join(" + "));
     for(const k of R.allowed(s.id,f.groups)){
-      const b=button(k,()=>{
-        s.tool=k==="wire" && s.tool===k?null:k;s.moving=false;s.selected=null;
-        status(s,t(s.tool===null?"selectTile":k==="wire"?"wireHelp":"chooseCell"));render(s);
-      },"fw-part",icons[k]+" "+t(k));
+      const b=illustrated(k,()=>{
+        s.tool=k==="wire" && s.tool===k?null:k;s.moving=false;s.selected=null;s.beltTail=null;
+        status(s,t(s.tool===null?"selectTile":k==="wire"?"wireHelp":k==="belt"?"guideBelt":"chooseCell"));render(s);
+      },"fw-part");
       b.setAttribute("aria-pressed",String(s.tool===k));s.tools.append(b);
     }
     s.actions.replaceChildren();
     if(f.cells[s.selected]){
       for(const k of ["rotate","move","remove"]){
-        s.actions.append(button(k,()=>{if(k==="move"){s.moving=true;status(s,t("chooseMove"));}
-          else apply(s,{type:k,at:s.selected});},"",({rotate:"↻ ",move:"✥ ",remove:"× "})[k]+t(k)));
+        s.actions.append(illustrated(k,()=>{s.beltTail=null;if(k==="move"){s.moving=true;status(s,t("chooseMove"));}
+          else apply(s,{type:k,at:s.selected});},""));
       }
     }
     if(s.id==="F3" && f.cells[s.selected]?.kind==="wheel"){
       for(const count of [1,2]){
-        const b=button("wheelBatch",()=>apply(s,{type:"wheelBatch",at:count}),"","◎ ×"+count);
+        const b=illustrated("wheelBatch",()=>apply(s,{type:"wheelBatch",at:count}),"","×"+count,"wheel");
         b.ariaLabel=t("wheel")+" ×"+count;
         b.setAttribute("aria-pressed",String((f.wheelBatch??2)===count));s.actions.append(b);
       }
@@ -136,7 +143,8 @@ const FactoryWorkshop = (() => {
     }
     s.hint.hidden=f.failures<2;s.run.disabled=s.playing;
     s.area.inert=s.playing;s.tools.inert=s.playing;s.actions.inert=s.playing;
-    s.layout.textContent=t(s.usePlan&&s.scene?"view3d":"plan");
+    const view=s.usePlan&&s.scene?"view3d":"plan";caption(s.layout,view,t(view));
+    s.area.dataset.paint=String(s.tool==="belt" && !s.moving);
     s.layout.hidden=!s.scene;s.host.hidden=s.usePlan;s.board.hidden=!s.usePlan;
     s.area.setAttribute("aria-busy",String(!s.scene && !s.usePlan));
     s.board.replaceChildren();
@@ -144,12 +152,20 @@ const FactoryWorkshop = (() => {
       const c=f.cells[i],k=R.endpoints[s.id][i] || c?.kind;
       const label=inputName(s.id,k);
       const b=button("tile",()=>tap(s,i),"fw-tile","");
-      const sign=c?.kind==="belt"?arrows[c.dir]:inputIcons[label] || icons[k] || "·";
-      b.append(node("span","fw-glyph",sign));
+      const sign=c?.kind==="belt"?arrows[c.dir]:"·";
+      if(c && c.kind!=="belt")b.append(picture(c.kind));
+      else if(k && k!=="belt")b.append(picture(inputPictures[label] || (k==="exit"?s.id:k)));
+      else b.append(node("span","fw-glyph",sign));
+      if(c?.kind==="belt"){
+        const entry=c.entry??R.beltEntry(f,s.id,i);
+        if(entry!=null && entry%2!==c.dir%2){
+          const elbow=node("span","fw-elbow");elbow.style.setProperty("--in",((entry+2)%4)*90+"deg");elbow.style.setProperty("--out",c.dir*90+"deg");b.prepend(elbow);
+        }
+      }
       if(c && c.kind!=="belt")b.append(node("small","fw-dir",arrows[c.dir]));
       if(f.wires.includes(i))b.append(node("small","fw-wire","ϟ"));
       b.dataset.pos=i;b.title=b.ariaLabel=(i%8+1)+","+(Math.floor(i/8)+1)+(k?" · "+t(label):"")+(c?" "+arrows[c.dir]:"")+(f.wires.includes(i)?" · "+t("wire"):"");
-      b.dataset.selected=String(i===s.selected);b.dataset.error=String(i===s.error?.pos);s.board.append(b);
+      b.dataset.selected=String(i===(s.selected??firstTile(s,f)));b.dataset.error=String(i===s.error?.pos);s.board.append(b);
     }
     drawScene(s,f,true);if(!s.usePlan)s.scene?.resize();
   }
@@ -162,21 +178,139 @@ const FactoryWorkshop = (() => {
     }).finally(()=>s.busy=false);
     if(current!==s)return;
     if(ok){
-      s.selected=op.type==="remove"?null:op.type==="move"?op.to:["color","wheelBatch"].includes(op.type)?s.selected:op.at;
-      s.moving=false;s.error=null;status(s,t("saved"));render(s);
-    }else status(s,t("moveBlocked"));
+      if(op.type==="beltPath"){
+        const tip=op.path.at(-1),end=get(s).cells[tip];
+        s.beltTail=end?.kind==="belt"?tip:null;s.selected=end?tip:null;
+      }else{
+        s.beltTail=null;
+        s.selected=op.type==="remove"?null:op.type==="move"?op.to:["color","wheelBatch"].includes(op.type)?s.selected:op.at;
+      }
+      s.moving=false;s.error=null;status(s,t(op.type==="beltPath"?"beltNext":"saved"));render(s);
+    }else status(s,t(op.type==="beltPath"?"beltBlocked":"moveBlocked"));
   }
   function tap(s,i){
-    if(s.playing || s.busy || s.question.open)return;
+    if(s.playing || s.busy || s.question.open || s.guide.open)return;
     if(s.moving){apply(s,{type:"move",at:s.selected,to:i});return;}
     if(s.tool==="wire"){apply(s,{type:"wire",at:i});return;}
     const f=get(s);
+    if(s.tool==="belt"){
+      if(s.beltTail!=null && R.direction(s.beltTail,i)>=0){
+        apply(s,{type:"beltPath",path:[s.beltTail,i]});return;
+      }
+      if(!f.cells[i] && !R.endpoints[s.id][i]){apply(s,{type:"beltPath",path:[i]});return;}
+      if(f.cells[i]?.kind==="belt" && s.beltTail!==i){
+        s.selected=s.beltTail=i;status(s,t("beltNext"));render(s);return;
+      }
+      s.beltTail=null;
+    }
     if(f.cells[i]){
       s.selected=i;s.tool=null;status(s,t(f.cells[i].kind)+" "+arrows[f.cells[i].dir]);render(s);return;
     }
     if(R.endpoints[s.id][i]){status(s,t(inputName(s.id,R.endpoints[s.id][i])));return;}
     if(s.tool)apply(s,{type:"place",at:i,kind:s.tool});
     else{status(s,t("controls"));s.selected=null;render(s);}
+  }
+  function setupBeltGesture(s){
+    let stroke=null,suppressClick=false,previewKey="";
+    const pos=(x,y)=>{
+      if(!s.usePlan)return s.scene?.floorAt(x,y)??null;
+      const tile=document.elementFromPoint(x,y)?.closest(".fw-tile");
+      return tile && s.board.contains(tile)?Number(tile.dataset.pos):null;
+    };
+    function preview(path){
+      const key=path.join("/");if(key===previewKey)return;previewKey=key;
+      for(const tile of s.board.children)tile.classList.toggle("fw-route",path.includes(Number(tile.dataset.pos)));
+      if(!s.usePlan)s.scene?.preview(path);
+    }
+    function append(at){
+      const path=stroke.path,last=path.at(-1);
+      if(at==null||last===at)return;
+      if(path.length>1&&at===path.at(-2)){path.pop();return;}
+      if(R.direction(last,at)<0){
+        // A diagonal crosses a grid vertex. Fill the intervening edge in the direction of travel.
+        if(Math.abs(last%8-at%8)!==1 || Math.abs((last>>3)-(at>>3))!==1){stroke.invalid=true;return;}
+        const corner=(last>>3)*8+at%8,other=(at>>3)*8+last%8;
+        const blocked=n=>get(s).cells[n]||R.endpoints[s.id][n]||path.includes(n);
+        path.push(blocked(corner)&&!blocked(other)?other:corner);
+      }
+      path.push(at);
+    }
+    function sample(e){
+      const dx=e.clientX-stroke.x,dy=e.clientY-stroke.y,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/5));
+      for(let j=1;j<=steps;j++)append(pos(stroke.x+dx*j/steps,stroke.y+dy*j/steps));
+      stroke.x=e.clientX;stroke.y=e.clientY;
+    }
+    s.area.addEventListener("pointerdown",e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      suppressClick=false;
+      if(s.tool!=="belt"||s.moving||s.busy||s.playing)return;
+      const at=pos(e.clientX,e.clientY);if(at==null)return;
+      stroke={id:e.pointerId,x:e.clientX,y:e.clientY,path:[at],drag:false,invalid:false};
+    });
+    // Claim touch painting from the beginning so the browser does not treat the stroke as a fling.
+    s.area.addEventListener("touchstart",e=>{if(stroke&&e.cancelable)e.preventDefault();},{passive:false});
+    s.area.addEventListener("pointermove",e=>{
+      if(!stroke||stroke.id!==e.pointerId)return;
+      sample(e);
+      if(!stroke.drag && stroke.path.length>1){
+        stroke.drag=true;s.area.setPointerCapture(e.pointerId);
+      }
+      if(stroke.drag){e.preventDefault();preview(stroke.path);}
+    });
+    function end(e,cancel){
+      if(!stroke||stroke.id!==e.pointerId)return;
+      if(!cancel)sample(e);
+      const {path,invalid,drag}=stroke;stroke=null;
+      if(!drag&&path.length===1){
+        if(!cancel && e.pointerType==="touch"){
+          suppressClick=true;
+          const at=s.usePlan?path[0]:s.scene?.tileAt(e.clientX,e.clientY);
+          if(at!=null)tap(s,at);
+        }
+        return;
+      }
+      suppressClick=true;preview([]);
+      if(cancel)return;
+      if(invalid){status(s,t("beltBlocked"));return;}
+      if(s.beltTail!=null && s.beltTail!==path[0] && !path.includes(s.beltTail) && R.direction(s.beltTail,path[0])>=0)path.unshift(s.beltTail);
+      apply(s,{type:"beltPath",path});
+    }
+    s.area.addEventListener("pointerup",e=>end(e,false));
+    s.area.addEventListener("pointercancel",e=>end(e,true));
+    s.area.addEventListener("touchend",e=>{if(suppressClick&&e.cancelable)e.preventDefault();},{passive:false});
+    s.area.addEventListener("click",e=>{if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();}},true);
+  }
+  function guideWords(s){
+    const first=s.id==="F1"?"guideFirst":"guideFirstOther";
+    return (Object.keys(get(s).cells).length?"":t(first)+" ")+t("guideMachines");
+  }
+  function guide(s){
+    const d=node("dialog","fw-guide fw-question");d.ariaLabel=t("howTo");
+    const content=node("div","fw-question-body");
+    const title=node("h3","",t(s.id));content.append(title);
+    const goal=node("div","fw-guide-goal");goal.append(picture(s.id),node("strong","",t("goal"+s.id)));content.append(goal);
+    const list=node("ol","fw-steps"),first=plans[s.id][0][0];
+    for(const [art,text] of [[first,guideWords(s)],["belt",t("guideBelt")],["run",t("guideRun")]]){
+      const li=node("li"),label=node("span","",text);if(art===first)s.guideStep=label;
+      const visual=picture(art);
+      if(art==="belt"){
+        visual.className="fw-bend-demo";
+        for(const arrow of ["→","↴","↓"])visual.append(node("i","",arrow));
+      }
+      li.append(visual,label);list.append(li);
+    }
+    content.append(list);
+    async function dismiss(){
+      if(start.disabled)return;
+      start.disabled=true;
+      try{if(!get(s).guideSeen)await change(s,f=>{f.guideSeen=true;return true;});}
+      finally{start.disabled=false;if(d.open)d.close();}
+    }
+    const footer=node("div","fw-question-footer"),start=illustrated("startBuilding",dismiss,"fw-primary");
+    s.guideButton=start;
+    footer.append(start);d.append(content,footer);
+    d.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
+    return d;
   }
   function recordAnswer(p,item,credit){
     const sub=item.subject, math=sub==="matematika", rec=math?stavMatematiky(p):MestoPredmety.stateFor(p,sub);
@@ -312,37 +446,38 @@ const FactoryWorkshop = (() => {
   }
   function open(id){
     const state=read();if(!state || !R.available(state.priebeh,id) || current)return;
-    const d=node("dialog","fw-dialog"),s={id,cfg:confKey(state),dialog:d,selected:null,tool:"belt",usePlan:false,rev:0};
+    const d=node("dialog","fw-dialog"),s={id,cfg:confKey(state),dialog:d,selected:null,tool:plans[id][0][0],beltTail:null,usePlan:false,rev:0};
     current=s;d.lang=locale();d.setAttribute("aria-labelledby","fw-title");
     const bar=node("header","fw-bar"),heading=node("div"),title=node("h2","",t(id));
     title.id="fw-title";heading.append(title,s.stats=node("span","fw-stats"));
-    bar.append(heading,button("close",()=>d.close(),"fw-close","×"));bar.lastChild.ariaLabel=t("close");
+    const help=illustrated("howTo",()=>{s.guideStep.textContent=guideWords(s);caption(s.guideButton,"howTo",t("helpClose"));s.guide.showModal();},"fw-help");
+    bar.append(heading,help,button("close",()=>d.close(),"fw-close","×"));bar.lastChild.ariaLabel=t("close");
     const recipe=node("div","fw-recipe");
-    recipe.ariaLabel=t("recipe");plans[id].forEach((line,i)=>{
+    recipe.append(node("strong","fw-goal",t("goal"+id)));recipe.ariaLabel=t("recipe");plans[id].forEach((line,i)=>{
       const row=node("span");if(i)row.append(" / ");
-      line.forEach((k,j)=>{if(j)row.append(" → ");const item=node("span","",icons[k]+" "+t(k));row.append(item);});recipe.append(row);
+      line.forEach((k,j)=>{if(j)row.append(" → ");const item=node("span","fw-recipe-part");item.append(picture(k),t(k));row.append(item);});recipe.append(row);
     });
-    recipe.append(" → "+goods[id]);
+    recipe.append(" → ",picture(id));
     s.area=node("div","fw-area");s.host=node("div","fw-host");s.board=node("div","fw-board");
     s.host.dataset.loading=t("loading");s.area.append(s.host,s.board);s.host.setAttribute("aria-label",t("view3d"));
     s.layout=button("plan",()=>{s.usePlan=!s.usePlan;render(s);},"fw-view");
     const side=node("div","fw-side");
     s.tools=node("div","fw-tools");s.actions=node("div","fw-actions");
     s.actions.setAttribute("role","group");s.actions.ariaLabel=t("actions");
-    s.status=node("p","fw-status",t("controls"));s.status.setAttribute("role","status");
-    s.run=button("run",()=>run(s),"fw-primary","▶ "+t("run"));s.hint=button("hint",()=>hint(s));
+    s.status=node("p","fw-status",t(firstTile(s,get(s))!=null?(id==="F1"?"guideFirst":"guideFirstOther"):"controls"));s.status.setAttribute("role","status");
+    s.run=illustrated("run",()=>run(s),"fw-primary");s.hint=illustrated("hint",()=>hint(s));
     const commands=node("div","fw-commands");commands.append(s.run,s.hint,s.layout);
     s.unlock=button("unlock",()=>ask(s),"fw-unlock");
     const shelf=node("div","fw-shelf");shelf.append(s.actions,s.tools);
     side.append(s.status,s.unlock,shelf,commands);
     s.question=node("dialog","fw-question");s.question.ariaLabel=t("unlock");
-    const body=node("div","fw-body");body.append(s.area,side);d.append(bar,recipe,body,s.question);
-    document.body.append(d);d.showModal();render(s);
+    const body=node("div","fw-body");body.append(s.area,side);s.guide=guide(s);d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);
+    document.body.append(d);d.showModal();render(s);if(!get(s).guideSeen)s.guide.showModal();
     d.addEventListener("close",e=>{if(e.target!==d)return;current=null;s.scene?.dispose();d.remove();refreshMap();});
-    import("./scena.mjs?v=tovarne-2").then(module=>{
+    import("./scena.mjs?v=tovarne-obrazky-3").then(module=>{
       if(current!==s)return;s.host.hidden=false;
-      s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>Boolean(s.moving||s.tool));s.usePlan=false;render(s);
+      s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>s.moving);s.usePlan=false;render(s);
     }).catch(()=>{if(current===s){s.usePlan=true;render(s);}});
   }
-  return {open,bind,refreshMap,mapTitle,activeIds,placeCrate};
+  return {open,bind,refreshMap,mapTitle,activeIds,placeCrate,picture};
 })();

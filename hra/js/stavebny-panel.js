@@ -522,8 +522,15 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   function goalStrip(strip,state) {
     const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
     const treningy=MestoStavba.treningy(state,goals), words=pokracovanieStavby[code];
-    const workshops=FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)&&!state.priebeh.tovarne3d?.[id]?.active);
-    const key=JSON.stringify([code,goals,treningy,workshops]);
+    const city=MestoStavba.city(state.priebeh),games=[];
+    if(state.priebeh.prvyDom==null){
+      if(MestoStavba.built(city,"GAR"))games.push("GAR");
+      if(K8Pohar.canEnter(state))games.push("TR");
+      if(MestoStavba.progress(city,"STD")===5)games.push("STD");
+      games.push(...FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)));
+      if(city.steps.auto>=MestoMini.kinds.vystava.need)games.push("vystava");
+    }
+    const key=JSON.stringify([code,goals,treningy,games]);
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
     const boloOtvorene=strip.querySelector("details")?.open;
@@ -531,21 +538,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const stavanie=goals.length>0;
     const title=stavanie?vyberStavby[code][0]:words[1];
     strip.setAttribute("aria-label",title);
-    if(workshops.length){
-      const invite=node("div",undefined,"fw-invite");
-      const name=id=>FactoryText.get(code,id);
-      const launch=action(workshops.length===1?"⚙ "+name(workshops[0])+" · "+name("open"):"⚙ "+name("open"),
-        ()=>FactoryWorkshop.open(select?.value || workshops[0]));
-      let select=null;
-      if(workshops.length>1){
-        select=document.createElement("select");select.setAttribute("aria-label",name("workshop"));
-        for(const id of workshops)select.add(new Option(name(id),id));
-        invite.append(select);
-      }
-      invite.append(launch);strip.append(invite);
-    }
-    if(!goals.length && !treningy.length)return;
-    strip.append(node("h2",title,"ciel-pokyn"));
+    if(stavanie)strip.append(node("h2",title,"ciel-pokyn"));
     const choices=node("div",undefined,"ciel-volby");
     for(const goal of goals){
       const title=goal.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(goal.id,conf);
@@ -568,7 +561,24 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       choices.append(button);
     }
     if(choices.childElementCount)strip.append(choices);
+    if(games.length){
+      const section=node("section",undefined,"mini-section"),heading=node("h2",FactoryText.get(code,"minigames"),"ciel-pokyn");
+      const list=node("div",undefined,"mini-tiles");
+      for(const id of games){
+        const factory=FactoryRules.ids.includes(id);
+        const name=factory?FactoryText.get(code,id):id==="vystava"?hernyText(conf,...MestoMini.kinds.vystava.name):nazovStavby(id,conf);
+        const tile=action("",()=>{
+          if(factory)FactoryWorkshop.open(id);
+          else if(id==="GAR")window.aktivnyOstrov?.selectObject(id);
+          else document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
+        });
+        tile.className="mini-tile";tile.dataset.game=id;
+        tile.append(FactoryWorkshop.picture(id),node("span",name));list.append(tile);
+      }
+      section.append(heading,list);strip.append(section);
+    }
     if(treningy.length){
+      if(!stavanie)strip.append(node("h2",words[1],"ciel-pokyn"));
       const more=document.createElement(stavanie?"details":"div");
       more.className="dalsie-otazky";
       if(stavanie){

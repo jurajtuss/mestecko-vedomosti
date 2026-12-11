@@ -508,6 +508,11 @@ function pripravitMestoPanel({read,write,writeTown,panel,writeCar,canWriteCar,re
     location.assign("../preteky/index.html");
   }
   document.addEventListener("mesto:mini",e=>{
+    if(e.detail==="vystava"){
+      open("games","vystava");
+      if(!MestoMini.active(read().priebeh))save(s=>MestoMini.start(s,"vystava"));
+      return;
+    }
     if(e.detail==="TR"){openCup();return;}
     if(e.detail==="STD"){globalThis.MestoFutbalVstup?.open(read());return;}
     open("games",e.detail==="GAR"?"vystava":undefined);
