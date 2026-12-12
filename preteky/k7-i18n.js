@@ -13,6 +13,17 @@ const K7Text=(()=>{
  };
  for(const [l,[continueLeg,useShort,saveShort]] of Object.entries(compact))
   Object.assign(strings[l],{continueLeg,useShort,saveShort});
+ const raceNames={
+  sk:['Šprintér','Technik','Vytrvalec','Odložiť na neskôr','Do čela ti chýbalo {gap}. Skús to znova!','Nitro'],
+  en:['Sprinter','Technician','Endurance','Save for later','Only {gap} behind the leader. Try again!','Nitro'],
+  de:['Sprinter','Techniker','Ausdauerfahrer','Für später aufheben','Dir fehlten {gap} zur Spitze. Versuch es noch einmal!','Nitro'],
+  ru:['Спринтер','Техник','Стайер','Оставить на потом','До лидера не хватило {gap}. Попробуй ещё раз!','Нитро'],
+  'zh-Hans':['冲刺手','弯道高手','耐力车手','留到稍后','距离第一名只差{gap}。再试一次吧！','氮气'],
+  ja:['スプリンター','コーナーの達人','持久型','あとで使う','トップとの差は{gap}。もう一度挑戦しよう！','ニトロ'],
+  hi:['तेज़ धावक','मोड़ का माहिर','दमदार धावक','बाद के लिए रखो','पहले स्थान से {gap} पीछे। फिर कोशिश करो!','नाइट्रो']
+ };
+ for(const [l,[sprinter,technician,stayer,saveShort,gap,nitro]] of Object.entries(raceNames))
+  Object.assign(strings[l],{sprinter,technician,stayer,saveShort,gap,nitro});
  let lang="sk";
  const known=l=>Object.hasOwn(strings,l);
  const t=(key,data={},l=lang)=>strings[l]?.[key]?.replace(/\{(\w+)\}/g,(_,n)=>String(data[n]??""))??"";

@@ -9,76 +9,207 @@ const K5View=(()=>{
   const [T,{GLTFLoader}]=await Promise.all([import(m),import(v)]);
   for(const z of urls)URL.revokeObjectURL(z);
   const loader=new GLTFLoader(), specs=[{id:profile.id,tier:profile.stage,paint:profile.paint},...opponents];
-  const [g,...nodes]=await Promise.all([loader.loadAsync("track.glb"),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))]);
-  const scene=new T.Scene();scene.background=new T.Color('#b6d0bc');const track=g.scene;
-  // Approved K7 art retains four author previews, not participants. No K4 road is loaded.
-  const removed=[];track.traverse(n=>{if(/^K4_R0[0-3]_(?:TY_APPROVED_ROADSTER_S0|SUPER_PROXY)$/.test(n.name))removed.push(n);});
-  if(removed.length!==4)throw Error('Schválená dráha L4 nemá očakávanú štruktúru.');
-  removed.forEach(o=>o.removeFromParent());scene.add(track);
-  const removedNames=removed.map(o=>o.name),artNodes=track.getObjectsByProperty("isMesh",true).filter(n=>n.name.startsWith("ART_K7_")).length;
-  const trackLevel=Number.isInteger(profile.trackLevel)&&profile.trackLevel>=1&&profile.trackLevel<=5?profile.trackLevel:1;
-  const scenery=K12TrackArt.build(T,track,trackLevel,ROUTE_K5);
-  const fleet=nodes.map(n=>n.root), visualScale=K12TrackArt.scale;
-  // Only here, after loading a fresh instance, not in the Garage assets or
-  // motion sampler. All local children (including nitro) inherit the scale.
-  fleet.forEach(o=>{o.scale.multiplyScalar(visualScale);scene.add(o);});
-  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-  renderer.domElement.setAttribute('aria-label',K7Text.t('canvasAria'));view.prepend(renderer.domElement);
-  scene.add(new T.HemisphereLight('#fff0d6','#668976',2.2));
-  const sun=new T.DirectionalLight('#fff3db',1.8);sun.position.set(-21,32,-40);scene.add(sun);
-  const z=new T.DirectionalLight('#dfebff',.52);z.position.set(33,14,24);scene.add(z);
-  const patches=fleet.map((_,i)=>{
-   const holder=new T.Group(),flat=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:'#394d48',transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
-   flat.rotation.x=-Math.PI*.5;flat.scale.set(motion.width[i]*.56*visualScale,motion.length[i]*.49*visualScale,1);
-   holder.add(flat);scene.add(holder);return holder;
-  });
-  const camera=new T.PerspectiveCamera(46,1,.1,350),tag=$('player-tag');
-  const nitro=K10NitroVyfuk.create(T,fleet[0],profile.id,window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const unit=(x,y,z)=>new T.Vector3(x,z,-y);
-  const from=a=>unit(a[0],a[1],a[2]);
-  let last=null, bounds=null,draws=0,W=0,H=0;
-  function paint(poses,ix,driving,nitroProgress=null){
-   last={poses,ix,driving,nitroProgress};
-   nitro.paint(driving?nitroProgress:null);
-   const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
-   if(w!==W||h!==H){renderer.setSize(w,h,false);W=w;H=h;}
-   camera.aspect=w/h;
-   const who=poses[0],loc=unit(who.x,who.y,0),go=unit(who.fx,who.fy,0),side=unit(-who.fy,who.fx,0);
-   poses.forEach((v,i)=>{
-    const o=fleet[i],f=patches[i];
-    o.position.copy(unit(v.x,v.y,ROUTE_K5.world_road_z_m));o.rotation.set(0,Math.atan2(-v.fx,v.fy),0);o.updateMatrixWorld(true);
-    f.position.copy(o.position);f.position.y=.047;f.rotation.y=o.rotation.y;
-   });
-   const fixed=!driving&&({0:'START',7:'OBLUK',9:'ROVINKA',10:'CIEL'})[ix],ref=fixed&&K4_SCENA.shots[fixed];
-   if(ref){camera.fov=ref.fov;camera.position.copy(from(w/h<1.24?ref.portraitCamera:ref.camera));camera.lookAt(from(ref.target));}
-   else{
-    camera.fov=47;
-    const eye=loc.clone().addScaledVector(go,-14.5).addScaledVector(side,-7.2);eye.y=7.6;
-    camera.position.copy(eye);
-    const aim=loc.clone().addScaledVector(go,5.6);aim.y=.6;camera.lookAt(aim);
-   }
-   camera.updateProjectionMatrix();camera.updateMatrixWorld();
-   if(!driving){
-    // Widen the view adaptively rather than altering the model geometry.
-    const tip=fleet[0].position.clone(), xs=poses.map(o=>o.x),ys=poses.map(o=>o.y);
-    const mean=unit(xs.reduce((a,b)=>a+b)/4,ys.reduce((a,b)=>a+b)/4,.6);
-    // Keep an authentic camera orientation for the checkpoint; only retreat/point at the field as needed.
-    for(let i=0;i<9;i++){
-     if(fleet.every(o=>{const at=o.position.clone().add(new T.Vector3(0,.65,0)).project(camera);return Math.abs(at.x)<.80&&Math.abs(at.y)<.77&&at.z>-1&&at.z<1;}))break;
-     camera.position.copy(mean.clone().add(camera.position.clone().sub(mean).multiplyScalar(1.16)));camera.lookAt(mean);camera.updateMatrixWorld();
+  const [{buildIsland},{background},{circuit},{finishShow},...nodes]=await Promise.all([
+    import('./ukazky/ostrov.mjs?v=riviera'),import('./ukazky/horizont.mjs?v=riviera'),
+    import('./riviera.mjs'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
+  ]);
+  const scene=new T.Scene(),group=new T.Group();scene.add(group);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const place=K5Save.raw()?.priebeh?.rodic?.miesto??null;
+  MestoCas.setPlace(place);
+  const {night,phase}=MestoCas.here(),level=profile.trackLevel;
+  const mix=(day,dusk)=>new T.Color(day).lerp(new T.Color(dusk),night);
+  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  // Do not queue dozens of full WebGL frames on a busy GPU. Poll the last fence
+  // without blocking the main thread. Stops and the final frame always render.
+  const gl=renderer.getContext();
+  let fence=null,submitted=0,slowFrames=0;
+  function available(){
+    if(!fence)return true;
+    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return false;
+    gl.deleteSync(fence);fence=null;
+    const ms=performance.now()-submitted;
+    if(ms>70&&ms<700)slowFrames++;else slowFrames=0;
+    if(slowFrames>=4&&renderer.getPixelRatio()>.75){
+      renderer.setPixelRatio(Math.max(.75,renderer.getPixelRatio()*.8));slowFrames=0;
     }
-   }
-   renderer.render(scene,camera);draws++;
-   const pt=fleet[0].position.clone().add(new T.Vector3(0,1.70*visualScale,0)).project(camera);
-   tag.hidden=!(Math.abs(pt.x)<.92&&Math.abs(pt.y)<.91&&pt.z>=-1&&pt.z<=1);
-   if(!tag.hidden){tag.style.left=((pt.x*.5+.5)*w)+"px";tag.style.top=((.5-pt.y*.5)*h)+"px";}
-   bounds={w,h,draws,triangles:renderer.info.render.triangles,poses,stage:profile.stage,variants:opponents.map(p=>[p.id,p.tier]),
-    position:fleet.map(o=>o.position.toArray()),art:trackLevel===4?"L4_K7":"L"+trackLevel+"_K1",trackLevel,sceneryNodes:scenery.shown,sceneryExtraNodes:scenery.extraNodes,sceneryDetail:scenery.metrics,removed:removedNames,artNodes,models:nodes.map(n=>n.info),nitro:nitro.inspect()};
+    return true;
   }
-  const observer=new ResizeObserver(()=>{if(last)paint(last.poses,last.ix,last.driving,last.nitroProgress);});
+  function draw(){
+    submitted=performance.now();renderer.render(scene,camera);
+    if(fence)gl.deleteSync(fence);
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    gl.flush();
+  }
+  renderer.setPixelRatio(Math.min(1.35,devicePixelRatio||1));
+  renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-label',K7Text.t('canvasAria'));
+  view.prepend(renderer.domElement);
+  const camera=new T.PerspectiveCamera(46,1,.065,480);
+  scene.background=mix('#5a9ed6','#0a193b');
+  scene.fog=new T.FogExp2(mix('#ffefce','#14284f'),.0054+night*.004);
+  const hemi=new T.HemisphereLight(mix('#fff2d6','#7c9ed5'),mix('#a1b5b4','#574d6a'),1.88-.23*night);
+  const sun=new T.DirectionalLight(mix('#fff0d6','#91bbec'),2.24-1.11*night);
+  if(night>0&&night<1)sun.color.lerp(new T.Color(phase==='svitanie'?'#ffcc85':'#ff9361'),3*night*(1-night));
+  sun.position.set(29,50,-29);
+  const rim=new T.DirectionalLight('#b7dbf7',.96-.47*night);rim.position.set(-5,5,12);
+  scene.add(hemi,sun,rim);
+  const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+  const pos=(s,lane=0,y=0)=>{const a=motion.pose(s,lane);return vec(a.x,y,-a.y)};
+  const forward=s=>pos(s+.85).sub(pos(s-.85)).normalize();
+  const half=s=>ROUTE_K5.half[(Math.round(s/motion.T*ROUTE_K5.half.length)%ROUTE_K5.half.length+ROUTE_K5.half.length)%ROUTE_K5.half.length];
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const brush=canvas.getContext('2d'),fade=brush.createRadialGradient(64,64,3,64,64,64);
+  fade.addColorStop(0,'#fff');fade.addColorStop(.52,'#ffffffaa');fade.addColorStop(1,'#ffffff00');
+  brush.fillStyle=fade;brush.fillRect(0,0,128,128);
+  const white=new T.CanvasTexture(canvas),contact=white.clone();
+  const ink=document.createElement('canvas');ink.width=ink.height=128;
+  const inkCtx=ink.getContext('2d');inkCtx.drawImage(canvas,0,0);inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle='#1d1722';inkCtx.fillRect(0,0,128,128);
+  contact.source=new T.Source(ink);contact.needsUpdate=true;
+  const art={T,group,pos,half,forward,v:vec,sharp:false,contact,level,night,dawn:phase==='svitanie',extras:circuit};
+  const sky=background(art),island=buildIsland(art);
+  const details=group.children.filter(o=>o.userData.detail);
+  const plane=new T.PlaneGeometry(1,1);
+  function pool(root,z,w,d,color,opacity,map=white){
+    const glow=new T.Mesh(plane,new T.MeshBasicMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:map===white?T.AdditiveBlending:T.NormalBlending}));
+    glow.position.set(0,.026,z);glow.rotation.x=-Math.PI/2;glow.scale.set(w,d,1);root.add(glow);return glow;
+  }
+  function wheelsFor(root,id){
+    const wheels=[];
+    if(id!=='roadster'){
+      root.traverse(n=>{if(n.name.startsWith('KOTVA_KOLESA_'))wheels.push(n);});
+    }else{
+      const anchors=[1,2,3,4].map(n=>root.getObjectByName('WHEEL_ANCHOR_'+n).position);
+      for(const anchor of anchors){const pivot=new T.Group();pivot.position.copy(anchor);root.add(pivot);wheels.push(pivot);}
+      // The roadster groups all four wheel meshes by material. Split triangle
+      // indices once on the instance, retaining upgrade visibility and UVs.
+      for(const o of root.children.filter(node=>node.visible&&/^(K29_02_0[0-3]|S01_SPORT_DISKY)$/.test(node.name))){
+        o.updateMatrixWorld(true);root.updateMatrixWorld(true);
+        o.traverse(child=>{
+          if(!child.isMesh)return;
+          const relative=root.matrixWorld.clone().invert().multiply(child.matrixWorld);
+          const geo=child.geometry.clone().applyMatrix4(relative),p=geo.attributes.position;
+          const indices=geo.index?.array??Array.from({length:p.count},(_,i)=>i);
+          const sets=anchors.map(()=>[]),point=vec();
+          for(let j=0;j<indices.length;j+=3){
+            point.fromBufferAttribute(p,indices[j]);
+            const dist=anchors.map(a=>a.distanceToSquared(point));
+            sets[dist.indexOf(Math.min(...dist))].push(indices[j],indices[j+1],indices[j+2]);
+          }
+          sets.forEach((set,k)=>{
+            if(!set.length)return;
+            const a=anchors[k],g=geo.clone();g.setIndex(set);g.translate(-a.x,-a.y,-a.z);
+            wheels[k].add(new T.Mesh(g,child.material));
+          });
+          geo.dispose();
+        });
+        o.visible=false;
+      }
+    }
+    return wheels.map(o=>({o,base:o.quaternion.clone(),r:Math.max(.26,o.position.y),front:o.position.z<0}));
+  }
+  const fleet=nodes.map(({root},i)=>{
+    const wheels=wheelsFor(root,specs[i].id),pivot=new T.Group();
+    root.scale.multiplyScalar(.8);pivot.add(root);scene.add(pivot);
+    const model=motion.model[i],w=motion.width[i],front=motion.nose[i],rear=model.rear*.8;
+    pool(pivot,.05,w*1.6,motion.length[i]*1.4,0xffffff,.94,contact);
+    const brake=new T.MeshBasicMaterial({color:'#ff3925'}),tail=new T.Group();pivot.add(tail);
+    for(const d of [-1,1]){
+      const l=new T.Mesh(new T.SphereGeometry(.062,8,6),brake);
+      l.scale.set(2.1,.68,1);l.position.set(d*w*.32,.4,rear-.05);tail.add(l);
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:white,color:'#ff2008',transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+      sprite.position.copy(l.position);sprite.position.z+=.08;sprite.scale.set(.49,.26,1);tail.add(sprite);
+      if(night>.05){
+        const lamp=new T.Sprite(new T.SpriteMaterial({map:white,color:'#fff5bd',transparent:true,opacity:night,blending:T.AdditiveBlending,depthWrite:false}));
+        lamp.scale.set(.72,.49,1);lamp.position.set(d*w*.32,.38,-front+.02);pivot.add(lamp);
+        pool(pivot,-front-1.5,1.9,5.4,'#ffe899',night*.34).position.x=d*w*.38;
+      }
+    }
+    return {root,pivot,wheels,tail,brake,glow:pool(pivot,rear+.85,w*1.6,3.8,'#ff7b32',0)};
+  });
+  const nitro=K10NitroVyfuk.create(T,fleet[0].root,profile.id,reduced.matches);
+  const show=finishShow(T,scene,fleet[0].pivot,camera,renderer,sky,draw,available);
+  const ease=x=>{x=Math.max(0,Math.min(x,1));return x*x*(3-2*x)};
+  let last,bounds,W=0,H=0,draws=0,stopped="";
+  function paint(poses,ix,driving,nitroProgress=null,p=0,split=0){
+    last=[poses,ix,driving,nitroProgress,p,split];
+    const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+    if(w!==W||h!==H){renderer.setSize(w,h,false);W=w;H=h;}
+    camera.aspect=w/h;
+    if(show.active&&ix===10){show.redraw();return;}
+    if(show.active)show.stop();
+    const key=driving?'':[w,h,ix,...poses.map(q=>q.s),split].join('/');
+    if(key&&key===stopped)return;
+    stopped=key;
+    const calm=reduced.matches;
+    const time=calm?0:(ix+(driving?p:0))*5.3;
+    const fire=driving&&nitroProgress!==null&&!calm;
+    nitro.paint(fire?nitroProgress:null);
+    const brake=driving?ease((p-.81)/.14):1,accel=driving?1-ease(p/.2):0;
+    poses.forEach(({x,y,s,fx,fy},i)=>{
+      const {pivot,root,wheels,tail,glow}=fleet[i];
+      const bend=forward(s+1).cross(forward(s-1)).y;
+      pivot.position.set(x,.012,-y);pivot.rotation.y=Math.atan2(-fx,fy);
+      root.rotation.z=calm?0:bend*.082;
+      root.rotation.x=calm?0:.018*(accel-brake)+.005*Math.sin(s*1.76);
+      root.position.y=calm?0:.005*Math.sin(s*2.15);
+      for(const {o,base,r,front} of wheels){
+        o.quaternion.copy(base);if(front)o.rotateY(-bend*.78);o.rotateX(-s/(.8*r));
+      }
+      tail.visible=brake>.32||night>.3;
+      fleet[i].brake.color.set(brake>.32?'#ff3925':'#92211c');
+      tail.scale.y=brake>.32?1:.94;
+      glow.material.opacity=i===0&&fire&&p<.72?(.28+.62*night)*ease((.72-p)/.17):0;
+    });
+    const {s,lane}=poses[0],portrait=w/h<1;
+    const focus=fleet[0].pivot.position,dir=forward(s),side=vec(dir.z,0,-dir.x);
+    const distance=Math.min(...poses.slice(1).map(a=>Math.abs(a.s-s)));
+    const duel=calm?0:1-ease((distance-2)/6);
+    const pull=calm?0:duel*.8+(fire?Math.sin(p*Math.PI)*.52:0);
+    const ahead=pos(s+4.5,lane*.43,.5);
+    const target=focus.clone().addScaledVector(dir,4.4).add(vec(0,.5,0)).lerp(ahead,portrait?.12:.56);
+    const eye=focus.clone().addScaledVector(dir,-5.65-pull-(portrait?1.52:0)).add(vec(0,2.52+pull*.37+(portrait?1.1:0),0));
+    eye.addScaledVector(side,-lane*(portrait?.15:.32));
+    const corner=ease((1-dir.dot(forward(s-4)))*2.1);
+    eye.lerp(pos(s-(portrait?7:5.7),0,portrait?5.3:4.15),corner*.86);
+    if(corner){
+      const look=focus.clone().sub(eye);look.y=0;
+      target.lerp(focus.clone().addScaledVector(look,.5).add(vec(0,.43,0)),corner*.9);
+    }
+    let offset=0;
+    if(ix===0){
+      const blend=driving?ease(p/.22):0;
+      eye.lerp(pos(-18.9,portrait?0:-2.2,portrait?6.8:5.22),1-blend);
+      target.lerp(pos(-6.6,0,.38),1-blend);offset=portrait?0:.19*(1-blend);
+    }
+    if(ix===9&&driving&&!calm){
+      const sideView=ease((s-motion.T+19)/13)*(1-ease((s-motion.T-6)/14));
+      eye.lerp(pos(s-(portrait?3.5:1.55),lane>0?-2.79:2.79,portrait?3.6:1.91),sideView);
+      target.lerp(focus.clone().add(vec(0,.47,0)),sideView);
+    }
+    const finishZoom=ix===9&&driving&&!calm?ease((s-motion.T+19)/13)*(1-ease((s-motion.T-6)/14)):0;
+    camera.fov=(portrait?58:46)+pull*2+finishZoom*(portrait?23:9);
+    camera.position.copy(eye);camera.lookAt(target);
+    camera.setViewOffset(w,h,offset*w,0,w,h);camera.updateProjectionMatrix();
+    for(const batch of details){
+      const sphere=batch.boundingSphere;
+      batch.visible=camera.position.distanceTo(sphere.center)<sphere.radius+38;
+    }
+    sky(camera,time);island(time,split);
+    draw();draws++;
+    bounds={phase,night,level,draws,poses,scale:.8,models:nodes.map(n=>n.info),wheels:fleet.map(a=>a.wheels.length),
+      triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,nitro:nitro.inspect()};
+    view.dataset.phase=phase;
+  }
+  const observer=new ResizeObserver(()=>{if(last)paint(...last);});
   observer.observe(view);
-  return {paint,inspect:()=>bounds,dispose(){observer.disconnect();nitro.dispose();scenery.dispose();renderer.dispose();renderer.domElement.remove();}};
+  return {paint,available,inspect:()=>bounds,enableSound:show.enableSound,celebrate:(token,calm)=>show.start(token,level,calm),dispose(){
+    observer.disconnect();show.stop();nitro.dispose();scene.traverse(o=>{
+      o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();
+      for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose();}
+    });
+    if(fence)gl.deleteSync(fence);renderer.dispose();renderer.domElement.remove();
+  }};
  }
  return {build};
 })();

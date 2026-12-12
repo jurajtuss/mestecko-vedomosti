@@ -25,7 +25,7 @@ const K8Pohar=(()=>{
  function transaction(s,r,next,win,d){
   if(!r||!date(d))return null;
   const level=roundLevel(next), reward=rewardFor(level);
-  if(win&&(locked(r,d)||next?.phase!=="finish"||!next.token||r.round?.token!==next.token||
+  if(win&&(Object.values(r.wins).includes(next?.token)||locked(r,d)||next?.phase!=="finish"||!next.token||r.round?.token!==next.token||
     roundLevel(r.round)!==level||reward===null||next.finishedDay!==d||next.award!==reward))return null;
   const balance=s.priebeh.mince??0;
   if(win&&(!Number.isFinite(balance)||balance<0||balance+reward>Number.MAX_SAFE_INTEGER))return null;

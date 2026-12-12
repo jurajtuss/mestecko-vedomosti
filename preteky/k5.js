@@ -7,7 +7,7 @@
  const fmt=K7Text.time,t=K7Text.t;
  K7Text.init(K5Save.uiLocale());
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
- let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="",nextTimer=0;
+ let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="";
  function gateGraphics(){
   const blocked=!gfx;
   for(const id of ["start","nitro-now","nitro-save","drive","next"])$(id).disabled=blocked||(id==="start"&&busy);
@@ -16,7 +16,7 @@
  function message(text) {fill("save-error",text);shown("save-error",!!text);}
  function noGo(reason){
   if(!reason)return;
-  loading++;bad=reason;clearTimeout(nextTimer);shown("race-progress",false);cancelAnimationFrame(frame);frame=0;animation=null;
+  loading++;bad=reason;shown("race-progress",false);cancelAnimationFrame(frame);frame=0;animation=null;
   if(gfx){gfx.dispose();gfx=null;gfxKey="";}motion=null;
   shown("race-layout",false);shown("notice",true);
   fill("notice-copy",t(reason)||t("invalid"));
@@ -26,10 +26,10 @@
  }
  function leaderboard(stage,tot,lock){
   const id=r?.id??access.id;
-  const who=[t("you")+" · "+K7Text.car(id)+" S"+stage,...K5Race.opponents(stage,id).map(o=>K7Text.car(o.id)+" S"+o.tier)];
+  const who=[t("you")+" · "+K7Text.car(id)+" S"+stage,...K5Race.opponents(stage,id,r).map(o=>o.role?t(o.role):K7Text.car(o.id)+" S"+o.tier)];
   const order=tot.map((t,i)=>({t,i})).sort((a,b)=>a.t-b.t||a.i-b.i);
   $("rank").replaceChildren(...order.map(({i,t})=>{
-   const cell=el("div");cell.className="rank-cell";cell.dataset.own=String(i===0);cell.setAttribute("role","listitem");
+   const cell=el("div");cell.className="rank-cell";cell.dataset.car=i;cell.dataset.number=i+1;cell.style.setProperty("--dot",["#ff6441","#59d9ff","#ffdf61","#dba1ff"][i]);cell.dataset.own=String(i===0);cell.setAttribute("role","listitem");
    const shared=tot.filter(x=>x===t).length>1;
    cell.append(el("span",(lock?RaceK3.rank(tot,i)+". ":"")+who[i]+(lock&&shared?" =":"")),el("b",lock?fmt(t):""));
    return cell;
@@ -37,13 +37,14 @@
  }
  function staticPose(){
   if(!gfx||bad)return;
-  if(!r)gfx.paint(motion.stopping(0,[0,0,0,0]),0,false);
-  else if(r.phase==="between"||r.phase==="finish")gfx.paint(motion.stopping(r.index+1,K5Race.totals(r).total),r.index+1,false);
-  else gfx.paint(motion.stopping(r.index,K5Race.totals(r,r.index).total),r.index,false);
+  const checkpoint=r?r.index+Number(["between","finish"].includes(r.phase)):0;
+  const totals=r?K5Race.totals(r,checkpoint).total:[0,0,0,0];
+  RacePanel.update(motion.stopping(checkpoint,totals),checkpoint?totals:null);
+  gfx.paint(motion.stopping(checkpoint,totals),checkpoint,false,null,0,totals[0]);
  }
  async function load(info){
   const key=[info.id,info.stage,info.paint,info.trackLevel].join("/");
-  if(gfxKey===key&&gfx){staticPose();beginMotion();return;}
+  if(gfxKey===key&&gfx){beginMotion();return;}
   if(gfx){gfx.dispose();gfx=null;}
   const stamp=++loading;gfxKey=key;
   fill("graphic-status",t("loading"));gateGraphics();
@@ -52,14 +53,14 @@
    const next=await K5View.build(info,rivals,path);
    if(stamp!==loading){next.dispose();return;}
    gfx=next;motion=path;fill("graphic-status","");gateGraphics();
-   staticPose();if(r?.phase==="drive")beginMotion();
+   staticPose();if(r?.phase==="drive")beginMotion();else if(r?.phase==="finish"&&r.award)gfx.celebrate?.(r.token,true);
    document.body.dataset.k5Ready="true";
   }catch(e){if(stamp===loading){fill("graphic-status",t("graphics"));document.body.dataset.k5Ready="false";console.error(e);}}
  }
  function showQuestion(){
   const q=K5Race.qFor(r),feedback=r.phase==="feedback",current=K5Race.totals(r).current;
   fill("counter",t("question",{n:r.index+1}));fill("subject",q.subjectLabel);fill("prompt",q.prompt);
-  shown("responses",!feedback);
+  shown("responses",!feedback);$("responses").classList.toggle("long",q.options.some(v=>v.length>24));
   $("responses").replaceChildren(...(feedback?[]:q.options).map((o,n)=>{
    const b=el("button",o);b.type="button";b.disabled=feedback||!gfx;
    b.onclick=()=>act("answer",n);return b;
@@ -68,6 +69,14 @@
   if(feedback){
    $("answer-feedback").classList.toggle("wrong",!current.yes);
    fill("verdict",current.yes?t("correct"):t("solution",{answer:q.options[q.correctIndex]}));
+   const explain=text=>{fill("why",text||"");shown("why",!current.yes&&!!text);};
+   explain(q.why);
+   if(!current.yes&&!q.why){
+     const pending=r;
+     import('./kos-preteky.mjs?v=riviera').then(m=>m.explanationFor(pending,q.id)).then(why=>{
+       if(r===pending)explain(why);
+     }).catch(()=>{ /* The old offline snapshot remains usable. */ });
+   }
    fill("effect",t(current.yes?"good":"bad"));
    const part=RaceK3.parts[r.index];
    fill("nitro-info",t("boost",{time:fmt(part.boost)})+(r.index===9?" "+t("expiry"):""));
@@ -75,13 +84,15 @@
   }else $("prompt").focus({preventScroll:true});
  }
  function render(){
-  clearTimeout(nextTimer);bad="";shown("notice",false);shown("race-layout",true);
+  bad="";shown("notice",false);shown("race-layout",true);
   const level=access.trackLevel;
+  $("view").dataset.level=level;
   fill("camera-title",t("track",{level}));
   shown("race-progress",true);
   fill("race-progress","L"+level+(r?" · "+(r.index+1)+" / 10":""));
   for(const id of ["ready","question","travel","finish"])shown(id,false);
   message("");
+  RacePanel.status(r);
   document.body.dataset.k5State=r?.phase??"ready";delete document.body.dataset.k5Reason;
   if(!r){
    fill("profile-caption",K7Text.car(access.id)+" S"+access.stage+" · "+MestoJazyky[access.lang].rocnik+" "+String(access.grade));
@@ -90,17 +101,16 @@
    leaderboard(access.stage,[0,0,0,0],false);staticPose();$("start").disabled=!gfx||busy;return;
   }
   const time=K5Race.totals(r),tot=r.phase==="drive"?K5Race.totals(r,r.index).total:time.total;
-  leaderboard(r.stage,tot,true);
+  leaderboard(r.stage,tot,r.index>0||r.history.length>0&&r.phase!=="drive");
   fill("race-status",t(r.phase==="drive"?"driving":r.phase==="finish"?"finished":"standing"));
   if(r.phase==="question"||r.phase==="feedback"){shown("question",true);showQuestion();staticPose();return;}
   if(r.phase==="drive"||r.phase==="between"){
    shown("travel",true);shown("next",false);fill("travel-heading",t("leg",{n:r.index+1}));
-   const leg=time.legs.at(-1),part=RaceK3.parts[r.index];
+   const leg=time.legs.at(-1);
    fill("travel-copy",r.phase==="drive"?t(leg.use?"nitroOn":"driving"):t(leg.use?"elapsedBoost":"elapsed",{time:fmt(leg.duration[0])})+" "+t("position",{rank:RaceK3.rank(tot,0)}));
    if(r.phase==="drive")beginMotion();else{
     staticPose();
-    const ticket=r;
-    nextTimer=setTimeout(()=>{if(r===ticket&&!bad)act("next");},520);
+    shown("next",true);$("next").focus({preventScroll:true});
    }
    return;
   }
@@ -108,7 +118,8 @@
   const rank=RaceK3.rank(tot,0),tie=tot.slice(1).some(t=>t===tot[0]);
   fill("finish-heading",t(tie?"tie":rank===1?"win":"place",{rank}));
   fill("finish-copy",t("result",{correct:time.correct,car:K7Text.car(r.id),stage:r.stage,time:fmt(tot[0])}));
-  fill("finish-rivals",t("cupRivals"));
+  fill("finish-rivals",rank>1?t("gap",{gap:fmt(tot[0]-Math.min(...tot))}):"");
+  if(r.award)gfx?.celebrate?.(r.token,reduced.matches);
   const lock=K5Save.cupStatus().locked;
   const awarded=r.award>0;
   shown("daily-trophy",awarded);
@@ -121,27 +132,49 @@
   if(!gfx||!r||r.phase!=="drive"||frame||animation?.seq===r.seq)return;
   const snapshot=r,prior=K5Race.totals(r,r.index).total,today=K5Race.totals(r).total,ix=r.index;
   const until=motion.duration(ix,prior,today);
-  const duration=reduced.matches?360:1900+(ix===9?450:0);
+  const duration=reduced.matches?650:until;
   let zero=null;
-  animation={seq:r.seq,clock:0,finish:ix===9?motion.crossings(today):null,crossed:[],until};
-  const markTime=Math.min(...prior), nitro=K5Race.totals(snapshot).legs[ix]?.use===true;
+  animation={seq:r.seq};
+  const nitro=K5Race.totals(snapshot).legs[ix]?.use===true;
   function frameStep(now){
    if(bad||snapshot!==r)return;
    if(zero===null)zero=now;
-   const progress=Math.min(1,(now-zero)/duration),clock=progress*until;
-   animation.clock=clock;
-   if(ix===9)animation.crossed=animation.finish.filter(x=>x.t<=clock+markTime);
-   gfx.paint(motion.stage(ix,prior,today,clock),ix,true,nitro?progress:null);
+   if(now-zero<duration&&(reduced.matches||gfx.available?.()===false)){
+     frame=requestAnimationFrame(frameStep);return;
+   }
+   const progress=Math.min(1,(now-zero)/duration);
+   // Use a smooth change of pace inside the same 4–7 second presentation.
+   // Nitro pushes the car ahead earlier. Mistakes take longer to accelerate.
+   const dynamic=reduced.matches ? 0 : nitro ? .65 : today[0]-prior[0]>RaceK3.parts[ix].t ? -.44 : .12;
+   const clock=(progress+dynamic*progress*(1-progress))*until;
+
+   const poses=motion.stage(ix,prior,today,clock);
+   // Once the field is aligned with the line, compare noses, not model
+   // origins. The lane plan is fixed here, including any shared positions.
+   const finishing=ix===9&&clock>=until*.68;
+   RacePanel.update(poses,finishing||progress===1?today:null);
+   gfx.paint(poses,ix,true,nitro?progress:null,progress,Math.round(prior[0]+progress*(today[0]-prior[0])));
    if(clock<until){frame=requestAnimationFrame(frameStep);return;}
    frame=0;act("settle");
   }
   frame=requestAnimationFrame(frameStep);
  }
+ // The old fixed pack is consulted only to read a pre-catalogue v7 round.
+ // New games use the selected scope from the shared catalogue exclusively.
+ let legacy;
+ function resumeLegacy(){
+   const script=src=>new Promise((resolve,reject)=>{
+     const node=document.createElement('script');node.src=src;node.onload=resolve;node.onerror=reject;document.head.append(node);
+   });
+   return legacy??=script('otazky-vsetky.js?v=sk-20261211').then(()=>script('k7-vyber-otazok.js?v=k9-denny-pohar-rc1'));
+ }
  async function refresh(){
   K7Text.init(K5Save.uiLocale());
   const old=K5Save.get(K5Save.RACE);
-  // Legacy unfinished rounds fall through to Ready without a write or an automatic start.
-  if(old&&!K5Race.retiredRound(old)){
+  if(old?.schema===4&&typeof K7Questions==='undefined'){
+   try{await resumeLegacy();}catch{noGo("bank");return;}
+  }
+  if(old){
    const q=K5Save.access(K5Save.get(K5Save.PICK),old);
    if(!q.ok){noGo(q.reason);return;}
    if(!K5Race.valid(old)){noGo("invalid");return;}
@@ -155,12 +188,13 @@
   }
   const q=K5Save.access();if(!q.ok){noGo(q.reason);return;}
   if(frame){cancelAnimationFrame(frame);frame=0;}
-  r=null;access=q;render();await load(q);
+  animation=null;r=null;access=q;render();await load(q);
  }
  async function act(action,value=null){
   if(busy)return;
   if(!gfx&&action!=="end")return;
   busy=true;
+  if(action==="drive"&&r?.index===9)gfx?.enableSound?.();
   if(action==="new"){$("start").disabled=true;$("start").setAttribute("aria-busy","true");}
   try{
    const current=action==="end"?(r??K5Save.get(K5Save.RACE)):r;

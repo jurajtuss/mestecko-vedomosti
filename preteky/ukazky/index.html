@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="sk"><head>
+<meta charset="UTF-8"><base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ostrovný okruh · výtvarná skúška</title>
+<style>
+*{box-sizing:border-box}body{background:#152c32;margin:0;color:#fffbdf;font:16px system-ui;min-height:100dvh;display:grid;place-content:center}
+canvas{display:block;width:min(100vw, (100dvh - 66px)*16/9);height:auto}
+footer{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px}button{border:none;background:#fff3dd;color:#193942;font:inherit;border-radius:12px;padding:10px 12px;min-height:44px}
+button[aria-pressed=true]{background:#eeb649}
+</style>
+<script src="../hra/js/pravidla/garaz-lak.js"></script>
+<script src="vendor.js"></script><script src="k4-scena.js"></script><script src="trasa.js"></script>
+<script src="auta.js"></script><script src="auta-render.js"></script><script src="pohyb.js"></script>
+<script src="nitro-vyfuk.js"></script>
+</head><body>
+<main id="stage">Pripravujem dráhu…</main>
+<footer><button id="a">A · Riviéra</button><button id="b">B · Grand Prix</button><button id="pause">Zastaviť</button></footer>
+<script type="module" src="ukazky/jazda.mjs"></script>
+</body></html>

@@ -1,5 +1,5 @@
 import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=sk-korektura2-20261211';
-import {MATH} from './matematika-kos.mjs?v=race-kos-1';
+import {MATH} from './matematika-kos.mjs?v=riviera';
 const P=globalThis.K5QuestionSnapshot;
 export const snapshotRevision=P.revision;
 export const validateQuestions=P.good;
@@ -17,15 +17,15 @@ const labels={
 export function project(bank,scope){
   const {locale,grade}=bank??{};
   if(bank?.revision!==revision||!P.scoped(locale,grade)||!Array.isArray(bank.items))return [];
-  const make=(id,subject,prompt,options,correctIndex)=>({id,subject,subjectLabel:labels[locale][SUBJECTS.indexOf(subject)],locale,grade,prompt,options,correctIndex});
+  const make=(id,subject,prompt,options,correctIndex,why)=>({why,id,subject,subjectLabel:labels[locale][SUBJECTS.indexOf(subject)],locale,grade,prompt,options,correctIndex});
   const rows=[];
   for(const z of bank.items){
     if(z?.locale!==locale||z.grade!==grade||z.format!=='choice-one'||z.subject==='matematika'||
        !Array.isArray(z.answers)||z.answers.length!==1||!Array.isArray(z.options)||z.options.length!==4)continue;
     if(scope!==undefined&&!globalThis.MestoPrahPredmetov.allowed(z,scope?.subjectPractice?.[z.subject],scope))continue;
-    rows.push(make(z.id,z.subject,z.prompt,[...z.options],z.options.indexOf(z.answers[0])));
+    rows.push(make(z.id,z.subject,z.prompt,[...z.options],z.options.indexOf(z.answers[0]),z.why));
   }
-  for(const [id,prompt,options,key] of MATH[locale+'/'+grade]??[])rows.push(make(id,'matematika',prompt,[...options],key));
+  for(const [id,prompt,options,key,why] of MATH[locale+'/'+grade]??[])rows.push(make(id,'matematika',prompt,[...options],key,why));
   return rows.filter(q=>P.row(q,locale,grade));
 }
 function random(seed){
@@ -46,7 +46,11 @@ export function freezeQuestions(bank,seed,scope){
   const items=[],stems=new Set(),ids=new Set();
   while(items.length<10){
     let added=false;
-    for(const a of groups){
+    const cycle=shuffle(groups,rand);
+    const previous=items.at(-1)?.subject;
+    const start=cycle.findIndex(a=>a.length&&a.at(-1).subject!==previous);
+    if(start>0)[cycle[0],cycle[start]]=[cycle[start],cycle[0]];
+    for(const a of cycle){
       let q;
       do{q=a.pop();}while(q&&(ids.has(q.id)||stems.has(P.norm(q.prompt))));
       if(!q)continue;
@@ -65,4 +69,8 @@ export async function prepareRaceQuestions({lang,grade,fyzikaOd,chemiaOd,subject
   if(!P.scoped(lang,grade)||!P.seedOK(seed))return null;
   const bank=await prepareUpgradeCatalogue({jazyk:lang==='sk'?'sk':'en',jazykRozhrania:lang,rocnik:grade,zvolenyJazyk:true});
   return freezeQuestions(bank,seed,{fyzikaOd,chemiaOd,subjectPractice});
+}
+export async function explanationFor({lang,grade},id){
+  const bank=await prepareUpgradeCatalogue({jazyk:lang==='sk'?'sk':'en',jazykRozhrania:lang,rocnik:grade,zvolenyJazyk:true});
+  return project(bank).find(q=>q.id===id)?.why;
 }
