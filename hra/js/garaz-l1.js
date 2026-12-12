@@ -29,6 +29,10 @@ const MestoGarazL1 = (() => {
     ja:["車","レース","改造","塗装","建設","視点","ガレージを拡張"],
     hi:["कारें","दौड़","सुधार","रंग","निर्माण","दृश्य","गैराज का विस्तार"],
   });
+  const pairHint={
+    sk:"Vyber obe správne odpovede.",en:"Choose both correct answers.",de:"Wähle beide richtigen Antworten aus.",
+    ru:"Выбери оба правильных ответа.", "zh-Hans":"请选择两个正确答案。", ja:"正しい答えを2つ選んでね。",hi:"दोनों सही उत्तर चुनो।"
+  };
   const panels=["cars","upgrades","paint","build","view"];
   const glyphs={
     cars:'<path d="M3 16v-3l2-2 2-4h10l2 4 2 2v3M5 16v2m14-2v2M3 16h18M5 11h14M7 13h.1m9.9 0h.1"/>',
@@ -85,7 +89,10 @@ const MestoGarazL1 = (() => {
   }
   function ensureSelection(){
     if(selected&&owned(selected))return;
-    const id=owned("roadster")?"roadster":shop().owned[0]?.id??null;
+    // A repurchased car has a new lot. Never restore a selection from the previous owner record.
+    const pick=typeof K5Save!=="undefined"?K5Save.get(K5Save.PICK):null;
+    const id=pick&&owned(pick.id)?.lot===pick.lot&&Number.isSafeInteger(pick.lot)
+      ?pick.id:owned("roadster")?"roadster":shop().owned[0]?.id??null;
     if(id!==selected){resetQuestionLoad();selected=id;paintChoice=null;paintResult=null;painted="";}
   }
   function slots(level,n){
@@ -115,7 +122,7 @@ const MestoGarazL1 = (() => {
     dialog.setAttribute("aria-labelledby","garaz-l1-title");
     const tile=id=>'<button type="button" class="g-tile" data-tool="'+id+'" aria-controls="g-panel-'+id+'" aria-expanded="false"></button>';
     const toolPanel=(id,inside)=>'<section id="g-panel-'+id+'" class="g-panel" data-panel="'+id+'" hidden>'+inside+'</section>';
-    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><span class="g-header-count" hidden></span><button type="button" class="g-close"></button></header>'+
+    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><span class="g-choice" role="status" hidden></span><span class="g-header-count" hidden></span><button type="button" class="g-close"></button></header>'+
       '<div class="g-body"><div class="g-view"><div role="status" class="g-status"></div></div><div class="g-side">'+
       '<div class="g-dock">'+tile("cars")+'<div class="g-race-slot" hidden></div>'+tile("upgrades")+tile("paint")+tile("build")+tile("view")+'</div>'+
       '<div class="g-detail" hidden>'+
@@ -136,7 +143,7 @@ const MestoGarazL1 = (() => {
     ui={dialog,title:q("h2"),close:q(".g-close"),host:q(".g-view"),status:q(".g-status"),inside:q(".g-inside"),outside:q(".g-outside"),counter:q(".g-counter"),bar:q("progress"),next:q(".g-next"),added:q(".g-new"),build:q(".g-build"),upgrades:q(".g-upgrades"),upgradeLevel:q(".g-level"),series:q(".g-series"),guide:q(".g-guide"),task:q(".g-task"),message:q(".g-message"),question:q(".g-question")};
     ui.tools=Object.fromEntries(panels.map(id=>[id,q('[data-tool="'+id+'"]')]));
     ui.panels=Object.fromEntries(panels.map(id=>[id,q('[data-panel="'+id+'"]')]));
-    ui.detail=q(".g-detail");ui.count=q(".g-header-count");ui.raceSlot=q(".g-race-slot");
+    ui.choice=q(".g-choice");ui.detail=q(".g-detail");ui.count=q(".g-header-count");ui.raceSlot=q(".g-race-slot");
     for(const [id,tile] of Object.entries(ui.tools)){
       ui.panels[id].setAttribute("aria-labelledby","g-tool-"+id);tile.id="g-tool-"+id;
       tile.onclick=()=>openPanel(id);
@@ -239,6 +246,7 @@ const MestoGarazL1 = (() => {
       busy=false;
       if(ui?.dialog.open){
         update(true);
+        if(ok)ui.detail.scrollTop=0;
         if(!ok){ui.message.hidden=false;ui.message.textContent=failure||(stages[ui.dialog.lang]||stages.sk)[10];}
         clearTimeout(gateTimer);
         const unlock=()=>{if(ui?.dialog.open){ui.question.disabled=busy||Boolean(questionFlight);ui.task.inert=busy;}};
@@ -265,7 +273,8 @@ const MestoGarazL1 = (() => {
       painted=taskKey;ui.task.replaceChildren();
       if(q){
         const subject=document.createElement("b");subject.className="g-subject";
-        subject.textContent=temaHry(q.subject,u.conf);
+        const name=q.subject==="matematika"?["Matematika","Mathematics"]:MestoPredmety.names[q.subject];
+        subject.textContent=name?hernyText(u.conf,...name):"";
         const title=document.createElement("h3");
         title.textContent=q.q.catalogueExact===true?q.q.prompt:MestoPrekladUloh.display(q.id,q.q.prompt,q.lang,u.conf.rocnik);
         title.lang=q.q.sourceLang||q.lang;
@@ -273,6 +282,8 @@ const MestoGarazL1 = (() => {
         ui.task.append(subject,title,answers);
         MestoOdpovede.render(answers,q.q,u.conf.jazyk,q.token,
           value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),true,model),q.lang,u.conf.rocnik);
+        const hint=answers.querySelector(".vyber-pokyn");
+        if(hint&&q.q.required===2)hint.textContent=pairHint[q.lang]||pairHint.sk;
       }
     }
     ui.task.hidden=!q;
@@ -282,6 +293,10 @@ const MestoGarazL1 = (() => {
       const sol=fb.exact===true?fb.solution:MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
       ui.message.textContent=fb.added?"✓ "+t[6]+(model==="roadster"?": "+t[11][u.stupen-1]:""):
         fb.correct?"✓ "+t[4]:t[5]+" "+t[8]+": "+sol;
+      if(!fb.correct&&fb.why&&fb.why!==sol){
+        const reason=document.createElement("span");
+        reason.textContent=fb.why;ui.message.append(reason);
+      }
     }
     ui.question.hidden=!!q||u.stupen===u.max;
     if(questionNotice&&!q){ui.message.hidden=false;ui.message.textContent=questionNotice;}
@@ -403,6 +418,9 @@ const MestoGarazL1 = (() => {
     ui.title.textContent=text[0];ui.inside.textContent=text[1];ui.outside.textContent=text[2];
     ui.count.hidden=n===10;ui.count.textContent=n+"/10";ui.count.setAttribute("aria-label",text[5]+" "+ui.count.textContent);
     ui.inside.setAttribute("aria-pressed",String(!out));ui.outside.setAttribute("aria-pressed",String(out));
+    ui.choice.hidden=!selected;
+    ui.choice.textContent=selected?MestoGarazObchodText.name(ui.dialog.lang,selected)+" · S"+(u?.stupen??0):"";
+    ui.dialog.dataset.lighting=night?"night":"day";
     showInventory(carStatus);
     ui.counter.textContent=text[5];ui.bar.value=n;ui.bar.setAttribute("aria-label",text[5]);
     ui.next.textContent=n===10?text[6]:text[7]+": "+text[13][n];
@@ -421,7 +439,7 @@ const MestoGarazL1 = (() => {
     ui.status.hidden=launched&&!fallback;
     if(frame){
       frame.title=text[0]+" · 3D";
-      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[11],turnRight:text[12],canvasLabel:frame.title});
+      frame.contentWindow?.garazL1View?.set({plan,selected,focus:panel==="paint",out,night,turnLeft:text[11],turnRight:text[12],canvasLabel:frame.title});
     }
   }
   function accepts(snapshot) {
@@ -435,7 +453,7 @@ const MestoGarazL1 = (() => {
     paintChoice=null;paintResult=null;
     const fresh=document.createElement("iframe");
     fresh.dataset.garazLevel=String(level);
-    fresh.src="garaz-l1/pohlad.html?v=garaz-l1-l5-v1&uroven="+level;
+    fresh.src="garaz-l1/pohlad.html?v=dielna-2&uroven="+level;
     frame=fresh;
     ui.host.prepend(fresh);
     timer=setTimeout(()=>{if(frame===fresh&&!launched){fallback=true;update(true);}},10000);
@@ -468,6 +486,11 @@ const MestoGarazL1 = (() => {
   window.addEventListener("garazL1:renderer-error",event=>{
     if(!frame||event.detail!==frame.contentWindow)return;
     fallback=true;clearTimeout(timer);update(true);
+  });
+  window.addEventListener("garazL1:choose",event=>{
+    if(!ui?.dialog.open||!frame||event.detail?.source!==frame.contentWindow||busy||paintBusy||paintChoice||
+      questionFlight||panel==="upgrades"||!owned(event.detail.id))return;
+    select(event.detail.id);
   });
   window.addEventListener("garazL1:car-changed",event=>{
     if(frame&&event.detail===frame.contentWindow)update(true);

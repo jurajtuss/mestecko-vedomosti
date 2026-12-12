@@ -22,7 +22,7 @@
 #garaz-l1 .g-body {display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;padding:0 6px max(6px,env(safe-area-inset-bottom));min-width:0;min-height:0}
 #garaz-l1 .g-view{position:relative;min-width:0;min-height:0;border:1px solid var(--g-border);border-radius:14px;overflow:hidden;background:#d7e2d4}
 #garaz-l1 iframe{display:block;width:100%;height:100%;border:0}
-#garaz-l1 .g-status,#garaz-l1 .g-race-message{position:absolute;inset:auto 8px 8px;padding:8px;background:var(--g-paper);font-size:.85rem;border-radius:8px;z-index:2}
+#garaz-l1 .g-status,#garaz-l1 .g-race-message{position:absolute;color:var(--g-muted);inset:auto 8px 8px;padding:8px;background:var(--g-paper);font-size:.85rem;border-radius:8px;z-index:2}
 #garaz-l1 .g-race-message{inset:54px 8px auto;border:1px solid var(--g-border)}
 #garaz-l1 .g-side{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
 #garaz-l1 .g-dock{display:flex;justify-content:center;align-items:stretch;gap:4px;order:1;position:relative;flex:none}
@@ -51,7 +51,7 @@
 #garaz-l1 button:disabled{opacity:.55;cursor:default}
 #garaz-l1 :is(button,select):focus-visible{outline:2px solid #a17220;outline-offset:-2px}
 #garaz-l1 .g-detail{
-  min-width:0;max-height:min(46dvh,350px);overflow:auto;overscroll-behavior:contain;
+  min-width:0;max-height:min(46dvh,350px,max(92px,100dvh - 220px));overflow:auto;overscroll-behavior:contain;
   background:var(--g-paper);border:1px solid var(--g-border);border-radius:14px;
 }
 #garaz-l1 .g-panel{padding:7px;min-width:0}
@@ -82,13 +82,13 @@
 #garaz-l1 .g-lak-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #garaz-l1 button.g-lak-color{min-height:53px;padding:4px 3px;display:grid;align-content:center;justify-items:center;gap:4px;font-size:.75rem}
 #garaz-l1 .g-lak-swatch{display:block;width:19px;height:19px;border-radius:40%;border:1px solid #fff9ec;box-shadow:0 0 0 1px #23483d58}
-@media(min-width:660px) and (orientation:landscape){
+@media(min-width:480px) and (orientation:landscape){
  #garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(225px,37%);grid-template-rows:minmax(0,1fr);padding-inline:7px}
  #garaz-l1 .g-dock{display:grid;grid-template-columns:repeat(3,60px);justify-content:center;gap:5px;margin-top:auto}
  #garaz-l1 .g-tile{width:60px;font-size:.73rem}
  #garaz-l1 .g-detail{max-height:none}
 }
-@media(min-width:660px) and (orientation:landscape) and (max-height:430px){
+@media(min-width:480px) and (orientation:landscape) and (max-height:430px){
  #garaz-l1 .g-body{grid-template-columns:minmax(0,1fr) minmax(281px,38%)}
  #garaz-l1 .g-dock{grid-template-columns:repeat(6,44px);gap:3px;justify-content:center}
  #garaz-l1 .g-tile{width:44px;font-size:.61rem}
@@ -115,3 +115,17 @@
 #mesto-dialog .market-garage-cars[hidden],#mesto-dialog .market-garage-build[hidden]{display:none!important}
 #mesto-dialog .market-grid article,#mesto-dialog .market-grid article>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #mesto-dialog .market-grid button,#mesto-dialog .market-auto-jump{white-space:normal;overflow-wrap:anywhere}
+
+#garaz-l1 .g-choice{max-width:57%;background:#20493e;color:#fff4d6;font-size:clamp(.75rem,3vw,.94rem);font-weight:750;line-height:1.15;padding:6px 11px;border-radius:12px;overflow-wrap:anywhere}
+#garaz-l1 .g-message>span{display:block;color:#2d4239;margin-top:5px;font-weight:650}
+#garaz-l1[data-lighting=night]{--g-bg:#1e3648;--g-ink:#ffefcf;--g-border:#426075}
+#garaz-l1[data-lighting=night] .g-detail{--g-ink:#233d32;color:var(--g-ink)}
+#garaz-l1[data-lighting=night] .g-tile:not([aria-expanded=true]):not(#k5-choose-roadster){color:#233d32}
+#garaz-l1[data-lighting=night] .g-close{color:#ffefcf}
+#garaz-l1[data-lighting=night] .g-car-select{background:#fffcf1;color:#233d32}
+#garaz-l1[data-lighting=night] .g-choice{background:#ffda8b;color:#213b43}
+#garaz-l1[data-lighting=night] .g-header-count{color:#fff3dc}
+@media(min-width:480px) and (orientation:landscape){
+ #garaz-l1[data-g-panel=""] .g-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ #garaz-l1[data-g-panel=""] .g-dock{display:flex}
+}

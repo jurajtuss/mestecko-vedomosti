@@ -23,10 +23,6 @@ const MestoGarazUpravy = (() => {
     return model===roadster?{...p,garazUpravyL1:progress}:{...p,garazUpravyAuta:{...p.garazUpravyAuta,[model]:progress}};
   }
   const offered=conf=>["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)];
-  const subjects=(conf,last)=>{
-    const list=offered(conf), start=(list.indexOf(last)+1)%list.length;
-    return list.slice(start).concat(list.slice(0,start));
-  };
   function exactMathText(id,s,locale){
     if(!nonempty(s))return null;
     if(locale==='sk'||locale==='en')return s;
@@ -76,7 +72,7 @@ const MestoGarazUpravy = (() => {
     const lang=conf.jazykRozhrania===undefined?conf.jazyk:conf.jazykRozhrania;
     if(r.stupen>=max||(cataloguePending(r.pending)&&r.pending.cfg===cfg)||conf.zvolenyJazyk!==true||!locales.includes(lang)||conf.jazyk!==(lang==='sk'?'sk':'en')||
       !Number.isInteger(conf.rocnik)||conf.rocnik<1||conf.rocnik>9||bank?.revision!==catalogueRevision||bank.locale!==lang||bank.grade!==conf.rocnik||!Array.isArray(bank.items))return null;
-    const pending=pickQuestion(s,bank,r.lastSubject,r.recent,subjects(conf,r.lastSubject));
+    const pending=pickQuestion(s,bank,r.lastSubject,r.recent);
     if(!pending)return null;
     const feedback=r.pending&&!cataloguePending(r.pending)?r.feedback:null;
     return store(s.priebeh,model,{...r,lastSubject:pending.subject,feedback,pending});
@@ -116,7 +112,8 @@ const MestoGarazUpravy = (() => {
     const step=MestoGarazSeria.odpoved(r,credit===1,max);
     const recent={...r.recent,[item.subject]:[item.id,...(r.recent[item.subject]||[]).filter(id=>id!==item.id)].slice(0,8)};
     return store(s.priebeh,model,{...r,stupen:step.stupen,seria:step.seria,
-      recent,pending:null,feedback:{correct:credit===1,added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),...(item.q.catalogueExact===true?{exact:true}:{})}});
+      recent,pending:null,feedback:{correct:credit===1,added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),
+        ...(credit<1?{why:item.q.why}:{}),...(item.q.catalogueExact===true?{exact:true}:{})}});
   }
   function view(s,model=roadster){
     const r=reading(s.priebeh,model), cfg=config(s);

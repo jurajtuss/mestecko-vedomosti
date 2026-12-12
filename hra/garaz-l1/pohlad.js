@@ -55,6 +55,8 @@ const webgl=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-
 webgl.setClearColor(0,0);webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
 webgl.toneMapping=T.ACESFilmicToneMapping;webgl.toneMappingExposure=1.12;
 webgl.shadowMap.enabled=true;webgl.shadowMap.type=T.PCFShadowMap;
+// The directional shadow camera does not move with the viewer.
+webgl.shadowMap.autoUpdate=false;webgl.shadowMap.needsUpdate=true;
 const view=$('view'), canvas=webgl.domElement;
 canvas.setAttribute('aria-label','Trojrozmerná garáž s autom na zdviháku');canvas.tabIndex=0;
 view.prepend(canvas);
@@ -63,9 +65,16 @@ const sun=new T.DirectionalLight('#fff1d2',2.25);sun.position.set(1,9,5);sun.cas
 Object.assign(sun.shadow.camera,{left:threeBays?-10:l2?-8:-6,right:threeBays?10:l2?8:6,top:7,bottom:-7,near:.1,far:23});
 sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.023;sun.shadow.bias=-.00015;scene.add(sun);
 const fill=new T.DirectionalLight('#e3f3ff',.65);fill.position.set(-5,4,-3);scene.add(fill);
-garage.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+const lanternGlass=new Map();
+garage.traverse(o=>{
+ if(!o.isMesh)return;
+ o.castShadow=true;o.receiveShadow=true;
+ const m=o.material;
+ if(m?.emissive&&/jantár lampy|jantárové sklo/i.test(m.name))
+  lanternGlass.set(m,m.emissive.clone());
+});
 car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-const cam=new T.OrthographicCamera(-1,1,1,-1,.1,80);
+const cam=new T.OrthographicCamera(-1,1,1,-1,.1,155);
 const defs=new Map(state.stage_rules.map(r=>[r.node,{...r}]));
 state.upgrade_rules.nodes.forEach(r=>defs.set(r.node,{...r,min_stage:10}));
 state.upgrade_rules.replacements.forEach(r=>Object.assign(defs.get(r.node),r));
@@ -217,6 +226,8 @@ function disposeDisplay(v){
 }
 const liftNames=new Set(["Nájazdová plošina", "Spodná opora", "Rameno", "Rameno.001", "Nájazd", "Nájazd.001", "Nájazdová plošina.001", "Spodná opora.001", "Rameno.002", "Rameno.003", "Nájazd.002", "Nájazd.003"]);
 const bays=level===1?[0]:level===2?[-1.73,1.73]:[-3.46,0,3.46];
+const decor=Dielna.build(T,scene,view,level,bays);
+let selected=null,nightMode=false,focus=false;
 const loadedCars=new Map(),pendingCars=new Map(),failedCars=new Map();
 let workPlan=[], planKey="";
 function byId(id){return workPlan.find(x=>x.id===id);}
@@ -233,6 +244,7 @@ function moveToFloor(v,record){
 }
 function showCars(){
  const outdoors=ext&&!l5;
+ decor.sync(workPlan,selected,ext,nightMode);
  const main=byId("roadster");
  car.visible=!!main&&main.built>0&&!outdoors;
  if(main&&layout&&main.slot!==0)throw Error("Roadster patrí na ľavý zdvihák.");
@@ -290,11 +302,13 @@ function draw(){
  if(pending){cancelAnimationFrame(pending);pending=0}
  const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
  const aspect=w/h;
+ decor.size(w,h,nightMode);
  const target=wide?(ext?new T.Vector3(0,2.17,1.69):new T.Vector3(-.12,.95,-.04)):
    (ext?new T.Vector3(0,1.75,1.12):new T.Vector3(0,1.07,-.04));
  const y=threeBays?(ext?5.9:10.6):l2?(ext?5.4:11.5):(ext?7.2:10.4);
  const radius=ext?15.5:13.6;
  cam.position.set(target.x+Math.sin(yaw)*radius,y,target.z+Math.cos(yaw)*radius);
+ cam.position.sub(target).multiplyScalar(3.1).add(target);
  cam.lookAt(target);cam.updateMatrixWorld(true);
  // Fit projected, approved metre-space envelopes, not a rescaled model.
  const lo=threeBays?(ext?[-7.31,-.22,-3.62]:[-6.33,-.18,-3.30]):l2?(ext?[-5.58,-.22,-3.62]:[-4.60,-.18,-3.30]):(ext?[-3.4,-.14,-3.65]:[-2.63,-.18,-3.30]);
@@ -304,20 +318,54 @@ function draw(){
   const v=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse);
   minx=Math.min(minx,v.x);maxx=Math.max(maxx,v.x);miny=Math.min(miny,v.y);maxy=Math.max(maxy,v.y);
  }
- const cx=(minx+maxx)/2,cy=(miny+maxy)/2-.19;
- const sy=Math.max((maxy-miny)*1.03,(maxx-minx)*1.02/aspect)/2;
+ let cx=(minx+maxx)/2,cy=(miny+maxy)/2+Math.min(.62,.10/aspect);
+ let sy=Math.max((maxy-miny)*(ext?1.31:1.38),(maxx-minx)*(wide?1.12:1.2)/aspect)/2;
+ const slot=byId(selected)?.slot;
+ if(focus&&!ext&&slot!=null){
+  // Frame a full length car from any angle, keeping the parking bay in view.
+  const centre=new T.Vector3(bays[slot],.75,.21).applyMatrix4(cam.matrixWorldInverse);
+  const width=3.54*Math.abs(Math.cos(yaw))+5.56*Math.abs(Math.sin(yaw));
+  cx=centre.x;cy=centre.y;sy=Math.max(5.75,width/aspect)/2;
+ }
  cam.left=cx-sy*aspect;cam.right=cx+sy*aspect;cam.top=cy+sy;cam.bottom=cy-sy;cam.updateProjectionMatrix();
- webgl.setSize(w,h,false);webgl.render(scene,cam);
+ const size=webgl.getSize(new T.Vector2());
+ if(size.width!==w||size.height!==h)webgl.setSize(w,h,false);
+ webgl.render(scene,cam);
 }
-const turn=d=>{yaw=T.MathUtils.clamp(yaw+d,ext?-.8:threeBays?-.20:.28,ext?.92:1.18);schedule()};
+const turn=d=>{yaw=T.MathUtils.clamp(yaw+d,ext?-.67:wide?-.39:.28,ext?.68:wide?.48:1.18);schedule()};
 $('left').onclick=()=>turn(-.23);$('right').onclick=()=>turn(.23);
 let drag=null;
-canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){turn((drag.x-e.clientX)/135);drag.x=e.clientX}});
+canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,start:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){if(!drag.moved&&Math.hypot(drag.start-e.clientX,drag.y-e.clientY)<6)return;
+ drag.moved=true;turn((drag.x-e.clientX)/135);drag.x=e.clientX}});
+canvas.addEventListener('pointerup',e=>{
+ if(!drag||drag.id!==e.pointerId||drag.moved||Math.hypot(drag.start-e.clientX,drag.y-e.clientY)>=6)return;
+ const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+ ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);
+ // The first solid surface blocks taps, even when a car is behind the facade.
+ const owners=new Map(),meshes=[];
+ for(const {id} of workPlan){
+  const root=id==="roadster"?car:loadedCars.get(id)?.root;
+  if(root?.visible)owners.set(root,id);
+ }
+ scene.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});
+ for(const hit of ray.intersectObjects(meshes,false)){
+  const obj=hit.object;
+  const mat=Array.isArray(obj.material)?obj.material[hit.face.materialIndex]:obj.material;
+  if(!mat.visible||mat.opacity===0)continue;
+  let root=obj;
+  while(root&&!owners.has(root))root=root.parent;
+  if(!root&&mat.transparent&&mat.opacity<1)continue;
+  const picked=owners.get(root);
+  if(picked)parent.dispatchEvent(new parent.CustomEvent("garazL1:choose",{detail:{source:window,id:picked}}));
+  break;
+ }
+});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>drag=null);
 canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-.23:.23)}});
 function applyMode(out,night){
- ext=out; yaw=threeBays?(ext?.015:.20):l2?(ext?.015:.46):(ext?.32:.72);
+ if(ext!==out||cached.out===null)yaw=out?(wide?.015:.32):threeBays?.20:l2?.24:.72;
+ ext=out;nightMode=night;
  garage.traverse(o=>{
   const k=o.userData.preview_group;
   if(wide){
@@ -325,19 +373,23 @@ function applyMode(out,night){
    if(k==='zdvihak'||k==='interier')o.visible=l5||!ext;
   }else if(k)o.visible=ext?k!=='ZDVIHAK':['DIELNA','ZDVIHAK'].includes(k);
  });
- const dark=night&&ext;
+ const dark=night;
+ for(const [m,base] of lanternGlass){
+  if(ext&&dark)m.emissive.setRGB(3.2,1.52,.38);
+  else m.emissive.copy(base);
+ }
  // Keep the approved light nodes, colors and positions. Scale authored photographic
  // candela for this view's existing exposure and cheap no-shadow room fill.
- for(const light of warmLights){light.visible=true;light.intensity=ext?(dark?14:7.5):5.5;}
+ for(const light of warmLights){light.visible=true;light.intensity=ext?(dark?14:7.5):(dark?9:5.5);}
  ambient.intensity=dark?(wide?1.12:.88):2.30;sun.intensity=dark?(wide?.78:.64):2.25;
- if(wide){
+ {
   ambient.color.set(dark?'#9ab9ef':'#fff3dc');
   ambient.groundColor.set(dark?'#576383':'#928270');
   sun.color.set(dark?'#aac3f7':'#fff1d2');
   fill.color.set(dark?'#91b6f4':'#e3f3ff');
   fill.intensity=dark?.39:.65;
  }
- document.body.classList.toggle('night',night&&ext);
+ document.body.classList.toggle('night',night);
  showCars();
 }
 let cached={built:-1,upgrade:-1,out:null,night:null,paint:null};
@@ -350,12 +402,14 @@ function carState(id,s){
 window.garazL1View={
  paintReady(id,s){return document.body.dataset.ready==="true"&& (id==="roadster"?canPaint:carState(id,s)==="ready");},
  carState,
- set({plan,out,night,turnLeft,turnRight,canvasLabel}){
+ set({plan,selected:active,focus:closeUp,out,night,turnLeft,turnRight,canvasLabel}){
   $("left").setAttribute("aria-label",turnLeft);$("right").setAttribute("aria-label",turnRight);canvas.setAttribute("aria-label",canvasLabel);
   // Only actual parent-owned assigned cars are submitted; malformed stage or position is ignored.
   if(!Array.isArray(plan)||plan.length>bays.length||new Set(plan.map(x=>x.slot)).size!==plan.length||
     new Set(plan.map(x=>x.id)).size!==plan.length||!plan.every(x=>Number.isInteger(x.slot)&&x.slot>=0&&x.slot<bays.length&&
       (x.id==="roadster"||Object.hasOwn(locations,x.id))&&Number.isInteger(x.stage)&&x.stage>=0&&x.stage<=5))return;
+  if(focus!==closeUp){focus=closeUp;schedule();}
+  if(selected!==active){selected=active;decor.sync(plan,selected,out,night);schedule();}
   if(out!==cached.out||night!==cached.night)applyMode(out,night);
   const target=plan.find(x=>x.id==="roadster");
   const built=target?.built??0,upgrade=target?.stage??0,paint=target?.paint??MestoGarazLak.defaultId;
