@@ -381,20 +381,6 @@ const MestoKresba = (() => {
     const art=spaceport(night),{x,y,towerUnit}=launchSite;
     c.drawImage(art,x-30,y-(towerUnit+17),art.width/4,art.height/4);
   }
-  function exhibit(c,x,y,w,parts){
-    const im=tile(10),h=w*im.height/im.width;
-    c.save();c.translate(x-w*.5,y-h);
-    if(parts<7)c.filter="grayscale(.82)";
-    sprite(c,10,w/2,h,w);c.filter="none";
-    c.scale(w/100,h/100);
-    if(parts>=4){for(let j=0;j<3;j++)stroke(c,[[64+j*2,44],[64+j*2,55]],"#524335",.9);}
-    if(parts>=5){c.fillStyle="rgba(160,214,224,.76)";c.beginPath();c.moveTo(43,22);c.lineTo(47,4);c.lineTo(49,6);c.lineTo(47,20);c.fill();}
-    if(parts>=6)oval(c,94,39,1.45,3,"#ffe3a4");
-    if(parts>=8){stroke(c,[[8,39],[6,24]],"#5e5148",1.35);stroke(c,[[2,23],[12,21]],"#655144",2.6);}
-    if(parts>=9)stroke(c,[[10,76],[4,78],[2,76]],"#6f7975",2.4);
-    if(parts>=10){c.fillStyle="#4e4734";c.textAlign="center";c.font="bold 16px sans-serif";c.fillText("8",47,60);}
-    c.restore();
-  }
   function glow(c,x,y,rx,ry,rgb,strength){
     c.save();c.translate(x,y);c.scale(rx,ry);
     const fade=c.createRadialGradient(0,0,0,0,0,1);
@@ -1442,5 +1428,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,preview,housePreview,draw,recolor,prepare,sprite,exhibit,product,pickSquare,hitPedestrian};
+  return {load,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian};
 })();

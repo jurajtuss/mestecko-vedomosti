@@ -79,7 +79,7 @@
     return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
   }});
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
-  const extra=pripravitMestoPanel({panel,read:()=>stav,write:changeHome,
+  const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
     renderCatalogue:stavebnyPanel.catalogue,
     writeTown:async change=>{
       const snap=await ulozenie.upravitPriebeh(change,{lenTrvalo:true});

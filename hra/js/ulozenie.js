@@ -140,11 +140,11 @@ function vytvoritIdPokusu() {
   return Array.from(bajty, (bajt) => bajt.toString(16).padStart(2, "0")).join("");
 }
 
-// Retired 2D football keys only; the transaction advances the revision once.
-function bezStarehoFutbalu(stav) {
+// Retire old 2D rounds in one revision, preserving coins and learning history.
+function bezStarychMinihier(stav) {
   const p=stav.priebeh,n={...p};
   let changed=false;
-  if(p.minihra?.kind==="zapas"){delete n.minihra;changed=true;}
+  if(p.minihra?.kind==="zapas" || p.minihra?.kind==="vystava"){delete n.minihra;changed=true;}
   if(Object.hasOwn(p,"futbal2dArchivV1")){delete n.futbal2dArchivV1;changed=true;}
   if(jeZaznamUlozenia(p.vystavba) && Object.hasOwn(p.vystavba,"players")){
     n.vystavba={...p.vystavba};delete n.vystavba.players;changed=true;
@@ -194,7 +194,7 @@ function vytvoritUlozenieHry({
 
   // Called only inside the existing exclusive native-profile Web Lock.
   function ulozitMigracie(povinne=false,jeMigraciaV6=false) {
-    const vycisteny=bezStarehoFutbalu(stav);
+    const vycisteny=bezStarychMinihier(stav);
     if(!vycisteny && !povinne)return "bezZmeny";
     const novy=vycisteny||jeMigraciaV6?{...(vycisteny??stav),revizia:stav.revizia+1}:stav;
     if(!platnyHernyStav(novy)){stavUlozenia="odmietnute";return null;}
@@ -350,7 +350,7 @@ function vytvoritUlozenieHry({
     if (!vysledok) return prehlad("bezZmeny");
     if (typeof vysledok === "string") return prehlad(vysledok);
     // Old cached rules can run beside the new saver; reject retired writes and debits together.
-    if (bezStarehoFutbalu(navrh)) return prehlad("neulozene");
+    if (bezStarychMinihier(navrh)) return prehlad("neulozene");
 
     // After changing school year, keep the town and the practice levels.
     // Evidence for the next promotion must come from the new curriculum.

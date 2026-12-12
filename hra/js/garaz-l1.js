@@ -2,13 +2,13 @@
 
 const MestoGarazL1 = (() => {
   const strings={
-    sk:["Garáž","Dielňa","Zvonka","Stavať ďalší diel","Pôvodné minihry","Zavrieť","Diely auta","Auto je hotové","Ďalší diel","Pribudlo","Načítavam 3D dielňu…","3D zobrazenie tu nie je dostupné. V stavbe môžeš pokračovať.","Pohľad zľava","Pohľad sprava",["Podvozok","Kolesá","Karoséria","Motor","Okná","Svetlá","Lak","Spojler","Výfuk","Štartové číslo"]],
-    en:["Garage","Workshop","Outside","Build the next part","Original minigames","Close","Car parts","Car complete","Next part","Added","Loading the 3D workshop…","3D is not available here. You can keep building.","View from left","View from right",["Chassis","Wheels","Body","Engine","Windows","Lights","Paint","Spoiler","Exhaust","Racing number"]],
-    de:["Garage","Werkstatt","Außen","Nächstes Teil bauen","Bisherige Minispiele","Schließen","Autoteile","Auto fertig","Nächstes Teil","Neu","3D-Werkstatt wird geladen…","3D ist nicht verfügbar. Du kannst weiterbauen.","Ansicht von links","Ansicht von rechts",["Fahrgestell","Räder","Karosserie","Motor","Scheiben","Lichter","Lack","Spoiler","Auspuff","Startnummer"]],
-    ru:["Гараж","Мастерская","Снаружи","Собрать следующую деталь","Прежние мини-игры","Закрыть","Детали машины","Машина готова","Следующая деталь","Добавлено","Загружается 3D-мастерская…","3D недоступно. Можно продолжать сборку.","Вид слева","Вид справа",["Шасси","Колёса","Кузов","Двигатель","Стёкла","Фары","Краска","Спойлер","Выхлоп","Гоночный номер"]],
-    "zh-Hans":["车库","车间","外景","制作下一个零件","原有小游戏","关闭","汽车零件","汽车组装完成","下一个零件","已装上","正在加载 3D 车间…","无法显示 3D，但仍可继续组装。","从左侧看","从右侧看",["底盘","车轮","车身","发动机","车窗","车灯","车漆","扰流板","排气管","赛车号码"]],
-    ja:["ガレージ","作業場","外観","次の部品を作る","これまでのミニゲーム","閉じる","車の部品","車が完成！","次の部品","追加した部品","3D作業場を読み込み中…","3Dを表示できません。組み立ては続けられます。","左から見る","右から見る",["シャーシ","車輪","車体","エンジン","窓","ライト","塗装","スポイラー","排気管","ゼッケン"]],
-    hi:["गैराज","कार्यशाला","बाहर","अगला पुर्जा बनाओ","पुराने मिनीगेम","बंद करें","गाड़ी के पुर्जे","गाड़ी तैयार है","अगला पुर्जा","जुड़ा","3D कार्यशाला लोड हो रही है…","यहाँ 3D नहीं दिख सकता। तुम गाड़ी बनाना जारी रख सकते हो।","बाईं ओर से देखें","दाईं ओर से देखें",["चेसिस","पहिए","बॉडी","इंजन","खिड़कियाँ","लाइटें","रंग","स्पॉइलर","एग्ज़ॉस्ट","रेस नंबर"]],
+    sk:["Garáž","Dielňa","Zvonka","Stavať ďalší diel","Zavrieť","Diely auta","Auto je hotové","Ďalší diel","Pribudlo","Načítavam 3D dielňu…","3D zobrazenie tu nie je dostupné. V stavbe môžeš pokračovať.","Pohľad zľava","Pohľad sprava",["Podvozok","Kolesá","Karoséria","Motor","Okná","Svetlá","Lak","Spojler","Výfuk","Štartové číslo"]],
+    en:["Garage","Workshop","Outside","Build the next part","Close","Car parts","Car complete","Next part","Added","Loading the 3D workshop…","3D is not available here. You can keep building.","View from left","View from right",["Chassis","Wheels","Body","Engine","Windows","Lights","Paint","Spoiler","Exhaust","Racing number"]],
+    de:["Garage","Werkstatt","Außen","Nächstes Teil bauen","Schließen","Autoteile","Auto fertig","Nächstes Teil","Neu","3D-Werkstatt wird geladen…","3D ist nicht verfügbar. Du kannst weiterbauen.","Ansicht von links","Ansicht von rechts",["Fahrgestell","Räder","Karosserie","Motor","Scheiben","Lichter","Lack","Spoiler","Auspuff","Startnummer"]],
+    ru:["Гараж","Мастерская","Снаружи","Собрать следующую деталь","Закрыть","Детали машины","Машина готова","Следующая деталь","Добавлено","Загружается 3D-мастерская…","3D недоступно. Можно продолжать сборку.","Вид слева","Вид справа",["Шасси","Колёса","Кузов","Двигатель","Стёкла","Фары","Краска","Спойлер","Выхлоп","Гоночный номер"]],
+    "zh-Hans":["车库","车间","外景","制作下一个零件","关闭","汽车零件","汽车组装完成","下一个零件","已装上","正在加载 3D 车间…","无法显示 3D，但仍可继续组装。","从左侧看","从右侧看",["底盘","车轮","车身","发动机","车窗","车灯","车漆","扰流板","排气管","赛车号码"]],
+    ja:["ガレージ","作業場","外観","次の部品を作る","閉じる","車の部品","車が完成！","次の部品","追加した部品","3D作業場を読み込み中…","3Dを表示できません。組み立ては続けられます。","左から見る","右から見る",["シャーシ","車輪","車体","エンジン","窓","ライト","塗装","スポイラー","排気管","ゼッケン"]],
+    hi:["गैराज","कार्यशाला","बाहर","अगला पुर्जा बनाओ","बंद करें","गाड़ी के पुर्जे","गाड़ी तैयार है","अगला पुर्जा","जुड़ा","3D कार्यशाला लोड हो रही है…","यहाँ 3D नहीं दिख सकता। तुम गाड़ी बनाना जारी रख सकते हो।","बाईं ओर से देखें","दाईं ओर से देखें",["चेसिस","पहिए","बॉडी","इंजन","खिड़कियाँ","लाइटें","रंग","स्पॉइलर","एग्ज़ॉस्ट","रेस नंबर"]],
   };
   const stages={
     sk:["Úpravy","Správne po sebe","Začať úpravy","Ďalšia otázka","Správne!","Séria sa začína odznova.","Nová úprava","Všetky úpravy hotové","Správna odpoveď","Za tri správne odpovede po sebe získaš jednu úpravu auta.","Odpoveď sa nepodarilo uložiť. Skús znova.",["Športové disky","Dvojité nasávanie","Predná lišta a prahy","Dobové zadné krídlo","Pretekárske pruhy"]],
@@ -21,13 +21,13 @@ const MestoGarazL1 = (() => {
   };
   // Compact Garage controls. Other game labels and transaction modules remain native.
   const tools=Object.freeze({
-    sk:["Autá","Preteky","Úpravy","Lak","Stavba","Pohľad","Hry","Rozšírenie garáže"],
-    en:["Cars","Race","Tune","Paint","Build","View","Games","Expand the garage"],
-    de:["Autos","Rennen","Umbau","Lack","Bauen","Ansicht","Spiele","Garage erweitern"],
-    ru:["Авто","Гонка","Тюнинг","Лак","Сборка","Вид","Игры","Расширение гаража"],
-    "zh-Hans":["车辆","比赛","改装","车漆","建造","视角","游戏","扩建车库"],
-    ja:["車","レース","改造","塗装","建設","視点","ゲーム","ガレージを拡張"],
-    hi:["कारें","दौड़","सुधार","रंग","निर्माण","दृश्य","खेल","गैराज का विस्तार"],
+    sk:["Autá","Preteky","Úpravy","Lak","Stavba","Pohľad","Rozšírenie garáže"],
+    en:["Cars","Race","Tune","Paint","Build","View","Expand the garage"],
+    de:["Autos","Rennen","Umbau","Lack","Bauen","Ansicht","Garage erweitern"],
+    ru:["Авто","Гонка","Тюнинг","Лак","Сборка","Вид","Расширение гаража"],
+    "zh-Hans":["车辆","比赛","改装","车漆","建造","视角","扩建车库"],
+    ja:["車","レース","改造","塗装","建設","視点","ガレージを拡張"],
+    hi:["कारें","दौड़","सुधार","रंग","निर्माण","दृश्य","गैराज का विस्तार"],
   });
   const panels=["cars","upgrades","paint","build","view"];
   const glyphs={
@@ -37,7 +37,6 @@ const MestoGarazL1 = (() => {
     paint:'<path d="M12 3S6 10 6 14a6 6 0 1 0 12 0c0-4-6-11-6-11ZM9 15a3 3 0 0 0 3 3"/>',
     build:'<path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"/>',
     view:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
-    games:'<path d="M8 7h8c3 0 4 3 5 7 .5 2-1 4-3 3l-3-2H9l-3 2c-2 1-3.5-1-3-3 1-4 2-7 5-7Zm-2 4h4m-2-2v4m7-2h.1m2.9 2h.1"/>',
     close:'<path d="m6 6 12 12M18 6 6 18"/>',
   };
   const icon=id=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+glyphs[id]+'</svg>';
@@ -116,7 +115,7 @@ const MestoGarazL1 = (() => {
     dialog.setAttribute("aria-labelledby","garaz-l1-title");
     const tile=id=>'<button type="button" class="g-tile" data-tool="'+id+'" aria-controls="g-panel-'+id+'" aria-expanded="false"></button>';
     const toolPanel=(id,inside)=>'<section id="g-panel-'+id+'" class="g-panel" data-panel="'+id+'" hidden>'+inside+'</section>';
-    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><span class="g-header-count" hidden></span><button type="button" class="g-classic"></button><button type="button" class="g-close"></button></header>'+
+    dialog.innerHTML='<header><h2 id="garaz-l1-title"></h2><span class="g-header-count" hidden></span><button type="button" class="g-close"></button></header>'+
       '<div class="g-body"><div class="g-view"><div role="status" class="g-status"></div></div><div class="g-side">'+
       '<div class="g-dock">'+tile("cars")+'<div class="g-race-slot" hidden></div>'+tile("upgrades")+tile("paint")+tile("build")+tile("view")+'</div>'+
       '<div class="g-detail" hidden>'+
@@ -134,7 +133,7 @@ const MestoGarazL1 = (() => {
       '</div></div></div><p class="g-race-message" role="status" hidden></p>';
     document.body.append(dialog);
     const q=s=>dialog.querySelector(s);
-    ui={dialog,title:q("h2"),close:q(".g-close"),host:q(".g-view"),status:q(".g-status"),inside:q(".g-inside"),outside:q(".g-outside"),counter:q(".g-counter"),bar:q("progress"),next:q(".g-next"),added:q(".g-new"),build:q(".g-build"),classic:q(".g-classic"),upgrades:q(".g-upgrades"),upgradeLevel:q(".g-level"),series:q(".g-series"),guide:q(".g-guide"),task:q(".g-task"),message:q(".g-message"),question:q(".g-question")};
+    ui={dialog,title:q("h2"),close:q(".g-close"),host:q(".g-view"),status:q(".g-status"),inside:q(".g-inside"),outside:q(".g-outside"),counter:q(".g-counter"),bar:q("progress"),next:q(".g-next"),added:q(".g-new"),build:q(".g-build"),upgrades:q(".g-upgrades"),upgradeLevel:q(".g-level"),series:q(".g-series"),guide:q(".g-guide"),task:q(".g-task"),message:q(".g-message"),question:q(".g-question")};
     ui.tools=Object.fromEntries(panels.map(id=>[id,q('[data-tool="'+id+'"]')]));
     ui.panels=Object.fromEntries(panels.map(id=>[id,q('[data-panel="'+id+'"]')]));
     ui.detail=q(".g-detail");ui.count=q(".g-header-count");ui.raceSlot=q(".g-race-slot");
@@ -188,7 +187,6 @@ const MestoGarazL1 = (() => {
     ui.inside.onclick=()=>{out=false;update(true)};
     ui.outside.onclick=()=>{out=true;paintChoice=null;paintResult=null;update(true)};
     ui.close.onclick=()=>dialog.close();
-    ui.classic.onclick=()=>{dialog.close();document.dispatchEvent(new CustomEvent("mesto:mini",{detail:"GAR"}));};
     ui.question.onclick=async()=>{
       if(busy||questionFlight||panel!=='upgrades'||performance.now()<blockedTo||!owned(selected))return;
       const model=selected,lot=owned(model).lot,u=modelState()?.progress,source=captureCurrent?.();
@@ -341,7 +339,7 @@ const MestoGarazL1 = (() => {
     if(!path)return;
     const t=MestoGarazL2Text[ui.dialog.lang]??MestoGarazL2Text.sk;
     const upgrade=stages[ui.dialog.lang]||stages.sk;
-    ui.l2.name.textContent=(tools[ui.dialog.lang]||tools.sk)[7];
+    ui.l2.name.textContent=(tools[ui.dialog.lang]||tools.sk)[6];
     ui.l2.steps.textContent=path.steps+"/"+path.target;
     ui.l2.steps.setAttribute("aria-label",t[1]+" "+ui.l2.steps.textContent);
     ui.l2.go.disabled=!path.ready&&!path.practice;
@@ -386,7 +384,7 @@ const MestoGarazL1 = (() => {
       const raceName=ui.race.textContent;toolIcon(ui.race,"race",t[1],raceName);ui.race.title=raceName;
     }
     if(ui.close.dataset.lang!==ui.dialog.lang){
-      toolIcon(ui.classic,"games",t[6],text[4]);toolIcon(ui.close,"close","",text[5]);
+      toolIcon(ui.close,"close","",text[4]);
       ui.close.dataset.lang=ui.dialog.lang;
     }
   }
@@ -403,13 +401,13 @@ const MestoGarazL1 = (() => {
     lastKey=key;
     ui.dialog.lang=state.jazykRozhrania||state.jazyk||"sk";
     ui.title.textContent=text[0];ui.inside.textContent=text[1];ui.outside.textContent=text[2];
-    ui.count.hidden=n===10;ui.count.textContent=n+"/10";ui.count.setAttribute("aria-label",text[6]+" "+ui.count.textContent);
+    ui.count.hidden=n===10;ui.count.textContent=n+"/10";ui.count.setAttribute("aria-label",text[5]+" "+ui.count.textContent);
     ui.inside.setAttribute("aria-pressed",String(!out));ui.outside.setAttribute("aria-pressed",String(out));
     showInventory(carStatus);
-    ui.counter.textContent=text[6];ui.bar.value=n;ui.bar.setAttribute("aria-label",text[6]);
-    ui.next.textContent=n===10?text[7]:text[8]+": "+text[14][n];
+    ui.counter.textContent=text[5];ui.bar.value=n;ui.bar.setAttribute("aria-label",text[5]);
+    ui.next.textContent=n===10?text[6]:text[7]+": "+text[13][n];
     if(lastCount!==null&&n>lastCount){
-      ui.added.textContent=text[9]+": "+text[14][n-1];ui.added.hidden=n===10||panel!=="build";
+      ui.added.textContent=text[8]+": "+text[13][n-1];ui.added.hidden=n===10||panel!=="build";
     }
     lastCount=n;
     ui.counter.closest(".g-work").hidden=n===10;
@@ -419,11 +417,11 @@ const MestoGarazL1 = (() => {
     showL2Path();
     showUpgrades(u);
     showPaint();
-    ui.status.textContent=text[fallback?11:10];
+    ui.status.textContent=text[fallback?10:9];
     ui.status.hidden=launched&&!fallback;
     if(frame){
       frame.title=text[0]+" · 3D";
-      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[12],turnRight:text[13],canvasLabel:frame.title});
+      frame.contentWindow?.garazL1View?.set({plan,out,night,turnLeft:text[11],turnRight:text[12],canvasLabel:frame.title});
     }
   }
   function accepts(snapshot) {

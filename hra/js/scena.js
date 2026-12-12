@@ -56,7 +56,7 @@
         if(site)document.dispatchEvent(new CustomEvent("mesto:vyber-stavbu",{detail:site.kluc || site.id}));
         return;
       }
-      if(["GAR","TR","STD"].includes(id))document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
+      if(id==="TR"||id==="STD")document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
       if(id==="06"){
         label.hidden=true;
         houseButton.click();

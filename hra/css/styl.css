@@ -182,7 +182,6 @@ dialog::backdrop { background: #163f4560; }
 .market-grid button {width:100%;min-height:40px;}
 .palette {display:flex;gap:.4rem;flex-wrap:wrap;}
 .palette button {width:46px;height:46px;}
-.game-banner {width:100%;height:auto;border-radius:.6rem;}
 #stavba-panel.panel-ucenia {width:420px;max-width:55vw;margin:auto .8rem auto auto;max-height:78vh;max-height:78dvh;}
 .panel-ucenia::backdrop {background:transparent;}
 #nazov {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:28vw;}
@@ -338,13 +337,12 @@ dialog::backdrop { background: #163f4560; }
     scroll-padding-top:var(--vyska-hlavicky, 3rem);
   }
   #stavba-panel.otazka-predmetu .stavba-list > header h2 {font-size:1.35rem;}
-  .ucebna-uloha .stavba-odpovede, .minihra-uloha .stavba-odpovede {
+  .ucebna-uloha .stavba-odpovede {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem;
   }
-  .ucebna-uloha button, .minihra-uloha button {overflow-wrap:anywhere;}
-  .ucebna-uloha .stavba-odpovede > :last-child:nth-child(odd),
-  .minihra-uloha .stavba-odpovede > :last-child:nth-child(odd) {grid-column:1 / -1;}
-  .ucebna-uloha .stavba-odpovede button, .minihra-uloha .stavba-odpovede button {
+  .ucebna-uloha button {overflow-wrap:anywhere;}
+  .ucebna-uloha .stavba-odpovede > :last-child:nth-child(odd) {grid-column:1 / -1;}
+  .ucebna-uloha .stavba-odpovede button {
     min-height:44px; padding:.25rem .45rem; font-size:.95rem; line-height:1.15;
   }
   #stavba-panel .ucebna-uloha h3 {line-height:1.2;}
@@ -356,23 +354,6 @@ dialog::backdrop { background: #163f4560; }
   .otazka-list > h2 {grid-row:1; grid-column:1;}
   .otazka-list > .otazka-hlava {grid-row:1; grid-column:2;}
   #otazka-text {margin:.25rem 0 .4rem;}
-
-  #mesto-dialog.aktivna-minihra[open] {
-    display:flex; flex-direction:column; overflow:hidden;
-    width:min(48rem,96vw); max-width:96vw;
-    max-height:calc(100vh - 1rem); max-height:calc(100dvh - 1rem);
-    padding:.45rem .8rem;
-  }
-  #mesto-dialog.aktivna-minihra header {flex:none; padding:0; margin-bottom:.3rem;}
-  #mesto-dialog.aktivna-minihra #extra-help {flex:none; max-height:25vh; overflow:auto;}
-  .aktivna-minihra #extra-body {
-    display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr);
-    grid-template-rows:minmax(0,1fr); gap:1rem; min-height:0;
-  }
-  .minihra-scena, .minihra-uloha {min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;}
-  #mesto-dialog .minihra-scena h3, #mesto-dialog .minihra-uloha h3 {margin:.2rem 0 .4rem;}
-  .minihra-uloha form {display:flex; align-items:center; flex-wrap:wrap;}
-  .minihra-uloha form input {flex:1; min-width:4rem; max-width:100%;}
 }
 
 #stavba-obsah .ucebna-uloha input {width:12rem; max-width:100%;}
@@ -390,7 +371,6 @@ dialog::backdrop { background: #163f4560; }
 
 /* A light fresco band frames the question; the island fills the space underneath. */
 #stavba-panel.otazka-predmetu[open],
-#mesto-dialog.aktivna-minihra[open],
 [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {
   --clay:#85462e; --ink:#253b36; --line:#b4916f;
   background-color:rgba(255,247,225,.80);
@@ -400,22 +380,20 @@ dialog::backdrop { background: #163f4560; }
   max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem);
   padding:.84rem .85rem .6rem;
 }
-#stavba-panel.otazka-predmetu[open],#mesto-dialog.aktivna-minihra[open] {
+#stavba-panel.otazka-predmetu[open] {
   inset:auto .65rem .65rem auto;margin:0;
 }
-#stavba-panel.otazka-predmetu::backdrop,#mesto-dialog.aktivna-minihra::backdrop {background:transparent;}
+#stavba-panel.otazka-predmetu::backdrop {background:transparent;}
 [data-pohlad="hra"].math-open #ostrov {margin:0;grid-row:2;}
 [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {
   align-self:end;justify-self:end;margin:.45rem;grid-column:1/-1;grid-row:2;max-height:calc(100% - .8rem);
 }
-#stavba-panel.otazka-predmetu .stavba-list > header,
-#mesto-dialog.aktivna-minihra header {gap:.35rem;padding:0;margin:0;}
-#mesto-dialog.aktivna-minihra header {position:static;background:transparent;}
+#stavba-panel.otazka-predmetu .stavba-list > header {gap:.35rem;padding:0;margin:0;}
 #stavba-panel.otazka-predmetu .stavba-list > header h2,
-#mesto-dialog.aktivna-minihra header h2,#otazka-panel h2 {
+#otazka-panel h2 {
   font:600 1.05rem/1.18 Georgia,serif;letter-spacing:.01em;color:#573521;margin:0 auto 0 0;
 }
-#stavba-panel.otazka-predmetu header button,#mesto-dialog.aktivna-minihra header button,#otazka-panel .zavri {
+#stavba-panel.otazka-predmetu header button,#otazka-panel .zavri {
   min-width:36px;min-height:36px;padding:.15rem .6rem;background:#fff6e6e8;border:1px solid var(--line);
 }
 #stavba-panel.otazka-predmetu .stavba-list > nav,#stavba-panel.otazka-predmetu #stavba-mince,
@@ -423,7 +401,7 @@ dialog::backdrop { background: #163f4560; }
 #stavba-panel.otazka-predmetu #stavba-obsah>button:first-child {min-height:32px;font-size:.78rem;padding:.2rem .5rem;}
 #stavba-panel.otazka-predmetu #stavba-obsah>p:first-of-type {display:inline;font-size:.8rem;margin-left:.5rem;}
 #stavba-panel.otazka-predmetu .ucebna-uloha {padding:.1rem 0;background:transparent;border:0;box-shadow:none;margin:.3rem 0;}
-#stavba-panel.otazka-predmetu .ucebna-uloha h3,#mesto-dialog .minihra-uloha h4,#otazka-text {
+#stavba-panel.otazka-predmetu .ucebna-uloha h3,#otazka-text {
   display:block;font:600 1.08rem/1.23 Georgia,serif;text-align:left;margin:.18rem 0 .45rem;color:#263931;
 }
 #otazka-panel .otazka-list {display:block;}
@@ -455,12 +433,8 @@ dialog::backdrop { background: #163f4560; }
 }
 .volba-potvrdit {background:#305842;color:#fff8e8;padding:.3rem .8rem;border:0;border-radius:8px;min-height:40px;margin-top:.35rem;}
 .volba-potvrdit:disabled {opacity:.6;}
-#mesto-dialog.aktivna-minihra #extra-body {display:block;min-height:0;overflow:auto;}
-#mesto-dialog.aktivna-minihra .minihra-scena h3,#mesto-dialog.aktivna-minihra .minihra-scena p {font-size:.83rem;margin:.22rem 0;}
-#mesto-dialog.aktivna-minihra .game-banner {float:left;width:5rem;max-height:3rem;margin:.15rem .5rem .1rem 0;object-fit:contain;}
-#mesto-dialog .minihra-uloha {clear:both;}
 @media(orientation:portrait) and (max-width:800px){
-  #stavba-panel.otazka-predmetu[open],#mesto-dialog.aktivna-minihra[open],
+  #stavba-panel.otazka-predmetu[open],
   [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {
     width:min(24rem,calc(100vw - .8rem));max-height:62vh;max-height:62dvh;
     margin:0;inset:auto .4rem max(.4rem,env(safe-area-inset-bottom)) auto;
@@ -471,13 +445,12 @@ dialog::backdrop { background: #163f4560; }
   [data-pohlad="hra"].math-open #ulozenie-varovanie {grid-row:3;}
 }
 @media(orientation:landscape) and (max-height:550px){
-  #stavba-panel.otazka-predmetu[open],#mesto-dialog.aktivna-minihra[open],
+  #stavba-panel.otazka-predmetu[open],
   [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {width:min(27rem,56vw);padding:.63rem .6rem .3rem;}
   [data-pohlad="hra"].math-open .mesto-pata {display:none;}
-  #mesto-dialog.aktivna-minihra .minihra-scena {overflow:visible;}
 }
 @media(prefers-reduced-transparency:reduce){
-  #stavba-panel.otazka-predmetu[open],#mesto-dialog.aktivna-minihra[open],
+  #stavba-panel.otazka-predmetu[open],
   [data-pohlad="hra"].math-open #otazka-panel:not([hidden]) {background-color:#fbf3df;}
 }
 
@@ -485,11 +458,6 @@ dialog::backdrop { background: #163f4560; }
 .volba-mriezka .volba-tlacidlo {column-gap:0;}
 .volba-pismeno {margin-inline-end:.38rem;}
 #otazka-panel .postup > div+div {margin-inline-start:.65rem;}
-@media(orientation:landscape) and (max-height:550px){
-  #mesto-dialog.aktivna-minihra .minihra-ciel {display:none;}
-  #mesto-dialog.aktivna-minihra .minihra-scena>.game-banner,
-  #mesto-dialog.aktivna-minihra .minihra-scena>.game-banner+p {display:none;}
-}
 
 #otazka-nazov .volba-predmetu {padding:0 .25rem 0 0;background:transparent;border:0;color:inherit;font:inherit;min-height:32px;}
 .volba-predmetu::after {content:"";display:inline-block;width:.38rem;height:.38rem;border:solid #85462e;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 .2rem .18rem .42rem;}
@@ -764,7 +732,6 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty) {
 #otazkovy-dialog h3,#otazkovy-dialog h4 {margin:.25rem 0 .5rem;font:600 1.05rem/1.25 Georgia,serif;overflow-wrap:anywhere;}
 #otazkovy-dialog .ucebna-uloha {padding:0;background:none;border:0;box-shadow:none;}
 #otazkovy-dialog .postup {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;}
-#otazkovy-dialog .game-banner {width:100%;height:auto;max-height:4rem;object-fit:contain;}
 #otazkovy-dialog p {margin:.4rem 0;line-height:1.3;}
 #otazkovy-dialog .pravidlo,#otazkovy-dialog .postup,#skolska-uloha>p {font-size:.83rem;}
 #otazkovy-dialog .volba-tlacidlo {min-height:44px;overflow-wrap:anywhere;}
@@ -778,7 +745,6 @@ body[data-prvy-dom=""] .mesto-pata .dok {grid-template-columns:repeat(5,minmax(0
 }
 @media(max-height:550px) and (orientation:landscape){
   #otazkovy-dialog {width:min(30rem,72vw);margin:.25rem .25rem .25rem auto;max-height:calc(100dvh - .5rem);}
-  #mini-uloha .game-banner {display:none;}
 }
 
 

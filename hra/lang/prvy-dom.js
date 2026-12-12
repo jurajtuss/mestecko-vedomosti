@@ -102,7 +102,7 @@ function napovedaOtazky(stav,typ,dve=false){
 function pripravitOtazkovyDialog(read,goToTown){
   const el=id=>document.getElementById(id),dialog=el("otazkovy-dialog");
   const help=el("otazka-pomoc"),info=el("otazka-info");
-  const hosts={math:el("matematika-obsah"),school:el("skolska-uloha"),mini:el("mini-uloha")};
+  const hosts={math:el("matematika-obsah"),school:el("skolska-uloha")};
   let mode=null,onExit=null,launcher=null;
   function toggle(show){
     help.hidden=!show;info.setAttribute("aria-expanded",String(show));
@@ -142,7 +142,7 @@ const napovedaMesta = {
     dalej:"Vyber si z ponúkaných činností. Môžeš ďalej riešiť otázky aj po dokončení stavby.",
     mapa:"Ako ovládať mapu", klavesy:"Klávesom Tab prejdi na mapu a stlač Enter. Šípkami vyber objekt. Klávesom Tab prejdi na Otvoriť a potvrď klávesom Enter.",
     pokrok:"Pri každej téme vidíš svoj stupeň a získané odznaky. Čísla pri úlohe ukazujú, koľko už máš a koľko potrebuješ.",
-    mesto:"V časti Stavby nájdeš aj minihry. V časti Pozemky si môžeš vybrať parcelu a vo Vylepšeniach zlepšiť budovy."
+    mesto:"Odomknuté minihry nájdeš pod mapou. V časti Pozemky si môžeš vybrať parcelu a vo Vylepšeniach zlepšiť budovy."
   },
   en: {
     zaciatok:"Tap the unfinished house or the button below the welcome message.",
@@ -150,7 +150,7 @@ const napovedaMesta = {
     dalej:"Choose an activity. You can keep answering questions after a building is finished.",
     mapa:"Map controls",klavesy:"Press Tab to reach the map, then Enter. Choose an object with the arrow keys. Press Tab to reach Open, then press Enter.",
     pokrok:"Each topic shows your level and the badges you have earned. The numbers beside each goal show how much you have done and how much you need.",
-    mesto:"Buildings is also where you find minigames. Choose a plot under Land or improve buildings under Upgrades."
+    mesto:"You can find unlocked minigames below the map. Choose a plot under Land or improve buildings under Upgrades."
   },
   de: {
     zaciatok:"Tippe auf das unfertige Haus oder auf die Schaltfläche unter dem Willkommensgruß.",
@@ -158,7 +158,7 @@ const napovedaMesta = {
     dalej:"Wähle aus, was du tun möchtest. Du kannst auch nach dem Bauen weitere Fragen beantworten.",
     mapa:"Kartensteuerung",klavesy:"Gehe mit der Tabulatortaste zur Karte und drücke Enter. Wähle mit den Pfeiltasten ein Objekt. Gehe mit der Tabulatortaste auf Öffnen und drücke Enter.",
     pokrok:"Bei jedem Thema siehst du deine Stufe und deine Abzeichen. Die Zahlen neben einem Ziel zeigen, wie viel du schon geschafft hast und wie viel du brauchst.",
-    mesto:"Bei den Gebäuden findest du auch Minispiele. Du kannst ein Grundstück auswählen oder deine Gebäude ausbauen."
+    mesto:"Freigeschaltete Minispiele findest du unter der Karte. Du kannst ein Grundstück auswählen oder deine Gebäude ausbauen."
   },
   ru: {
     zaciatok:"Нажми на недостроенный домик или на кнопку под приветствием.",
@@ -166,7 +166,7 @@ const napovedaMesta = {
     dalej:"Выбери занятие. Даже когда постройка готова, можно и дальше отвечать на вопросы.",
     mapa:"Как управлять картой",klavesy:"Перейди к карте клавишей Tab и нажми Enter. Выбери объект стрелками. Клавишей Tab перейди к кнопке открытия и нажми Enter.",
     pokrok:"Рядом с каждой темой показаны твой уровень и полученные значки. Числа рядом с целью показывают, сколько уже сделано и сколько нужно.",
-    mesto:"В разделе зданий есть и мини-игры. Здесь также можно выбрать участок и улучшить здания в соответствующих разделах."
+    mesto:"Открытые мини-игры находятся под картой. Здесь также можно выбрать участок и улучшить здания в соответствующих разделах."
   },
   "zh-Hans": {
     zaciatok:"点一下还没建好的小屋，或点欢迎语下面的按钮。",
@@ -174,7 +174,7 @@ const napovedaMesta = {
     dalej:"选一项你想做的活动。建筑完工后，你也可以继续答题。",
     mapa:"怎样操作地图",klavesy:"按 Tab 键移到地图，再按 Enter 键。用方向键选择物体，按 Tab 键移到打开按钮，再按 Enter 键确认。",
     pokrok:"每个主题旁都会显示你的等级和已获得的徽章。目标旁的数字表示你已经完成了多少，以及一共要完成多少。",
-    mesto:"在建筑区还能找到小游戏。你可以在地块区选择地块，也可以在升级区改进建筑。"
+    mesto:"已解锁的小游戏在地图下方。你可以在地块区选择地块，也可以在升级区改进建筑。"
   },
   ja: {
     zaciatok:"作りかけの家か、あいさつの下にあるボタンを押してね。",
@@ -182,7 +182,7 @@ const napovedaMesta = {
     dalej:"やってみたいことを選んでね。建物が完成したあとも、問題に挑戦できるよ。",
     mapa:"地図の使い方",klavesy:"Tab キーで地図に移動して Enter キーを押すよ。矢印キーで場所を選び、Tab キーで開くボタンに移動して、Enter キーを押してね。",
     pokrok:"テーマごとに、いまのレベルともらったバッジが見られるよ。目標の横の数字は、いくつできたかと、いくつで達成できるかを表しているよ。",
-    mesto:"建物のところにはミニゲームもあるよ。土地を選んだり、改良のところで建物をよくしたりできるよ。"
+    mesto:"解放したミニゲームは地図の下にあるよ。土地を選んだり、改良のところで建物をよくしたりできるよ。"
   },
   hi: {
     zaciatok:"अधूरे घर पर या स्वागत संदेश के नीचे दिए बटन पर टैप करो।",
@@ -190,7 +190,7 @@ const napovedaMesta = {
     dalej:"अपनी पसंद का काम चुनो। इमारत पूरी होने के बाद भी तुम सवालों के जवाब दे सकते हो।",
     mapa:"नक्शे का इस्तेमाल",klavesy:"Tab कुंजी से नक्शे पर जाओ और Enter दबाओ। तीर वाली कुंजियों से कोई जगह चुनो। फिर Tab से खोलने वाले बटन पर जाओ और Enter दबाओ।",
     pokrok:"हर विषय के पास तुम्हारा स्तर और जीते हुए बैज दिखते हैं। लक्ष्य के पास की संख्याएँ बताती हैं कि तुमने कितना पूरा किया है और कुल कितना करना है।",
-    mesto:"इमारतों वाले हिस्से में छोटे खेल भी मिलेंगे। ज़मीन वाले हिस्से में जगह चुनो और सुधार वाले हिस्से में इमारतों को बेहतर बनाओ।"
+    mesto:"खुले हुए छोटे खेल नक्शे के नीचे मिलेंगे। ज़मीन वाले हिस्से में जगह चुनो और सुधार वाले हिस्से में इमारतों को बेहतर बनाओ।"
   }
 };
 

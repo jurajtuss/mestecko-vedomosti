@@ -458,7 +458,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     }
   }
   function structures(state,s){
-    body.append(action(tr("Hrať minihry","Play minigames"),()=>{dialog.close();document.dispatchEvent(new Event("mesto:mini"));}));
     const city=MestoStavba.view(state.priebeh);
     row(tr("Domy","Houses"),(1+Math.min(29,s.steps.domy))+"/30 · "+tr("Parky","Parks")+" "+Object.keys(city.parky).length+"/3");
     for(const [id,labels] of Object.entries(NAZVY_PREVADZOK)){
@@ -539,7 +538,6 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       if(K8Pohar.canEnter(state))games.push("TR");
       if(MestoStavba.progress(city,"STD")===5)games.push("STD");
       games.push(...FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)));
-      if(city.steps.auto>=MestoMini.kinds.vystava.need)games.push("vystava");
     }
     const key=JSON.stringify([code,goals,games]);
     if(strip.dataset.key===key)return;
@@ -576,7 +574,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const list=node("div",undefined,"mini-tiles");
       for(const id of games){
         const factory=FactoryRules.ids.includes(id);
-        const name=factory?FactoryText.get(code,id):id==="vystava"?hernyText(conf,...MestoMini.kinds.vystava.name):nazovStavby(id,conf);
+        const name=factory?FactoryText.get(code,id):nazovStavby(id,conf);
         const tile=action("",()=>{
           if(factory)FactoryWorkshop.open(id);
           else if(id==="GAR")window.aktivnyOstrov?.selectObject(id);
@@ -598,7 +596,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     pokracovanie:["O chvíľu hra pokračuje sama.","The game will continue on its own in a moment."],
     dalsia:["Keď chceš pokračovať, stlač Ďalšia otázka.","Select Next question when you’re ready to continue."],
     ponukaUrovne:["Stlač Vyskúšať, ak chceš skúsiť ponúknutý stupeň. Ak chceš pokračovať na svojom stupni, stlač Ešte zostať.","Select Try it to try the level on offer. To keep practising at your current level, select Stay here."],
-    stavby:["Pozri si získané diely, hraj minihry a vylepšuj auto a tím.","View your parts, play minigames and upgrade the car and team."],
+    stavby:["Pozri si postup stavby a získané diely.","Check your building progress and the parts you have earned."],
     uzemia:["Podmienky pri každej parcele ukazujú, kedy ju môžeš získať za mince alebo povolenie.","Each plot lists its requirements and price in coins or a permit."],
     urovne:["Pri budove uvidíš potrebné kroky a cenu jej ďalšej úrovne.","Each building shows the steps and price needed for its next level."]};
   function setHelpOpen(open){

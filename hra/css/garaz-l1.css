@@ -33,15 +33,15 @@
   border:1px solid #b9c9b9;border-radius:11px;background:var(--g-paper);color:var(--g-ink);
   font:750 .87rem/1.17 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
 }
-#garaz-l1 .g-tile,#garaz-l1 .g-classic,#garaz-l1 .g-close{
+#garaz-l1 .g-tile,#garaz-l1 .g-close{
   display:grid;place-items:center;align-content:center;gap:3px;padding:2px;
   font:800 clamp(.62rem,2.4vw,.77rem)/1.08 system-ui,sans-serif;
 }
 #garaz-l1 .g-tile{width:clamp(44px,calc((100% - 20px)/6),65px);aspect-ratio:1;flex:0 1 auto}
-#garaz-l1 .g-tile>span,#garaz-l1 .g-classic>span{white-space:nowrap;overflow-wrap:normal}
+#garaz-l1 .g-tile>span{white-space:nowrap;overflow-wrap:normal}
 #garaz-l1 .g-tile svg{width:clamp(19px,5.6vw,24px);height:auto}
-#garaz-l1 .g-classic,#garaz-l1 .g-close{width:44px;min-width:44px;height:44px;background:transparent;border-color:transparent}
-#garaz-l1 .g-classic svg,#garaz-l1 .g-close svg{width:19px;height:19px}
+#garaz-l1 .g-close{width:44px;min-width:44px;height:44px;background:transparent;border-color:transparent}
+#garaz-l1 .g-close svg{width:19px;height:19px}
 #garaz-l1 .g-close{border-color:var(--g-border)}
 #garaz-l1 button[aria-expanded=true],#garaz-l1 button[aria-pressed=true],
 #garaz-l1 .g-build,#garaz-l1 .g-question,

@@ -36,7 +36,6 @@ const MestoPredmety = (() => {
     const core=MestoUcivo.pool(subject,rec.uroven,attained,conf);
     const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf).filter(q=>MestoUcivo.proofFor(q,subject,conf));
     const seen=new Set(core.map(q=>q.idOtazky));
-    // The legacy exhibition uses MestoUcivo.pool directly. Its deck must not get Atlas IDs.
     const supplement=subject==="slovencina"?[...rodnyDeTasks(rec.uroven,conf),...rodnyRuTasks(rec.uroven,conf),...rodnyZhTasks(rec.uroven,conf),...rodnyJaTasks(rec.uroven,conf),...rodnyHiTasks(rec.uroven,conf),...rodnySkTasks(rec.uroven,conf),...rodnyEnTasks(rec.uroven,conf)]:[];
     const introduction=subject==="fyzika"?physicsIntro?.tasks(conf.rocnik,rec.uroven,physicsIntro.locale(conf))??[]:subject==="chemia"?chemistryIntro?.tasks(conf.rocnik,rec.uroven,chemistryIntro.locale(conf))??[]:[];
     return [...core,...pairs.filter(q=>!seen.has(q.idOtazky)),...supplement,...introduction];
