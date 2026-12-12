@@ -49,6 +49,7 @@
       if(current.obrazovka!=="hra")return;
       label.hidden=!id;
       if(!id)return;
+      if(id==="pristav"&&PortGame.available()){label.hidden=true;PortGame.open();return;}
       if(id==="GAR"&&MestoGarazL1.open(current)){label.hidden=true;return;}
       if(id.startsWith("stavba/")) {
         label.hidden=true;

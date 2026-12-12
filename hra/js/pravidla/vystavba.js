@@ -217,7 +217,7 @@ const MestoStavba = (() => {
     for(const [id,park] of Object.entries(PODKLADY_STAVBY.parky))if(s.steps.domy>=30+park.poradie)parks[id]=1;
     return {postaveneObjekty:Object.keys(levels),urovneObjektov:levels,parky:parks,
       vzhlad:{items:{...p.ozdoby},color:p.mesto?.farba || null,carUp:s.carUp,land,stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))},
-      rozvoj:{land,
+      rozvoj:{land,ship:p.pristav3d?.ship||0,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
   return {ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};

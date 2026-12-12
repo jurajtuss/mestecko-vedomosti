@@ -45,11 +45,13 @@
   let oneskorenyVysledok = null;
   let casovac;
   const panel=pripravitOtazkovyDialog(()=>stav,()=>ukazatMiesto("hra"));
-  FactoryWorkshop.bind(() => stav, async change => {
+  const ulozitMinihru = async change => {
     const snapshot = await ulozenie.upravitPriebeh(change);
     if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
     return snapshot.vysledok === "ulozene" || snapshot.vysledok === "docasne";
-  });
+  };
+  FactoryWorkshop.bind(() => stav, ulozitMinihru);
+  PortGame.bind(() => stav, ulozitMinihru);
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
     math:()=>sAkciou("matematika")[0].click()

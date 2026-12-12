@@ -53,7 +53,61 @@ const MestoPristav = (() => {
     return Boolean(cache.get(layer)[bit>>3] & (1<<(bit&7)));
   }
 
-  function build(scene, sheet, progress, live, night) {
+  // Retain the painted grain, waterline, reflection and alpha mask of the town atlas.
+  function livery(sheet,model,night){
+    const c=surface(width,height),g=c.getContext("2d");
+    g.drawImage(sheet,width,2*height,width,height,0,0,width,height);
+    const color=["","#098858","#2771df","#c63437","#f3ac10"][model];
+    g.globalCompositeOperation="source-atop";
+    const shade=g.createLinearGradient(0,128,0,175);
+    shade.addColorStop(0,"#fff5ce");shade.addColorStop(.4,color);
+    shade.addColorStop(.75,color);shade.addColorStop(1,"#342639");
+    g.globalAlpha=night?.63:.9;g.fillStyle=shade;
+    g.beginPath();g.moveTo(94,149);g.lineTo(189,151);g.lineTo(289,133);g.lineTo(287,151);
+    g.lineTo(144,173);g.lineTo(105,170);g.fill();
+    g.globalAlpha=night?.63:1;g.fillStyle=color;g.fillRect(259,95,13,14);
+    g.strokeStyle=model===4?"#fff1a1":"#fff7dd";g.lineWidth=1.5;
+    for(let i=0;i<model;i++){
+      const x=120+7*i;
+      g.beginPath();g.moveTo(x,154);g.lineTo(x+4,166);g.stroke();
+    }
+    for(let x=162;x<273;x+=14){
+      g.fillStyle=night?"#ffdb8d":"#132f3f";g.beginPath();g.arc(x,161-(x-162)*.12,1.9,0,Math.PI*2);g.fill();
+    }
+    if(model===4){
+      g.fillStyle="#fff6c1";g.font="bold 14px serif";g.fillText("★",141,166);
+    }
+    g.globalCompositeOperation="source-over";
+    // Painted superstructures and boxed freight sit inside the existing quay footprint.
+    function container(x,y,w,h,tint){
+      g.fillStyle=tint;g.strokeStyle=night?"#241c2a":"#71442a";g.lineWidth=.85;
+      g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);
+      g.fillStyle=night?"#ffe0944a":"#fff1cfa0";g.fillRect(x+1,y+1,w-2,2);
+      for(let j=4;j<w-2;j+=4)g.fillRect(x+j,y+3,1,h-4);
+    }
+    g.save();g.transform(1,-.046,0,1,135,136);
+    if(model===1||model===3){
+      for(let i=0;i<4;i++)container(i*24,-5,23,14,["#3b9176","#ad4e37","#daa042","#517ba0"][i]);
+      if(model===3)for(let i=0;i<3;i++)container(i*24+12,-19,23,14,["#c84126","#28747c","#dfa94b"][i]);
+    }else{
+      const gold=model===4,windows=night?"#fff1ab":"#16475e";
+      for(let j=0;j<(gold?3:2);j++){
+        const x=6+j*10,y=-5-j*10,w=82-j*10;
+        g.fillStyle=gold?"#ffe187":"#fff7e2";g.fillRect(x,y,w,11);
+        g.fillStyle=color;g.fillRect(x-1,y-2,w+2,3);
+        g.fillStyle=windows;
+        for(let i=4;i<w-3;i+=8)g.fillRect(x+i,y+3,5,4);
+      }
+      if(gold){
+        g.fillStyle="#81542b";g.fillRect(50,-49,2,23);
+        g.fillStyle="#f1b429";g.beginPath();g.moveTo(51,-49);g.lineTo(72,-43);g.lineTo(51,-37);g.fill();
+      }
+    }
+    g.restore();
+    return c;
+  }
+  function build(scene, sheet, progress, live, night, model=0) {
+    const variant=progress===12 && model>0 && model<5 ? livery(sheet,model,night) : null;
     const tile=surface(width,height), ink=tile.getContext("2d");
     const maskLeft=coast[0][0], mask=surface(left+width-maskLeft,height), hit=mask.getContext("2d");
     hit.translate(left-maskLeft,0);
@@ -116,13 +170,17 @@ const MestoPristav = (() => {
       }
       if(step>=10)paint(g,layers.cargoLeft);
       if(step>=11)paint(g,layers.cargoRight);
-      if(step===12 && !maskOnly)paint(g,layers.complete);
+      if(step===12 && !maskOnly){
+        paint(g,layers.complete);
+        if(variant)g.drawImage(variant,dx,dy);
+      }
     }
     let harbour=null;
     if(live && progress>=5){
       const resting=surface(width,height),restMask=surface(width,height);
       equipment(resting.getContext("2d"),progress,1);
       equipment(restMask.getContext("2d"),progress,1,true);
+      if(variant)restMask.getContext("2d").drawImage(variant,0,0);
       if(progress===12)moorings(restMask.getContext("2d"),0);
       const bits=MestoPobrezie.paintedMask("pristav",0,0,restMask.getContext("2d")).mask;
       harbour={

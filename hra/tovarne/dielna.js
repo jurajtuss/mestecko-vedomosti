@@ -313,12 +313,12 @@ const FactoryWorkshop = (() => {
     d.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
     return d;
   }
-  function recordAnswer(p,item,credit){
+  function recordAnswer(p,item,credit,source='factory'){
     const sub=item.subject, math=sub==="matematika", rec=math?stavMatematiky(p):MestoPredmety.stateFor(p,sub);
     HouseRules.record(p,sub,credit,MestoCas.day(new Date(),p.rodic?.miesto || null));
     const city=MestoStavba.city(p);
     if(credit===1){
-      p.hviezdy=(p.hviezdy || 0)+1;city.tasks.factory++;
+      p.hviezdy=(p.hviezdy || 0)+1;if(source==='factory')city.tasks.factory++;
       if(++city.tasks.streak===10){city.tasks.runs++;city.tasks.streak=0;}
     }else city.tasks.streak=0;
     p.vystavba=city;
@@ -480,5 +480,5 @@ const FactoryWorkshop = (() => {
       s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>s.moving);s.usePlan=false;render(s);
     }).catch(()=>{if(current===s){s.usePlan=true;render(s);}});
   }
-  return {open,bind,refreshMap,mapTitle,activeIds,placeCrate,picture};
+  return {open,bind,recordAnswer,refreshMap,mapTitle,activeIds,placeCrate,picture};
 })();

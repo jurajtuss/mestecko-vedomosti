@@ -367,9 +367,11 @@
     let frame=0,previous=0,clock=0;
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     let screen=document.body.dataset.pohlad;
+    let portOpen=false;
+    document.addEventListener("mesto:pristav",event=>{portOpen=event.detail;resume();});
     function moving(){
       const shown=screen==="hra" || ((screen==="jazyk" || screen==="vek") && active?.weather);
-      return !document.hidden && shown && !motion.matches && (active?.weather || active?.options);
+      return !document.hidden && shown && !motion.matches && !portOpen && (active?.weather || active?.options);
     }
     function animate(now){
       frame=0;if(!moving()){previous=0;return;}

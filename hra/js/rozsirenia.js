@@ -22,7 +22,7 @@ const MestoPobrezie = (() => {
     else MestoPriemyselnyBreh.retreat(scene);
     MestoPristav.shapeCoast(scene,!!harbour);
     if(harbour){
-      const port=MestoPristav.build(scene,atlas("pristav"),harbour.progress,live,night);
+      const port=MestoPristav.build(scene,atlas("pristav"),harbour.progress,live,night,growth.ship);
       regions.push(port.region);boats=port.boats;harbourAnimation=port.harbour;
     }
     return {scene,regions,boats,harbour:harbourAnimation};

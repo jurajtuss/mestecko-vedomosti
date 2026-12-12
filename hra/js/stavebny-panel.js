@@ -538,6 +538,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       if(K8Pohar.canEnter(state))games.push("TR");
       if(MestoStavba.progress(city,"STD")===5)games.push("STD");
       games.push(...FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)));
+      if(PortGame.available())games.push("pristav");
     }
     const key=JSON.stringify([code,goals,games]);
     if(strip.dataset.key===key)return;
@@ -574,9 +575,10 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const list=node("div",undefined,"mini-tiles");
       for(const id of games){
         const factory=FactoryRules.ids.includes(id);
-        const name=factory?FactoryText.get(code,id):nazovStavby(id,conf);
+        const name=id==="pristav"?PortText.get(code,"port"):factory?FactoryText.get(code,id):nazovStavby(id,conf);
         const tile=action("",()=>{
-          if(factory)FactoryWorkshop.open(id);
+          if(id==="pristav")PortGame.open();
+          else if(factory)FactoryWorkshop.open(id);
           else if(id==="GAR")window.aktivnyOstrov?.selectObject(id);
           else document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
         });
