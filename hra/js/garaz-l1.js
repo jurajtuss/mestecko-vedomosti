@@ -453,7 +453,7 @@ const MestoGarazL1 = (() => {
     paintChoice=null;paintResult=null;
     const fresh=document.createElement("iframe");
     fresh.dataset.garazLevel=String(level);
-    fresh.src="garaz-l1/pohlad.html?v=dielna-2&uroven="+level;
+    fresh.src="garaz-l1/pohlad.html?v=kopce-1&uroven="+level;
     frame=fresh;
     ui.host.prepend(fresh);
     timer=setTimeout(()=>{if(frame===fresh&&!launched){fallback=true;update(true);}},10000);

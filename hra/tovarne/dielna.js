@@ -113,12 +113,21 @@ const FactoryWorkshop = (() => {
     s.unlock.hidden=f.groups>=R.recipes[s.id].length-1;
     s.unlock.disabled=s.playing;
     if(!s.unlock.hidden)caption(s.unlock,"unlock",t("unlock")+" · "+R.recipes[s.id][f.groups+1].map(t).join(" + "));
-    for(const k of R.allowed(s.id,f.groups)){
+    const allowed=R.allowed(s.id,f.groups);
+    const locations=new Map(Object.entries(f.cells).map(([at,c])=>[c.kind,Number(at)]));
+    s.tools.dataset.count=allowed.length;
+    for(const k of allowed){
+      const built=k!=="belt" && locations.has(k);
       const b=illustrated(k,()=>{
+        if(built){
+          s.tool=null;s.moving=false;s.beltTail=null;
+          tap(s,locations.get(k));return;
+        }
         s.tool=k==="wire" && s.tool===k?null:k;s.moving=false;s.selected=null;s.beltTail=null;
         status(s,t(s.tool===null?"selectTile":k==="wire"?"wireHelp":k==="belt"?"guideBelt":"chooseCell"));render(s);
       },"fw-part");
-      b.setAttribute("aria-pressed",String(s.tool===k));s.tools.append(b);
+      b.dataset.built=String(built);
+      b.setAttribute("aria-pressed",String(built?locations.get(k)===s.selected:s.tool===k));s.tools.append(b);
     }
     s.actions.replaceChildren();
     if(f.cells[s.selected]){
@@ -135,13 +144,18 @@ const FactoryWorkshop = (() => {
       }
     }
     if(s.id==="F1" && f.groups===2){
-      const label=node("label","fw-colors",t("color"));
+      const label=node("div","fw-colors");
+      label.setAttribute("role","group");label.ariaLabel=t("color");
+      label.append(node("span","fw-colors-name",t("color")));
       R.colors.forEach((c,i)=>{
         const b=button("color",()=>apply(s,{type:"color",at:i}),"",i===f.color?"✓":"");
         b.style.backgroundColor=c;b.ariaLabel=t("color")+" "+(i+1);b.setAttribute("aria-pressed",String(i===f.color));label.append(b);
       });s.actions.append(label);
     }
-    s.hint.hidden=f.failures<2;s.run.disabled=s.playing;
+    s.hint.hidden=f.failures<2;s.run.disabled=s.hint.disabled=s.playing;
+    s.dialog.dataset.playing=String(s.playing);
+    if(!s.playing)for(const item of s.dialog.querySelectorAll(".fw-current"))item.classList.remove("fw-current");
+    if(s.selected!=null)s.actions.parentNode.scrollTop=0;
     s.area.inert=s.playing;s.tools.inert=s.playing;s.actions.inert=s.playing;
     const view=s.usePlan&&s.scene?"view3d":"plan";caption(s.layout,view,t(view));
     s.area.dataset.paint=String(s.tool==="belt" && !s.moving);
@@ -401,9 +415,10 @@ const FactoryWorkshop = (() => {
     const sequence=frames.map((event,i)=>{
       const previous=frames[Math.max(0,i-1)],kind=f.cells[event.pos]?.kind;
       const jump=i===0 || Math.abs(previous.pos%8-event.pos%8)+Math.abs(Math.floor(previous.pos/8)-Math.floor(event.pos/8))>1;
-      const travel=jump?0:reduced?30:245;
+      const travel=jump?0:reduced?30:290;
       const action=kind===event.product || (kind==="check" && event.product==="underfilled")?kind:null;
-      const hold=({check:850,rollers:1100,charge:950,track:1250})[action] || (R.endpoints[s.id][event.pos]==="exit"?360:0);
+      const hold=({check:850,rollers:1100,charge:950,track:1250,mix:400,pour:400,cool:380,wrap:430})[action] ||
+        (R.endpoints[s.id][event.pos]==="exit"?450:kind && kind!=="belt"?150:0);
       const pause=reduced?Math.min(hold,300):hold;
       if(action==="check")returningBear=event.product==="underfilled";
       else if(action==="fill")returningBear=false;
@@ -415,7 +430,7 @@ const FactoryWorkshop = (() => {
     await new Promise(done=>{
       function frame(now){
         if(current!==s){done();return;}
-        const time=now-start;
+        const time=Math.max(0,now-start);
         while(cursor+1<sequence.length && time>=sequence[cursor+1].start)cursor++;
         const {event,previous,travel,pause,start:at,action,bearNote}=sequence[cursor];
         const move=travel?Math.min(1,(time-at)/travel):1;
@@ -423,6 +438,11 @@ const FactoryWorkshop = (() => {
         if(displayed!==cursor){
           s.board.querySelector(".fw-travel")?.classList.remove("fw-travel");
           s.board.children[event.pos]?.classList.add("fw-travel");displayed=cursor;
+          const kind=f.cells[event.pos]?.kind;
+          if(kind!=="belt"){
+            for(const item of s.dialog.querySelectorAll(".fw-current"))item.classList.remove("fw-current");
+            s.dialog.querySelector('.fw-recipe-part[data-part="'+kind+'"]')?.classList.add("fw-current");
+          }
         }
         if(event.piece){
           const inTransit=move<1 && cursor>0 && sequence[cursor-1].event.piece===event.piece;
@@ -448,15 +468,19 @@ const FactoryWorkshop = (() => {
   function open(id){
     const state=read();if(!state || !R.available(state.priebeh,id) || current)return;
     const d=node("dialog","fw-dialog"),s={id,cfg:confKey(state),dialog:d,selected:null,tool:plans[id][0][0],beltTail:null,usePlan:false,rev:0};
-    current=s;d.lang=locale();d.setAttribute("aria-labelledby","fw-title");
+    if(Object.values(get(s).cells).some(c=>c.kind===s.tool))s.tool=null;
+    current=s;d.dataset.factory=id;d.lang=locale();d.setAttribute("aria-labelledby","fw-title");
     const bar=node("header","fw-bar"),heading=node("div"),title=node("h2","",t(id));
     title.id="fw-title";heading.append(title,s.stats=node("span","fw-stats"));
+    bar.append(picture(id));
     const help=illustrated("howTo",()=>{s.guideStep.textContent=guideWords(s);caption(s.guideButton,"howTo",t("helpClose"));s.guide.showModal();},"fw-help");
     bar.append(heading,help,button("close",()=>d.close(),"fw-close","×"));bar.lastChild.ariaLabel=t("close");
     const recipe=node("div","fw-recipe");
     recipe.append(node("strong","fw-goal",t("goal"+id)));recipe.ariaLabel=t("recipe");plans[id].forEach((line,i)=>{
       const row=node("span");if(i)row.append(" / ");
-      line.forEach((k,j)=>{if(j)row.append(" → ");const item=node("span","fw-recipe-part");item.append(picture(k),t(k));row.append(item);});recipe.append(row);
+      line.forEach((k,j)=>{if(j)row.append(" → ");const item=node("span","fw-recipe-part");
+        item.dataset.part=k;item.title=t(k);
+        item.append(picture(k),node("span","fw-recipe-name",t(k)));row.append(item);});recipe.append(row);
     });
     recipe.append(" → ",picture(id));
     s.area=node("div","fw-area");s.host=node("div","fw-host");s.board=node("div","fw-board");
@@ -472,10 +496,12 @@ const FactoryWorkshop = (() => {
     const shelf=node("div","fw-shelf");shelf.append(s.actions,s.tools);
     side.append(s.status,s.unlock,shelf,commands);
     s.question=node("dialog","fw-question");s.question.ariaLabel=t("unlock");
-    const body=node("div","fw-body");body.append(s.area,side);s.guide=guide(s);d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);
+    const body=node("div","fw-body");body.append(s.area,side);s.guide=guide(s);
+    s.guide.querySelector(".fw-guide-goal").after(recipe.cloneNode(true));
+    d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);
     document.body.append(d);d.showModal();render(s);if(!get(s).guideSeen)s.guide.showModal();
     d.addEventListener("close",e=>{if(e.target!==d)return;current=null;s.scene?.dispose();d.remove();refreshMap();});
-    import("./scena.mjs?v=tovarne-obrazky-3").then(module=>{
+    import("./scena.mjs?v=areal-1").then(module=>{
       if(current!==s)return;s.host.hidden=false;
       s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>s.moving);s.usePlan=false;render(s);
     }).catch(()=>{if(current===s){s.usePlan=true;render(s);}});

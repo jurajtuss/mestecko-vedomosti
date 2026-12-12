@@ -62,7 +62,7 @@ const FactoryRules = (() => {
   function beltEntry(f,id,at) {
     const incoming=[0,1,2,3].filter(dir=>{
       const prev=step(at,(dir+2)%4),fixed=endpoints[id][prev],part=f.cells[prev];
-      return part?.dir===dir || (dir===0 && (fixed==="source"||fixed==="sourceB"));
+      return part?.dir===dir || (id==="F2" && part?.kind==="check" && (part.dir+1)%4===dir) || (dir===0 && (fixed==="source"||fixed==="sourceB"));
     });
     return incoming.length===1?incoming[0]:null;
   }
@@ -206,12 +206,12 @@ const FactoryRules = (() => {
         for(let n=0;n<branches && !error;n++){
           const traceStart=trace.length;
           const second=follow(24,bike?["wheel","pump",join]:["chip",join],"sourceB",{join:true,side:true});
-          if(bike){
-            for(const event of trace.slice(traceStart)){
-              if(event.pos!==first.pos){event.waitingAt=first.pos;event.waitingProduct=n===0?"frameWaiting":"oneWheel";}
-            }
-            if(second && n===0)trace[trace.length-1].product="oneWheel";
+          for(const event of trace.slice(traceStart)){
+            if(event.pos===first.pos)continue;
+            event.waitingAt=first.pos;
+            event.waitingProduct=bike?(n===0?"frameWaiting":"oneWheel"):"body";
           }
+          if(bike && second && n===0)trace[trace.length-1].product="oneWheel";
           if(!second && !f.cells[error.pos]){
             const needed=error.needed==="belt"?(bike?"wheel":"chip"):error.needed;
             error={key:"missingPart",pos:error.pos,needed};

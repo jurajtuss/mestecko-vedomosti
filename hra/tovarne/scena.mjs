@@ -1,6 +1,8 @@
+import {grounds,batch,clearBatch,lightMap} from './okolie.mjs?v=areal-1';
+import {hall} from './hala.mjs?v=areal-1';
 import * as T from '../../futbal/three/three.module.mjs';
 
-const palette={F1:0x9c5e40,F2:0xb16573,F3:0x378888,F4:0x526fa0};
+const palette={F1:0xc34c2d,F2:0xc0436a,F3:0x12837b,F4:0x3466b2};
 export const symbols={
   source:"▤",sourceB:"▥",exit:"▦",power:"ϟ",belt:"➜",wire:"ϟ",mix:"◉",pour:"▼",cool:"❄",wrap:"▧",cut:"✂",sew:"✣",fill:"◒",check:"✓",finish:"✤",bow:"⋈",
   frame:"△",paint:"◐",wheel:"◎",pump:"↥",joinBike:"⚙",rollers:"◉",body:"▣",chip:"▦",joinBot:"⚙",charge:"ϟ",track:"⚑"
@@ -33,11 +35,13 @@ export function createScene(host,id,onCell,isMoving) {
   const cyl=(p,c,x,y,z,w,h)=>mesh(p,tube,c,x,y,z,w,h,w);
   const orb=(p,c,x,y,z,w,h=w,d=w)=>mesh(p,ball,c,x,y,z,w,h,d);
   const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();p.add(g);g.position.set(x,y,z);return g;};
-  const base=group(scene), parts=group(scene), cargo=group(scene), waiting=group(scene);
+  const base=new T.Group(), parts=new T.Group(), cargo=group(scene), waiting=group(scene);
   const pts=i=>[i%8-3.5,Math.floor(i/8)-2];
   const tiles=[];
-  const glass=new T.MeshStandardMaterial({color:0xc8e6e1,roughness:.65});
-  const dayGlass=new T.Color(0xc8e6e1),nightGlass=new T.Color(0x456479);
+  const panorama=grounds(T,scene,textures);
+  const solid=new T.MeshStandardMaterial({roughness:.78});
+  const lighting=lightMap(T,scene,textures);
+  let darkness=0,display,cells={};
   const mint=0x70b6a8,rust=0xb4553d,steel=0xaac7ca,lilac=0x8980ab;
   function rod(p,c,a,b,r=.04){
     const from=new T.Vector3(...a),to=new T.Vector3(...b),v=to.clone().sub(from);
@@ -46,42 +50,27 @@ export function createScene(host,id,onCell,isMoving) {
     return m;
   }
   const finished={F1:"wrap",F2:"bow",F3:"rollers",F4:"track"}[id];
-  box(base,0xc0ad8e,0,-.23,0,8.65,.35,5.55);
-  box(base,0xc5c8ae,0,.79,-2.72,8.65,1.75,.15);
-  box(base,0x729187,0,.12,-2.62,8.55,.29,.12);
-  for(const x of [-3.1,-1.55,0,1.55,3.1]){
-    box(base,wood,x,1.05,-2.59,1.32,.93,.12);
-    box(base,0xc8e6e1,x,1.05,-2.50,1.16,.78,.08).material=glass;
-    box(base,0xffedc9,x,1.05,-2.43,.047,.79,.05);
-    box(base,0xffedc9,x,1.06,-2.43,1.17,.045,.05);
-  }
-  box(base,blue,0,1.72,-2.67,8.7,.12,.25);
-  // Low side wall and fixed fittings frame the work floor without hiding the inlet.
-  box(base,0xaeaf98,-4.29,.40,-.7,.12,.87,3.8);
-  box(base,teal,-4.29,.87,-.7,.17,.10,3.8);
-  for(const x of [-3.92,-2.30,-.76,.76,2.30,3.92]){
-    box(base,teal,x,.82,-2.58,.075,1.76,.18);
-  }
-  for(const x of [-2.32,2.32]){
-    box(base,iron,x,1.83,-2.45,.14,.12,.28);
-    mesh(base,cone,brass,x,1.71,-2.34,.4,.18,.4).rotation.z=Math.PI;
-    cyl(base,cream,x,1.61,-2.34,.33,.045);
-  }
+  const workshop=hall({T,base,id,box,orb,cyl,mesh,geometry,rod,group,brass,cream,iron,product});
+  const shell=batch(T,base,solid);scene.add(shell);
   for(let i=0;i<40;i++){
     const [x,z]=pts(i);
-    tiles.push(box(base,0xe9dfca,x,-.045,z,.965,.085,.965));
+    tiles.push(box(base,0xe9dfca,x,-.045,z,.979,.085,.979));
   }
+  const floorTiles=new T.InstancedMesh(cube,solid,tiles.length);
+  tiles.forEach((tile,i)=>{tile.updateMatrix();floorTiles.setMatrixAt(i,tile.matrix);});
+  scene.add(floorTiles);
   const labelCache=new Map();
   function badge(g,kind,h,size=.34,color="#193c49"){
-    if(!labelCache.has(kind)){
+    const key=kind+color;
+    if(!labelCache.has(key)){
       const cv=document.createElement("canvas");cv.width=cv.height=96;
       const ctx=cv.getContext("2d");ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(2,2,92,92,25);ctx.fill();
       ctx.strokeStyle="#f2d89e";ctx.lineWidth=5;ctx.stroke();ctx.fillStyle="#fff6de";
       ctx.font="bold 60px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(symbols[kind] || kind,48,48);
       const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;textures.push(map);
-      labelCache.set(kind,new T.SpriteMaterial({map,depthWrite:false,transparent:true}));
+      labelCache.set(key,new T.SpriteMaterial({map,depthWrite:false,transparent:true}));
     }
-    const sign=new T.Sprite(labelCache.get(kind));sign.scale.set(size,size,1);sign.position.set(0,h,.04);g.add(sign);return sign;
+    const sign=new T.Sprite(labelCache.get(key));sign.scale.set(size,size,1);sign.position.set(0,h,.04);g.add(sign);return sign;
   }
   const inspection=group(scene);
   const passSignal=badge(inspection,"✓",0,.45,"#286a49");
@@ -89,7 +78,7 @@ export function createScene(host,id,onCell,isMoving) {
   inspection.visible=false;
   function arrow(g,dir,color=cream,offset=.26){
     const a=group(g);a.rotation.y=-dir*Math.PI/2;
-    box(a,color,.16,offset,.02,.28,.022,.075);
+    box(a,color,.16,offset,.02,.32,.022,.095);
     const head=mesh(a,geometry("arrow",()=>new T.ConeGeometry(.15,.23,3)),color,.34,offset,.02);
     head.rotation.z=-Math.PI/2;
   }
@@ -99,16 +88,24 @@ export function createScene(host,id,onCell,isMoving) {
       for(const dz of [-.29,0,.29])box(g,wood,0,.09,dz,.85,.16,.17);
       if(k!=="exit"){
         box(g,brass,-.1,.27,0,.60,.29,.55);
+        for(const x of [-.32,.12])box(g,0x85482a,x,.29,0,.048,.3,.565);
+        box(g,0xfcedbc,-.1,.275,.284,.21,.122,.014);
         if(id==="F3" || id==="F4"){
           const material=product(g,k,color);
           material.position.set(-.10,.44,0);material.scale.setScalar(1.05);
           badge(g,id==="F3"?(k==="source"?"△":"◎"):(k==="source"?"▣":"▦"),1.03,.39);
-        }else box(g,cream,-.1,.43,0,.10,.018,.55);
+        }else if(id==="F1"){
+          for(const [x,z] of [[-.19,-.12],[-.04,.075],[-.24,.15]]){
+            orb(g,0x673423,x,.48,z,.17,.13,.245).rotation.y=.49;
+          }
+        }else for(const [i,tint] of [0xdf6773,cream,teal].entries()){
+          cyl(g,tint,-.28+i*.177,.52,0,.15,.41).rotation.x=Math.PI/2;
+        }
         arrow(g,0,teal,.24);
       }
       else{
         box(g,teal,0,.22,-.32,.8,.26,.09);
-        const sample=product(g,finished,color);sample.position.set(0,.35,-.3);sample.scale.setScalar(.85);
+        const sample=product(g,finished,color);sample.position.set(0,.34,-.24);sample.rotation.x=-.42;sample.scale.setScalar(1.05);
       }
       return;
     }
@@ -133,7 +130,10 @@ export function createScene(host,id,onCell,isMoving) {
       return;
     }
     // Each silhouette depicts the action the machine performs.
-    orb(g,0xc8b995,.04,.012,.05,.92,.026,.81);
+
+    box(g,0x263e43,0,.048,0,.809,.073,.688);
+    box(g,brass,0,.183,.295,.67,.061,.035);
+    for(const dx of [-.26,.26])box(g,cream,dx,.158,.32,.052,.059,.03);
     box(g,iron,0,.09,0,.78,.13,.65);
     box(g,palette[id],0,.19,0,.67,.15,.57);
     switch(k){
@@ -148,9 +148,11 @@ export function createScene(host,id,onCell,isMoving) {
         box(g,blue,-.26,.43,-.11,.08,.42,.12);
         cyl(g,brass,.02,.42,.05,.10,.23);box(g,steel,.10,.28,.13,.32,.045,.22);break;
       case "cool":
-        box(g,0x72b5c7,0,.52,-.21,.70,.47,.12);box(g,0x72b5c7,0,.51,.23,.70,.45,.10);
+        box(g,0x3596c1,0,.52,-.21,.70,.47,.12);box(g,0x3596c1,0,.51,.23,.70,.45,.10);
         box(g,steel,0,.74,0,.76,.10,.59);
-        for(const x of [-.22,0,.22])box(g,cream,x,.79,0,.08,.04,.42);break;
+        cyl(g,0x287da8,0,.81,0,.46,.05);
+        for(const a of [0,Math.PI/3,2*Math.PI/3])box(g,0xeaffff,0,.846,0,.385,.026,.057).rotation.y=a;
+        break;
       case "wrap":
         box(g,lilac,-.11,.46,-.08,.46,.32,.24);
         for(const x of [-.23,.13]){const roll=cyl(g,x<0?color:cream,x,.58,.13,.25,.29);roll.rotation.x=Math.PI/2;}
@@ -205,13 +207,12 @@ export function createScene(host,id,onCell,isMoving) {
         for(const z of [-.23,.23]){cyl(g,brass,-.19,.51,z,.065,.51);box(g,rust,-.10,.76,z,.23,.17,.055);}
         break;
     }
-    const output=group(g);
-    output.rotation.y=-dir*Math.PI/2;output.position.y=.02;
-    arrow(output,0,0xffedb5,.28);
+
     if(k==="check"){
-      const turn=group(g);turn.rotation.y=-(dir+1)*Math.PI/2;
-      turn.position.set(.13*Math.cos(turn.rotation.y),.33,-.13*Math.sin(turn.rotation.y));
-      arrow(turn,0,0xf57727,.20);
+      const branch=group(g);branch.rotation.y=-(dir+1)*Math.PI/2;
+      box(branch,0x9a3614,.41,.243,0,.20,.09,.38);
+      for(const a of [-1,1])box(branch,0xffdc5d,.414,.304,a*.064,.17,.028,.063).rotation.y=a*.79;
+
     }
     if(k==="joinBike"||k==="joinBot"||k==="fill"){
       const entry=group(g);entry.rotation.y=-dir*Math.PI/2;
@@ -221,26 +222,42 @@ export function createScene(host,id,onCell,isMoving) {
       const lamp=orb(g,live?0xffe84b:0x5e6167,.26,.7,.12,.17);
       lamp.scale.y*=1.35;
     }
-    const sign=badge(g,k,.91,.29);sign.position.x=-.26;
+    // A flat contrasting pointer remains visible even in front of tall machines.
+    const tip=group(g);tip.rotation.y=-dir*Math.PI/2;
+    box(tip,0x123742,.35,.291,0,.264,.04,.306);
+    for(const a of [-1,1])box(tip,cream,.365,.325,a*.051,.148,.02,.055).rotation.y=a*.79;
   }
   function product(parent,stage,color){
     const g=group(parent), choc=0x6c382d;
     if(id==="F1"){
       if(["cool","wrap"].includes(stage)){
-        box(g,stage==="wrap"?color:choc,0,.12,0,.39,.17,.29);
-        if(stage==="wrap")box(g,cream,0,.213,0,.12,.018,.3);
+        box(g,choc,0,.12,0,.43,.115,.265);
+        if(stage==="wrap"){
+          box(g,color,.07,.12,0,.31,.16,.297);
+          box(g,cream,-.077,.121,0,.035,.17,.303);
+          for(const dz of [-.067,.067])box(g,0x854728,-.155,.191,dz,.106,.045,.112);
+          cyl(g,0xffcb43,.07,.21,0,.105,.017);
+        }
         else for(const x of [-.1,.1])for(const z of [-.07,.07])box(g,choc,x,.22,z,.14,.045,.09);
       }else if(stage==="pour"){box(g,iron,0,.05,0,.43,.09,.31);box(g,choc,0,.13,0,.34,.07,.23);}
       else orb(g,choc,0,.14,0,.28,.23,.28);
     }else if(id==="F2"){
-      const c=0xbd8254;
+      if(stage==="source"){
+        cyl(g,0xf1ad74,0,.12,0,.24,.42).rotation.z=Math.PI/2;
+        box(g,0xe5805c,0,.02,.12,.42,.04,.27);return g;
+      }
+      const c=0xb5713a;
       orb(g,c,0,.19,0,.3,.36,.25);orb(g,c,0,.4,0,.32);
-      for(const x of [-.14,.14]){orb(g,c,x,.54,0,.13);orb(g,iron,x*.48,.44,.145,.035);}
-      if(stage==="bow"){orb(g,0xc75665,-.06,.27,.15,.14,.07,.07);orb(g,0xc75665,.06,.27,.15,.14,.07,.07);}
+      for(const x of [-.14,.14]){orb(g,c,x,.54,0,.13);orb(g,0x2d1f25,x*.48,.44,.145,.047);
+        orb(g,c,x,.217,.015,.101,.202,.105).rotation.z=Math.sign(x)*.53;
+        orb(g,c,x*.69,.059,.067,.144,.123,.179);}
+      orb(g,0xf6cb90,0,.369,.136,.172,.12,.086);
+      orb(g,0x402627,0,.39,.182,.062,.047,.044);
+      if(stage==="bow"){orb(g,0xe82048,-.06,.27,.15,.14,.07,.07);orb(g,0xe82048,.06,.27,.15,.14,.07,.07);}
       if(["source","cut","sew"].includes(stage))g.scale.z=.28;
       if(stage==="underfilled"){
         g.scale.set(1.35,.67,1);
-        const warning=badge(g,"!",1.05,.48,"#963e1f");warning.scale.y=.83;
+        // The inspector alone signals the result when the bear arrives.
       }
     }else if(id==="F3"){
       if(["frameWaiting","oneWheel","joinBike","rollers"].includes(stage)){
@@ -253,7 +270,9 @@ export function createScene(host,id,onCell,isMoving) {
           mesh(wheel,ring,iron,0,0,0,.48,.48,.48);
           box(wheel,cream,0,0,0,.35,.025,.025);box(wheel,cream,0,0,0,.025,.35,.025);
         }
-        box(g,teal,0,.27,0,.47,.07,.09).rotation.z=.22;box(g,brass,-.12,.34,0,.07,.2,.08);
+        const cycle=0xf9852f;
+        for(const [a,b] of [[[-.22,.18,0],[-.1,.37,0]],[[-.22,.18,0],[0,.18,0]],[[0,.18,0],[-.1,.37,0]],[[-.1,.37,0],[.135,.39,0]],[[0,.18,0],[.135,.39,0]],[[.135,.39,0],[.22,.18,0]]])rod(g,cycle,a,b,.023);
+        box(g,0x463936,-.12,.405,0,.16,.046,.09);
         box(g,iron,.16,.39,0,.05,.22,.06);box(g,cream,.16,.5,0,.10,.045,.15);
       }else if(["sourceB","wheel","pump"].includes(stage))mesh(g,ring,iron,0,.19,0,.47,.47,.47);
       else{
@@ -263,13 +282,18 @@ export function createScene(host,id,onCell,isMoving) {
     }else{
       if(["chip","sourceB"].includes(stage)){box(g,teal,0,.1,0,.34,.12,.3);box(g,iron,0,.18,0,.15,.055,.15);}
       else{
-        box(g,0x759fbe,0,.21,0,.29,.30,.23);box(g,blue,0,.42,0,.35,.21,.26);
+        box(g,0x78b0d7,0,.21,0,.29,.30,.23);box(g,0xa2d9ec,0,.43,0,.39,.245,.26);
+        box(g,0x14384b,0,.43,.13,.34,.185,.03);
+        box(g,0xffb523,0,.22,.123,.149,.055,.03);
+        cyl(g,steel,0,.58,0,.031,.088);orb(g,rust,0,.642,0,.071);
         for(const x of [-.09,.09]){
           const eye=orb(g,stage==="track"||stage==="charge"?0xb6ff30:0x9babb0,x,.445,.148,.086,.092,.049);eye.name="eye";
           orb(g,iron,x,.04,0,.14);
         }
         box(g,brass,-.19,.25,0,.09,.23,.1);
-        const arm=box(g,brass,.21,stage==="track"?.39:.25,0,.09,.25,.1);arm.name="arm";
+        const arm=group(g,.19,.3,0);arm.name="arm";
+        box(arm,brass,0,.084,0,.09,.22,.1);orb(arm,steel,0,.209,0,.103);
+        arm.rotation.z=stage==="track"?-.55:-2.93;
       }
     }
     return g;
@@ -285,22 +309,27 @@ export function createScene(host,id,onCell,isMoving) {
   }
   function show(f,selected,error,night){
     const dark=Math.min(1,Math.max(0,Number(night)||0));
-    scene.background=new T.Color(0xe4efea).lerp(new T.Color(0x41586b),dark);
-    glass.color.copy(dayGlass).lerp(nightGlass,dark);
-    ambient.intensity=2.1-.72*dark;sun.intensity=2.4-1.05*dark;
+    cells=f.cells;darkness=dark;workshop.light(dark);lighting.paint(f,id,dark);
+    panorama(host.clientWidth,host.clientHeight,camera.top,dark);
+    ambient.intensity=1.77-.54*dark;sun.intensity=1.99-.55*dark;
+    ambient.color.set(0xfffaf0).lerp(new T.Color(0xa6c8ff),dark);
+    sun.color.set(0xffeed9).lerp(new T.Color(0xffd792),dark);
+    sun.position.set(-5+dark*5,12,6-dark*11);
     parts.clear();cargo.visible=false;waiting.visible=false;inspection.visible=false;
     const live=FactoryRules.energized(f);
     tiles.forEach((tile,i)=>{
-      tile.material=mat(i===error?.pos?0xf49b78:i===selected?0x9aceb7:(i+Math.floor(i/8))%2?0xefdfbd:0xf6ebd0);
+      floorTiles.setColorAt(i,mat(i===error?.pos?0xff9a62:i===selected?0x69dabc:(i+Math.floor(i/8))%2?0xe5ccab:0xf7e5c4).color);
       if(f.wires.includes(i)){
-        const [x,z]=pts(i),c=live.has(i)?0xffc837:0x96814f;
+        const [x,z]=pts(i),c=live.has(i)?0xffbf00:0x877b73;
+        box(parts,0x433622,x,.035,z,.36,.065,.36);
         box(parts,c,x,.06,z,.27,.07,.27);
         for(let d=0;d<4;d++){
           const j=FactoryRules.step(i,d);
           const socket=live.has(i)&&live.has(j)&&["chip","charge"].includes(f.cells[j]?.kind);
           if(f.wires.includes(j)||j===39||socket){
             const [xx,zz]=pts(j),reach=(socket||j===39)&&!f.wires.includes(j)?1:.5;
-            box(parts,c,x+(xx-x)*reach/2,.065,z+(zz-z)*reach/2,d%2?.1:reach+.03,.07,d%2?reach+.03:.1);
+            box(parts,0x483425,x+(xx-x)*reach/2,.036,z+(zz-z)*reach/2,d%2?.21:reach+.03,.065,d%2?reach+.03:.21);
+            box(parts,c,x+(xx-x)*reach/2,.072,z+(zz-z)*reach/2,d%2?.126:reach+.03,.07,d%2?reach+.03:.126);
           }
         }
       }
@@ -329,14 +358,20 @@ export function createScene(host,id,onCell,isMoving) {
         item.scale.setScalar(.56);item.position.set(x+(i%2-.5)*.30,.18+Math.floor(i/2)*.13,z+.16);
       }
     }
-    draw();
+    floorTiles.instanceColor.needsUpdate=true;
+    if(display)clearBatch(display);
+    display=batch(T,parts,solid);scene.add(display);draw();
   }
+  let lastSize="";
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    const aspect=w/h, half=Math.max(3.13,4.92/aspect);
+    if(lastSize===w+"/"+h)return;
+    lastSize=w+"/"+h;
+    const aspect=w/h,half=Math.max(3.52,4.62/aspect);
+    panorama(w,h,half,darkness);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    camera.position.set(1.15,10.7,9.1);camera.lookAt(0,.51,-.20);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    camera.position.set(.56,11.9,9.15);camera.lookAt(0,.58,-.24);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     renderer.setSize(w,h,false);draw();
   }
   const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0);
@@ -363,16 +398,19 @@ export function createScene(host,id,onCell,isMoving) {
   renderer.domElement.addEventListener("click",click);
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   function animate(from,to,fraction,color,action,dwell,reduced){
-    const stage=fraction<.6?from.product:to.product;
+    const stage=fraction<.87?from.product:to.product;
     if(previousStage!==stage || previousColor!==color){
       cargo.clear();product(cargo,stage,color);previousStage=stage;previousColor=color;
     }
-    waiting.visible=to.waitingAt!=null;
+    const parked=from.waitingAt===to.pos && fraction<.87?from:to;
+    waiting.visible=parked.waitingAt!=null;
     if(waiting.visible){
-      if(previousWaiting!==to.waitingProduct){
-        waiting.clear();product(waiting,to.waitingProduct,color);previousWaiting=to.waitingProduct;
+      if(previousWaiting!==parked.waitingProduct){
+        waiting.clear();product(waiting,parked.waitingProduct,color);previousWaiting=parked.waitingProduct;
       }
-      const [wx,wz]=pts(to.waitingAt);waiting.position.set(wx,.82,wz);
+      const [wx,wz]=pts(parked.waitingAt);
+      waiting.position.set(wx,.82,wz);waiting.rotation.x=-.47;
+      waiting.scale.setScalar(1.22);
     }
     inspection.visible=action==="check";
     if(inspection.visible){
@@ -380,16 +418,25 @@ export function createScene(host,id,onCell,isMoving) {
       retrySignal.visible=to.product==="underfilled";passSignal.visible=!retrySignal.visible;
     }
     const model=cargo.children[0];
-    if(action==="rollers")for(const wheel of model.children.filter(p=>p.name==="wheel"))wheel.rotation.z=-dwell*Math.PI*4;
-    if(action==="track")model.getObjectByName("arm").rotation.z=-.85+.65*Math.sin(dwell*Math.PI*4);
+    if(!reduced && action==="rollers")for(const wheel of model.children.filter(p=>p.name==="wheel"))wheel.rotation.z=-dwell*Math.PI*4;
+    if(!reduced && action==="track")model.getObjectByName("arm").rotation.z=-.85+.65*Math.sin(dwell*Math.PI*4);
     if(action==="charge" || action==="track"){
       for(const eye of model.children.filter(p=>p.name==="eye"))eye.scale.set(.13,.14,.06);
     }
     cargo.visible=true;
     const [x,z]=pts(from.pos),[xx,zz]=pts(to.pos);
-    cargo.scale.setScalar(["rollers","charge","track","check"].includes(action)?1.45:1.13);
-    cargo.position.set(x+(xx-x)*fraction,.92+(reduced?0:.05*Math.sin(fraction*Math.PI)),z+(zz-z)*fraction+.07);
-    cargo.rotation.y=action==="track"?-.18+.32*Math.sin(dwell*Math.PI):0;draw();
+    const pulse=reduced?0:Math.sin(dwell*Math.PI);
+    cargo.scale.setScalar((id==="F1"?1.62:1.22)+pulse*.33);
+    const y=at=>{
+      if(FactoryRules.endpoints[id][at]==="exit")return .25;
+      if(cells[at]?.kind==="belt")return .32;
+      if(cells[at]?.kind==="rollers")return .50;
+      return .86;
+    };
+    const roll=reduced?0:.067*Math.sin(fraction*Math.PI);
+    cargo.position.set(x+(xx-x)*fraction,y(from.pos)+(y(to.pos)-y(from.pos))*fraction+roll,z+(zz-z)*fraction+.09);
+    cargo.rotation.x=id==="F1"?.23:-.47;
+    cargo.rotation.y=reduced?0:action==="track"?-.18+.32*pulse:action==="mix"?dwell*2*Math.PI:0;draw();
   }
   const traceOverlay=group(scene);
   function preview(path){
@@ -403,6 +450,6 @@ export function createScene(host,id,onCell,isMoving) {
     observer.disconnect();renderer.domElement.removeEventListener("click",click);
     for(const g of geometries.values())g.dispose();
     for(const m of [...materials.values(),...labelCache.values()])m.dispose();
-    glass.dispose();textures.forEach(t=>t.dispose()); renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+    if(display)clearBatch(display);clearBatch(shell);workshop.dispose();lighting.dispose();floorTiles.dispose();solid.dispose();textures.forEach(t=>t.dispose()); renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }};
 }

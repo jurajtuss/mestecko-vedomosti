@@ -67,6 +67,19 @@ const moduleError=R.simulate("F4",missingModule).error;
 assert.equal(moduleError.pos,25);assert.equal(moduleError.needed,"chip");
 const bear=example("F2");const flow=R.simulate("F2",bear).trace;
 assert.equal(flow.filter(e=>e.pos===23).length,3);assert.equal(flow.filter(e=>e.pos===19).length,4);
+// Single taps and unannotated v7 belts must also show the inspector's side outlet.
+assert.equal(R.beltEntry(bear,"F2",28),1);
+const taps=example("F2");
+delete taps.cells[28];delete taps.cells[27];
+assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[28]}));
+assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[28,27]}));
+assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[27,19]}));
+assert.equal(taps.cells[28].entry,1);
+assert.ok(R.simulate("F2",taps).ok);
+for(let dir=0;dir<4;dir++){
+  const plan={cells:{20:{kind:"check",dir}}},out=(dir+1)%4;
+  assert.equal(R.beltEntry(plan,"F2",R.step(20,out)),out);
+}
 delete bear.cells[28];assert.equal(R.simulate("F2",bear).error.key,"returnBear");
 const bike=example("F3");bike.wheelBatch=1;assert.equal(R.simulate("F3",bike).error.key,"missingWheel");bike.wheelBatch=2;
 assert.equal(R.simulate("F3",bike).trace.filter(e=>e.product==="oneWheel").length,1);
@@ -77,6 +90,9 @@ for(const [cut,pos] of [[[33,34],25],[[21,29],13]]){
   const result=R.simulate("F4",bot);
   assert.equal(result.error.key,"noPower");assert.equal(result.error.pos,pos);
 }
+const robotTrace=R.simulate("F4",near).trace;
+const electronicBranch=robotTrace.slice(robotTrace.findIndex(e=>e.pos===24),robotTrace.findIndex(e=>e.product==="joinBot"));
+assert.ok(electronicBranch.length>2 && electronicBranch.every(e=>e.waitingAt===12&&e.waitingProduct==="body"));
 const isolated={wires:[38,35],cells:{37:{kind:"chip"},36:{kind:"charge"}}};
 assert.equal(R.energized(isolated).has(37),true);
 assert.equal(R.energized(isolated).has(36),false);assert.equal(R.energized(isolated).has(35),false);

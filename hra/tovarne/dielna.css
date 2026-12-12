@@ -157,3 +157,131 @@
 .fw-bend-demo{flex:none;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);width:2.65rem;height:2.65rem;gap:2px}
 .fw-bend-demo i{display:grid;place-items:center;background:#428477;color:#fff4d2;border-radius:4px;font:700 1rem/1 system-ui}
 .fw-bend-demo i:last-child{grid-column:2}
+
+/* The title and the assembled parts use the same illustrations as the map. */
+.fw-dialog{--fw-ink:#174849;--fw-trim:#e7ad55;--fw-paper:#fffaed;border-color:#235859}
+.fw-dialog[data-factory=F2]{--fw-trim:#ec96a2}
+.fw-dialog[data-factory=F3]{--fw-trim:#68ccb3}
+.fw-dialog[data-factory=F4]{--fw-trim:#85bbed}
+.fw-dialog .fw-bar{background:linear-gradient(120deg,#153f43,#256362);border-bottom:3px solid var(--fw-trim);gap:8px}
+.fw-bar>.fw-picture{width:2.55rem;height:2.55rem}
+.fw-bar>div{min-width:0;overflow-wrap:anywhere}
+.fw-dialog .fw-help,.fw-dialog .fw-close{min-height:44px}
+.fw-dialog .fw-close{background:#123d428c;border:1px solid #fff4d552;border-radius:50%;padding:0}
+.fw-recipe{color:var(--fw-ink);background:linear-gradient(#fff9e8,#faedce);border-color:#d4bd94}
+.fw-recipe-part{vertical-align:middle;border-radius:6px;max-width:100%}
+.fw-recipe-name{white-space:normal;overflow-wrap:anywhere}
+.fw-recipe-part.fw-current{color:#193f3c;background:#ffd474;box-shadow:0 0 0 2px #e8a43e}
+.fw-guide .fw-recipe{background:transparent;padding:0 0 .45rem;border:0;max-height:none;overflow:visible}
+.fw-guide .fw-goal{display:none}
+.fw-side{background:var(--fw-paper);border-top:1px solid #b69e73;padding:7px 10px 9px}
+.fw-status{font-size:.86rem;color:var(--fw-ink);max-height:8dvh;overflow-y:auto;overflow-wrap:anywhere}
+.fw-dialog .fw-unlock{min-height:44px;background:linear-gradient(#ffebae,#ffda80);color:#553904;border-color:#cb953b}
+.fw-dialog .fw-part{position:relative;background:linear-gradient(#fffdf6,#f9eed4);border:1px solid #c6b792;border-radius:11px;box-shadow:inset 0 -2px #cdb88e47}
+.fw-dialog .fw-part[data-built=true]::after{position:absolute;content:"✓";top:2px;right:2px;display:grid;place-items:center;width:15px;height:15px;font:800 11px/1 system-ui;color:#fff;background:#237361;border-radius:50%}
+.fw-dialog .fw-part[aria-pressed=true]{background:#d4f1dc;box-shadow:inset 0 0 0 1px #138164;border:1px solid #236f5e}
+.fw-actions:not(:empty){gap:4px}
+.fw-commands,.fw-question-footer{flex-wrap:nowrap}
+.fw-commands button,.fw-dialog .fw-actions button,.fw-question .fw-question-footer button{min-height:44px;padding:5px 8px;min-width:0}
+.fw-dialog .fw-colors button{width:40px;min-height:40px;border-radius:50%;border:2px solid #fff4d5;box-shadow:0 0 0 1px #b69e73}
+.fw-dialog .fw-colors button[aria-pressed=true]{border:2px solid #fff9e8;box-shadow:0 0 0 2px #173c42;color:white;text-shadow:0 1px 2px #18373a}
+.fw-dialog .fw-colors{gap:7px;padding:2px}
+.fw-dialog .fw-primary{background:linear-gradient(#217467,#15584f);border-color:#0f514d;box-shadow:inset 0 -2px #0e4946}
+.fw-dialog[data-playing=true] .fw-tools,.fw-dialog[data-playing=true] .fw-actions{opacity:.64}
+.fw-dialog .fw-commands .fw-primary{flex-grow:2}
+.fw-commands button:disabled{opacity:.75}
+.fw-commands .fw-caption,.fw-actions .fw-caption{overflow-wrap:anywhere}
+@media(min-width:356px) and (max-width:585px) and (orientation:portrait){
+  .fw-tools[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .fw-tools[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:580px) and (orientation:portrait),(max-height:575px) and (orientation:landscape){
+ .fw-dialog>.fw-recipe{font-size:.81rem;max-height:none;text-align:center;padding:3px 4px;line-height:1.24}
+ .fw-dialog>.fw-recipe .fw-recipe-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .fw-dialog>.fw-recipe .fw-picture{width:1.72rem;height:1.72rem}
+ .fw-dialog>.fw-recipe .fw-goal{font-size:.78rem}
+ .fw-dialog .fw-bar{padding:3px 6px;gap:4px}
+ .fw-dialog .fw-stats{font-size:.75rem}
+ .fw-dialog .fw-commands button{font-size:.8rem;padding:4px;gap:3px}
+ .fw-dialog .fw-commands button:not(.fw-primary)>.fw-picture{display:none}
+ .fw-dialog .fw-status{font-size:.8rem;max-height:3.85em}
+ .fw-dialog .fw-tools{gap:4px}
+ .fw-dialog .fw-shelf{scrollbar-width:thin}
+ .fw-dialog .fw-actions button{font-size:.78rem;padding:4px;gap:2px}
+}
+@media(max-width:430px) and (orientation:portrait),(max-height:575px) and (orientation:landscape){
+ .fw-dialog .fw-bar>.fw-picture{display:none}
+ .fw-dialog .fw-help{min-width:44px;padding:0}
+ .fw-dialog .fw-help>.fw-picture{width:1.8rem;height:1.8rem}
+ .fw-dialog .fw-help .fw-caption{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+}
+@media(max-height:575px) and (orientation:landscape){
+ .fw-dialog[open]{width:100vw;height:100dvh;border-radius:12px}
+ .fw-dialog>.fw-recipe .fw-goal{display:none}
+ .fw-dialog>.fw-recipe{padding:2px 6px}
+ .fw-dialog .fw-bar{padding:1px 6px}
+ .fw-bar h2{font-size:1.08rem}
+ .fw-bar>div{display:flex;align-items:center;gap:12px}
+ .fw-stats{margin:0}
+ .fw-body{grid-template-columns:minmax(0,1.56fr) minmax(224px,1fr)}
+ .fw-dialog .fw-side{padding:4px 5px;gap:4px}
+ .fw-dialog .fw-commands{gap:3px;padding-top:3px}
+ .fw-dialog .fw-status{max-height:2.56em;font-size:.77rem}
+ .fw-dialog .fw-unlock{padding:3px 5px;font-size:.78rem}
+ .fw-dialog .fw-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .fw-dialog .fw-tools:has(>:last-child:nth-child(-n+3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fw-dialog .fw-part{font-size:.69rem;padding:2px}
+ .fw-dialog .fw-actions button .fw-picture{display:none}
+ .fw-dialog .fw-commands button{font-size:.75rem}
+ .fw-dialog .fw-commands .fw-picture{display:none}
+ .fw-dialog .fw-actions button{flex:1}
+}
+@media (max-width:680px) and (orientation:landscape){
+ .fw-dialog .fw-tools .fw-picture{width:1.6rem;height:1.6rem}
+ .fw-dialog .fw-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:355px) and (orientation:portrait){
+ .fw-dialog .fw-actions button .fw-picture{display:none}
+ .fw-dialog .fw-bar h2{font-size:1.04rem}
+ .fw-dialog .fw-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .fw-dialog .fw-part{font-size:.69rem}
+}
+@media (orientation:portrait) and (max-height:700px){
+ .fw-dialog[open]{height:100dvh;width:100vw;border-radius:12px}
+ .fw-dialog>.fw-recipe .fw-goal{display:none}
+ .fw-dialog>.fw-recipe .fw-picture{width:1.42rem;height:1.42rem}
+ .fw-dialog>.fw-recipe{font-size:.72rem;white-space:nowrap}
+ .fw-dialog .fw-side{max-height:min(46dvh,max(196px,calc(100dvh - 92px - 71vw)));padding:5px 6px;gap:4px}
+ .fw-dialog .fw-tools .fw-picture{width:1.95rem;height:1.95rem}
+ .fw-dialog .fw-status{max-height:2.56em}
+}
+@media (orientation:landscape) and (max-height:575px){
+ .fw-dialog .fw-tools[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .fw-dialog .fw-colors{font-size:0;gap:7px;justify-content:center;flex:1}
+ .fw-dialog .fw-colors button{font-size:.78rem}
+ .fw-dialog .fw-body{grid-template-columns:minmax(0,1.56fr) minmax(240px,1fr)}
+}
+@media (max-width:680px) and (orientation:landscape){
+ .fw-dialog .fw-tools[data-count="5"] .fw-caption{font-size:.66rem}
+ .fw-dialog .fw-commands .fw-primary{flex:1.3}
+}
+@media (max-width:355px) and (orientation:portrait){
+ .fw-dialog .fw-tools[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:680px) and (orientation:landscape){
+ .fw-dialog .fw-tools[data-count="7"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Put the four wrappers together in the sixth slot on short screens.
+   As soon as a machine is selected the normal, scrollable action row returns. */
+@media (max-width:740px) and (orientation:landscape) and (max-height:575px),(max-width:355px) and (orientation:portrait){
+ .fw-dialog .fw-tools[data-count="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fw-dialog .fw-shelf:has(.fw-colors:only-child){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
+ .fw-shelf:has(.fw-colors:only-child) :is(.fw-actions,.fw-tools){display:contents}
+ .fw-dialog .fw-shelf .fw-colors:only-child{grid-row:2;grid-column:3;display:grid;grid-template-columns:repeat(2,32px);grid-template-rows:repeat(2,32px);gap:4px;font-size:0;padding:2px;align-self:center}
+ .fw-dialog .fw-shelf .fw-colors:only-child button{min-height:32px;width:32px;height:32px;font-size:12px;padding:0}
+}
+@media (max-width:740px) and (orientation:landscape) and (max-height:575px),(max-width:355px) and (orientation:portrait){
+ .fw-shelf .fw-colors:only-child .fw-colors-name{display:none}
+ .fw-dialog .fw-shelf:has(.fw-colors:only-child) .fw-part{min-height:44px;padding:1px 2px}
+ .fw-dialog .fw-shelf:has(.fw-colors:only-child) .fw-part .fw-picture{height:1.55rem;width:1.55rem}
+}

@@ -308,7 +308,9 @@ function draw(){
  const y=threeBays?(ext?5.9:10.6):l2?(ext?5.4:11.5):(ext?7.2:10.4);
  const radius=ext?15.5:13.6;
  cam.position.set(target.x+Math.sin(yaw)*radius,y,target.z+Math.cos(yaw)*radius);
- cam.position.sub(target).multiplyScalar(3.1).add(target);
+ // Pull the orthographic camera back along the same ray so the foreground
+ // stays inside the near plane on tall screens. Framing and hit tests stay aligned.
+ cam.position.sub(target).multiplyScalar(5.2).add(target);
  cam.lookAt(target);cam.updateMatrixWorld(true);
  // Fit projected, approved metre-space envelopes, not a rescaled model.
  const lo=threeBays?(ext?[-7.31,-.22,-3.62]:[-6.33,-.18,-3.30]):l2?(ext?[-5.58,-.22,-3.62]:[-4.60,-.18,-3.30]):(ext?[-3.4,-.14,-3.65]:[-2.63,-.18,-3.30]);
