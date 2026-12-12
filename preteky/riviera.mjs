@@ -1,5 +1,7 @@
+import {mainland} from './krajina.mjs?v=zapad-2';
+
 // Shared shapes and finishes from the approved coastal scene, on the full ring.
-export function circuit({T,group,level,night,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light}){
+export function circuit({T,group,level,night,scenery,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light}){
   const red='#bd4936',wood='#75452a',ivory='#fff1cc',blue='#397e88',gold='#ffbf39',dark='#153c42';
   const colors=[red,blue,ivory,'#e99825'],flowers=['#fff5bf','#ff8584','#ffcb3e','#ee5063'];
   const pi=Math.PI;
@@ -11,7 +13,8 @@ export function circuit({T,group,level,night,roadDistance,clear,lamps,lightUp,ad
       if(!busy(s)&&draw()<.68)bush(p,.47+draw()*.47,choice(flowers));
     }
   }
-  for(const [x,z,r] of [[88,42,2],[103,11,3],[107,-27,2.5],[53,-63,3],[16,-62,2.2],[-38,59,3.8],[34,65,2.8],[-59,66,2]])boat(x,z,r);
+  scenery(mainland);
+  for(const [x,z,r] of [[-102,12,2],[-105,46,3],[-85,67,2.5],[-63,85,3],[-23,102,2.2],[-38,66,2.8],[-8,81,1.8]])boat(x,z,r);
   for(const [x,z] of [[-67,30],[-60,37],[-20,18],[2,12],[15,11],[22,4],[9,-11],[65,11],[40,-13],[57,-11],[-28,-15]]){
     const p=v(x,0,z);
     if(!clear(p,5))continue;

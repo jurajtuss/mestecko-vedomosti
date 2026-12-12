@@ -107,6 +107,32 @@
     const i=dy*item.w+dx;
     return !!(masks.get(item.key).charCodeAt(i>>3)&(128>>(i%8)));
   }
+  // The early levels paint only a thin loop. Fill the space between the
+  // outer edges of each column for taps, without changing the map's art,
+  // street grid or the cutout alongside the garage.
+  const trackSpans=new Map();
+  function onTrack(level,wx,wy,pad) {
+    const key="TR/"+level+"/body", part=parts[key];
+    if(!part)return false;
+    const dx=wx-part.x,dy=wy-part.y;
+    if(dx< -pad || dx>=part.w+pad || dy< -pad || dy>=part.h+pad)return false;
+    if(!trackSpans.has(key)){
+      const item={...part,key};
+      trackSpans.set(key,Array.from({length:part.w},(_,i)=>{
+        const x=part.x+i;
+        let top=0,bottom=part.h;
+        while(top<bottom && !hit(item,x,part.y+top))top++;
+        while(bottom>top && !hit(item,x,part.y+bottom-1))bottom--;
+        return [top,bottom];
+      }));
+    }
+    const spans=trackSpans.get(key);
+    for(let i=Math.max(0,Math.floor(dx-pad));i<part.w && i<=dx+pad;i++){
+      const [top,bottom]=spans[i];
+      if(top<bottom && dy>=top-pad && dy<bottom+pad)return true;
+    }
+    return false;
+  }
   const sitePictures=new Map();
   function sitePicture(id) {
     if(!sitePictures.has(id)){
@@ -415,10 +441,36 @@
       return active?.options?.staveniska?.find(site => site.id === "06");
     }
     // Keep the touch target and the progress label together at each map zoom.
+    const labelWidth=site=>site.id==="06"?64:site.postup?74:40;
     function siteLabel(site,cw,ch,s) {
       const [ax,ay] = siteAnchor(site);
-      const width=site.id==="06"?64:site.postup?74:40;
-      return {x:cw/2+(ax-x)*s, y:ch/2+(ay-23-y)*s-25, w:width, h:29};
+      const badge={x:cw/2+(ax-x)*s, y:ch/2+(ay-23-y)*s-25, w:labelWidth(site), h:29, tip:0};
+      if(active?.options?.raceOpen){
+        const track=parts["TR/"+active.levels.TR+"/body"];
+        const garage=parts["GAR/"+active.levels.GAR+"/body"];
+        if(site.id==="TR" || site.id==="GAR"){
+          const other=active.options.staveniska.find(a=>a.id===(site.id==="TR"?"GAR":"TR"));
+          if(site.id==="TR" || (garage && other))badge.y=ch/2+((site.id==="TR"?track:garage).y-y)*s-25;
+          // Leave room for the sign above the whole island on short displays.
+          if(s<.17 && badge.y>=0)badge.y=Math.max(16,badge.y);
+          if(other){
+            const gap=(objects.GAR.anchor[0]-objects.TR.anchor[0])*s;
+            const shift=Math.max(0,(badge.w+labelWidth(other))/2+5-gap)/2;
+            badge.x+=site.id==="TR"?-shift:shift;
+            badge.tip=(site.id==="TR"?1:-1)*Math.min(badge.w/2-9,shift);
+          }
+        }
+        // On small maps the first park's label used to sit on the
+        // garage and the last bend. Keep it below both entrances.
+        if(site.id==="P1"){
+          const edge=Math.max(track.y+track.h,garage?garage.y+garage.h:0);
+          if(badge.y-19<ch/2+(edge-y)*s){
+            badge.y=ch/2+(ay-y)*s+22;
+            badge.below=true;
+          }
+        }
+      }
+      return badge;
     }
     function paint() {
       const {cw,ch,base}=geometry();
@@ -484,8 +536,9 @@
         ctx.fillStyle="#fff8e9";ctx.strokeStyle="#25594f";ctx.lineWidth=2;
         ctx.beginPath();ctx.roundRect(-badge.w/2,-badge.h/2,badge.w,badge.h,9);
         ctx.fill();ctx.stroke();
-        ctx.beginPath();ctx.moveTo(-5,badge.h/2-1);ctx.lineTo(0,badge.h/2+6);
-        ctx.lineTo(5,badge.h/2-1);ctx.fill();
+        const side=badge.below?-1:1;
+        ctx.beginPath();ctx.moveTo(badge.tip-5,side*(badge.h/2-1));ctx.lineTo(badge.tip,side*(badge.h/2+6));
+        ctx.lineTo(badge.tip+5,side*(badge.h/2-1));ctx.fill();
         ctx.fillStyle="#17493e";ctx.font="bold 16px system-ui, sans-serif";
         ctx.textAlign="center";ctx.textBaseline="middle";
         const icon=active.siteIcons?.get(site.id);
@@ -737,10 +790,16 @@
         paint();
       }
     }
+    function tapTarget(wx,wy,s) {
+      const id=pick(wx,wy);
+      if(!active?.options?.raceOpen || (id && id!=="stavba/TR"))return id;
+      return onTrack(active.levels.TR,wx,wy,Math.min(9,4/s))?"TR":id;
+    }
     function characterAt(e){
       if(!walker || !active?.streets || screen!=="hra")return false;
       const [wx,wy]=world(e.clientX,e.clientY);
-      return MestoKresba.hitPedestrian(active,walker.pose(),wx,wy,(e.pointerType==="touch"?22:5)/geometry().s,pick(wx,wy));
+      const {s}=geometry();
+      return MestoKresba.hitPedestrian(active,walker.pose(),wx,wy,(e.pointerType==="touch"?22:5)/s,tapTarget(wx,wy,s));
     }
     function wave(){
       clearTimeout(waveTimer);walker.greet(motion.matches);
@@ -750,16 +809,17 @@
     function activation(cx,cy) {
       const [wx,wy]=world(cx,cy);
       const {rect,cw,ch,s}=geometry();
-      const id=pick(wx,wy);
+      const id=tapTarget(wx,wy,s);
       for(const site of [...(active?.options?.staveniska || [])].reverse()){
         const badge=siteLabel(site,cw,ch,s);
         const dx=Math.abs(cx-rect.left-badge.x), dy=cy-rect.top-badge.y;
         if(dx>badge.w/2+3 || Math.abs(dy)>24)continue;
-        if(distinctGarage(site,active)&&id==="GAR"){
+        if((distinctGarage(site,active)&&id==="GAR") || (active.options.raceOpen && (id==="TR" || id==="GAR"))){
           // Padding helps touch the badge in open space, but must not steal actual roof pixels.
           const h=badge.h/2,w=badge.w/2;
           const sign=Math.hypot(Math.max(0,dx-w+9),Math.max(0,Math.abs(dy)-h+9))<=9.5;
-          const tip=dy>=h && dy<=h+6 && dx<=5*(h+6-dy)/6;
+          const ty=badge.below?-dy:dy;
+          const tip=ty>=h && ty<=h+6 && Math.abs(cx-rect.left-badge.x-badge.tip)<=5*(h+6-ty)/6;
           if(!sign&&!tip)continue;
         }
         notifySelection("stavba/"+site.id);return;

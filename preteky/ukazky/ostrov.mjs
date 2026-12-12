@@ -1,5 +1,5 @@
 // Geometria krajiny v metroch. Tvar dráhy aj miestne šírky pochádzajú z ROUTE_K5.
-export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,night=0,extras}){
+export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,garage=0,night=0,extras}){
   let seed=84608;
   const draw=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const choice=a=>a[Math.floor(draw()*a.length)];
@@ -11,13 +11,14 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
   const lightUp=p=>lamps.push(p);
 
   const gold='#efac37',cream='#fff0c8',red=sharp?'#e34236':'#bf4834',dark='#204954',blue=sharp?'#0c94ac':'#5288a1',green=sharp?'#68a750':'#93a748';
-  const geom={box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,full?7:9,full?5:6),clump:new T.DodecahedronGeometry(1,0),
+  const geom={leaf:new T.IcosahedronGeometry(1,0),lit:new T.PlaneGeometry(),box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,full?7:9,full?5:6),clump:new T.DodecahedronGeometry(1,0),
     tube:new T.CylinderGeometry(1,1,1,10),cone:new T.ConeGeometry(1,1,12),disc:new T.PlaneGeometry()};
   // Zoskupenie opakujúcich sa detailov podľa tvaru a polohy.
   const batches=new Map(),tmp=new T.Object3D();
+  let district=false;
   function shape(key,p,sc,c,ry=0,rx=0,rz=0){
-    const small=full&&key!=='disc'&&Math.max(...sc)<.5;
-    const bucket=key+'_'+Math.floor(p.x/33)+'_'+Math.floor(p.z/38)+(small?'_detail':'');
+    const small=full&&!district&&key!=='disc'&&Math.max(...sc)<.5;
+    const bucket=district ? key+'_district_'+Math.floor((p.x+85)/75)+'_'+Math.floor((p.z+150)/84) : key+'_'+Math.floor(p.x/33)+'_'+Math.floor(p.z/38)+(small?'_detail':'');
     if(!batches.has(bucket))batches.set(bucket,{key,small,parts:[]});
     tmp.position.copy(p);tmp.rotation.set(rx,ry,rz,'YXZ');tmp.scale.set(...sc);tmp.updateMatrix();
     batches.get(bucket).parts.push([tmp.matrix.clone(),new T.Color(c)]);
@@ -61,8 +62,9 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
   }
   const faint=new T.MeshBasicMaterial({map:contact,transparent:true,opacity:.37,depthWrite:false});
   function bake(){
+    const warm=new T.MeshBasicMaterial();
     for(const {key,small,parts} of batches.values()){
-      const batch=new T.InstancedMesh(geom[key],key==='disc'?faint:mat,parts.length);
+      const batch=new T.InstancedMesh(geom[key],key==='disc'?faint:key==='lit'?warm:mat,parts.length);
       parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c);});
       if(key!=='disc'){batch.castShadow=true;batch.receiveShadow=true;}
       batch.computeBoundingSphere();group.add(batch);
@@ -113,9 +115,13 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
     ribbon(0,L,N,(s,k)=>[edge(s,a,k*.095-.185,.009),k,s],{color:cream});
     ribbon(0,L,N,(s,k)=>[edge(s,a,k*.45-.03,-.014),k,s],{color:'#dbb887'});
   }
-  // Pôdorys ostrova. Kameň na vonkajšej strane klesá až pod vodu.
-  const outline=[[-86,9],[-82,18],[-79,21],[-72,46],[-69,61],[-5,72],[62,52],[97,24],[89,-7],[77,-35],[50,-48],[-4,-45],[-20,-39],[-52,-29],[-69,-19],[-79,-12],[-85,1]];
-  if(full)outline.splice(0,outline.length,[-89,7],[-81,19],[-72,46],[-58,54],[-21,45],[8,43],[46,45],[70,32],[85,18],[95,-4],[86,-32],[50,-46],[6,-43],[-20,-39],[-52,-29],[-69,-19],[-79,-12],[-85,1]);
+  // The original short art demo has its own outline. In the full race only
+  // the west and southwest form a shore. The other edges lie beyond the hills.
+  const shore=[[-71,-152],[-61,-109],[-68,-72],[-60,-49],[-63,-32],[-71,-22],
+    [-80,-13],[-86,0],[-89,7],[-83,21],[-78,28],[-74,43],[-63,51],[-49,53],
+    [-29,48],[-15,51],[1,62],[12,80],[17,109],[31,152]];
+  const outline=full?[...shore,[45,300],[325,300],[325,-300],[-58,-300]]:
+    [[-86,9],[-82,18],[-79,21],[-72,46],[-69,61],[-5,72],[62,52],[97,24],[89,-7],[77,-35],[50,-48],[-4,-45],[-20,-39],[-52,-29],[-69,-19],[-79,-12],[-85,1]];
   function floor(points,h,top,map){
     const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
     const g=new T.ShapeGeometry(shape),uv=g.attributes.uv;
@@ -125,7 +131,7 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
   }
   floor(outline,-.034,0xffffff,grass);
   floor(outline.map(([x,z])=>[x*1.065,z*1.12]),-3.1,'#f3d28d',null);
-  for(let i=0;i<outline.length;i++){
+  for(let i=0;i<(full?shore.length-1:outline.length);i++){
     const [x,z]=outline[i],[x1,z1]=outline[(i+1)%outline.length];
     const a=v(x,0,z),b=v(x1,0,z1);
     for(let t=0;t<1;t+=1.8/a.distanceTo(b)){
@@ -134,6 +140,8 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
       ball(p,2.1,draw()*.8,1.5,choice(['#b6ad49','#95a54c','#71924c']));
     }
   }
+  // Keep the approved circuit's planting and spectators independent of the shoreline.
+  if(full)seed=460846136;
   for(let j=full?0:160;j<(full?Math.ceil(L):355);j++){
     for(const side of [1,-1]){
       const curb=(x,h)=>edge(x,side,.135,h);
@@ -234,7 +242,7 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
       g.translate(-x,0,-z);sail.position.set(x,0,z);sail.rotation.y=-.85;group.add(sail);
     }
   }
-  for(const [x,z,r] of [[-98,-46,2],[-121,-77,3],[-81,-58,2.1],[-63,-98,3.2],[-120,-21,1.7]])boat(x,z,r);
+  for(const [x,z,r] of [[-98,-46,2],[-121,-77,3],[-81,-58,2.1],[-120,-21,1.7],full?[-98,-96,3.2]:[-63,-98,3.2]])boat(x,z,r);
   const light=v(-104,0,-33);
   for(let k=0;k<17;k++)
     shape('clump',add(light,draw()*14-7,-3,draw()*11-5),[3,3+draw()*1.7,3.2],choice(['#95724f','#c89c6d','#f7d794']),k);
@@ -313,6 +321,9 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
     return base;
   }
   function rope(s,h){
+    // At full lock the portrait camera rises to 5.3 m. Allow another
+    // 1.43 m for the fixing, sag and cloth, even at the centre of the span.
+    if(full)h=Math.max(h,6.85);
     const a=add(mast(s,1,h),0,h-.12,0),b=add(mast(s,-1,h),0,h-.12,0);
     const pt=t=>add(a.clone().lerp(b,t),0,-.8*Math.sin(t*pi),0);
     for(let i=0;i<17;i++){
@@ -408,7 +419,7 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
     }
     box(v(x-d*.48,y+height+.95*size,z+.59),.4*size,1.2*size,.47*size,cream);
   }
-  for(let i=0;i<14;i++){
+  if(!full)for(let i=0;i<14;i++){
     const x=-101+Math.sin(i*.68)*6,z=10+i*4.68,h=1.3+Math.sin(i*.31)*3.1+i*.36;
     shape('clump',v(x,-2,z),[12,h+3,11],choice(['#ad875f','#bf9a6f','#dcb579']),.23);
     ball(v(x,h-.63,z),9,1.6,8,green);
@@ -423,7 +434,13 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ni
   for(const [x,z] of [[-60,18],[-55,22],[-47,16],[-34,15],[-38,12],[-59,27]]){
     villa(x,0,z,1.55);pine(v(x-4,0,z-2),6,true);
   }
-  const animate=extras?.({T,group,level,night,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light});
+  // Use coarser instancing batches for the landscape beyond the safety fences.
+  const scenery=build=>{
+    district=true;
+    build({T,group,garage,night,box,shape,v,beam,shade,grass});
+    district=false;
+  };
+  const animate=extras?.({T,group,level,night,scenery,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light});
   bake();
   return animate??(()=>{});
 }

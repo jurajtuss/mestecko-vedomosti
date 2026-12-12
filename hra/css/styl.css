@@ -833,6 +833,38 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,32rem);flex:0 1 auto;
   overflow:visible;touch-action:auto;scroll-snap-type:none;
 }
+/* In a short landscape viewport the island sits between wide margins.
+   Keep the four buttons off the circuit and let taps through the gap. */
+@media (orientation:landscape) and (max-height:550px) and (min-width:480px) {
+  body[data-pohlad="hra"][data-prvy-dom=""]:not(.math-open) .svet {
+    grid-template-rows:auto minmax(8rem,1fr) auto;
+  }
+  body[data-pohlad="hra"][data-prvy-dom=""]:not(.math-open) #ostrov {
+    margin-left:calc(min(17vw,7.4rem) + max(.85rem,env(safe-area-inset-left) + .4rem));
+    margin-right:calc(min(17vw,7.4rem) + max(.85rem,env(safe-area-inset-right) + .4rem));
+    border-radius:.65rem;
+  }
+  body[data-pohlad="hra"][data-prvy-dom=""] .mesto-pata {
+    min-height:0;overflow-y:auto;align-content:start;
+  }
+  body[data-pohlad="hra"][data-prvy-dom=""] .svet .dok-pas .dok {
+    width:100%;grid-template-columns:repeat(2,min(17vw,7.4rem));grid-template-rows:auto auto;
+    grid-auto-flow:column;justify-content:space-between;pointer-events:none;
+  }
+  body[data-pohlad="hra"][data-prvy-dom=""] .svet .dok-pas .dok button {pointer-events:auto;}
+}
+@media (orientation:landscape) and (max-height:310px) and (min-width:480px) {
+  body[data-pohlad="hra"][data-prvy-dom=""] .mesto-pata {padding-block:.1rem;}
+  body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty) {
+    grid-template-columns:5rem minmax(0,1fr);align-items:center;
+  }
+  #island-subjects .ciel-volby button {min-height:38px;}
+  #island-subjects .mini-section {grid-column:1/-1;}
+  #island-subjects .mini-section .mini-tiles {
+    min-width:0;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;
+  }
+  #island-subjects .mini-section .mini-tile {flex:none;}
+}
 [data-pohlad="hra"] .dok-pas .dok button {min-height:44px;}
 .market-balance {display:block;margin:.2rem 0 .45rem;font-weight:700;}
 .market-categories {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:0 0 .7rem;}

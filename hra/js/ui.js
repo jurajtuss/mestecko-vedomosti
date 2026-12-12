@@ -263,9 +263,11 @@
     stavebnyPanel.render();
     const garageShop=MestoGarazObchodAuta.view(stav);
     const garageCars=Object.fromEntries(garageShop.owned.map(({id})=>[id,{progress:MestoGarazUpravy.view(stav,id),paint:MestoGarazLak.view(stav,id)}]));
+    const mesto=MestoStavba.view(priebeh);
+    mesto.vzhlad.raceOpen=K8Pohar.canEnter(stav);
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageL2Path:stavebnyPanel.garageL2Path(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto: MestoStavba.view(priebeh), veci, zbierka },
+        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageL2Path:stavebnyPanel.garageL2Path(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto, veci, zbierka },
     }));
   }
 

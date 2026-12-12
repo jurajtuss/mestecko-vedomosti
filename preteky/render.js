@@ -10,12 +10,15 @@ const K5View=(()=>{
   for(const z of urls)URL.revokeObjectURL(z);
   const loader=new GLTFLoader(), specs=[{id:profile.id,tier:profile.stage,paint:profile.paint},...opponents];
   const [{buildIsland},{background},{circuit},{finishShow},...nodes]=await Promise.all([
-    import('./ukazky/ostrov.mjs?v=riviera'),import('./ukazky/horizont.mjs?v=riviera'),
-    import('./riviera.mjs'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
+    import('./ukazky/ostrov.mjs?v=zapad-2'),import('./ukazky/horizont.mjs?v=riviera'),
+    import('./riviera.mjs?v=zapad-2'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
   ]);
   const scene=new T.Scene(),group=new T.Group();scene.add(group);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const place=K5Save.raw()?.priebeh?.rodic?.miesto??null;
+  const progress=K5Save.raw()?.priebeh;
+  const place=progress?.rodic?.miesto??null;
+  const city=progress && MestoStavba.city(progress);
+  const garage=city && MestoStavba.built(city,'GAR') ? city.levels.GAR||1 : 0;
   MestoCas.setPlace(place);
   const {night,phase}=MestoCas.here(),level=profile.trackLevel;
   const mix=(day,dusk)=>new T.Color(day).lerp(new T.Color(dusk),night);
@@ -66,7 +69,7 @@ const K5View=(()=>{
   const ink=document.createElement('canvas');ink.width=ink.height=128;
   const inkCtx=ink.getContext('2d');inkCtx.drawImage(canvas,0,0);inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle='#1d1722';inkCtx.fillRect(0,0,128,128);
   contact.source=new T.Source(ink);contact.needsUpdate=true;
-  const art={T,group,pos,half,forward,v:vec,sharp:false,contact,level,night,dawn:phase==='svitanie',extras:circuit};
+  const art={T,group,pos,half,forward,v:vec,sharp:false,contact,level,garage,night,dawn:phase==='svitanie',extras:circuit};
   const sky=background(art),island=buildIsland(art);
   const details=group.children.filter(o=>o.userData.detail);
   const plane=new T.PlaneGeometry(1,1);
