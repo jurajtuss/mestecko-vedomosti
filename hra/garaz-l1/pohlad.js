@@ -229,6 +229,8 @@ const bays=level===1?[0]:level===2?[-1.73,1.73]:[-3.46,0,3.46];
 const decor=Dielna.build(T,scene,view,level,bays);
 let selected=null,nightMode=false,focus=false;
 const loadedCars=new Map(),pendingCars=new Map(),failedCars=new Map();
+// A discarded frame cancels its fetches. Keep a cached page resumable.
+window.addEventListener("pagehide",event=>{if(!event.persisted)pendingCars.clear();});
 let workPlan=[], planKey="";
 function byId(id){return workPlan.find(x=>x.id===id);}
 function moveToFloor(v,record){

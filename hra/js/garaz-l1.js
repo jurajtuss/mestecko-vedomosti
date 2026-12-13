@@ -33,6 +33,15 @@ const MestoGarazL1 = (() => {
     sk:"Vyber obe správne odpovede.",en:"Choose both correct answers.",de:"Wähle beide richtigen Antworten aus.",
     ru:"Выбери оба правильных ответа.", "zh-Hans":"请选择两个正确答案。", ja:"正しい答えを2つ選んでね。",hi:"दोनों सही उत्तर चुनो।"
   };
+  const twoBays={
+    sk:"Vyber postupne dve rôzne autá. Obe zostanú v garáži.",
+    en:"Choose two different cars in turn. Both will stay in the garage.",
+    de:"Wähle nacheinander zwei verschiedene Autos. Beide bleiben in der Garage.",
+    ru:"Выбери по очереди две разные машины. Обе останутся в гараже.",
+    "zh-Hans":"依次选择两辆不同的车。它们都会留在车库里。",
+    ja:"違う車を2台、順番に選んでね。どちらもガレージに残るよ。",
+    hi:"एक-एक करके दो अलग-अलग गाड़ियाँ चुनो। दोनों गैराज में रहेंगी।"
+  };
   const panels=["cars","upgrades","paint","build","view"];
   const glyphs={
     cars:'<path d="M3 16v-3l2-2 2-4h10l2 4 2 2v3M5 16v2m14-2v2M3 16h18M5 11h14M7 13h.1m9.9 0h.1"/>',
@@ -53,7 +62,9 @@ const MestoGarazL1 = (() => {
   let panel=null,expandGarage=null,expanding=false,expansionError=false;
   let expandUnlock=0;
   let write=null,busy=false,blockedTo=0,painted="",gateTimer=0;
-  let selected=null;
+  // This is a local view preference. Only the Race button updates the starting grid.
+  const selectionKey=KLUC_ULOZENIA_HRY+"-garaz-vyber";
+  let selected=null,recent=[],memoryOnly=false;
   let captureCurrent=null,questionGeneration=0,questionFlight=null,questionNotice=null;
   const resetQuestionLoad=()=>{questionGeneration++;questionFlight=null;questionNotice=null;};
   const questionMessages={
@@ -82,18 +93,29 @@ const MestoGarazL1 = (() => {
   const paintAllowed=()=>modelState()?.paint.available&&!out&&launched&&!fallback&&
     frame?.contentWindow?.garazL1View?.paintReady?.(selected,modelState().progress.stupen)===true;
 
+  const stillOwned=entry=>Number.isSafeInteger(entry?.lot)&&owned(entry.id)?.lot===entry.lot;
+  function restoreSelection(){
+    if(memoryOnly)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem(selectionKey));
+      recent=Array.isArray(saved)?saved.slice(0,2).filter(stillOwned):[];
+    }catch{recent=[];}
+  }
   function select(id){
-    if(id===selected||!owned(id))return;
+    const next=owned(id),previous=owned(selected);
+    if(id===selected||!next)return;
+    recent=[next,previous].filter(Boolean).map(({id,lot})=>({id,lot}));
+    try{localStorage.setItem(selectionKey,JSON.stringify(recent));memoryOnly=false;}
+    catch{memoryOnly=true;}
     resetQuestionLoad();
     selected=id;paintChoice=null;paintResult=null;painted="";
     update(true);
   }
   function ensureSelection(){
-    if(selected&&owned(selected))return;
-    // A repurchased car has a new lot. Never restore a selection from the previous owner record.
-    const pick=typeof K5Save!=="undefined"?K5Save.get(K5Save.PICK):null;
-    const id=pick&&owned(pick.id)?.lot===pick.lot&&Number.isSafeInteger(pick.lot)
-      ?pick.id:owned("roadster")?"roadster":shop().owned[0]?.id??null;
+    // Selling and buying the same model again creates a new ownership record.
+    recent=recent.filter(stillOwned);
+    const pick=!recent.length&&typeof K5Save!=="undefined"?K5Save.get(K5Save.PICK):null;
+    const id=recent[0]?.id??(stillOwned(pick)?pick.id:owned("roadster")?"roadster":shop().owned[0]?.id??null);
     if(id!==selected){resetQuestionLoad();selected=id;paintChoice=null;paintResult=null;painted="";}
   }
   function slots(level,n){
@@ -102,10 +124,11 @@ const MestoGarazL1 = (() => {
     // Construction visuals before completion are not a purchase, and a sold 10/10 never returns implicitly.
     if(!shop().complete&&n>0&&!all.includes("roadster"))all.unshift("roadster");
     if(all.includes("roadster")&&max>1){all.splice(all.indexOf("roadster"),1);all.unshift("roadster");}
-    if(selected&&all.indexOf(selected)>=max){
-      all.splice(all.indexOf(selected),1);all.splice(max-1,0,selected);
-    }
-    return all.slice(0,max).map((id,slot)=>{
+    // Pick the two most recent cars first. Keep their physical order stable
+    // when changing focus. The Roadster uses the left lift only when present.
+    const priority=new Set([selected,...recent.map(x=>x.id),...all].filter(Boolean));
+    const visible=[...priority].slice(0,max);
+    return all.filter(id=>visible.includes(id)).map((id,slot)=>{
       const progress=state.garageCars?.[id]?.progress;
       const paint=state.garageCars?.[id]?.paint;
       return {id,slot,built:id==="roadster"?n:10,stage:progress?.stupen??0,
@@ -394,7 +417,8 @@ const MestoGarazL1 = (() => {
     select.disabled=busy||paintBusy;
     who.textContent=inventory.owned.length?w[2]+" · "+inventory.owned.length+"/"+inventory.capacity:w[4];
     select.setAttribute("aria-label",w[3]);
-    notice.textContent=carStatus==="loading"?w[26]:carStatus==="error"?w[27]:inventory.owned.length>Math.min(levelOf(state),3)?w[30]:"";
+    const hint=levelOf(state)===2?(twoBays[lang]??twoBays.sk):w[30];
+    notice.textContent=carStatus==="loading"?w[26]:carStatus==="error"?w[27]:inventory.owned.length>Math.min(levelOf(state),3)?hint:"";
     notice.hidden=!notice.textContent;
     if(listKey!==ui.inventory.key){
       ui.inventory.key=listKey;
@@ -482,7 +506,7 @@ const MestoGarazL1 = (() => {
     paintChoice=null;paintResult=null;
     const fresh=document.createElement("iframe");
     fresh.dataset.garazLevel=String(level);
-    fresh.src="garaz-l1/pohlad.html?v=kopce-1&uroven="+level;
+    fresh.src="garaz-l1/pohlad.html?v=vyber-aut-1&uroven="+level;
     frame=fresh;
     ui.host.prepend(fresh);
     timer=setTimeout(()=>{if(frame===fresh&&!launched){fallback=true;update(true);}},10000);
@@ -494,6 +518,7 @@ const MestoGarazL1 = (() => {
     if(ui.dialog.open)return true;
     resetQuestionLoad();
     out=false;lastCount=null;selected=null;panel=null;ui.added.hidden=true;expansionError=false;
+    restoreSelection();
     mountFrame(levelOf(snapshot));
     ui.dialog.showModal();update(true);
     ui.close.focus();
