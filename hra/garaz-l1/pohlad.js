@@ -283,9 +283,13 @@ function requestCars(plan){
    }catch(e){disposeDisplay(v);failedCars.set(r.id,r.stage);console.error(e);}
    pendingCars.delete(r.id);showCars();notify("garazL1:car-changed");
   }).catch(e=>{
-   if(pendingCars.get(r.id)!==item)return;
-   pendingCars.delete(r.id);failedCars.set(r.id,r.stage);console.error(e);
-   notify("garazL1:car-changed");
+   // WebKit can reject fetches before pagehide. Only report an error if
+   // this same car is still expected when the scene next draws.
+   requestAnimationFrame(()=>{
+    if(pendingCars.get(r.id)!==item)return;
+    pendingCars.delete(r.id);failedCars.set(r.id,r.stage);console.error(e);
+    notify("garazL1:car-changed");
+   });
   });
  }
  showCars();
