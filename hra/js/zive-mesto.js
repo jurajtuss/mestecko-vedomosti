@@ -1,7 +1,23 @@
 "use strict";
 const MestoKresba = (() => {
   const cells=[[5, 39, 246, 212], [337, 5, 93, 246], [517, 72, 246, 179], [781, 5, 229, 246], [12, 261, 232, 246], [305, 261, 157, 246], [544, 261, 191, 246], [773, 273, 246, 234], [41, 517, 174, 246], [284, 517, 200, 246], [517, 664, 246, 99], [773, 664, 246, 99], [80, 773, 95, 246], [327, 773, 113, 246], [567, 773, 146, 246], [851, 773, 90, 246]];
-  let sheet,loading;
+  let sheet,loading,pilot,turns;
+  const hasPilot=()=>!!pilot;
+  const frameCache=new Map();
+  function pilotFrame(i){
+    if(!frameCache.has(i)){
+      const oldest=frameCache.size>=24?frameCache.keys().next().value:null;
+      const c=oldest===null?document.createElement("canvas"):frameCache.get(oldest);
+      if(oldest!==null)frameCache.delete(oldest);
+      else {c.width=224;c.height=288;}
+      const j=i<181?i:i-181;
+      const ctx=c.getContext("2d",{willReadFrequently:true});
+      ctx.clearRect(0,0,224,288);
+      ctx.drawImage(i<181?pilot:turns,j%14*224,Math.floor(j/14)*288,224,288,0,0,224,288);
+      frameCache.set(i,c);
+    }
+    return frameCache.get(i);
+  }
   const cache=new Map();
   function load(){
     if (!loading) {
@@ -9,6 +25,20 @@ const MestoKresba = (() => {
         .catch(error => { loading = null; throw error; });
     }
     return loading;
+  }
+  // Keep the published illustration usable while the walking animation loads.
+  // Optional images must never block the game, settings, or shop previews.
+  let pilotLoading;
+  function loadPilot(){
+    if(!pilotLoading){
+      pilotLoading=Promise.all([MestoOstrov.picture("pilot-postavicka"),MestoOstrov.picture("pilot-obrat")])
+        .then(([walk,extra])=>{
+          if(![walk,extra].every(image=>image.naturalWidth===14*224 && image.naturalHeight===13*288))return false;
+          pilot=walk;turns=extra;
+          return true;
+        }).catch(()=>{pilotLoading=null;return false;});
+    }
+    return pilotLoading;
   }
   function oval(c,x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
@@ -988,29 +1018,31 @@ const MestoKresba = (() => {
   function pedestrianFrame(pose,items){
     const tileImage=tile(items.kostym?13:12,items);
     const width=8.2*Math.max(.70,Math.min(1.15,.68+pose.y*.00065));
+    if(pilot && pose.cell!=null)
+      return {image:pilotFrame(pose.cell),width,scale:width/95,w:224,h:267,trial:true};
     const image=pose.wave==null?tileImage:wavingSprite(tileImage,pose.wave,items.kostym);
     return {image,width,scale:width/tileImage.width,w:tileImage.width,h:tileImage.height};
   }
   function hitPedestrian(active,pose,wx,wy,padding,object){
     if(!sheet || !active?.options || !pose)return false;
-    const {image,scale,w,h}=pedestrianFrame(pose,active.options.items);
-    const px=(wx-pose.x)*pose.facing/scale+w/2,py=(wy-pose.y)/scale+h;
+    const {image,scale,w,h,trial}=pedestrianFrame(pose,active.options.items);
+    const px=(wx-pose.x-(pose.offset||0))*pose.facing/scale+w/2,py=(wy-pose.y)/scale+h;
     function visible(x,y){
       for(const wall of active.facades.values()){
         if(MestoChodza.behindRoof(wall,pose.y) && active.wallHit(wall,x,y))return false;
       }
       return true;
     }
-    if(px>=0 && px<image.width && py>=0 && py<h &&
+    if(px>=0 && px<image.width && py>=0 && py<(trial?image.height:h) &&
       image.getContext("2d").getImageData(Math.floor(px),Math.floor(py),1,1).data[3]>64 && visible(wx,wy))return true;
     // Padding only claims bare ground. A nearby house or decoration keeps its own target.
-    if(object || Math.abs(wx-pose.x)>Math.max(w*scale/2,padding) ||
-      Math.abs(wy-(pose.y-h*scale/2))>Math.max(h*scale/2,padding))return false;
+    if(object || Math.abs(wx-pose.x)>Math.max((trial?95:w)*scale/2,padding) ||
+      Math.abs(wy-(pose.y-(trial?246:h)*scale/2))>Math.max((trial?246:h)*scale/2,padding))return false;
     return [0.24,0.60,0.86].some(height=>visible(pose.x,pose.y-height*h*scale));
   }
   function pedestrian(c,pose,items,active){
     const {x,y,facing,stride,target}=pose;
-    const {image,width,scale,w,h}=pedestrianFrame(pose,items);
+    const {image,width,scale,w,h,trial}=pedestrianFrame(pose,items);
     const phase=Math.sin(stride*.50);
     if(target){
       c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
@@ -1018,6 +1050,15 @@ const MestoKresba = (() => {
     }
     c.save();
     if(active.facades)clipBehindRoofs(c,active,x,y,Math.max(width,(image.width-w/2)*scale),h*scale);
+    if(trial){
+      c.translate(x+(pose.offset||0),y);c.scale(facing*scale,scale);
+      const shade=c.createRadialGradient(0,0,0,0,0,1);
+      shade.addColorStop(0,active.night?"rgba(23,18,34,.49)":"rgba(67,36,19,.43)");
+      shade.addColorStop(1,"rgba(67,36,19,0)");
+      c.save();c.scale(pose.cell>0 && pose.cell<=60?54:45,8.2);c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+      c.drawImage(image,-w/2,-h);c.restore();return;
+    }
     c.translate(x,y);c.scale(facing*scale,scale);
     if(!target || pose.wave!=null)c.drawImage(image,-w/2,-h);
     else {
@@ -1428,5 +1469,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian};
+  return {load,hasPilot,loadPilot,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian};
 })();

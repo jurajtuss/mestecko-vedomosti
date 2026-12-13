@@ -184,8 +184,55 @@ const MestoChodza = (() => {
     let grid=null, path=[], index=0, target=null, stride=0, facing=1;
     let [x,y]=origin;
     let wave=null;
+    // The fountain pilot is limited to the unmodified explorer on the square.
+    // One world unit is converted to the authored pose scale only once.
+    const cycle=175.8173081863607, transition=.35;
+    let pilot=false, trial=false, entering=0, stopping=0, stopPhase=0, distance=0;
+    function setPilot(on) {
+      if(pilot===on)return;
+      pilot=on;trial=false;entering=stopping=distance=0;
+    }
+    const onSquare=(a,b)=>a>=652 && a<=935 && b>=482 && b<=507;
+    const size=()=>8.2*Math.max(.70,Math.min(1.15,.68+y*.00065))/95;
+    function pose(){
+      const state={x,y,facing,stride,target,wave};
+      if(!pilot || (!trial && (target || !onSquare(x,y))))return state;
+      const frame=distance*60/cycle;
+      const q=Math.round(frame);
+      const intro=61, stop=83, waveStart=127;
+      // Every third walk frame has a turn into a two-foot stance. Reverse
+      // that same turn to return from a greeting to the paused stride.
+      function settleFrame(phase,u) {
+        const a=Math.round(phase/3)%20, mix=Math.min(1,Math.max(0,u));
+        if(a===0 || a===10)return stop+(a===10?22:0)+Math.round(21*mix);
+        const j=Math.round(11*mix);
+        if(j===0)return 1+Math.round(phase)%60;
+        if(j===11)return 0;
+        return 181+10*(a-1-(a>10?1:0))+j-1;
+      }
+      let cell=0, offset=0;
+      if(wave!==null){
+        const edge=Math.min(wave,1-wave), turn=.195;
+        if(trial && target && edge<turn){
+          const u=edge/turn;
+          cell=entering>0?intro+Math.round(21*(1-entering/transition)*(1-u)):settleFrame(frame,u);
+        }else if(stopping>0 && wave<turn){
+          cell=settleFrame(stopPhase,1-(1-wave/turn)*stopping/transition);
+        }else{
+          const start=trial && target || stopping>0?turn:0, end=trial && target?1-turn:1;
+          cell=waveStart+Math.round(53*Math.min(1,Math.max(0,(wave-start)/(end-start))));
+        }
+      }else if(entering>0)cell=intro+Math.round(21*(1-entering/transition));
+      else if(stopping>0)cell=settleFrame(stopPhase,1-stopping/transition);
+      else if(trial && target){
+        cell=1+q%60;
+        // Correct for fractional distance between two atlas frames. Only art moves.
+        offset=(q-frame)*cycle/60*size()*facing;
+      }
+      return {...state,cell,offset,turning:stopping>0,phase:frame};
+    }
     function greet(still=false){wave=still ? .5 : 0;}
-    function finishWave(){wave=null;}
+    function finishWave(){if(wave!==null && !target)stopping=0;wave=null;}
     function go(tx,ty,radius) {
       if(!grid || !grid[idAt(x,y)])return false;
       const end=nearest(grid,tx,ty,radius);
@@ -194,7 +241,20 @@ const MestoChodza = (() => {
       if(!via[end])return false;
       for(let id=end;id!==start;id-=offsets[via[id]-1])route.push(id);
       // Start at the centre of the current cell before turning, even when redirected mid-step.
-      route.push(start);path=corners(grid,route.reverse());index=0;target=point(end);return true;
+      route.push(start);path=corners(grid,route.reverse());index=0;target=point(end);
+      const sign=Math.sign(target[0]-x)||facing;
+      const continuing=trial && !stopping && sign===facing;
+      trial=pilot && Math.abs(target[0]-x)>.1 &&
+        path.every(([a,b])=>onSquare(a,b) && Math.abs(b-y)<1.55);
+      // A new tap within the same row must not cause a back-step to
+      // the centre of the current grid cell before the first full step.
+      if(trial && path.length===2 && Math.floor(y/cell)===Math.floor(target[1]/cell))path.shift();
+      stopping=0;
+      if(!continuing || !trial){
+        entering=trial?transition:0;distance=0;
+        if(trial)facing=sign;
+      }
+      return true;
     }
     function setStreets(next) {
       if(next===grid)return;
@@ -210,6 +270,7 @@ const MestoChodza = (() => {
     function settle() {
       if(target)[x,y]=target;
       path=[];index=0;target=null;stride=0;
+      trial=false;entering=stopping=distance=0;
     }
     function advance(dt) {
       if(wave!==null){
@@ -217,18 +278,30 @@ const MestoChodza = (() => {
         if(wave>=1)finishWave();
         return;
       }
-      let budget=dt*(40+Math.max(0,y-180)*.095);
+      if(stopping>0){stopping=Math.max(0,stopping-dt);return;}
+      if(entering>0){
+        const elapsed=Math.min(dt,entering);
+        entering-=elapsed;dt-=elapsed;
+        if(dt<1e-8)return;
+      }
+      const unit=size();
+      let budget=dt*(trial?unit*cycle:40+Math.max(0,y-180)*.095);
       while(target && index<path.length && budget>0){
         const [px,py]=path[index],vx=px-x,vy=py-y,len=Math.hypot(vx,vy);
         const step=Math.min(len,budget);
         if(Math.abs(vx)>.05)facing=Math.sign(vx);
-        if(len){x+=step*vx/len;y+=step*vy/len;stride+=step;}
+        if(len){x+=step*vx/len;y+=step*vy/len;stride+=step;if(trial)distance+=step/unit;}
         budget-=step;
         if(step===len)index++;
       }
-      if(target && index===path.length)settle();
+      if(target && index===path.length){
+        const turn=trial;
+        stopPhase=60*distance/cycle;
+        settle();
+        if(turn)stopping=transition;
+      }
     }
-    return {setStreets,go,advance,settle,greet,finishWave,pose:()=>({x,y,facing,stride,target,wave})};
+    return {setStreets,go,advance,settle,greet,finishWave,pose,setPilot};
   }
   return {streets,create,behindRoof};
 })();

@@ -405,7 +405,7 @@
         const dt=previous?Math.min(100,now-previous)/1000:0;
         clock+=dt;previous=now;
         const pose=walker?.pose();
-        if(screen==="hra" && (pose?.target || pose?.wave!=null || harbourSteps.length) &&
+        if(screen==="hra" && (pose?.target || pose?.turning || pose?.wave!=null || harbourSteps.length) &&
           !document.body.classList.contains("math-open") && !document.querySelector("dialog[open]")){
           walker?.advance(dt);
           if(harbourSteps.length){
@@ -706,6 +706,16 @@
         }
         if(scenes[0].streets){
           streetCache={key:streetKey,grid:scenes[0].streets};
+          const gear=scenes[0].options?.items || {};
+          const explorer=!['kostym','ciapka','tricko','okuliare'].some(k=>gear[k]);
+          walker.setPilot(explorer && MestoKresba.hasPilot());
+          if(explorer && !MestoKresba.hasPilot()){
+            MestoKresba.loadPilot().then(ready=>{
+              if(!ready || version!==tick || active!==scenes[0])return;
+              walker.setPilot(true);
+              paint();
+            });
+          }
           walker.setStreets(streetCache.grid);
         }
         active=scenes[0];twilightScene=scenes[1] || null;
