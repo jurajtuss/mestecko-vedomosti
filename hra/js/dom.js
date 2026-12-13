@@ -190,7 +190,7 @@ function prepareHouse({read,write,goHome}) {
   function load(src) {
     return new Promise((ok,fail)=>{
       const im=new Image();im.onload=()=>ok([src,im]);im.onerror=()=>fail(Error(src));
-      im.src=window.K16_IMAGES?.[src] || "dom/"+src;
+      im.src=window.K16_IMAGES?.[src] || "dom/"+src+(src.startsWith("animacia/")?"?v=2":"");
     });
   }
   async function scene(night) {

@@ -33,7 +33,7 @@ for(const [i,price] of [300,600,1000,1500].entries()){
 }
 p.veci=all.slice();assert(!rules.eligible(p));assert.equal(rules.renovate({priebeh:p},5,0),null);
 // Test the real planner without a browser. Supply only the atlas decoder surface.
-ctx.document={createElement:()=>({getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}}),getImageData(){return {data:[]}}},{get:(t,k)=>t[k]||(()=>{})})})};
+ctx.document={createElement:()=>({getContext:()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),getImageData(){return {data:[]}}},{get:(t,k)=>t[k]||(()=>{})})})};
 vm.runInContext('Math.random=()=>{throw Error("game RNG used")}',ctx);
 for(const room of pilots){
   ctx.room=room;
