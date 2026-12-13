@@ -1,10 +1,11 @@
-import {mountFootball} from './host.mjs?v=futbal-spolocny-2';
+import {mountFootball} from './host.mjs?v=stadion-utes-1';
+import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
 import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=futbal-spolocny-2';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
-import {NATIVE_UI} from './mince-texty.mjs?v=sk-20261211';
-import {mountClubUI} from './hraci-ui-v3.mjs?v=sk-20261211';
+import {NATIVE_UI} from './mince-texty.mjs?v=stadion-utes-1';
+import {mountClubUI} from './hraci-ui-v3.mjs?v=stadion-utes-1';
 const PROTO='mestecko-football-save-v7';
 const NS='mestecko-private-football-v2:'+new URL('.',location.href).pathname;
 const LOCK=NS+':writer';
@@ -85,7 +86,7 @@ function configure(){
  $('team-kit-title').textContent=t[6];$('team-start').textContent=t[8];resume.textContent=t[9];
  kitKeys.forEach((key,i)=>{
    const label=document.createElement('label'),radio=document.createElement('input'),sw=document.createElement('span');
-   radio.type='radio';radio.name='kit';radio.value=key;radio.checked=i===0;sw.className='team-sw';sw.style.background=KIT[key][0];sw.setAttribute('aria-hidden','true');
+   radio.type='radio';radio.name='kit';radio.value=key;radio.checked=i===0;sw.className='team-sw';sw.append(shirt(document,KIT[key][0],key==='white'?'#9f4b39':'#fff2ce'));sw.setAttribute('aria-hidden','true');
    label.append(radio,sw,t[13+i]);$('team-kits').append(label);
  });
  form.addEventListener('change',chooseKit);
@@ -142,7 +143,7 @@ async function begin(wantsResume){
      }catch{if(held&&epoch===generation)paintSetup(BANK_ERROR[cfg.locale]);return;}
     }
     setup.hidden=true;play.hidden=false;
-    live=await mountFootball({...launch,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
+    live=await mountFootball({...launch,night:cfg.night,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
       onExit:()=>{endLease();if(epoch===generation)tell('close');}},play);
     if(!held||epoch!==generation){live.dispose();return;}
     if(!live.getSnapshot()){live.dispose();paintSetup(t[11]);return;}
@@ -164,7 +165,7 @@ if(parent!==window){
   try{nativeHooks=parent.MestoFutbalVstup?.nativeAccess(a.token,window);}catch{return;}
   if(!nativeHooks||nativeHooks.key!=='mestecko-vedomosti-stav'||!nativeHooks.active())return;
   window.removeEventListener('message',accept);
-  cfg=Object.freeze({token:a.token,locale:a.locale,grade:a.grade,level:a.level,steps:a.steps,minimum:a.minimum,available:a.available});
+  cfg=Object.freeze({night:a.night,token:a.token,locale:a.locale,grade:a.grade,level:a.level,steps:a.steps,minimum:a.minimum,available:a.available});
   t=PRE[cfg.locale];configure();
  }
  window.addEventListener('message',accept);

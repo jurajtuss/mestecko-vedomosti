@@ -135,7 +135,10 @@ function offer(s,feed) {
   const question=copy(pool[Math.floor(random(s)*pool.length)]);
   s.usedQuestions.push(question.id);s.lastSubject=question.subject;
   const kind=local?r.kind:'substitution';
-  const options=kind==='freeKick'?[{id:'shot'},{id:'cross'}]:sub?.options??[];
+  // The menu is stored with the question. A pending pre-update kick keeps its original options.
+  const options=kind==='freeKick'
+    ? (r.x<0 ? [{id:'short'},{id:'long'}] : [{id:'shot'},{id:'cross'}])
+    : sub?.options??[];
   const id=s.roundId+':'+(++s.promptSerial);
   s.pending={id,kind,options,outgoing:sub?.out??null,question,choice:null,answer:null};
   s.phase=options.length?'choice':'question'; s.lastPromptMs=s.elapsedMs;
@@ -168,11 +171,16 @@ function shot(s,side,p,method,boost=0) {
 }
 function pass(s,feed,side,p,method='openPlay',precise=false) {
   const b=s.ball, d=dir(side), op=other(side), receiver=select(s,side,b.x,p.id);
-  const x=clamp(b.x+d*(method==='cross'?7:method==='throwIn'?2.4:1.4+4*random(s)+(side==='away'&&s.stadiumLevel===3?1.2:0)),-17.9,17.9);
+  const restart=method==='short'||method==='long';
+  const distance=method==='short'?3+random(s)*1.5:method==='long'?8+random(s)*4:
+    method==='cross'?7:method==='throwIn'?2.4:1.4+4*random(s)+(side==='away'&&s.stadiumLevel===3?1.2:0);
+  const x=clamp(b.x+d*distance,-17.9,17.9);
   let y=method==='cross'?clamp(b.y*.25+(random(s)-.5)*3.2,-7,7)
     :b.y+(random(s)-.5)*(side==='home'&&s.stadiumLevel===2?8.6:6.6);
   if(method==='throwIn')y=clamp(y,-9.6,9.6);
-  const kept=precise||random(s)<clamp(.54+p.passing*.071-s.fatigue[side][p.id]*.00023,.34,.94);
+  if(restart)y=clamp(method==='short'?b.y*.85+(y-b.y)*.45:y*.62,-10.3,10.3);
+  const safety=method==='short' ? .10:method==='long'?-.10:0;
+  const kept=precise||random(s)<clamp(.54+safety+p.passing*.071-s.fatigue[side][p.id]*.00023,.34,.94);
   event(s,'pass',{side,from:[b.x,b.y],to:[x,clamp(y,-11,11)],passer:p.id,receiver:receiver.id,completed:kept&&Math.abs(y)<11,method});
   if(Math.abs(y)>=11){stop(s,feed,'throwIn',op,x,Math.sign(y)*11);return;}
   if(kept){
@@ -194,8 +202,8 @@ function resumePlay(s,feed,r,choice=null,correct=false) {
     if(scored)goal(s,side,p.id,'penalty');
     else {event(s,'save',{side:other(side),keeper:k.id,method:'penalty'});put(s,other(side),k.id,d*15,0);}
   } else if(r.kind==='freeKick') {
-    const plan=choice??(Math.abs(r.y)>5?'cross':'shot');
-    if(plan==='cross')pass(s,feed,side,p,'cross',correct);
+    const plan=choice??(r.x*d<0 ? (Math.abs(r.y)>5?'short':'long') : Math.abs(r.y)>5?'cross':'shot');
+    if(['short','long','cross'].includes(plan))pass(s,feed,side,p,plan,correct);
     else shot(s,side,p,'freeKick',correct ? .17 : 0);
   } else if(r.kind==='throwIn')pass(s,feed,side,p,'throwIn');
 }

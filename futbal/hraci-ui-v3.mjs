@@ -1,5 +1,6 @@
+import {coach,portrait} from './trener.mjs';
 import {stock,roster,SHAPES,ROLES,PRICES,slots,validPlan,pickPlan,changeSlot} from './hraci-v3.mjs';
-import {NATIVE_UI} from './mince-texty.mjs?v=sk-20261211';
+import {NATIVE_UI} from './mince-texty.mjs?v=stadion-utes-1';
 const STR={
  sk:['Hráči',null,null,'Pozícia','Cena','Všetky ceny','Brankár','Obranca','Záložník','Útočník','Výdrž','Prihrávka','Strela','Reflexy','Kúpiť','Potvrdiť nákup','Zrušiť','V kádri',null,null,'Späť','Rozostavenie','Obrana','Rovnováha','Útok','Lavička','S hráčmi, ktorých máš, túto zostavu neposkladáš.','Tomuto výberu nezodpovedá žiadny hráč.',null],
  en:['Players',null,null,'Position','Price','All prices','Goalkeeper','Defender','Midfielder','Attacker','Stamina','Passing','Shooting','Reflexes','Buy','Confirm purchase','Cancel','In squad',null,null,'Back','Formation','Defense','Balance','Attack','Bench','Not enough owned players for this line-up.','No players match this filter.',null],
@@ -11,7 +12,7 @@ const STR={
 };
 const SHAPE_KEYS=Object.keys(SHAPES);
 export function mountClubUI(locale,club){
- const L=STR[locale], $=id=>document.getElementById(id), moneyText=NATIVE_UI[locale];
+ const C=coach(locale), L=STR[locale], $=id=>document.getElementById(id), moneyText=NATIVE_UI[locale];
  const button=$('team-players'), dialog=$('players-shop'), deck=$('players-cards'), msg=$('players-status');
  const byRole=$('players-position'), byPrice=$('players-price'), confirmBox=$('players-confirm'), lineup=$('team-lineup');
  const f=$('team-formation'), format=new Intl.NumberFormat(locale);
@@ -36,14 +37,23 @@ export function mountClubUI(locale,club){
  byPrice.append(opt('',L[5]),...PRICES.map(p=>opt(String(p),format.format(p))));
  function redrawLineup(){
   lineup.replaceChildren();
-  for(const entry of shapeNodes){const shape=entry.dataset.formation;entry.disabled=!pickPlan(pool,shape,plan??[]);entry.setAttribute('aria-pressed',String(!!plan&&shape===formation));}
+  for(const entry of shapeNodes){
+   const shape=entry.dataset.formation;
+   entry.disabled=!pickPlan(pool,shape,plan??[]);
+   entry.setAttribute('aria-pressed',String(!!plan&&shape===formation));
+   entry.querySelector('.missing')?.remove();
+   if(entry.disabled){
+    const reason=el('span',shape==='1-2-1'?C.mid:shape==='1-1-2'?C.forward:L[26]);
+    reason.className='missing';entry.append(reason);
+   }
+  }
   if(!plan){lineup.append(el('p',L[26]));return;}
   slots(formation).forEach(({role:r,bench},i)=>{
    const label=el('label'),select=el('select');
    const text=el('span',(bench?L[25]+' · ':'')+role(r));
    select.append(...pool.filter(p=>p.role===r).map(p=>opt(p.id,p.name)));select.value=plan[i];
    select.addEventListener('change',()=>{const p=changeSlot(pool,formation,plan,i,select.value);if(p)plan=p;redrawLineup();},{once:true});
-   label.append(text,select);lineup.append(label);
+   label.append(text,portrait(document,plan[i],r),select);lineup.append(label);
   });
  }
  function prefill(prefs=null){
@@ -67,13 +77,22 @@ export function mountClubUI(locale,club){
     if(p){confirmBox.append(el('strong',p.name+' · '+format.format(p.price)),btn(L[15],buy),btn(L[16],()=>{pending=null;render();}));}
   }
   for(const p of filtered){
-   const card=el('article'),h=el('h3',p.name),pprice=el('b',format.format(p.price));card.append(h,pprice);
-   const rows=el('dl');['stamina','passing','shot',...(p.role==='keeper'?['reflex']:[])].forEach((key,i)=>rows.append(el('dt',L[10+i]),el('dd',p[key]+' / 5')));
+   const card=el('article'),h=el('h3',p.name),pprice=el('b',format.format(p.price));card.dataset.role=p.role;
+   const head=el('div');head.className='card-head';head.append(portrait(document,p.id,p.role),h,pprice);card.append(head);
+   const rows=el('dl');['stamina','passing','shot',...(p.role==='keeper'?['reflex']:[])].forEach((key,i)=>{
+    const value=el('dd',p[key]+' / 5'), bar=el('i');
+    bar.setAttribute('aria-hidden','true');bar.style.setProperty('--value',(100*p[key]/5)+'%');
+    value.prepend(bar);rows.append(el('dt',L[10+i]),value);
+   });
    card.append(rows);
    if(data.owned.includes(p.id))card.append(el('small',L[17]));
    else if(data.coins<p.price)card.append(el('small',moneyText[2]));
    else card.append(btn(L[14],()=>{if(saving)return;try{pending=club.quote(p.id);render(pending?'':moneyText[6]);}catch{render(moneyText[6]);}}));
    deck.append(card);
+  }
+  if(pending){
+   confirmBox.scrollIntoView({block:'nearest'});
+   confirmBox.querySelector('button')?.focus({preventScroll:true});
   }
  }
  async function buy(){

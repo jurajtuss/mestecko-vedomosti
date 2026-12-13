@@ -1,9 +1,11 @@
+import {coach,shirt,portrait} from './trener.mjs';
+import {CATALOG} from './katalog-hracov.mjs';
 import {UI} from './texty.mjs';
 
 const OWNERS=new WeakMap();
 const KITS=Object.freeze({blue:['#32689a','#fff2ce'],terracotta:['#9f4b39','#fff2ce'],purple:['#714786','#fff2ce'],gold:['#cb9133','#362619'],white:['#eee9d9','#304940'],dark:['#293b4e','#fff2ce']});
-const ICONS={shot:'M4 19l14-14m-7 0h7v7',cross:'M3 19C3 9 10 5 19 5m-6-4 6 4-6 4',attack:'M12 21V4m-6 6 6-6 6 6',defense:'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z'};
-const required=['exit','board','score','score-live','pause','pause-text','pitch','status','prompt','prompt-title','message','actions'];
+const ICONS={short:'M3 16L15 7m-6 0h6v6',long:'M2 18Q10 1 21 9m-6 1 6-1-2-6',shot:'M4 19l14-14m-7 0h7v7',cross:'M3 19C3 9 10 5 19 5m-6-4 6 4-6 4',attack:'M12 21V4m-6 6 6-6 6 6',defense:'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z'};
+const required=['match-time','elapsed','half','event-title','exit','board','score','score-live','pause','pause-text','pitch','status','prompt','prompt-title','message','actions'];
 const make=(doc,tag,text='')=>{const el=doc.createElement(tag);el.textContent=text;return el;};
 function icon(doc,key){
   if(!Object.hasOwn(ICONS,key))return null;
@@ -43,6 +45,8 @@ export async function mountFootball(input,root=document.getElementById('football
   doc.documentElement.lang=validLocale?input.locale:'sk';doc.title=t.title;
   nodes.exit.setAttribute('aria-label',t.back);nodes.exit.title=t.back;
   nodes.pitch.setAttribute('aria-label',t.pitch);nodes['pause-text'].textContent=t.pause;
+  const words=coach(validLocale?input.locale:'sk');
+  const playerName=id=>CATALOG.find(p=>p.id===id)?.name??id;
   let core, scene=null, state=null, feed=null, active=true, raf=0, lastFrame=null, budget=0, lastCommand=-Infinity, lastPanel='';
   let failedReturn=false;
   let lastCheckpointMs=-1,lastCheckpointRevision=-1,writing=false,settlement=null,freshWin=false,celebrateFireworks=false;
@@ -70,7 +74,7 @@ export async function mountFootball(input,root=document.getElementById('football
     doc.removeEventListener('visibilitychange',onVisible);
     nodes.exit.removeEventListener('click',leave);
     failedReturn=returnOnFault&&typeof input?.onExit==='function';
-    nodes.exit.hidden=!failedReturn;nodes.board.hidden=true;nodes['score-live'].textContent='';
+    nodes.exit.hidden=!failedReturn;nodes.board.hidden=true;nodes['match-time'].hidden=true;nodes['event-title'].hidden=true;nodes['score-live'].textContent='';
     if(failedReturn)nodes.exit.addEventListener('click',leave);
     if(scene){try{scene.dispose();}catch{}scene=null;}
     slate(message,failedReturn?'error':'waiting');
@@ -112,7 +116,7 @@ export async function mountFootball(input,root=document.getElementById('football
     for(const side of ['home','away']){
       const marker=nodes.board.querySelector('.'+side),kit=KITS[view.teams[side].kit];
       if(!kit)throw new TypeError('Unsupported kit');
-      marker.style.setProperty('--kit',kit[0]);marker.style.setProperty('--mark',kit[1]);
+      marker.replaceChildren(shirt(doc,...kit),make(doc,'span',side==='home'?words.us:t.away));
     }
   }
   function button(label,command,{badge='',tool='',primary=false}={}){
@@ -123,26 +127,47 @@ export async function mountFootball(input,root=document.getElementById('football
     b.addEventListener('click',()=>command?human(command):leave());
     return b;
   }
-  function render(v){
-    root.dataset.phase=v.phase;
+  function displayScore(v){
     const points=v.score.home+' : '+v.score.away;
     if(nodes.score.textContent!==points)nodes.score.textContent=points;
     const scoreText=t.home+' '+v.score.home+', '+t.away+' '+v.score.away;
     if(nodes['score-live'].textContent!==scoreText)nodes['score-live'].textContent=scoreText;
+  }
+  function showEvent(name){
+    const tag=nodes['event-title'];
+    tag.hidden=!name;tag.textContent=name?words[name]??t[name]??'':'';
+  }
+  function render(v){
+    root.dataset.phase=v.phase;
+    if(!scene?.pendingGoal())displayScore(v);
+    const seconds=Math.floor(v.elapsedMs/1000);
+    const clock=[Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
+    if(nodes.elapsed.textContent!==clock){
+      nodes.elapsed.textContent=clock;
+      nodes.half.textContent=v.half===1?words.first:words.second;
+    }
     const p=v.prompt, shown=!!p||v.phase==='finished';
     root.dataset.prompt=shown?'on':'off';nodes.prompt.hidden=!shown;nodes.pause.hidden=!p;
     const key=v.phase+'/'+(p?.id??'');
     if(lastPanel===key)return;
-    lastPanel=key;nodes.actions.replaceChildren();nodes.message.hidden=true;nodes.message.textContent='';
+    lastPanel=key;nodes.prompt.scrollTop=0;nodes.actions.replaceChildren();nodes.message.hidden=true;nodes.message.textContent='';
     if(!shown)return;
     const cmd=(type,props={})=>({type,roundId:v.roundId,revision:v.revision,promptId:p?.id,...props});
-    const title=p?.kind==='freeKick'?t.freeKick:p?.kind==='substitution'?t.sub:t.penalty;
+    const build=p?.kind==='freeKick'&&p.options.some(o=>o.id==='short');
+    const title=p?.kind==='freeKick'?(build?words.build:t.freeKick):p?.kind==='substitution'?t.sub:t.penalty;
     let headline=title,hint='',buttons=[];
     if(v.phase==='choice'){
-      if(p.kind==='substitution')hint=t.tired;
+      if(p.kind==='substitution'){
+        const fatigue=Math.round(v.fatigue.home[p.outgoing]/10);
+        hint=playerName(p.outgoing)+' · '+words.tired+' '+fatigue+' %';
+      }else if(!build)hint=Math.abs(v.ball.y)>5?words.wing:words.safe;
       buttons=p.options.map(o=>{
         const key=p.kind==='substitution'?o.role:o.id;
-        return button(t[key],cmd('choose',{option:o.id}),{tool:key});
+        const sub=p.kind==='substitution';
+        const label=sub ? playerName(o.id)+' · '+t[key]+'\n'+o.shape.replaceAll('-','–') : words[key]??t[key];
+        const node=button(label,cmd('choose',{option:o.id}),{tool:sub?'':key});
+        if(sub)node.prepend(portrait(doc,o.id,o.role));
+        return node;
       });
     }else if(v.phase==='question'){
       headline=p.question.prompt;hint=title;
@@ -150,6 +175,7 @@ export async function mountFootball(input,root=document.getElementById('football
     }else if(v.phase==='feedback'){
       headline=p.feedback.correct?t.correct:t.incorrect;
       if(!p.feedback.correct)hint=t.rightAnswer+' '+p.question.options[p.feedback.correctIndex];
+      else if(p.kind==='substitution')hint=playerName(p.outgoing)+' → '+playerName(p.choice);
       buttons=[button(t.next,cmd('continue'),{primary:true})];
     }else if(v.phase==='finished'){
       headline=t[v.result];
@@ -160,6 +186,7 @@ export async function mountFootball(input,root=document.getElementById('football
     nodes['prompt-title'].textContent=headline;
     nodes.message.hidden=!hint;if(hint)nodes.message.textContent=hint;
     nodes.actions.classList.toggle('one',buttons.length===1);nodes.actions.replaceChildren(...buttons);
+    nodes.prompt.scrollTop=0;
     nodes['prompt-title'].focus({preventScroll:true});
   }
   async function commit(cmd){
@@ -186,9 +213,12 @@ export async function mountFootball(input,root=document.getElementById('football
   function frame(now){
     raf=0;if(!active||!state||writing||state.phase==='finished')return;
     if(doc.hidden||state.phase!=='play'){resetClock();return;}
-    if(lastFrame!==null)budget+=Math.min(60,Math.max(0,now-lastFrame));
+    // A slow renderer must not turn a two minute match into a ten minute one.
+    // Time spent on an intro, shot replay or celebration is never charged.
+    if(scene?.holding()){resetClock();raf=w.requestAnimationFrame(frame);return;}
+    if(lastFrame!==null)budget+=Math.min(350,Math.max(0,now-lastFrame));
     lastFrame=now;
-    if(budget>=52){
+    if(budget>=90){
       const ms=Math.floor(budget);budget-=ms;
       commit({type:'advance',roundId:state.roundId,revision:state.revision,ms});
     }
@@ -202,7 +232,7 @@ export async function mountFootball(input,root=document.getElementById('football
     stop(t.invalid,true);return api;
   }
   try{
-    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs'),savedFeedBuilder(input)]);
+    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs?v=utes-1'),savedFeedBuilder(input)]);
     if(!active)return api;
     core=logic;feed=buildFeed(logic.prepareFeed);
     if(feed.grade!==input.grade||feed.locale!==input.locale)throw new TypeError('The question scope changed');
@@ -215,14 +245,15 @@ export async function mountFootball(input,root=document.getElementById('football
   if(!await checkpoint(state)){fault();return api;}
   if(!active)return api;
   try{
-    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs'),import('./vendor.js')]);
+    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs?v=utes-1'),import('./vendor.js')]);
     if(!active)return api;
     const initialView=core.viewMatch(state);tint(initialView);nodes.pitch.hidden=false;
-    const candidate=await createScene({canvas:nodes.pitch,level:input.level,initialView,THREE,GLTFLoader,onError:fault});
+    const candidate=await createScene({canvas:nodes.pitch,level:input.level,initialView,THREE,GLTFLoader,onError:fault,
+      night:input.night,onEvent:showEvent,onGoal:()=>{if(active&&state)displayScore(state);}});
     if(!active){candidate?.dispose();return api;}
     if(!candidate||typeof candidate.paint!=='function'||typeof candidate.dispose!=='function')throw new Error('Invalid scene');
     scene=candidate;scene.paint(initialView,[]);if(!active)return api;render(initialView);
-    nodes.status.hidden=true;nodes.board.hidden=false;nodes.exit.hidden=false;nodes.exit.addEventListener('click',leave);
+    nodes.status.hidden=true;nodes.board.hidden=false;nodes['match-time'].hidden=false;nodes.exit.hidden=false;nodes.exit.addEventListener('click',leave);
     doc.addEventListener('visibilitychange',onVisible);
     wakeClock();
   }catch{fault();}
