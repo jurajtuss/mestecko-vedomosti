@@ -116,7 +116,6 @@ dialog::backdrop { background: #163f4560; }
   .uvod h1 br { display: none; }
 }
 
-#izba-kresba { touch-action: pan-y; }
 #napoveda form { display: inline-block; margin: .3rem; }
 
 .ostrov-popis {position:absolute;left:50%;bottom:6rem;transform:translateX(-50%);padding:.45rem .8rem;border-radius:1rem;background:#fff8ebef;color:#153f3a;font-weight:bold;pointer-events:none;white-space:nowrap}
