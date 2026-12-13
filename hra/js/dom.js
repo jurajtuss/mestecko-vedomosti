@@ -229,11 +229,14 @@ function prepareHouse({read,write,goHome}) {
     }
     if(canvas.width!==room.sirka)canvas.width=room.sirka;
     if(canvas.height!==room.vyska)canvas.height=room.vyska;
-    const needs=[bg,...(nightBg?[nightBg]:[]),...(color && room.maska?[room.maska]:[]),...items.filter(o=>!motion || o!==pet.zviera).map(i=>i.subor)];
+    // Only the original illustration is required to open and interact with a room.
+    // Start the optional atlas afterwards, so it cannot starve the background on mobile.
     const asset=motion?.art.src;
-    if(asset)needs.push(asset);
+    const cached=asset && images.get(asset);
+    const needs=[bg,...(nightBg?[nightBg]:[]),...(color && room.maska?[room.maska]:[]),
+      ...items.filter(o=>!cached || o!==pet.zviera).map(i=>i.subor)];
     try {
-      const loaded=await Promise.all(needs.map(f=>images.has(f)?[f,images.get(f)]:f===asset?load(f).catch(()=>load(pet.zviera.subor)):load(f)));
+      const loaded=await Promise.all(needs.map(f=>images.has(f)?[f,images.get(f)]:load(f)));
       if(version!==sceneVersion) return;
       images=new Map(loaded);filled=images.get(bg);
       if(nightBg) {
@@ -249,26 +252,36 @@ function prepareHouse({read,write,goHome}) {
       const lightMap=night>0 ? makeLightMap(room,items) : null;
       if(lightMap)filled=litImage(filled,lightMap,night);
       light=lightMap;intensity=night;homeImage=null;
-      if(motion && images.has(asset)){
-        if(!actor || actorKey!==poseKey)actor=HousePets.create(motion,images.get(asset));
-        actorKey=poseKey;
-      }
-      else actor=null;
+      if(!cached || actorKey!==poseKey)actor=null;
       layers=items.sort((a,b)=>a.z-b.z).map(o=>{
-        if(actor && o===pet.zviera)return {o,bounds:actor.bounds};
+        if(cached && o===pet.zviera)return {o};
         const raw=images.get(o.subor);
         const image=lightMap ? litImage(raw,lightMap,night,o) : raw;
         if(o===pet?.domov)homeImage=image;
         return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]};
       });
-      if(actor){
-        // Keep the rear of the cage (including the perch) behind the bird.
-        const petLayer=layers.find(l=>l.o===pet.zviera);
-        petLayer.floors=motion.path.feet;
-        if(motion.path.perch){
-          layers.splice(layers.indexOf(petLayer),1);
-          layers.splice(layers.findIndex(l=>l.o===pet.domov)+1,0,petLayer);
+      if(!cached)animate();
+      if(!asset)return;
+      const atlas=cached || (await load(asset).catch(()=>null))?.[1];
+      if(!atlas || version!==sceneVersion)return;
+      // Do not change any shared scene state until the optional layer is ready.
+      if(!actor){
+        try {actor=HousePets.create(motion,atlas);}
+        catch(error){
+          if(!cached)return; // Keep a working static room on a decode/readback error.
+          throw error;
         }
+      }
+      actorKey=poseKey;
+      images.set(asset,atlas);
+      images.delete(pet.zviera.subor);
+      const index=layers.findIndex(l=>l.o===pet.zviera);
+      const petLayer={o:pet.zviera,bounds:actor.bounds,floors:motion.path.feet};
+      layers[index]=petLayer;
+      // Keep the rear of the cage (including the perch) behind the bird.
+      if(motion.path.perch){
+        layers.splice(index,1);
+        layers.splice(layers.findIndex(l=>l.o===pet.domov)+1,0,petLayer);
       }
       animate();
     } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
@@ -340,6 +353,7 @@ function prepareHouse({read,write,goHome}) {
       const exact=actor && isPet?actor.hit(px,py):
         cx>=0 && cy>=0 && cx<o.w && cy<o.h && (l.bits[i>>3]&(1<<(i%8)));
       if(exact){
+        if(!actor && o===pet?.domov && pet.id==="papagaj")continue;
         caption.textContent=o===pet?.domov?(fishPixel?name(pet.zviera):""):name(o);
         return;
       }
