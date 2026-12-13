@@ -235,6 +235,19 @@ def races(browser):
       if(r.phase!=='finish'||r.award!==0)throw Error('expected loss');
     }""")
     result = p.evaluate('K5Save.raw()')
+    # Older v7 rounds stored no track level. Their effective level is L1.
+    p.evaluate("""s=>{
+      s.priebeh.vystavba.levels.TR=1;
+      delete s.priebeh[K5Save.RACE].round.trackLevel;
+      localStorage.setItem(K5Save.PROFILE,JSON.stringify(s));
+    }""", result)
+    p.reload()
+    p.wait_for_function('document.body.dataset.k5Ready==="true"')
+    assert p.evaluate('K5Race.valid(K5Save.get(K5Save.RACE)) && K5Save.access().trackLevel===1')
+    assert p.evaluate('document.body.dataset.k5State') == 'finish'
+    assert p.locator('#again').is_visible()
+    print('PASS legacy v7 loss without trackLevel remains visible on L1', flush=True)
+    p.evaluate('s=>localStorage.setItem(K5Save.PROFILE,JSON.stringify(s))', result)
     p.reload()
     p.wait_for_function('document.body.dataset.k5Ready==="true"')
     p.locator('#again').tap()
