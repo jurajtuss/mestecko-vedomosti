@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,features
 inp,dest=map(Path,sys.argv[1:]);dest.mkdir(exist_ok=True,parents=True)
-for species in ['psik','skrecok']:
+for species in ['psik','skrecok','macka','papagaj','rybicky']:
     a=json.loads((inp/(species+'.json')).read_text());w=a['w'];h=a['h']
     count=sum(n for i,n in a['cells'].values())
     atlas=Image.new('RGBA',(8*w,math.ceil(count/8)*h))
@@ -25,3 +25,10 @@ for species in ['psik','skrecok']:
     assert not (on & (neighbors<=1)).any()
     print(species,count,'WebP',features.version('webp'),target.stat().st_size,
           'bytes, nonzero RGB (alpha 0)',np.count_nonzero(rgba[a8==0,:3]))
+    # Small, build-only description for checking the complete silhouette in game coordinates.
+    limits=[]
+    for cell in cells:
+        y,x=np.where(cell>=32)
+        limits.append([int(x.min())-w/2,int(y.min())-a['base'],
+                       int(x.max())+1-w/2,int(y.max())+1-a['base']])
+    (inp/(species+'-okraje.json')).write_text(json.dumps(limits))

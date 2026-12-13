@@ -1,5 +1,5 @@
 """Measure posed foot bones in both Blender cameras, in atlas pixels.
-blender -b /tmp/dielna/Zvieratka_pilot.blend --python-exit-code 1 -P tools/zvieratka/kontakty.py -- /tmp/dielna
+blender -b /tmp/dielna/Zvieratka_doma.blend --python-exit-code 1 -P tools/zvieratka/kontakty.py -- /tmp/dielna
 node tests/zvieratka-krok.cjs /tmp/dielna
 """
 import bpy
@@ -9,6 +9,8 @@ from pathlib import Path
 from bpy_extras.object_utils import world_to_camera_view
 
 for scene in bpy.data.scenes:
+    if scene.name not in ("psik", "skrecok", "macka"):
+        continue
     bpy.context.window.scene = scene
     rig = scene.objects['Kostra · ' + scene.name]
     art = json.loads(scene['atlas'])

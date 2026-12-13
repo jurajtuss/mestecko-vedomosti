@@ -53,7 +53,7 @@ function prepareHouse({read,write,goHome}) {
   let room=null, key="", images=new Map(), layers=[], filled=null, sceneVersion=0, frame=0, selected=0;
   let preview=null, mode="", busy=false, lastNotice=0;
   const detailButton=$("dom-detail");
-  let detailed=false, actor=null, light=null, intensity=0, homeImage=null;
+  let detailed=false, actor=null,actorKey="", light=null, intensity=0, homeImage=null;
   const positions = new Map();
   function name(o) {
     const i = room.veci.indexOf(o);
@@ -155,11 +155,26 @@ function prepareHouse({read,write,goHome}) {
   function paint(dt) {
     if(!filled || !room || document.hidden) return;
     ctx.drawImage(filled,0,0);
+    if(actor){
+      actor.advance(dt,media.matches);
+      const idx=layers.findIndex(l=>l.o===room.zvieratko.zviera);
+      const moving=layers[idx];
+      if(moving?.floors){
+        // Move only the animal. Never reorder unrelated items against each other.
+        let pos=idx;
+        for(let i=0;i<layers.length;i++){
+          const o=layers[i].o;
+          if(!moving.floors[o.id])continue;
+          if(actor.depth>=o.y+o.h && i>idx)pos=Math.max(pos,i);
+          if(actor.depth<o.y+o.h && i<idx)pos=Math.min(pos,i);
+        }
+        if(pos!==idx){layers.splice(idx,1);layers.splice(pos,0,moving);}
+      }
+    }
     const t=performance.now()/1000;
     for(const layer of layers) {
       const o=layer.o, p=room.zvieratko;
       if(actor && o===p.zviera){
-        actor.advance(dt,media.matches);
         actor.draw(ctx,light,intensity,room,homeImage);
         layer.bounds=actor.bounds;
         continue;
@@ -172,6 +187,7 @@ function prepareHouse({read,write,goHome}) {
       }
       layer.bounds=[x,y,w,h]; ctx.drawImage(layer.image,x,y,w,h);
     }
+    if(actor && window.K16_PET_DEBUG)actor.debug(ctx);
   }
   function animate() {
     cancelAnimationFrame(frame);
@@ -190,7 +206,7 @@ function prepareHouse({read,write,goHome}) {
   function load(src) {
     return new Promise((ok,fail)=>{
       const im=new Image();im.onload=()=>ok([src,im]);im.onerror=()=>fail(Error(src));
-      im.src=window.K16_IMAGES?.[src] || "dom/"+src+(src.startsWith("animacia/")?"?v=2":"");
+      im.src=window.K16_IMAGES?.[src] || "dom/"+src+(src.startsWith("animacia/")?"?v=3":"");
     });
   }
   async function scene(night) {
@@ -198,7 +214,8 @@ function prepareHouse({read,write,goHome}) {
     const items=room.veci.filter(o=>p.veci?.includes(o.idUlozenia));
     const pet=room.zvieratko;
     const owned=pet && h.activated && h.pets.includes(pet.id);
-    const pilot=owned ? HousePets.plan(room) : null;
+    const motion=owned ? HousePets.plan(room,items) : null;
+    const poseKey=JSON.stringify([room.pozadie,owned,items.map(o=>o.subor)]);
     if(owned)items.push(pet.domov,pet.zviera);
     const bg=room.pozadie, nightBg=night>0 ? room.noc : null;
     const color=preview ?? h.paint[room.id] ?? "";
@@ -212,8 +229,8 @@ function prepareHouse({read,write,goHome}) {
     }
     if(canvas.width!==room.sirka)canvas.width=room.sirka;
     if(canvas.height!==room.vyska)canvas.height=room.vyska;
-    const needs=[bg,...(nightBg?[nightBg]:[]),...(color && room.maska?[room.maska]:[]),...items.filter(o=>!pilot || o!==pet.zviera).map(i=>i.subor)];
-    const asset=pilot?.art.src;
+    const needs=[bg,...(nightBg?[nightBg]:[]),...(color && room.maska?[room.maska]:[]),...items.filter(o=>!motion || o!==pet.zviera).map(i=>i.subor)];
+    const asset=motion?.art.src;
     if(asset)needs.push(asset);
     try {
       const loaded=await Promise.all(needs.map(f=>images.has(f)?[f,images.get(f)]:f===asset?load(f).catch(()=>load(pet.zviera.subor)):load(f)));
@@ -232,7 +249,10 @@ function prepareHouse({read,write,goHome}) {
       const lightMap=night>0 ? makeLightMap(room,items) : null;
       if(lightMap)filled=litImage(filled,lightMap,night);
       light=lightMap;intensity=night;homeImage=null;
-      if(pilot && images.has(asset))actor??=HousePets.create(pilot,images.get(asset));
+      if(motion && images.has(asset)){
+        if(!actor || actorKey!==poseKey)actor=HousePets.create(motion,images.get(asset));
+        actorKey=poseKey;
+      }
       else actor=null;
       layers=items.sort((a,b)=>a.z-b.z).map(o=>{
         if(actor && o===pet.zviera)return {o,bounds:actor.bounds};
@@ -241,6 +261,15 @@ function prepareHouse({read,write,goHome}) {
         if(o===pet?.domov)homeImage=image;
         return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]};
       });
+      if(actor){
+        // Keep the rear of the cage (including the perch) behind the bird.
+        const petLayer=layers.find(l=>l.o===pet.zviera);
+        petLayer.floors=motion.path.feet;
+        if(motion.path.perch){
+          layers.splice(layers.indexOf(petLayer),1);
+          layers.splice(layers.findIndex(l=>l.o===pet.domov)+1,0,petLayer);
+        }
+      }
       animate();
     } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
   }
@@ -286,10 +315,10 @@ function prepareHouse({read,write,goHome}) {
     if(view.scrollWidth>view.clientWidth)view.scrollLeft=focus*visible/room.sirka-view.clientWidth/2;
     caption.textContent=name(o);
   }
-  let start=null,dragged=false;
+  let start=null,dragged=false,touch=false;
   canvas.onpointerdown=e=>{
     if(!e.isPrimary){dragged=true;return;}
-    dragged=false;start=[e.clientX,e.clientY];
+    touch=e.pointerType==="touch";dragged=false;start=[e.clientX,e.clientY];
   };
   canvas.onpointermove=e=>{
     if(start && Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)dragged=true;
@@ -301,7 +330,9 @@ function prepareHouse({read,write,goHome}) {
     const b=canvas.getBoundingClientRect(),scale=b.width/canvas.width;
     const px=(e.clientX-b.left)/scale,py=(e.clientY-b.top)*canvas.height/b.height;
     const pet=room.zvieratko;
-    let near=false;
+    const finger=touch || e.pointerType==="touch";
+    touch=false;
+    let near=false,fishPixel=false;
     for(let n=layers.length-1;n>=0;n--){
       const l=layers[n],o=l.o,[x,y,w,h]=l.bounds;
       const isPet=o===pet?.zviera;
@@ -309,14 +340,24 @@ function prepareHouse({read,write,goHome}) {
       const exact=actor && isPet?actor.hit(px,py):
         cx>=0 && cy>=0 && cx<o.w && cy<o.h && (l.bits[i>>3]&(1<<(i%8)));
       if(exact){
-        caption.textContent=o===pet?.domov?"":name(o);
+        caption.textContent=o===pet?.domov?(fishPixel?name(pet.zviera):""):name(o);
         return;
       }
-      if(isPet && e.pointerType!=="mouse"){
-        near=Math.hypot(px-x-w/2,py-y-h/2)*scale<=22;
+      if(isPet && actor && finger){
+        near=actor.near(px,py,scale);
+        // A touch synthesized as a mouse click may lose subpixel coordinates.
+        // On small tanks sample the tapped CSS pixel only. Empty water stays inert.
+        if(actor.fish && scale<1){
+          const x0=Math.floor(e.clientX)-b.left,y0=Math.floor(e.clientY)-b.top;
+          for(let i=0;i<3 && !fishPixel;i++)for(let j=0;j<3;j++){
+            if(actor.hit((x0+(i+.5)/3)/scale,(y0+(j+.5)/3)*canvas.height/b.height)){
+              fishPixel=true;break;
+            }
+          }
+        }
       }
     }
-    caption.textContent=near?name(pet.zviera):"";
+    caption.textContent=near||fishPixel?name(pet.zviera):"";
   };
   function open(title,type,helpText) {
     mode=type;

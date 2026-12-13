@@ -1,37 +1,7 @@
-"""Run from repository root with chromium or webkit as the argument. Isolated v7 fixtures."""
-import importlib.util,sys,json
-from playwright.sync_api import sync_playwright
-spec=importlib.util.spec_from_file_location('race', 'tests/okruh-dotyk.py')
-race=importlib.util.module_from_spec(spec);spec.loader.exec_module(race)
-import functools,threading,http.server
-http.server.ThreadingHTTPServer.request_queue_size=100
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(race.Handler,directory=str(race.ROOT)))
-threading.Thread(target=srv.serve_forever,daemon=True).start()
-race.BASE='http://127.0.0.1:%s/'%srv.server_port
+"""Run from the root with chromium or webkit, using a temporary profile."""
+from zvieratka_podklady import cases, click, enter, mode, race, srv, sync_playwright
 
 
-mode=sys.argv[1] if len(sys.argv)>1 else 'chromium'
-cases=[(2,'zahrada',5),(3,'predsien',3),(2,'detska',1)]
-def enter(b,level,room,index,w=390,h=844,lang='sk',night=False,owned=True):
- errs=[];c=race.ctx(b,w,h);p=race.page(c,errs);p.set_default_timeout(25000)
- p.route("https://**/*",lambda route:route.fulfill(body="",content_type="application/javascript"))
- race.profile(p,level=3,lang=lang,night=night)
- catalog=(race.ROOT/'hra/data/veci-l1.js').read_text()
- p.evaluate('''([level,owned])=>{let s=K5Save.raw();let items=(()=>{'''+catalog+'''\nreturn katalogVeciL1.map(o=>o.id)})();s.priebeh.dom06={level,activated:owned,firstPet:owned,pets:owned?["psik","skrecok","macka","papagaj","rybicky"]:[]};s.priebeh.veci=items;localStorage.setItem(K5Save.PROFILE,JSON.stringify(s));}''',[level,owned])
- p.add_init_script('''let seed=12345;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);window.rdy=false;const di=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(...args){if(this.canvas.id==='dom-platno'&&args[0].src?.includes('/'+%s+'/'))window.rdy=true;return di.apply(this,args)};'''%json.dumps(room))
- p.goto(race.BASE+'hra/index.html',wait_until='domcontentloaded')
- p.wait_for_selector('[data-game=TR]',timeout=25000,state='attached')
- p.wait_for_selector('[data-akcia=moj-dom]',state='attached')
- p.evaluate('''()=>{const make=HousePets.create;HousePets.create=(plan,img)=>window.testPet=make(plan,img,12345);let tm=5000,nums=0,tasks=new Map;window.requestAnimationFrame=f=>{tasks.set(++nums,f);return nums};window.cancelAnimationFrame=i=>tasks.delete(i);performance.now=()=>tm;window.step=ms=>{tm+=ms;let jobs=[...tasks.values()];tasks.clear();jobs.forEach(f=>f(tm))};document.querySelector('[data-akcia=moj-dom]').click()}''')
- p.wait_for_function('document.querySelectorAll("#izba-volba button").length>=6',polling=30)
- p.evaluate("index=>document.querySelectorAll('#izba-volba button')[index].click()",index)
- p.wait_for_function("window.testPet" if owned else "window.rdy",polling=25)
- p.wait_for_timeout(100)
- print(room,p.inner_text('#dom-level'),p.evaluate("MestoCas.here().night"),errs[:3],flush=True)
- return c,p,errs
-def click(p,x,y):
- pt=p.evaluate("""([x,y])=>{let c=document.querySelector('#dom-platno'),b=c.getBoundingClientRect();return [b.x+x*b.width/c.width,b.y+y*b.height/c.height]}""",[x,y])
- p.touchscreen.tap(*pt);return p.inner_text('#izba-veci')
 def test(b,case):
  level,room,index=case
  c,p,errs=enter(b,*case)
@@ -84,12 +54,52 @@ def test(b,case):
  assert not errs,errs
  print('PASS',mode,room,'4 viewports, tap, home, old position, focus, resume, reduce, drag, light',flush=True)
  c.close()
+def parent_test(b):
+ # Use only the temporary local profile. No real activation code or real parent data.
+ c,p,errs=enter(b,2,'detska',1)
+ p.goto(race.BASE+'hra/index.html',wait_until='domcontentloaded')
+ p.wait_for_selector('[data-akcia=moj-dom]',state='attached')
+ p.evaluate("document.getElementById('otvor-rodic').click()")
+ def state():
+  return p.evaluate("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.dom06")
+ initial=state()
+ assert initial['activated'] and initial['firstPet']
+ p.wait_for_function("document.querySelectorAll('#rodic-dialog input[type=number]').length===2")
+ p.evaluate("""()=>{
+   const dlg=document.getElementById('rodic-dialog');
+   for(const input of dlg.querySelectorAll('input[type=number]')){
+     const [a,op,b]=input.parentElement.textContent.trim().split(' ');
+     input.value=op==='×'?Number(a)*Number(b):Number(a)-Number(b);
+   }
+   dlg.querySelector('form').requestSubmit();
+ }""")
+ def button(txt):
+  p.get_by_role('button',name=txt,exact=True).click(timeout=10000)
+ for i in [0,1]:
+  if i:button('Spravovať PIN')
+  p.wait_for_function("document.querySelectorAll('#rodic-dialog input[type=password]').length===2")
+  p.evaluate("""value=>{const dlg=document.getElementById('rodic-dialog');
+    for(const input of dlg.querySelectorAll('input[type=password]'))input.value=value;
+    dlg.querySelector('form').requestSubmit()}""",str(1000+i))
+  p.wait_for_function("document.getElementById('rodic-dialog').textContent.includes('Kód zvieratiek je aktívny.')")
+  assert state()==initial and not p.get_by_role('button',name='Aktivovať kód',exact=True).count()
+ button('Spravovať PIN');button('Zrušiť PIN');button('Potvrdiť zrušenie')
+ p.wait_for_function("!document.getElementById('rodic-dialog').open")
+ assert state()==initial and p.evaluate("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.rodic.pin===null")
+ assert not errs,errs
+ print('PASS',mode,'set, change, remove PIN and preserve activation + pets + first reward flag')
+ c.close()
+
+
 with sync_playwright() as pw:
  b=pw.webkit.launch() if mode=='webkit' else race.boot(pw)
  try:
+  parent_test(b)
   for case in cases:test(b,case)
   c,p,errs=enter(b,*cases[0],owned=False)
   assert not p.evaluate('!!window.testPet') and not click(p,500,758)
+  p.evaluate("document.getElementById('dom-zoznam').click()")
+  assert 'Psík' not in p.inner_text('#dom-dialog')
   assert not p.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('/dom/animacia/'))")
   assert not errs,errs
   print('PASS',mode,'inactive profile, room opens without an atlas',flush=True)
