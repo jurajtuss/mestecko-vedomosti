@@ -10,13 +10,13 @@ const K5Garage=(()=>{
     msg.textContent=t("prepareHint");
     action.onclick=async()=>{
       const {id,lot}=onCurrent()??{};if(!id||!Number.isInteger(lot)||action.disabled||!K8Pohar.canEnter(K5Save.raw()))return;
-      action.disabled=true;
+      action.disabled=true;action.setAttribute("aria-busy","true");msg.textContent="";
       try{
         const res=await K5Save.pick(id,lot);
         if(!res.ok){msg.textContent=t("retrySelect");return;}
         location.assign("../preteky/index.html");
       }catch(_){msg.textContent=t("retrySelect");}
-      finally{action.disabled=false;}
+      finally{action.removeAttribute("aria-busy");action.disabled=false;}
     };
     section.append(title,action,msg);host.append(section);
     return {set(info){section.hidden=!info||!K8Pohar.canEnter(K5Save.raw());title.textContent=t("garageRace");action.textContent=t("selectForStart");}};

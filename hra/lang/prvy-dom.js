@@ -107,21 +107,36 @@ function pripravitOtazkovyDialog(read,goToTown){
   function toggle(show){
     help.hidden=!show;info.setAttribute("aria-expanded",String(show));
   }
-  function show(next,leave){
+  const backButton=el("otazka-spat");
+  // On narrow screens the garage can use the space left by a short question.
+  const garageSize=new ResizeObserver(()=>{
+    if(dialog.open&&dialog.hasAttribute("data-garage"))
+      el("garaz-l1")?.style.setProperty("--question-height",Math.ceil(dialog.getBoundingClientRect().height)+"px");
+  });
+  function show(next,leave,backLabel=null){
     if(mode===next && dialog.open)return;
     launcher=document.activeElement;
+    backButton.textContent=backLabel||hernyText(read().nastavenia,backButton.dataset.sk,backButton.dataset.en);
+    dialog.toggleAttribute("data-garage",!!backLabel);
     mode=next;onExit=leave;toggle(false);dialog.scrollTop=0;
     for(const [key,host] of Object.entries(hosts))host.hidden=key!==mode;
     if(!dialog.open)dialog.showModal();
+    if(backLabel)garageSize.observe(dialog);
   }
   function hide(){
-    mode=null;onExit=null;toggle(false);
+    garageSize.disconnect();
+    mode=null;onExit=null;toggle(false);dialog.removeAttribute("data-garage");
     Object.values(hosts).forEach(host=>{host.hidden=true;});
     if(dialog.open)dialog.close();
   }
   function back(){
     const leave=onExit,target=launcher;
-    hide();leave?.();goToTown();
+    const inGarage=dialog.hasAttribute("data-garage")&&document.getElementById("garaz-l1")?.open;
+    hide();leave?.();
+    if(!inGarage)goToTown();
+    else if(!target?.closest("#garaz-l1")||!target.getClientRects().length||target.disabled){
+      document.querySelector("#garaz-l1 .g-close")?.focus();return;
+    }
     const fallback=document.querySelector('#uvitanie-dom:not([hidden]) button:not([hidden]),#island-subjects [data-ciel],#otvor-obchod');
     (target?.isConnected && target.getClientRects().length?target:fallback)?.focus({preventScroll:true});
   }

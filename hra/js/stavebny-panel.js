@@ -38,7 +38,12 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     return ()=>commit(st=>MestoStavba.buy(st.priebeh,{type,id,method,price,expected}));
   }
   function purchaseButton(label,type,id,method,price,expected,disabled){
-    const button=action(label,purchase(type,id,method,price,expected),disabled);
+    const buy=purchase(type,id,method,price,expected);
+    const button=action(label,async()=>{
+      const result=await buy();
+      if(id==="GAR"&&type==="upgrade"&&["ulozene","docasne"].includes(result?.vysledok))
+        MestoGarazL1.showConstruction();
+    },disabled);
     button.dataset.cataloguePurchase=id+":"+method;
     return button;
   }
@@ -135,7 +140,9 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const bonus=tr("Bonus","Bonus")+" "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10";
       const stavba=tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku;
       const stavia=MestoStavba.ciele(state).some(goal=>goal.vetva===branch && goal.id!=="k-parkom");
-      body.append(node("p",stavia ? stavba+" · "+bonus : bonus));
+      const expansion=branch==="auto"&&garageExpansion();
+      const level=expansion?"L"+(expansion.level+1)+" · "+expansion.done+"/"+expansion.steps+" · ":"";
+      body.append(node("p",level+(stavia||expansion&&!expansion.ready ? stavba+" · "+bonus : bonus)));
       return hint;
     }
   }
@@ -476,7 +483,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const state=read();
     const goal=MestoStavba.ciele(state).find(g=>(g.kluc || g.id)===key);
     if(saving || !goal)return;
-    if(state.priebeh.prvyDom==null && goal.id!=="k-parkom")
+    if(state.priebeh.prvyDom==null && goal.id!=="k-parkom" && !(goal.vetva==="auto"&&goal.stoji))
       window.aktivnyOstrov.focusSite(goal.id);
     openQuestions(state.priebeh.prvyDom!=null?"matematika":goal.predmet,goal.vetva);
   }
@@ -489,34 +496,35 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const route=MestoStavba.route(read(),predmet,vetva);
     if(!route)return;
     subject=predmet;selection=route;
-    panel.show("school",()=>{clearTimeout(timer);subject=null;selection=null;});
+    const garage=vetva==="auto"&&MestoGarazL1.showConstruction();
+    panel.show("school",()=>{clearTimeout(timer);subject=null;selection=null;},
+      garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     render();
     commit(st=>selection===route && MestoStavba.sameRoute(MestoStavba.route(st,predmet,vetva),route)
       ? MestoPredmety.open(st,predmet,vetva) : null);
   }
   document.addEventListener("mesto:vyber-stavbu",event=>openGoal(event.detail));
-  function garageL2Path(){
+  // The ten Roadster parts and the building share the language branch.
+  // Read every tier from the same rules as the town catalogue.
+  function garageExpansion(){
     const state=read();
     if(!state||state.priebeh.prvyDom!=null||state.nastavenia.vek==null)return null;
     const town=MestoStavba.city(state.priebeh),up=MestoStavba.upgrade(town,"GAR");
-    if(up?.level!==1||!MestoStavba.built(town,"GAR")||MestoStavba.progress(town,"GAR")!==CASTI_AUTA.length)return null;
-    const practice=MestoStavba.treningy(state).find(x=>x.vetva==="auto")?.predmet;
-    return {steps:Math.min(town.steps.auto,up.steps),target:up.steps,cost:up.cost,ready:up.ready,practice};
+    if(!up||!MestoStavba.built(town,"GAR")||town.steps.auto<CASTI_AUTA.length)return null;
+    return {...up,done:Math.min(town.steps.auto,up.steps)};
   }
-  document.addEventListener("mesto:garaz-l2-pokracovat",()=>{
-    if(saving)return;
-    const path=garageL2Path();
-    if(!path)return;
-    if(path.ready){
-      show("urovne");
-      const item=body.querySelector('[data-upgrade-id="GAR"]');
-      const target=item?.querySelector("button:enabled")??item;
-      target?.focus({preventScroll:true});
-      item?.scrollIntoView({block:"nearest"});
-    }else if(path.practice){
-      openQuestions(path.practice,"auto");
+  async function expandGarage(quote){
+    if(saving||panel.mode)return false;
+    const path=garageExpansion();
+    if(!path||path.level!==quote.level||path.cost!==quote.cost||path.ready!==quote.ready)return false;
+    if(!path.ready){
+      const language=MestoStavba.subjectFor("auto",MestoPredmety.settings(read()));
+      openQuestions(language,"auto");
+      return true;
     }
-  });
+    const result=await purchase("upgrade","GAR","coins",path.cost,path.level)();
+    return ["ulozene","docasne"].includes(result?.vysledok)&&result.stav.priebeh.vystavba.levels.GAR===path.level+1;
+  }
   function goalPreview(id) {
     if(id==="k-parkom"){
       const puzzle=node("span","→","ciel-puzzle");
@@ -676,7 +684,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
-  return {render,wallet,garageL2Path,catalogue(host,section,preview){
+  return {render,wallet,garageExpansion,expandGarage,catalogue(host,section,preview){
     const state=read(),city=MestoStavba.city(state.priebeh);
     (section==="plots"?plots:upgrades)(state,city,host,preview);
   }};

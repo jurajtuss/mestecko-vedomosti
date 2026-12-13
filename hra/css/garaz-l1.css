@@ -43,10 +43,14 @@
 #garaz-l1 .g-close{width:44px;min-width:44px;height:44px;background:transparent;border-color:transparent}
 #garaz-l1 .g-close svg{width:19px;height:19px}
 #garaz-l1 .g-close{border-color:var(--g-border)}
-#garaz-l1 button[aria-expanded=true],#garaz-l1 button[aria-pressed=true],
-#garaz-l1 .g-build,#garaz-l1 .g-question,
-#garaz-l1 .g-lak-confirm:not(:disabled),#garaz-l1 .g-l2-continue:not(:disabled){
+#garaz-l1 .g-tile[aria-expanded=true],#garaz-l1 .g-tile[aria-busy=true]{
   background:var(--g-action);color:white;border-color:var(--g-action)
+}
+#garaz-l1 .g-detail button[aria-pressed=true]{
+  box-shadow:inset 0 0 0 2px var(--g-action);background:#e5efdf;color:#233d32
+}
+#garaz-l1 :is(.g-build,.g-question,.g-lak-confirm):not(:disabled){
+  border-color:var(--g-action);color:var(--g-action)
 }
 #garaz-l1 button:disabled{opacity:.55;cursor:default}
 #garaz-l1 :is(button,select):focus-visible{outline:2px solid #a17220;outline-offset:-2px}
@@ -56,7 +60,7 @@
 }
 #garaz-l1 .g-panel{padding:7px;min-width:0}
 #garaz-l1 .g-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-#garaz-l1 :is(.g-work,.g-l2-path,.g-upgrades,.g-lak,.g-my-cars,.g-task){display:grid;min-width:0;gap:5px}
+#garaz-l1 :is(.g-work,.g-upgrades,.g-lak,.g-my-cars,.g-task){display:grid;min-width:0;gap:5px}
 #garaz-l1 p{margin:0;color:var(--g-muted);line-height:1.26;overflow-wrap:anywhere}
 #garaz-l1 .g-car-info,#garaz-l1 .g-guide,#garaz-l1 .g-next,#garaz-l1 .g-lak p{font-size:.83rem}
 #garaz-l1 .g-my-cars label,#garaz-l1 .g-building-meta{font-size:.89rem;font-weight:800}
@@ -68,7 +72,7 @@
 #garaz-l1 :is(.g-upgrade-meta,.g-building-meta){display:flex;justify-content:space-between;align-items:center;gap:10px}
 #garaz-l1 .g-upgrade-meta{flex-direction:row-reverse}
 #garaz-l1 progress{width:min(55%,190px);height:10px;accent-color:var(--g-action)}
-#garaz-l1 :is(.g-level,.g-l2-steps){font-variant-numeric:tabular-nums;color:var(--g-ink);font-weight:800}
+#garaz-l1 .g-level{font-variant-numeric:tabular-nums;color:var(--g-ink);font-weight:800}
 #garaz-l1 .g-series{letter-spacing:.18em;color:var(--g-action);font-size:.93rem}
 #garaz-l1 .g-task h3{margin:0;font:750 .96rem/1.20 system-ui,sans-serif;overflow-wrap:anywhere}
 #garaz-l1 .g-subject{font-size:.76rem;color:var(--g-muted)}
@@ -120,7 +124,7 @@
 #garaz-l1 .g-message>span{display:block;color:#2d4239;margin-top:5px;font-weight:650}
 #garaz-l1[data-lighting=night]{--g-bg:#1e3648;--g-ink:#ffefcf;--g-border:#426075}
 #garaz-l1[data-lighting=night] .g-detail{--g-ink:#233d32;color:var(--g-ink)}
-#garaz-l1[data-lighting=night] .g-tile:not([aria-expanded=true]):not(#k5-choose-roadster){color:#233d32}
+#garaz-l1[data-lighting=night] .g-tile:not([aria-expanded=true]){color:#233d32}
 #garaz-l1[data-lighting=night] .g-close{color:#ffefcf}
 #garaz-l1[data-lighting=night] .g-car-select{background:#fffcf1;color:#233d32}
 #garaz-l1[data-lighting=night] .g-choice{background:#ffda8b;color:#213b43}
@@ -128,4 +132,29 @@
 @media(min-width:480px) and (orientation:landscape){
  #garaz-l1[data-g-panel=""] .g-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
  #garaz-l1[data-g-panel=""] .g-dock{display:flex}
+}
+
+/* One direct building action, separate from the selected car tool. */
+#garaz-l1 .g-expand{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  align-self:center;width:min(100%,26rem);padding:7px 10px;
+  color:#244638;background:#fff9e6;border-color:#c4b38a;
+}
+#garaz-l1 .g-expand b{background:#f1e4be;border-radius:8px;padding:5px 8px;font-variant-numeric:tabular-nums}
+#garaz-l1 .g-expand:disabled{opacity:1;color:#645c47;background:#f2eee4;cursor:default}
+#garaz-l1 .g-expand-error{font-size:.84rem;margin:0;text-align:center}
+#garaz-l1[data-lighting=night] .g-tile[aria-busy=true]{color:white}
+#garaz-l1 .g-dock:has([aria-busy=true]) .g-tile[aria-expanded=true]{background:var(--g-paper);color:#233d32;border-color:#b9c9b9}
+/* The native question remains a modal. Reserve a separate area for the 3D view. */
+body:has(#otazkovy-dialog[data-garage][open]) #garaz-l1::backdrop{background:#203e37}
+body:has(#otazkovy-dialog[data-garage][open]) #garaz-l1[open]{margin:6px auto auto;height:calc(100dvh - var(--question-height,50dvh) - 18px)}
+body:has(#otazkovy-dialog[data-garage][open]) #garaz-l1 .g-body{grid-template-columns:1fr;grid-template-rows:1fr}
+body:has(#otazkovy-dialog[data-garage][open]) #garaz-l1 :is(.g-side,.g-close,.g-choice){display:none}
+#otazkovy-dialog[data-garage]::backdrop{background:transparent}
+#otazkovy-dialog[data-garage]{max-height:calc(50dvh - 9px);width:min(42rem,calc(100vw - 12px));margin:auto auto 6px;background:#fff7e8}
+#otazkovy-dialog[data-garage] header h2{min-width:0;overflow-wrap:anywhere}
+#otazkovy-dialog[data-garage] #otazka-spat{max-width:49%;overflow-wrap:anywhere}
+@media (orientation:landscape) and (min-width:560px){
+  body:has(#otazkovy-dialog[data-garage][open]) #garaz-l1[open]{width:calc(100vw - min(48vw,30rem) - 18px);height:calc(100dvh - 12px);margin:auto auto auto 6px}
+  #otazkovy-dialog[data-garage]{width:min(48vw,30rem);max-height:calc(100dvh - 12px);margin:auto 6px auto auto}
 }

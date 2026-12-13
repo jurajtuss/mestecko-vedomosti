@@ -67,6 +67,7 @@
     const revision=stav.revizia,snapshot=JSON.stringify(stav);
     return {revision,matches:current=>current?.revizia===revision&&JSON.stringify(current)===snapshot};
   });
+  MestoGarazL1.bindExpansion(stavebnyPanel.expandGarage);
   MestoGarazL1.bindPaint(async (kod,rev,model,lot)=>{
     const snap=await ulozenie.potvrditLakGaraze(kod,rev,model,lot);
     vykreslit(snap);
@@ -267,7 +268,7 @@
     mesto.vzhlad.raceOpen=K8Pohar.canEnter(stav);
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageL2Path:stavebnyPanel.garageL2Path(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto, veci, zbierka },
+        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageExpansion:stavebnyPanel.garageExpansion(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto, veci, zbierka },
     }));
   }
 

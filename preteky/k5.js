@@ -170,14 +170,24 @@
  }
  async function refresh(){
   K7Text.init(K5Save.uiLocale());
-  const old=K5Save.get(K5Save.RACE);
+  let old=K5Save.get(K5Save.RACE);
   if(old?.schema===4&&typeof K7Questions==='undefined'){
    try{await resumeLegacy();}catch{noGo("bank");return;}
   }
+  // Keep the receipt in v7 until a new start atomically replaces it.
+  // Only unfinished rounds are tied to the previous car on re-entry.
+  if(old&&!K5Race.valid(old)){noGo("invalid");return;}
+  if(old?.phase==="finish"){
+   const current=K5Save.access();
+   if(current.ok&&(old.finishedDay!==K5Save.cupStatus().day||
+     ["id","lot","lang","grade","stage","paint","trackLevel"].some(key=>current[key]!==old[key])))old=null;
+  }
   if(old){
    const q=K5Save.access(K5Save.get(K5Save.PICK),old);
-   if(!q.ok){noGo(q.reason);return;}
-   if(!K5Race.valid(old)){noGo("invalid");return;}
+   if(!q.ok){
+    noGo(old.phase==="finish"&&K5Save.cupStatus().locked?"day-locked":q.reason);
+    return;
+   }
    if(r?.token===old.token&&r?.seq===old.seq&&!bad){
     if(r.phase==="finish")render();
     return;
@@ -205,7 +215,10 @@
    noGo(result.reason);
   }finally{
    busy=false;
-   if(action==="new"){$("start").removeAttribute("aria-busy");if(!bad&&!r)$("start").disabled=!gfx;}
+   if(action==="new")$("start").removeAttribute("aria-busy");
+   // Ending a round often reuses the loaded scene. No load callback
+   // remains to unlock Start after the busy flag is cleared.
+   if(!bad&&!r)$("start").disabled=!gfx;
   }
  }
  $("start").onclick=()=>act("new");$("nitro-now").onclick=()=>act("drive",true);$("nitro-save").onclick=()=>act("drive",false);
