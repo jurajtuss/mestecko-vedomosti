@@ -256,41 +256,170 @@ const MestoKresba = (() => {
     for(const point of points.slice(1))c.lineTo(...point);
     c.closePath();c.fillStyle=fill;c.fill();
   }
-  function mountainTerminal(c,point,night){
-    const {x,y,scale}=point;
-    c.save();c.translate(x,y);c.scale(scale,scale);
-    const shadow=night?"#323b49":"#79664d",wall=night?"#697177":"#d7c397";
-    const roof=night?"#3e4955":"#81665b",lit=night?"#e2af6d":"#567785";
-    oval(c,1,0,14,2.3,night?"rgba(18,28,41,.36)":"rgba(73,62,45,.33)");
-    polygon(c,[[-13,-2],[4,.4],[13,-2.3],[13,-3.7],[-12,-4.3]],shadow);
-    polygon(c,[[-11,-10],[4,-9],[4,-1],[-11,-3]],wall);
-    polygon(c,[[4,-9],[11,-12],[11,-3.6],[4,-1]],night?"#485565":"#aa9679");
-    polygon(c,[[-13,-10],[-7,-16],[7,-15],[12,-11],[4,-8]],roof);
-    polygon(c,[[-13,-10],[-7,-16],[7,-15],[2,-10]],night?"#677682":"#a48b75");
-    stroke(c,[[-7,-15.8],[7,-14.9]],night?"#879299":"#dbc9a8",.65);
-    for(const wx of [-9,-5.6])polygon(c,[[wx,-8.4],[wx+2.3,-8.1],[wx+2.3,-5],[wx,-5.3]],lit);
-    polygon(c,[[-1.7,-7.6],[2,-7.2],[2,-1.3],[-1.7,-1.8]],shadow);
-    polygon(c,[[5,-8],[9.8,-10],[9.8,-5],[5,-3]],night?"#273947":"#49565a");
-    stroke(c,[[5.5,-7.5],[9.4,-9]],night?"#aa9a79":"#9da5a0",.6);
-    // The wheels sit beneath a projecting canopy at the cable entrance.
-    stroke(c,[[4.5,-8.8],[10.5,-11.4],[13,-11]],roof,1);
-    for(const k of [0,2.1])oval(c,7.5+k,-8.8-k*.25,.94,.81,night?"#91999c":"#797f78");
-    stroke(c,[[5,-2.6],[12,-5.1]],wall,.68);
+  // The wheel centres in cell 8 are at (70,26) and (118,14).
+  // Only the carriage follows the tangent. The suspension hangs vertically.
+  function suspendedCabin(c,x,y,width,night,slope){
+    const art=tile(8,{moonlight:night}),k=width/art.width;
+    c.save();
+    c.translate(x,y);
+    c.scale(k,k);
+    c.drawImage(art,0,42,art.width,art.height-42,-87,12,art.width,art.height-42);
+    if(night){
+      // Soft interior light through the original painted panes.
+      c.save();c.translate(-87,-30);
+      for(const [a,b,d,e] of [[15,29,10,26],[35,47,32,46],[60,95,59,96],[110,130,113,133],[139,155,142,161]]){
+        polygon(c,[[a,123],[b,122],[e,174],[d,175]],"rgba(255,179,73,.56)");
+        stroke(c,[[a+1,126],[b-1,125]],"rgba(255,221,139,.75)",3);
+      }
+      glow(c,86,149,98,47,"255,169,63",.18);
+      c.restore();
+    }
+    stroke(c,[[1,-9],[1,15]],night?"#252b35":"#493b34",16);
+    stroke(c,[[-3,-7],[-3,14]],night?"#697787":"#b7996a",3);
+    c.rotate(Math.atan(slope)-Math.atan2(-12,48));
+    c.drawImage(art,0,0,art.width,42,-87,-30,art.width,42);
     c.restore();
   }
-  function cableCar(c,progress,night){
+
+  const chaletLayers=new Map();
+  function mountainTerminal(c,point,night){
+    const summit=point===terminals.upper,key=Number(summit)*2+Number(night);
+    if(!chaletLayers.has(key)){
+      const layer=document.createElement("canvas");
+      layer.width=42*10;layer.height=32*10;
+      const ctx=layer.getContext("2d");
+      ctx.scale(10,10);ctx.translate(21,21);
+      // The mountain platform faces the downhill approach.
+      if(summit){ctx.translate(4.4,0);ctx.scale(-1,1);}
+      paintChalet(ctx,summit,night);
+      chaletLayers.set(key,layer);
+    }
+    const s=point.scale;
+    c.drawImage(chaletLayers.get(key),point.x-21*s,point.y-21*s,42*s,32*s);
+  }
+  function paintChalet(c,summit,night){
+    const tint=(a,b)=>night?b:a;
+    const poly=(q,col)=>polygon(c,q,col),line=(q,col,w)=>stroke(c,q,col,w);
+    const timber=tint("#754328","#373243"),sun=tint("#f9d18c","#a67c63");
+    const edge=tint("#543523","#23293a"),snow=tint("#fffbed","#ccdbec");
+    const stone=tint("#988674","#505570"),shade=tint("#72665b","#373e59");
+    const glass=tint("#8ec9d5","#ffc05c"),cream=tint("#ffebba","#f1b067");
+    const ramp=(a,b,top,base)=>{
+      const fill=c.createLinearGradient(0,a,0,b);fill.addColorStop(0,top);fill.addColorStop(1,base);return fill;
+    };
+    c.lineJoin="round";
+    // A low rock terrace beneath the suspended car, with the ground contact in shadow.
+    oval(c,.4,2.1,14.8,3.8,night?"rgba(18,24,44,.45)":"rgba(62,43,30,.32)");
+    poly([[-14,.2],[-9,-3],[10,-4],[14,1],[9,6],[1,7.9],[-6,6.1],[-12,4]],shade);
+    for(const [x,y,w,h] of [[-12,2,4,3.6],[-8,4,4,3],[-3,5.4,4,3.3],[2,5.8,3,3.1],[6,5.5,4,2.5],[10,4,3,3.3],[13,1.3,2.3,2.9]]){
+      poly([[x-w,y+.4],[x-w*.5,y-h*.61],[x+.6,y-h],[x+w,y-.35],[x+w*.48,y+h*.54],[x-1,y+h*.5]],stone);
+      poly([[x-w,y+.4],[x-w*.5,y-h*.61],[x+.6,y-h],[x-.2,y-.6]],summit?snow:tint("#dfba7d","#6c738a"));
+      poly([[x+.7,y-h],[x+w,y-.35],[x+w*.48,y+h*.54],[x-.3,y+h*.46],[x+.4,y-.6]],shade);
+    }
+    function pine(x,y,s){
+      c.save();c.translate(x,y);c.scale(s,s);
+      line([[0,0],[0,-5]],timber,.9);
+      for(let j=0;j<3;j++){
+        const a=-1.1-j*2.7,w=3.1-j*.55;
+        poly([[-w,a-.4],[0,a-6.5],[w,a-.5],[0,a+.55]],tint("#285347","#152e42"));
+        poly([[-w,a-.4],[0,a-6.5],[-.2,a-1.6],[-1.3,a-.7]],tint("#65935a","#46677b"));
+        line([[-w+.3,a-.8],[-1.2,a-1.2]],tint("#bbba63","#547d8a"),.24);
+      }
+      c.restore();
+    }
+    if(!summit){pine(-13,0,1.25);pine(-14.7,1.8,.67);pine(12.2,-2,.68);}
+    // The small gable faces the viewer, the long wall recedes to the right.
+    poly([[-12,-1],[-12,-10],[-5.7,-16.2],[1,-10],[1,1]],ramp(-11,1,tint("#c3844b","#544353"),tint("#ffe1a0","#9c745a")));
+    poly([[1,1],[1,-10],[11,-12],[11,-2]],tint("#a65d36","#443848"));
+    for(let i=0;i<6;i++)line([[-11.9,-8.6+1.35*i],[1,-7+1.35*i],[10.9,-9.6+1.35*i]],night?"rgba(34,28,44,.32)":"rgba(146,81,39,.32)",.21);
+    for(const [x,y] of [[-11.7,-1],[-.1,.5],[10.6,-2]]){
+      line([[x,y],[x,y-9.6]],timber,1.05);line([[x-.35,y],[x-.35,y-9.6]],sun,.24);
+    }
+    poly([[1.7,-8.4],[9.6,-10.5],[9.6,-2],[1.7,.3]],edge);
+    for(let i=0;i<3;i++)line([[2.5+i*2.1,-.4-i*.5],[2.5+i*2.1,-7.7-i*.5]],tint("#494643","#212738"),.28);
+    line([[2.2,-6.8],[9.2,-8.6]],timber,.52);
+    line([[9,-1.7],[9,-8.5]],timber,.55);
+    line([[8.4,-8.55],[8.4,-6.8]],edge,.39);
+    oval(c,8.4,-6.5,.72,.92,edge);oval(c,8.4,-6.5,.51,.69,cream);
+    if(night)glow(c,8.4,-6.5,3.8,4,"255,173,68",.56);
+    function pane(x,y,w,h){
+      c.save();c.translate(x,y);c.transform(1,.119,0,1,0,0);
+      c.fillStyle=edge;c.fillRect(-.44,-.45,w+.88,h+.94);
+      c.fillStyle=ramp(0,h,glass,night?"#ffe99b":"#4d8697");c.fillRect(0,0,w,h);
+      line([[.2,h*.51],[w*.58,.2]],night?"#ffeda1":"#d7f0e2",.33);
+      line([[w*.5,0],[w*.5,h]],timber,.29);line([[0,h*.45],[w,h*.45]],timber,.29);
+      line([[-.7,h+.5],[w+.68,h+.5]],cream,.43);
+      if(night)glow(c,w/2,h/2,w*1.25,h*1.16,"255,169,59",.26);
+      c.restore();
+    }
+    pane(-10.2,-7.9,3.55,3.94);pane(-5.3,-7.26,3.45,3.89);
+    line([[-11.8,-9.6],[.6,-8.1]],timber,.92);
+    line([[-11.6,-9.03],[.3,-7.65]],sun,.18);
+    line([[-5.8,-15.4],[-5.8,-9.1]],timber,.69);
+    for(const x of [-10.7,-.9])line([[x,-9.4],[-5.8,-12.4]],timber,.6);
+    oval(c,-5.8,-11.3,1.48,1.48,edge);oval(c,-5.8,-11.3,1.06,1.06,glass);
+    line([[-6.85,-11.3],[-4.8,-11.3]],timber,.3);line([[-5.8,-12.35],[-5.8,-10.3]],timber,.3);
+    const roof=tint("#b74727","#6a3941"),tileLight=tint("#ff9752","#a96358");
+    const ridge=[-6,-16.9],peak=[4.8,-19.1],hip=[13.2,-11.1],eave=[1.6,-8.5];
+    poly([[-14,-9.7],ridge,peak,hip,eave,[-6,-15.9]],edge);
+    poly([ridge,peak,hip,eave],ramp(-18,-9,tileLight,roof));
+    for(let i=1;i<=5;i++){
+      const u=i/5,ax=-6+u*7.6,ay=-16.9+u*8.4;
+      line([[ax,ay],[4.8+8.4*u,-19.1+8*u]],tint("#973722","#482e40"),.28);
+      line([[ax,ay-.3],[4.8+8.4*u,-19.4+8*u]],tileLight,.15);
+      for(let j=0;j<6;j++){
+        let dx=1.3+j*1.78-(i%2)*.7;
+        line([[ax+dx,ay-dx*.218],[ax+dx-1.1,ay-dx*.218-1.17]],roof,.18);
+      }
+    }
+    line([[-14,-9.4],ridge,eave,hip],edge,1.34);
+    line([[-14,-9.85],ridge,eave,hip],sun,.59);
+    line([ridge,peak],tileLight,.84);
+    if(summit){
+      poly([[-6,-16.8],[4.9,-19.5],[9.9,-14.4],[8.4,-14.6],[6.1,-15.2],[4,-13.6],[1.7,-14.1],[-.5,-12.6],[-2.4,-12.9]],tint("#d9e7ea","#849ebc"));
+      line([[-13.9,-10.2],[-6.1,-17.35],[4.7,-19.65],[8,-16.2]],snow,1.1);
+      line([[-5.9,-17.1],[-2.4,-13.4]],snow,.85);
+      line([[-3.4,-15.8],[1,-16.95],[5.3,-17.7]],snow,.35);
+      line([[2.1,-15.4],[5.2,-16.1]],snow,.32);
+      line([[3.5,-9.5],[6.2,-10],[9.1,-10.5]],snow,.69);
+    }
+    // A timber landing below the open cable entrance.
+    poly([[-12.6,-1.7],[.7,.15],[12.5,-2.8],[12.6,1.5],[4.4,4.35],[-12.6,1.7]],timber);
+    poly([[-12.6,-1.7],[.7,.15],[12.5,-2.8],[12.6,.6],[4.4,3.3],[-12.6,.75]],sun);
+    for(let i=0;i<7;i++)line([[-11+i*2,-1+i*.12],[-9+i*2,1.1+i*.31]],timber,.19);
+    for(const x of [-12.2,-9.2,-6.2,-3.2,-.2])line([[x,.9+(x+12)*.15],[x,-1.35+(x+12)*.15]],edge,.53);
+    line([[-12.45,-1.58],[-.1,.27]],timber,.75);line([[-12.45,-1.86],[-.1,-.01]],cream,.27);
+    line([[-12.5,1.6],[4.4,4.28],[12.5,1.55]],edge,.65);
+    for(const x of [9.6,12.36])line([[x,1.58-(x-9.6)*.31],[x,-.3-(x-9.6)*.31]],timber,.48);
+    line([[9.5,-.35],[12.48,-1.34]],timber,.59);
+    line([[9.5,-.5],[12.48,-1.49]],summit?snow:cream,.25);
+    if(!summit)pine(-10.5,3.1,.57);
+  }
+  function cableCar(c,p,night){
     const {lower,upper}=terminals;
     const ax=lower.x+5,ay=lower.y-8,bx=upper.x,by=upper.y-7;
-    const cable=night?"#6c7e87":"#525b59";
     const span=bx-ax,rise=by-ay,sag=3;
     c.save();
+    mountainTerminal(c,upper,night);
+    mountainTerminal(c,lower,night);
     c.beginPath();c.moveTo(ax,ay);
     c.quadraticCurveTo(ax+span/2,ay+rise/2+2*sag,bx,by);
-    c.strokeStyle=cable;c.lineWidth=1.05;c.stroke();
-    mountainTerminal(c,upper,night);
-    const p=progress;
-    hangingCabin(c,ax+span*p,ay+rise*p+4*sag*p*(1-p),11.5-2.7*p,night);
-    mountainTerminal(c,lower,night);c.restore();
+    c.strokeStyle=night?"#273344":"#3f3934";c.lineWidth=.99;c.stroke();
+    c.strokeStyle=night?"#879fb6":"#b09876";c.lineWidth=.31;c.stroke();
+    for(const [x,y,r] of [[ax,ay,1],[bx,by,.76]]){
+      oval(c,x,y,1.56*r,1.56*r,night?"#252438":"#4b382d");
+      oval(c,x,y,1.17*r,1.17*r,night?"#7a8399":"#bd9165");
+      oval(c,x,y,.66*r,.66*r,night?"#424153":"#874e2f");
+    }
+    const dock=1-Math.min(1,Math.min(p,1-p)*16);
+    if(dock>0){
+      const high=p>.5;
+      c.save();c.globalAlpha=.38*dock;
+      oval(c,high?bx:ax,high?by+10.8:ay+13.6,high?4.7:5.6,high ? .92 : 1.15,"#302135");
+      c.restore();
+    }
+    suspendedCabin(c,ax+span*p,ay+rise*p+4*sag*p*(1-p),11.5-2.7*p,night,(rise+4*sag*(1-2*p))/span);
+    c.restore();
   }
   // Use the same tower and launch apron at every stage of the town's development.
   const launchSite={x:771,y:178,towerUnit:window.MESTO_DATA.parts["05/5/body"].h*.75};
@@ -1367,14 +1496,8 @@ const MestoKresba = (() => {
     c.restore();
   }
   function cableProgress(time){
-    // Smooth cable-car round trip (26 s period) with natural brief stops at both terminals.
-    const period=26, dwell=3, leg=10;
-    const phase=((time%period)+period)%period;
-    const ease=u=>u*u*u*(u*(u*6-15)+10);
-    if(phase<dwell)return 0;
-    if(phase<dwell+leg)return ease((phase-dwell)/leg);
-    if(phase<dwell*2+leg)return 1;
-    return 1-ease((phase-dwell*2-leg)/leg);
+    // One 26 s trip, with zero speed only at each reversal.
+    return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
   function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep){
     if(!sheet)return;
