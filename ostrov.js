@@ -9,9 +9,12 @@
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   // A local script can supply an origin-clean image even in an unpacked file:// game.
   const waitingAtlases = new Map();
-  function atlasData(key, source) {
+  function atlasData(key, source, frames) {
     const image = waitingAtlases.get(key);
-    if (image) image.src = source;
+    if (image) {
+      if(frames)image.frames=frames;
+      image.src = source;
+    }
   }
   function picture(key) {
     if (art.has(key)) return art.get(key);
@@ -25,6 +28,7 @@
           art.delete(key);
           reject(new Error("Nepodarilo sa načítať kresbu " + key));
         } else {
+          if(key.startsWith("chodec-"))art.delete(key);
           resolve(image);
         }
       }
@@ -707,15 +711,10 @@
         if(scenes[0].streets){
           streetCache={key:streetKey,grid:scenes[0].streets};
           const gear=scenes[0].options?.items || {};
-          const explorer=!['kostym','ciapka','tricko','okuliare'].some(k=>gear[k]);
-          walker.setPilot(explorer && MestoKresba.hasPilot());
-          if(explorer && !MestoKresba.hasPilot()){
-            MestoKresba.loadPilot().then(ready=>{
-              if(!ready || version!==tick || active!==scenes[0])return;
-              walker.setPilot(true);
-              paint();
-            });
-          }
+          const ready=MestoKresba.dressed(gear);
+          MestoKresba.dress(gear).then(loaded=>{
+            if(loaded && !ready && version===tick && active===scenes[0])paint();
+          });
           walker.setStreets(streetCache.grid);
         }
         active=scenes[0];twilightScene=scenes[1] || null;

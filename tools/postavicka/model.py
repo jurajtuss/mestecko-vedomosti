@@ -8,9 +8,14 @@ p.add_argument('--root',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True)
 p.add_argument('--frames',default='1,13,25,33,40,52,66,79,141')
 p.add_argument('--save',action='store_true');p.add_argument('--seed',type=int,default=173)
-p.add_argument('--samples',type=int,default=32)
+p.add_argument('--samples',type=int,default=16)
+p.add_argument('--layer',choices=['ochre','lagoon','moon','cap','glasses','visor'],default='ochre')
+p.add_argument('--version',required=True,help="Current stable Blender, checked before production")
 arg=p.parse_args(sys.argv[sys.argv.index('--')+1:])
-assert bpy.app.version_cycle=='release'
+assert bpy.app.version_cycle=='release' and tuple(map(int,arg.version.split('.')))==bpy.app.version[:] and bpy.app.version[:]>=(5,3,1),bpy.app.version
+suit=arg.layer in ('moon','visor')
+overlay=arg.layer in ('cap','glasses','visor')
+teal=arg.layer=='lagoon'
 out=arg.out.resolve();out.mkdir(exist_ok=True,parents=True)
 atlas=arg.root.resolve()/'assets/ozdoby.webp.js'
 assert atlas.exists()
@@ -20,8 +25,8 @@ sc=bpy.context.scene; sc.name='Námestie • prieskumník'
 sc.render.engine='CYCLES';sc.cycles.samples=arg.samples;sc.cycles.seed=arg.seed;sc.cycles.use_denoising=False
 sc.cycles.max_bounces=1;sc.cycles.use_adaptive_sampling=False
 sc.render.film_transparent=True; sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA'
-sc.render.resolution_percentage=100;sc.render.resolution_x=224;sc.render.resolution_y=288
-sc.render.fps=60;sc.view_settings.view_transform='Standard';sc.render.use_persistent_data=True
+sc.render.resolution_percentage=100;sc.render.resolution_x=160;sc.render.resolution_y=208
+sc.render.fps=32;sc.view_settings.view_transform='Standard';sc.render.use_persistent_data=True
 sc.render.image_settings.compression=20
 scene=sc
 X=lambda a:M.Rotation(a,4,'X')
@@ -30,8 +35,12 @@ Z=lambda a:M.Rotation(a,4,'Z')
 T=lambda v:M.Translation(V(v))
 I=M.Identity(4)
 cam=bpy.data.objects.new('Mapa • ortografická',bpy.data.cameras.new('Mapa'))
-sc.collection.objects.link(cam);sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=288
-tilt=rad(6);cam.rotation_euler=(pi/2-tilt,0,0);cam.location=(0,-600*cos(tilt),121+600*sin(tilt));cam.data.clip_end=1600
+sc.collection.objects.link(cam);sc.camera=cam;cam.data.type='ORTHO';# The pavement is an ellipse on the map. Project the walking plane by its
+# measured 25:59 ratio, keeping vertical character scale and the same foot origin.
+tilt=math.atan(25/59)
+sc.render.pixel_aspect_x=1/cos(tilt);sc.render.pixel_aspect_y=1
+cam.data.ortho_scale=312*cos(tilt)
+cam.rotation_euler=(pi/2-tilt,0,0);cam.location=(0,-600*cos(tilt),118+600*sin(tilt));cam.data.clip_end=1600
 world=sc.world=bpy.data.worlds.new("Teplá obloha");world.color=(.32,.33,.36)
 print('EXPORT',bpy.app.version_string,sc.name,arg.seed,cam.data.ortho_scale,sc.render.resolution_x,sc.render.resolution_y,str(out),flush=True)
 def sun(vec,power,tint):
@@ -42,6 +51,14 @@ tex=bpy.data.images.load(str(out/'source.webp'));tex.pack()
 src=np.array(tex.pixels[:],dtype='f').reshape(1024,1024,4)[::-1][773:1019,80:175]
 mats={}
 def material(h):
+ if overlay:
+  if h.startswith('+'): h=h[1:]
+  else:
+   if 'matte' not in mats:
+    m=bpy.data.materials.new('matte');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear()
+    nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0],nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+    mats['matte']=m
+   return mats['matte']
  if h in mats:return mats[h]
  mat=bpy.data.materials.new('Ilustrácia' if h=='face' else h);mats[h]=mat
  mat.use_nodes=True;nt=mat.node_tree;nt.nodes.clear();n=nt.nodes.new;link=nt.links.new
@@ -125,18 +142,20 @@ def head():
    tu=mid+.5+rx*math.copysign(abs(u)**1.055,u)
    if front<0:tu=l+1.5 if u<0 else r-1.5
    tv=row+.5
-   if front<-.12:tv=17+row*.21;tu=46+u*24
+   if front<0:
+    tv=13+min(row,56)*.22+1.7*sin(a*7+row*.16)
+    tu=47+u*26
    uv.append(((80+tu)/1024,1-(773+tv)/1024))
   rings.append(forface)
  grid('Head','face',rings,uv)
 head()
-skin='F3AA6B';skin2='D88146';shirt='E79928';edge='73441F';pants='63432E';shade='412B22';gold='DAA454';green='646729'
+skin='F3AA6B';skin2='D88146';shirt='419FAB' if teal else 'E79928';edge='73441F';pants='63432E';shade='412B22';gold='DAA454';green='646729'
 loft('Neck','D48145',[(159,0,0,13,11),(168,0,0,10,10),(181,0,1,9,10),(192,0,1,12,10)])
 # Shirt folds, neck edging and backpack.
 loft('Spine',shirt,[(106,0,0,25,17),(108,0,0,27,18),(112,-.5,0,26,17.4),(114,0,0,26.7,17.5),(119,.5,0,24.5,16),(134,0,0,24,16),(147,0,0,26,17.6),(157,0,0,29,17),(164,0,0,28,15),(169,0,0,22,12),(173,0,0,11,10)],36,body=trunk)
-loft('Chest','AF631E',[(168,0,0,15,12),(170,0,0,14.2,12.4),(173,0,0,12,10.4)])
-loft('Chest','F6BD58',[(170,0,0,14.5,12.6),(172,0,0,14.1,12),(173,0,0,12.2,10.9)])
-loft('Spine','CA771B',[(106,0,0,25,17.2),(108,0,0,27.5,18.3),(109,0,0,27,18)],body=trunk)
+loft('Chest','1B6170' if teal else 'AF631E',[(168,0,0,15,12),(170,0,0,14.2,12.4),(173,0,0,12,10.4)])
+loft('Chest','84CFD0' if teal else 'F6BD58',[(170,0,0,14.5,12.6),(172,0,0,14.1,12),(173,0,0,12.2,10.9)])
+loft('Spine','257082' if teal else 'CA771B',[(106,0,0,25,17.2),(108,0,0,27.5,18.3),(109,0,0,27,18)],body=trunk)
 loft('Chest','565A2B',[(110,0,19,15,6,.6),(114,0,21,21,10,.6),(155,0,22,21,10,.55),(164,0,20,19,8,.7),(167,0,19,13,5)])
 loft('Chest','858038',[(135,0,22,21.5,11,.6),(153,0,22,21.7,11,.65),(162,0,20,19,9,.7),(166,0,19,15,7)])
 for s in [-1,1]:
@@ -192,8 +211,8 @@ for side in [-1,1]:
  x=side*29;up='Upper'+s;fore='Fore'+s;hand='Hand'+s
  def armweight(p):return weights(fore,up,(p[2]-117)/14)
  loft(up,shirt,[(133,x,0,9.3,10.1),(138,x,0,10,11.2),(157,x,0,10.7,11),(163,x*.98,0,9.3,9.5),(168,x*.93,0,6.4,7),(169.7,x*.9,0,2.4,3.2)])
- loft(up,'827124',[(131,x,0,10,10.8),(135.5,x,0,10.8,11.6)])
- loft(up,'F6B03F',[(135,x,0,10.9,11.7),(136.9,x,0,10.7,11.5)])
+ loft(up,'215459' if teal else '827124',[(131,x,0,10,10.8),(135.5,x,0,10.8,11.6)])
+ loft(up,'87D5CB' if teal else 'F6B03F',[(135,x,0,10.9,11.7),(136.9,x,0,10.7,11.5)])
  loft(fore,skin,[(89,x,0,4.6,5),(95,x,0,5.1,5.5),(111,x,.2,7.05,7.15),(119,x,.3,7.6,7.6),(125,x,0,7.4,7.4),(134,x,0,7.75,7.8),(146,x,0,8.3,8.3)],body=armweight)
  if side==1:
   rod(fore,'422D21',(x,0,94),(x,0,100),6.5)
@@ -206,6 +225,94 @@ for side in [-1,1]:
   egg(hand,skin,(x-side*1.1,yy-1,76+abs(i-1)*1.3),(1.5,1.55,1.7))
  rod(hand,skin,(x-side*1,-4,90),(x-side*3.8,-8,83),3.1,2.05)
  egg(hand,skin,(x-side*3.8,-8,83),(2.1,2.2,2.35))
+# The same rig, ankle path and shoulder attachments drive each outfit.
+if not suit:
+ loft('Chest','767036',[(117,0,29,13,4,.5),(120,0,30,15,4,.5),(135,0,30,15,4,.5),(137,0,29,12,4,.5)])
+ for side in (-1,1):
+  x=side*12
+  line('Chest','633F28',[(x,30,157),(x,33,144),(x,35,135),(x,35,125)],1.8)
+  rod('Chest','DAAC56',(x-2.6,35,137),(x+2.6,35,137),1.2)
+ egg('Chest','CE9D4A',(0,33,148),(4.5,1.3,4.5))
+else:
+ # Replace the outer surface instead of hiding the painted explorer inside a spacesuit.
+ ivory='FBE9C7';linen='DFCAA8';seal='504F49';red='AF4532';blue='467582'
+ keep={'Head','Hand-1','Hand1','Foot-1','Foot1'}
+ chunks={k:v for k,v in chunks.items() if k in keep}
+ for k,(vs,fs,uv,cols,ws) in chunks.items():
+  if k.startswith('Foot'):
+   for i,col in enumerate(cols):
+    cols[i]={'985621':ivory,'613619':seal,'AE692A':'F0DDBB','EDC072':linen,'80522A':linen,'5D381B':seal,'BD8342':'C2A885'}.get(col,col)
+  if k.startswith('Hand'):
+   cols[:]=[ivory]*len(cols)
+   vs[:]=[(x*1.02,(y+.5)*1.18,z) for x,y,z in vs]
+  if k=='Head':
+   vs[:]=[(x*.81,y*.86-4,212+(z-212)*.88) for x,y,z in vs]
+ # Helmet with a recessed, open visor, padded rim and earpieces.
+ def bezel(rx,rz,y,r,col):
+  line('Head',col,[(rx*cos(j*pi/24),y,211+rz*sin(j*pi/24)) for j in range(49)],r,8)
+ loft('Head',ivory,[(173,0,3,14,12),(180,0,6,29,25),(194,0,7,40,32),(210,0,7,43,35),(222,0,6,42,35),(236,0,5,36,32),(246,0,5,25,23),(252,0,5,12,12),(253,0,5,4,4)],42)
+ # Cut away the front of the shell for the painted face.
+ vs=chunks['Head'][0]
+ for i in range(len(vs)-42*8,len(vs)):
+  x,y,z=vs[i];vs[i]=(x,max(-.2,y),z)
+ egg('Head','383637',(0,-3,211),(38,12,34),n=32,l=18)
+ bezel(38,33,-11,5.1,'C8B692')
+ bezel(36,31,-16,3.8,seal)
+ bezel(39.2,34.4,-12,2.4,ivory)
+ bezel(35,30,-19,1.3,'EBD3AA')
+ for side in (-1,1):
+  x=side*40
+  for k,r,col in [(0,13,linen),(3,10,seal),(4,7,ivory)]:
+   rod('Head',col,(x+side*k,1,210),(x+side*(k+3),1,210),r,n=20)
+  rod('Head',red,(x+side*7,1,210),(x+side*7.7,1,210),3.7)
+ loft('Neck',linen,[(163,0,0,20,16),(176,0,0,23,19),(183,0,0,19,17)])
+ loft('Spine',ivory,[(97,0,0,25,18),(112,0,0,29,20),(125,0,0,26,17),(143,0,0,28,21),(159,0,0,31,20),(168,0,0,25,17),(174,0,0,20,14)],32,body=trunk)
+ loft('Chest',seal,[(166,0,0,24,17),(170,0,0,26,19),(174,0,0,23,18)])
+ loft('Chest',ivory,[(169,0,0,26,20),(172,0,0,27,21),(175,0,0,23,19)])
+ loft('Chest',linen,[(116,0,22,22,12,.44),(120,0,23,25,13,.4),(158,0,23,25,13,.4),(164,0,22,21,11,.5)])
+ loft('Chest',ivory,[(124,0,34,17,5,.3),(128,0,34,20,5,.3),(157,0,34,20,5,.3),(159,0,34,16,5,.3)])
+ for z in (131,135,139):rod('Chest',seal,(-10,39,z),(10,39,z),1)
+ rod('Chest',red,(-17,39,150),(17,39,150),2.3)
+ loft('Chest','A18E70',[(126,0,-18,18,6,.35),(152,0,-18,18,6,.35)])
+ loft('Chest',ivory,[(128,0,-21,16,5,.33),(150,0,-21,16,5,.33)])
+ for x,z,r,col in [(-7,140,6,seal),(-7,140,4,blue),(7,143,3.4,seal),(7,135,2.2,red)]:
+  rod('Chest',col,(x,-26,z),(x,-27.5-(col==blue),z),r)
+ loft('Pelvis',linen,[(84,0,0,13,12),(91,0,0,26,17),(109,0,0,28,19),(114,0,0,25,18)])
+ loft('Pelvis',seal,[(103,0,0,28.5,20),(112,0,0,29,20)])
+ for side in (-1,1):
+  s=str(side);x=side*15;th='Thigh'+s;shin='Shin'+s;up='Upper'+s;fore='Fore'+s
+  line('Chest',blue,[(side*20,13,156),(side*20,-8,161),(side*20,-15,144),(side*21,-12,128),(side*24,-8,116)],3.3)
+  loft(th,ivory,[(52,x,0,11.8,13),(59,x,0,13.8,14),(65,x,0,12.7,13.9),(72,x,0,13,14),(86,x,0,14.4,15),(96,x,0,14,16),(105,x,0,10,11)],body=lambda p:weights(th,'Pelvis',(p[2]-89)/21))
+  loft(th,red,[(63,x,0,13.7,14.6),(69,x,0,13.8,14.5)])
+  if side==-1:
+   loft(th,linen,[(67,x,-13,7,3,.4),(85,x,-13,7,3,.4)])
+   loft(th,ivory,[(79,x,-14,7.2,3,.4),(85,x,-14,7.2,3,.4)])
+  loft(shin,ivory,[(18,x,0,9,10),(28,x,0,10,11),(36,x,0,11,11),(42,x,.4,12,13),(46,x,.5,11,11),(50,x,0,12,13),(57,x,0,11,12),(67,x,0,11,11)],body=lambda p:weights(shin,th,(p[2]-51)/12))
+  loft(shin,seal,[(27,x,0,11,11.5),(32,x,0,11.7,12)])
+  x=side*29
+  loft(up,ivory,[(121,x,0,10.5,11),(128,x,0,11,12),(141,x,0,12,13),(152,x,0,13,13),(160,x,0,12,12),(166,x*.94,0,10,10),(169,x*.9,0,4,5)])
+  loft(up,red,[(128,x,0,11.7,12.5),(134,x,0,12.3,13)])
+  egg(up,blue,(x+side*9,-6,148),(4.5,7.5,7.6))
+  loft(fore,ivory,[(87,x,0,7.2,8),(94,x,0,8.5,9),(103,x,0,10,10),(115,x,.4,10,11),(122,x,0,10.4,11.3),(131,x,0,9,10),(136,x,0,9,9)],body=lambda p:weights(fore,up,(p[2]-117)/14))
+  loft(fore,seal,[(94,x,0,9.3,9.7),(99,x,0,10,10)])
+if arg.layer=='cap':
+ loft('Head','+235578',[(225,0,0,40,35),(231,0,0,42,37),(241,0,1,38,33),(248,0,1,31,27),(254,0,1,20,18),(257,0,1,7,7)],36)
+ egg('Head','+D3A459',(0,0,257),(4,4,2.4))
+ loft('Head','+28718B',[(225,0,0,40.5,35.9),(229,0,0,42.7,37.1)])
+ egg('Head','+2C829A',(0,-32,225),(35,21,2.8),X(rad(5)),n=32)
+ for x in (-1,1):
+  line('Head','+3D89A1',[(0,1,257),(x*14,-19,251),(x*19,-24,243),(x*21,-31,230)],.85)
+ egg('Head','+FFDE91',(0,-35,238),(6,2.2,6))
+if arg.layer in ('glasses','visor'):
+ for side in (-1,1):
+  x=side*(8.7 if suit else 10.3);z=203 if suit else 202
+  y=-30 if suit else -32
+  egg('Head','+523A2C',(x,y,z),(9.7 if suit else 11,2.6,8.4),Z(side*.25))
+  egg('Head','+263E49',(x,y-1.6,z),(8.2 if suit else 9.5,2.4,7.2),Z(side*.25))
+  rod('Head','+91B8B8',(x-3,y-3.8,z+1),(x+.7,y-4,z+4.4),.84)
+  line('Head','+463832',[(x+side*7,y+1,z+2),(side*23,-21,z+2),(side*(27 if suit else 31),-5,z+2)],1.26)
+ rod('Head','+513929',(-4,-31 if suit else -34,204),(4,-31 if suit else -34,204),1.25)
+
 rig=bpy.data.objects.new('Prieskumník • kostra',bpy.data.armatures.new('Prieskumník'))
 sc.collection.objects.link(rig);bpy.context.view_layer.objects.active=rig;rig.select_set(True);rig.show_in_front=True;rig.data.display_type='STICK'
 bpy.ops.object.mode_set(mode='EDIT')
@@ -261,22 +368,27 @@ def pivot(k,rot):return xform(k,boneDefs[k][0],rot)
 def linkbone(k,a,b):
  init=boneDefs[k][1]-boneDefs[k][0];v=b-a
  return xform(k,a,init.rotation_difference(v).to_matrix().to_4x4())
-def project(v):return [v.x,(v.z-121)*cos(tilt)+v.y*sin(tilt)+121]
+def project(v):
+ p=view@v
+ return [p.x,p.z+p.y*25/59]
 def ik(k,hip,ank,front):
  diff=ank-hip;length=diff.length;axis=diff.normalized();normal=(front-axis*axis.dot(front)).normalized()
  elbow=(hip+ank)/2+normal*sqrt(max(.08,41**2-(length/2)**2))
  return elbow,length
+# Thirty-two samples per gait with no repeated end frame. Each of the
+# eight stop phases leads into the same stationary stance for that bearing.
 frames=[]
-for label,n in [('idle',1),('walk',60),('enter',22),('stop',22),('stopB',22),('wave',54)]:
- sc.timeline_markers.new(label,frame=len(frames)+1)
- for j in range(n):frames.append((label,j,n))
-# Turns from a paused walk use the nearest of twenty contact phases. The
-# endpoint poses (walking, facing the viewer) already exist on the first sheet.
-for q in range(3,60,3):
- if q==30:continue
- label='pause%02d'%q
- sc.timeline_markers.new(label,frame=len(frames)+1)
- for j in range(1,11):frames.append((label,j,12))
+for bearing in range(9):
+ for j in range(32):frames.append(('walk',j,32,bearing,0))
+ for q in range(8):
+  for j in range(1,6):frames.append(('plant',j,7,bearing,q))
+ frames.append(('stand',0,1,bearing,0))
+for j in range(36):frames.append(('wave',j,36,0,0))
+# Quarter-sector samples for the loaded leg. Turning in place uses the original
+# nine key directions, so those clips are never downloaded four times.
+for finer in range(1,32):
+ if finer%4:
+  for j in range(32):frames.append(('walk',j,32,finer/4,0))
 sc.frame_start=1;sc.frame_end=len(frames)
 meta=[];previous={};spring=[0.,0.]
 def springstep(acc):
@@ -284,38 +396,34 @@ def springstep(acc):
  q,v=spring;v+=(acc-182*q-11*v)/60;q+=v/60;spring[:]=q,v;return q
 def force(t):return 13*sin(4*pi*t+.5)+5*cos(2*pi*t)
 for i in range(-600,0):springstep(force(.25+i/60))
-for frame,(clip,j,n) in enumerate(frames,1):
- pause=clip.startswith('pause')
- u=j/max(1,n-1);w=1 if clip=='walk' else smooth(u) if clip=='enter' else 1-smooth(u) if pause or clip.startswith('stop') else 0
- t=(.25+(int(clip[-2:])/60 if pause else j/60 if clip=='walk' else .5 if clip=='stopB' else 0))%1
+pendulum=[]
+for i in range(60):pendulum.append(springstep(force(.25+i/60)))
+for frame,(clip,j,n,bearing,phase) in enumerate(frames,1):
+ if j==0 or (clip=='plant' and j==1 and phase==0):
+  sc.timeline_markers.new(clip+str(bearing),frame=frame)
+ angle=rad(bearing*22.5)
+ view=Z(angle-pi/2)
+ u=j/max(1,n-1)
+ w=1 if clip=='walk' else 1-smooth(u) if clip=='plant' else 0
+ t=(.25+(j/n if clip=='walk' else phase/8))%1
  A=2*pi*t;c=cos(A);b=sin(A);walk=clip=='walk'
  greet=smooth(u/.26)*(1-smooth((u-.74)/.26)) if clip=='wave' else 0
  wag=sin(2*pi*2.15*(u-.26)/.48)*smooth((u-.22)/.10)*(1-smooth((u-.68)/.11)) if clip=='wave' else 0
  # Lift the foot during a planted turn. No sliding pivot in the static pose.
- yaw=rad(90+13*c)*w
+ yaw=rad(90+10*c*w)
  pos=V((0,(-2.2*b)*w,97.65-1.6*w-6.2*w*(.5+.5*cos(2*A-.10))))
  P={};rots=Z(yaw)@X(rad(1.6*b*w))
  feet={}
  for side in (-1,1):
   ph=(t+(.5 if side>0 else 0))%1;xx,zz,pitch=ankle(ph)
-  start=V((18*side,0,16));end=V((xx,side*13.8,zz))
-  fw=w;goal=start.lerp(end,w)
-  if pause or clip in ('enter','stop','stopB'):
-   # The free foot clears the planted heel before the other boot turns.
-   # The two soles never pivot through one another.
-   turn=u if clip=='enter' else 1-u
-   support=.05<=round(ph,7)<.55
-   if support:
-    fw=smooth((turn-.23)/.48)
-    goal=start.lerp(end,fw)
-    goal.z+=8.7*sin(pi*fw)
-   else:
-    bridge=V((side*18,23 if side>0 else -30,16))
-    a1=smooth(turn/.23);a2=smooth((turn-.71)/.29)
-    goal=start.lerp(bridge,a1).lerp(end,a2)
-    goal.z+=4.5*sin(pi*a1)+5.7*sin(pi*a2)
-    fw=a1
-    pitch*=a2
+  start=V((0,side*16,16));end=V((xx,side*13.8,zz))
+  fw=w
+  if clip=='plant':
+   # First set down the free shoe, then bring the planted shoe alongside it.
+   planted=.05<=ph<.55
+   fw=1-smooth((u-.48)/.52 if planted else u/.48)
+  goal=start.lerp(end,fw)
+  goal.z+=8*sin(pi*fw)
   pitch*=fw
   goal.z=max(goal.z,16*cos(pitch)+max(-10*sin(pitch),25*sin(pitch)))
   feet[side]=ph,goal,fw,pitch
@@ -323,42 +431,48 @@ for frame,(clip,j,n) in enumerate(frames,1):
   to=goal-pos-socket
   pos.z=min(pos.z,goal.z-socket.z+sqrt(max(0,81.89**2-to.x**2-to.y**2)))
  P['Pelvis']=xform('Pelvis',pos,rots)
- torsoYaw=rad(62-7*c)*w
+ torsoYaw=rad(90-7*c*w)-rad(20)*sin(angle)**2*w
  twist=Z(torsoYaw)@Y(rad(-1.6*b*w-3*greet))@X(rad(3*w))
  P['Spine']=xform('Spine',P['Pelvis']@boneDefs['Spine'][0],twist)
  P['Chest']=xform('Chest',P['Spine']@boneDefs['Chest'][0],twist)
- P['Neck']=xform('Neck',P['Chest']@boneDefs['Neck'][0],Z(.68*torsoYaw))
- P['Head']=xform('Head',P['Neck']@boneDefs['Head'][0],Z(rad((31+1.6*c)*w))@Y(rad(-4*greet+1*b*w))@X(rad(-6+2*w+1.7*w*sin(A*2-.5)+2*greet*wag)))
- pend=springstep(force(t)) if walk else .044
+ P['Neck']=xform('Neck',P['Chest']@boneDefs['Neck'][0],Z(.5*(pi/2+torsoYaw)))
+ P['Head']=xform('Head',P['Neck']@boneDefs['Head'][0],Z(rad(90+1.6*c*w)-rad(43)*sin(angle)**2*w)@Y(rad(-4*greet+1*b*w))@X(rad(-20+4*w+1.7*w*sin(A*2-.5)+2*greet*wag)))
+ pend=pendulum[round(((t-.25)%1)*60)%60]
  P['Binoculars']=P['Chest']@pivot('Binoculars',X(-.064-(pend+.14)*w)@Y(w*.038*sin(A-.42)))
  P['Compass']=P['Chest']@pivot('Compass',Y(w*.04*sin(A-.2)))
- data={'frame':frame,'clip':clip,'i':j,'t':t,'pose':[]}
+ data={'bearing':bearing,'phase':phase,'frame':frame,'clip':clip,'i':j,'t':t,'pose':[]}
  for side in (-1,1):
   s=str(side);f='Foot'+s;th='Thigh'+s;sh='Shin'+s;up='Upper'+s;fo='Fore'+s;ha='Hand'+s
   ph,goal,fw,pitch=feet[side]
   hip=P['Pelvis']@boneDefs[th][0]
-  front=Z(w*rad(90)+(1-w)*side*rad(12))@V((0,-1,0))
+  front=Z(rad(90)+(1-w)*side*rad(8))@V((0,-1,0))
   knee,length=ik(th,hip,goal,front)
   assert length<82,(frame,th,length)
-  orient=Z(w*rad(90)+(1-w)*side*rad(22))
+  orient=Z(rad(90)+(1-w)*side*rad(9))
   for k,o,e in [(th,hip,knee),(sh,knee,goal)]:
    rot=V((0,0,-1)).rotation_difference((e-o).normalized()).to_matrix().to_4x4()@orient
    P[k]=xform(k,o,rot)
-  P[f]=xform(f,goal,Z(fw*rad(90)+(1-fw)*side*rad(22))@X(pitch))
+  P[f]=xform(f,goal,Z(rad(90)+(1-fw)*side*rad(9))@X(pitch))
   data['pose'].append({'side':side,'phase':ph,'hip':project(hip),'knee':project(knee),'ankle':project(goal),'reach':length,'heel':project(P[f]@V((15*side,10,0))),'toe':project(P[f]@V((15*side,-25,0)))})
   # Counter-rotation and shoulder sweep, one-handed greeting bends at the elbow.
   delta=cos(ph*2*pi-.10)
   armAngle=rad(22*delta+6)*w
-  swing=Z(rad(82)*w)@Y(rad(-side*(10-4*w)))@X(armAngle)
+  # Keep the thumb clear of the cargo pocket through the entire arm sweep.
+  restAngle=10 if suit else 14.5
+  # The broader glove needs a little space while the thigh passes the hand.
+  if suit and walk and side==1 and 0<j<6:
+   restAngle+=3.8*sin(pi*j/6)**2
+  swing=Z(torsoYaw)@Y(rad(-side*(restAngle-4*w)))@X(armAngle)
   elbow=rad(-5-w*(14-6*delta))
   shoulder=P['Chest']@boneDefs[up][0]
   if side==1 and greet>0:
-   swing=Y(rad(-10-58*greet))@X(rad(14*greet))
+   swing=Z(torsoYaw)@Y(rad(-restAngle-(68-restAngle)*greet))@X(rad(14*greet))
   P[up]=xform(up,shoulder,swing)
   rot=swing@X(elbow)
-  if side==1 and greet>0:rot=Y(rad(-10-(158+20*wag)*greet))@X(rad(-5+20*greet))@Z(rad(-57*greet))
+  if side==1 and greet>0:rot=Z(torsoYaw)@Y(rad(-restAngle-(168-restAngle+20*wag)*greet))@X(rad(-5+20*greet))@Z(rad(-57*greet))
   P[fo]=xform(fo,P[up]@boneDefs[fo][0],rot)
   P[ha]=xform(ha,P[fo]@boneDefs[ha][0],rot@X(rad(10*wag*greet if side==1 else 0))@Z(rad(-32*side*(1-w)*(1-greet))))
+ for k in P:P[k]=view@P[k]
  for k,(_,_,par) in boneDefs.items():
   local=rest[k].inverted()@(P[par].inverted() if par else I)@P[k]@rest[k]
   pb=rig.pose.bones[k];q=local.to_quaternion()

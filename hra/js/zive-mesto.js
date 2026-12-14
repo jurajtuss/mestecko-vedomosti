@@ -1,20 +1,58 @@
 "use strict";
 const MestoKresba = (() => {
   const cells=[[5, 39, 246, 212], [337, 5, 93, 246], [517, 72, 246, 179], [781, 5, 229, 246], [12, 261, 232, 246], [305, 261, 157, 246], [544, 261, 191, 246], [773, 273, 246, 234], [41, 517, 174, 246], [284, 517, 200, 246], [517, 664, 246, 99], [773, 664, 246, 99], [80, 773, 95, 246], [327, 773, 113, 246], [567, 773, 146, 246], [851, 773, 90, 246]];
-  let sheet,loading,pilot,turns;
-  const hasPilot=()=>!!pilot;
-  const frameCache=new Map();
-  function pilotFrame(i){
+  let sheet,loading;
+  const frameCache=new Map(),layers=new Map();
+  let outfit='',generation=0,images=[];
+  function wardrobe(items){
+    const keys=[items.kostym?'moon':items.tricko?'lagoon':'ochre'];
+    if(items.ciapka && !items.kostym)keys.push('cap');
+    if(items.okuliare)keys.push(items.kostym?'visor':'glasses');
+    return keys;
+  }
+  function dressed(items){return outfit===wardrobe(items).join('/');}
+  // Load only the worn layers. Keep the original painted figure usable if
+  // a request fails, and never apply late responses to a newer selection.
+  async function dress(items){
+    const keys=wardrobe(items),stamp=++generation;
+    for(const key of layers.keys())if(!keys.includes(key))layers.delete(key);
+    if(dressed(items))return true;
+    try{
+      const selected=await Promise.all(keys.map(key=>{
+        if(!layers.has(key))layers.set(key,MestoOstrov.picture('chodec-'+key));
+        return layers.get(key);
+      }));
+      if(stamp!==generation)return false;
+      for(const [i,image] of selected.entries()){
+        if(image.frames?.length!==1461 || !image.frames.every(rect=>{
+          if(!rect)return i>0;
+          const [x,y,w,h,l,t]=rect;
+          return x>=0 && y>=0 && l>=0 && t>=0 && w>0 && h>0 && x+w<=image.naturalWidth &&
+            y+h<=image.naturalHeight && l+w<=120 && t+h<=156;
+        }))throw Error('Neplatný atlas postavičky');
+      }
+      outfit=keys.join('/');images=selected;frameCache.clear();
+      return true;
+    }catch(error){
+      if(stamp===generation){layers.clear();outfit='';images=[];frameCache.clear();}
+      return false;
+    }
+  }
+  function walkerFrame(i){
     if(!frameCache.has(i)){
       const oldest=frameCache.size>=24?frameCache.keys().next().value:null;
-      const c=oldest===null?document.createElement("canvas"):frameCache.get(oldest);
+      const canvas=oldest===null?document.createElement('canvas'):frameCache.get(oldest);
       if(oldest!==null)frameCache.delete(oldest);
-      else {c.width=224;c.height=288;}
-      const j=i<181?i:i-181;
-      const ctx=c.getContext("2d",{willReadFrequently:true});
-      ctx.clearRect(0,0,224,288);
-      ctx.drawImage(i<181?pilot:turns,j%14*224,Math.floor(j/14)*288,224,288,0,0,224,288);
-      frameCache.set(i,c);
+      else {canvas.width=120;canvas.height=156;}
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.clearRect(0,0,120,156);
+      for(const image of images){
+        const rect=image.frames[i];
+        if(!rect)continue;
+        const [x,y,w,h,l,t]=rect;
+        ctx.drawImage(image,x,y,w,h,l,t,w,h);
+      }
+      frameCache.set(i,canvas);
     }
     return frameCache.get(i);
   }
@@ -25,20 +63,6 @@ const MestoKresba = (() => {
         .catch(error => { loading = null; throw error; });
     }
     return loading;
-  }
-  // Keep the published illustration usable while the walking animation loads.
-  // Optional images must never block the game, settings, or shop previews.
-  let pilotLoading;
-  function loadPilot(){
-    if(!pilotLoading){
-      pilotLoading=Promise.all([MestoOstrov.picture("pilot-postavicka"),MestoOstrov.picture("pilot-obrat")])
-        .then(([walk,extra])=>{
-          if(![walk,extra].every(image=>image.naturalWidth===14*224 && image.naturalHeight===13*288))return false;
-          pilot=walk;turns=extra;
-          return true;
-        }).catch(()=>{pilotLoading=null;return false;});
-    }
-    return pilotLoading;
   }
   function oval(c,x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
@@ -961,9 +985,9 @@ const MestoKresba = (() => {
     const {x,y,w,h}=window.MESTO_DATA.parts["STD/"+level+"/body"];
     active.pitch=[x+w*.5,y+h*(level===5?.405:.52)];
   }
-  function clipBehindRoofs(c,active,x,y,width,height){
+  function clipBehindRoofs(c,active,x,y,width,height,below){
     const left=Math.floor(x-width),right=Math.ceil(x+width);
-    const top=Math.floor(y-height-2),bottom=Math.ceil(y+1);
+    const top=Math.floor(y-height-2),bottom=Math.ceil(y+below);
     const walls=[...active.facades.values()].filter(wall=>MestoChodza.behindRoof(wall,y) &&
       wall.x<right && wall.x+wall.w>left && wall.y<bottom && wall.y+wall.h>top);
     if(!walls.length)return;
@@ -1016,46 +1040,50 @@ const MestoKresba = (() => {
     frame.drawImage(body,0,0);return frame.canvas;
   }
   function pedestrianFrame(pose,items){
+    const scale=MestoChodza.scaleAt(pose.y),width=95*scale;
+    if(dressed(items) && pose.cell!=null)
+      return {image:walkerFrame(pose.cell),width,scale:scale*2,w:120,h:137,animated:true};
     const tileImage=tile(items.kostym?13:12,items);
-    const width=8.2*Math.max(.70,Math.min(1.15,.68+pose.y*.00065));
-    if(pilot && pose.cell!=null)
-      return {image:pilotFrame(pose.cell),width,scale:width/95,w:224,h:267,trial:true};
     const image=pose.wave==null?tileImage:wavingSprite(tileImage,pose.wave,items.kostym);
     return {image,width,scale:width/tileImage.width,w:tileImage.width,h:tileImage.height};
   }
   function hitPedestrian(active,pose,wx,wy,padding,object){
     if(!sheet || !active?.options || !pose)return false;
-    const {image,scale,w,h,trial}=pedestrianFrame(pose,active.options.items);
-    const px=(wx-pose.x-(pose.offset||0))*pose.facing/scale+w/2,py=(wy-pose.y)/scale+h;
+    const {image,scale,w,h,animated}=pedestrianFrame(pose,active.options.items);
+    const px=(wx-pose.x-(pose.offset||0))*pose.facing/scale+w/2,py=(wy-pose.y-(pose.lift||0))/scale+h;
     function visible(x,y){
       for(const wall of active.facades.values()){
         if(MestoChodza.behindRoof(wall,pose.y) && active.wallHit(wall,x,y))return false;
       }
       return true;
     }
-    if(px>=0 && px<image.width && py>=0 && py<(trial?image.height:h) &&
+    if(px>=0 && px<image.width && py>=0 && py<(animated?image.height:h) &&
       image.getContext("2d").getImageData(Math.floor(px),Math.floor(py),1,1).data[3]>64 && visible(wx,wy))return true;
     // Padding only claims bare ground. A nearby house or decoration keeps its own target.
-    if(object || Math.abs(wx-pose.x)>Math.max((trial?95:w)*scale/2,padding) ||
-      Math.abs(wy-(pose.y-(trial?246:h)*scale/2))>Math.max((trial?246:h)*scale/2,padding))return false;
+    if(object || Math.abs(wx-pose.x)>Math.max((animated?47.5:w)*scale/2,padding) ||
+      Math.abs(wy-(pose.y-(animated?123:h)*scale/2))>Math.max((animated?123:h)*scale/2,padding))return false;
     return [0.24,0.60,0.86].some(height=>visible(pose.x,pose.y-height*h*scale));
   }
   function pedestrian(c,pose,items,active){
     const {x,y,facing,stride,target}=pose;
-    const {image,width,scale,w,h,trial}=pedestrianFrame(pose,items);
+    const {image,width,scale,w,h,animated}=pedestrianFrame(pose,items);
     const phase=Math.sin(stride*.50);
     if(target){
       c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
       c.beginPath();c.ellipse(target[0],target[1],3.7,1.8,0,0,2*Math.PI);c.stroke();c.restore();
     }
     c.save();
-    if(active.facades)clipBehindRoofs(c,active,x,y,Math.max(width,(image.width-w/2)*scale),h*scale);
-    if(trial){
-      c.translate(x+(pose.offset||0),y);c.scale(facing*scale,scale);
+    if(active.facades)clipBehindRoofs(c,active,x,y,Math.max(width,(image.width-w/2)*scale)+1,h*scale+1,animated?5:1);
+    if(animated){
+      c.translate(x+(pose.offset||0),y+(pose.lift||0));c.scale(facing*scale,scale);
       const shade=c.createRadialGradient(0,0,0,0,0,1);
       shade.addColorStop(0,active.night?"rgba(23,18,34,.49)":"rgba(67,36,19,.43)");
       shade.addColorStop(1,"rgba(67,36,19,0)");
-      c.save();c.scale(pose.cell>0 && pose.cell<=60?54:45,8.2);c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+      c.save();
+      const direction=pose.heading||0;
+      const stretch=pose.walking?Math.abs(Math.sin(direction)):0;
+      c.rotate(pose.walking?Math.atan2(25/59*Math.cos(direction),Math.abs(Math.sin(direction))):0);
+      c.scale(pose.walking?16+stretch*13:22,pose.walking?9-stretch*4.5:5.25);c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
       c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
       c.drawImage(image,-w/2,-h);c.restore();return;
     }
@@ -1469,5 +1497,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,hasPilot,loadPilot,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian};
+  return {load,dress,dressed,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian};
 })();

@@ -180,80 +180,121 @@ const MestoChodza = (() => {
     const start=nearest(open,...origin,28);
     return start<0?new Uint8Array(open.length):flood(open,start);
   }
+  // Distances for the rig are measured on the pavement, not the screen.
+  // The mapped fountain rim has radii 59 and 25. One gait has two footfalls.
+  const depth=25/59, cycle=175.8173081863607, sector=Math.PI/8, transition=.35;
+  const scaleAt=y=>8.2*Math.max(.70,Math.min(1.15,.68+y*.00065))/95;
+  const deltaAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   function create() {
-    let grid=null, path=[], index=0, target=null, stride=0, facing=1;
+    let grid=null,path=[],index=0,target=null,stride=0;
     let [x,y]=origin;
-    let wave=null;
-    // The fountain pilot is limited to the unmodified explorer on the square.
-    // One world unit is converted to the authored pose scale only once.
-    const cycle=175.8173081863607, transition=.35;
-    let pilot=false, trial=false, entering=0, stopping=0, stopPhase=0, distance=0;
-    function setPilot(on) {
-      if(pilot===on)return;
-      pilot=on;trial=false;entering=stopping=distance=0;
+    let wave=null,phase=0,heading=0,entering=0,stopping=0,pivot=null;
+    function direction(){
+      const [a,b]=path[index];
+      return Math.atan2(a-x,(b-y)/depth);
     }
-    const onSquare=(a,b)=>a>=652 && a<=935 && b>=482 && b<=507;
-    const size=()=>8.2*Math.max(.70,Math.min(1.15,.68+y*.00065))/95;
+    // Estimate how far the current shoe would slide if the path changed
+    // tangent under it. A planted turn replaces only the unsafe bends.
+    function plantFor(next){
+      const angle=Math.abs(deltaAngle(heading,next));
+      if(angle<.03)return false;
+      const t=((Math.round(phase)+8)%16)/32;
+      const lever=Math.hypot(13.8,Math.abs(.25-t)*cycle);
+      // The heel-to-toe weight transfer allows less correction than single support.
+      const limit=t<.125 || t>.40625 ? .18 : .28;
+      return angle>sector || 2*Math.sin(angle/2)*lever*scaleAt(y)>limit;
+    }
     function pose(){
-      const state={x,y,facing,stride,target,wave};
-      if(!pilot || (!trial && (target || !onSquare(x,y))))return state;
-      const frame=distance*60/cycle;
-      const q=Math.round(frame);
-      const intro=61, stop=83, waveStart=127;
-      // Every third walk frame has a turn into a two-foot stance. Reverse
-      // that same turn to return from a greeting to the paused stride.
-      function settleFrame(phase,u) {
-        const a=Math.round(phase/3)%20, mix=Math.min(1,Math.max(0,u));
-        if(a===0 || a===10)return stop+(a===10?22:0)+Math.round(21*mix);
-        const j=Math.round(11*mix);
-        if(j===0)return 1+Math.round(phase)%60;
-        if(j===11)return 0;
-        return 181+10*(a-1-(a>10?1:0))+j-1;
+      const state={x,y,stride,target,wave,turning:stopping>0 || !!pivot,phase,heading};
+      // Both the greeting and a normal stop plant the feet before facing the player.
+      let amount=entering?1-entering/transition:stopping?stopping/transition:target?1:0;
+      // Gather the feet before reversing in place. Keep the requested
+      // turning arc instead of routing that turn through the front view.
+      if(pivot){
+        const edge=Math.min(pivot.elapsed,transition-pivot.elapsed)/transition;
+        amount=1-.5*Math.min(1,edge/.3);
       }
-      let cell=0, offset=0;
-      if(wave!==null){
-        const edge=Math.min(wave,1-wave), turn=.195;
-        if(trial && target && edge<turn){
-          const u=edge/turn;
-          cell=entering>0?intro+Math.round(21*(1-entering/transition)*(1-u)):settleFrame(frame,u);
-        }else if(stopping>0 && wave<turn){
-          cell=settleFrame(stopPhase,1-(1-wave/turn)*stopping/transition);
-        }else{
-          const start=trial && target || stopping>0?turn:0, end=trial && target?1-turn:1;
-          cell=waveStart+Math.round(53*Math.min(1,Math.max(0,(wave-start)/(end-start))));
+      if(wave!=null){
+        const edge=.20, start=target || stopping?edge:0,end=target?1-edge:1;
+        if(wave>=start && wave<=end){
+          return {...state,cell:657+Math.round(35*(wave-start)/(end-start)),facing:1};
         }
-      }else if(entering>0)cell=intro+Math.round(21*(1-entering/transition));
-      else if(stopping>0)cell=settleFrame(stopPhase,1-stopping/transition);
-      else if(trial && target){
-        cell=1+q%60;
-        // Correct for fractional distance between two atlas frames. Only art moves.
-        offset=(q-frame)*cycle/60*size()*facing;
+        amount*=wave<start?1-wave/edge:1-(1-wave)/edge;
       }
-      return {...state,cell,offset,turning:stopping>0,phase:frame};
+      const turn=Math.min(1,amount/.49);
+      const angle=heading*turn;
+      const bearing=Math.round(Math.abs(angle)/sector);
+      const facing=angle<0?-1:1;
+      const base=bearing*73;
+      // Mirroring swaps the feet. Add a half cycle to keep the same supporting leg.
+      const frame=(phase+(facing<0?16:0))%32;
+      const q=Math.round(frame), walkCell=base+q%32;
+      if(amount<1 || !target){
+        const plant=Math.max(0,Math.min(6,Math.round((1-amount)*12)));
+        const cell=plant===6?base+72:plant===0?walkCell:base+32+(Math.round(frame/4)%8)*5+plant-1;
+        return {...state,cell,facing};
+      }
+      // Correct between sampled frames and bearings at the load-bearing shoe.
+      // During double support blend the old contact into the new one.
+      const fine=Math.round(4*Math.abs(heading)/sector);
+      const sc=scaleAt(y), sampled=sector*fine*facing/4;
+      const row=fine%4===0 ? base : 693+(fine-1-Math.floor(fine/4))*32;
+      const dx=Math.sin(heading),dy=Math.cos(heading);
+      const ax=dx-Math.sin(sampled),ay=dy-Math.cos(sampled);
+      let along=0,side=0,total=0;
+      for(const leg of [-1,1]){
+        const t=(q+8+(leg>0?16:0))%32/32;
+        if(t>=.60)continue;
+        const weight=Math.min(1,t/.10,(.60-t)/.10);
+        // Contact moves from the heel (-10) to the ball of the foot (+25) in rig units.
+        along+=weight*((.25-t)*cycle+(t<.10?-10:t>.415?25:0));
+        side+=weight*leg*13.8*facing;
+        total+=weight;
+      }
+      const residual=(q-frame)*cycle/32;
+      const offset=sc*(residual*dx+(along*ax+side*ay)/total);
+      const lift=sc*depth*(residual*dy+(along*ay-side*ax)/total);
+      return {...state,cell:row+q%32,facing,walking:true,offset,lift};
     }
     function greet(still=false){wave=still ? .5 : 0;}
     function finishWave(){if(wave!==null && !target)stopping=0;wave=null;}
+    // A redirect starts inside a cell. Check the exact first segment before
+    // skipping that cell's centre, avoiding back-steps without cutting corners.
+    function clearStart(to){
+      const vx=to[0]-x,vy=to[1]-y;
+      const sx=Math.sign(vx),sy=Math.sign(vy);
+      let id=idAt(x,y);
+      const end=idAt(...to);
+      const stepX=vx?cell/Math.abs(vx):Infinity,stepY=vy?cell/Math.abs(vy):Infinity;
+      let tx=vx?((Math.floor(x/cell)+(sx>0))*cell-x)/vx:Infinity;
+      let ty=vy?((Math.floor(y/cell)+(sy>0))*cell-y)/vy:Infinity;
+      while(id!==end){
+        const crossX=tx<=ty+1e-10,crossY=ty<=tx+1e-10;
+        if(crossX && crossY && (!grid[id+sx] || !grid[id+sy*cols]))return false;
+        if(crossX){id+=sx;tx+=stepX;}
+        if(crossY){id+=sy*cols;ty+=stepY;}
+        if(!grid[id])return false;
+      }
+      return true;
+    }
     function go(tx,ty,radius) {
       if(!grid || !grid[idAt(x,y)])return false;
       const end=nearest(grid,tx,ty,radius);
       if(end<0)return false;
-      const start=idAt(x,y), via=flood(grid,start), route=[];
+      const start=idAt(x,y),via=flood(grid,start),route=[];
       if(!via[end])return false;
       for(let id=end;id!==start;id-=offsets[via[id]-1])route.push(id);
-      // Start at the centre of the current cell before turning, even when redirected mid-step.
-      route.push(start);path=corners(grid,route.reverse());index=0;target=point(end);
-      const sign=Math.sign(target[0]-x)||facing;
-      const continuing=trial && !stopping && sign===facing;
-      trial=pilot && Math.abs(target[0]-x)>.1 &&
-        path.every(([a,b])=>onSquare(a,b) && Math.abs(b-y)<1.55);
-      // A new tap within the same row must not cause a back-step to
-      // the centre of the current grid cell before the first full step.
-      if(trial && path.length===2 && Math.floor(y/cell)===Math.floor(target[1]/cell))path.shift();
-      stopping=0;
-      if(!continuing || !trial){
-        entering=trial?transition:0;distance=0;
-        if(trial)facing=sign;
-      }
+      route.push(start);
+      const moving=target && wave===null;
+      path=corners(grid,route.reverse());index=0;target=point(end);
+      if(path.length>1 && clearStart(path[1]))index++;
+      if(Math.hypot(x-target[0],y-target[1])<1e-7){settle();return true;}
+      const next=direction();
+      if(!moving){
+        heading=next;phase=0;entering=transition;stopping=0;pivot=null;
+      }else if(plantFor(next)){
+        pivot={from:heading,to:next,elapsed:0};entering=0;
+      }else pivot=null;
       return true;
     }
     function setStreets(next) {
@@ -270,7 +311,7 @@ const MestoChodza = (() => {
     function settle() {
       if(target)[x,y]=target;
       path=[];index=0;target=null;stride=0;
-      trial=false;entering=stopping=distance=0;
+      entering=stopping=phase=heading=0;pivot=null;
     }
     function advance(dt) {
       if(wave!==null){
@@ -282,26 +323,39 @@ const MestoChodza = (() => {
       if(entering>0){
         const elapsed=Math.min(dt,entering);
         entering-=elapsed;dt-=elapsed;
-        if(dt<1e-8)return;
       }
-      const unit=size();
-      let budget=dt*(trial?unit*cycle:40+Math.max(0,y-180)*.095);
-      while(target && index<path.length && budget>0){
-        const [px,py]=path[index],vx=px-x,vy=py-y,len=Math.hypot(vx,vy);
-        const step=Math.min(len,budget);
-        if(Math.abs(vx)>.05)facing=Math.sign(vx);
-        if(len){x+=step*vx/len;y+=step*vy/len;stride+=step;if(trial)distance+=step/unit;}
-        budget-=step;
-        if(step===len)index++;
-      }
-      if(target && index===path.length){
-        const turn=trial;
-        stopPhase=60*distance/cycle;
-        settle();
-        if(turn)stopping=transition;
+      while(target && dt>1e-8){
+        if(pivot){
+          const t=Math.min(dt,transition-pivot.elapsed);
+          pivot.elapsed+=t;dt-=t;
+          const u=pivot.elapsed/transition;
+          const blend=Math.min(1,Math.max(0,(u-.21)/.58));
+          heading=pivot.from+deltaAngle(pivot.from,pivot.to)*blend*blend*(3-2*blend);
+          heading=Math.atan2(Math.sin(heading),Math.cos(heading));
+          if(u>=1-1e-8){heading=pivot.to;pivot=null;}
+          continue;
+        }
+        const [px,py]=path[index],vx=px-x,vy=py-y;
+        const length=Math.hypot(vx,vy/depth),speed=cycle*scaleAt(y);
+        const travel=Math.min(length,speed*Math.min(1/60,dt)),time=travel/speed;
+        if(length>0){
+          const turn=deltaAngle(heading,direction()),limit=4*Math.PI*time;
+          heading+=Math.max(-limit,Math.min(limit,turn));
+          heading=Math.atan2(Math.sin(heading),Math.cos(heading));
+          x+=travel*vx/length;y+=travel*vy/length;
+          stride+=travel;phase=(phase+32*travel/speed)%32;dt-=time;
+        }
+        if(travel>=length){
+          x=px;y=py;index++;
+          if(index===path.length){
+            target=null;path=[];index=0;stride=0;stopping=transition;
+          }else if(plantFor(direction())){
+            pivot={from:heading,to:direction(),elapsed:0};
+          }
+        }
       }
     }
-    return {setStreets,go,advance,settle,greet,finishWave,pose,setPilot};
+    return {setStreets,go,advance,settle,greet,finishWave,pose};
   }
-  return {streets,create,behindRoof};
+  return {streets,create,behindRoof,scaleAt};
 })();
