@@ -30,9 +30,9 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   function tr(sk,en){return hernyText(read().nastavenia,sk,en);}
   function name(pair){return tr(...pair);}
   function money(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
-  async function commit(change){
+  async function commit(change,durable=false){
     if(saving)return;saving=true;
-    try{return await write(change);}finally{saving=false;render();}
+    try{return await write(change,durable);}finally{saving=false;render();}
   }
   function purchase(type,id,method,price,expected){
     return ()=>commit(st=>MestoStavba.buy(st.priebeh,{type,id,method,price,expected}));
@@ -47,12 +47,51 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     button.dataset.cataloguePurchase=id+":"+method;
     return button;
   }
+  let trackMessage="",trackCooldown=false;
+  function refreshTrackPrice(){
+    const button=document.getElementById("draha-kupit");
+    if(!button)return;
+    const state=read(),offer=MestoDraha.quote(state);
+    if(!offer?.ready||String(offer.level)!==button.dataset.level){button.disabled=true;return;}
+    button.textContent=MestoDraha.text(kodRozhrania(state.nastavenia)).price(offer);
+    button.disabled=trackCooldown||!offer.affordable;
+  }
+  function trackProgress(host,state,city,rules,offer,code){
+    const words=MestoDraha.text(code),box=node("div",undefined,"draha-postup");
+    if(trackMessage){
+      const status=node("strong",trackMessage);
+      status.setAttribute("role","status");box.append(status);
+    }
+    if(offer){
+      box.append(node("strong","L"+(offer.level+1)+" · "+words.steps+" "+offer.done+"/"+offer.steps));
+      if(!offer.ready){
+        const daily=state.priebeh.denneOdmeny;
+        const limit=daily?.datum>=miestnyDatum()&&daily.kroky>=rules.stropKrokov;
+        box.append(node("span",limit?words.limit:words.answers+" "+(city.partial.draha||0)+"/"+rules.prahKroku));
+      }else{
+        const button=action(words.price(offer),async()=>{
+          if(saving||trackCooldown)return;
+          button.disabled=true;
+          const result=await commit(st=>MestoDraha.buy(st,offer),true);
+          if(panel.mode!=="school"||selection?.vetva!=="draha")return;
+          trackMessage=result?.vysledok==="ulozene"?words.success(offer.level+1):words.error;
+          trackCooldown=true;
+          setTimeout(()=>{trackCooldown=false;refreshTrackPrice();},1000);
+          render();
+        },!offer.affordable||trackCooldown);
+        button.id="draha-kupit";button.dataset.level=offer.level;box.append(button);
+      }
+    }
+    host.append(box);
+  }
   function learn(state,city,body,route){
     const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
     if(subject){
       const id=subject, rec=MestoPredmety.stateFor(state.priebeh,id);
       const branch=route.vetva, choice=selection;
       const rules=pravidlaOdmenMatematiky(rec);
+      const track=branch==="draha"&&MestoDraha.quote(state);
+      if(track||branch==="draha"&&trackMessage)trackProgress(body,state,city,rules,track,code);
       const current=change=>commit(st=>
         subject===id && selection===choice && MestoStavba.sameRoute(MestoStavba.route(st,id,branch),route)
           ? change(st) : null);
@@ -80,6 +119,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
           task.append(retry);return "dalsia";
         }
         const answer=async value=>{
+          trackMessage="";
           const snap=await current(st=>MestoPredmety.submit(st,id,pending.token,value,miestnyDatum(),q.task.idOtazky,branch));
           const f=snap?.stav.priebeh.ucivo?.[id]?.feedback;
           if(f?.id===pending.token && ["ulozene","docasne"].includes(snap.vysledok)){
@@ -142,7 +182,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       const stavia=MestoStavba.ciele(state).some(goal=>goal.vetva===branch && goal.id!=="k-parkom");
       const expansion=branch==="auto"&&garageExpansion();
       const level=expansion?"L"+(expansion.level+1)+" · "+expansion.done+"/"+expansion.steps+" · ":"";
-      body.append(node("p",level+(stavia||expansion&&!expansion.ready ? stavba+" · "+bonus : bonus)));
+      body.append(node("p",level+(!track&&(stavia||expansion&&!expansion.ready) ? stavba+" · "+bonus : bonus)));
       return hint;
     }
   }
@@ -487,7 +527,12 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       window.aktivnyOstrov.focusSite(goal.id);
     openQuestions(state.priebeh.prvyDom!=null?"matematika":goal.predmet,goal.vetva);
   }
-  function openQuestions(predmet,vetva){
+  function openTrack(){
+    const state=read();
+    if(panel.mode||!MestoDraha.quote(state))return;
+    openQuestions(MestoStavba.subjectFor("draha",MestoPredmety.settings(state)),"draha",true);
+  }
+  function openQuestions(predmet,vetva,fromRace=false){
     if(saving)return;
     if(predmet==="matematika"){
       if(dialog.open)dialog.close();
@@ -495,10 +540,13 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     }
     const route=MestoStavba.route(read(),predmet,vetva);
     if(!route)return;
-    subject=predmet;selection=route;
+    subject=predmet;selection=route;trackMessage="";
     const garage=vetva==="auto"&&MestoGarazL1.showConstruction();
-    panel.show("school",()=>{clearTimeout(timer);subject=null;selection=null;},
-      garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
+    panel.show("school",()=>{
+      clearTimeout(timer);subject=null;selection=null;
+      if(fromRace)location.replace("../preteky/index.html");
+    },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
+    if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     render();
     commit(st=>selection===route && MestoStavba.sameRoute(MestoStavba.route(st,predmet,vetva),route)
       ? MestoPredmety.open(st,predmet,vetva) : null);
@@ -676,6 +724,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     }
   }
   function wallet(){
+    refreshTrackPrice();
     if(!dialog.open)return;
     const state=read();
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
@@ -684,7 +733,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
-  return {render,wallet,garageExpansion,expandGarage,catalogue(host,section,preview){
+  return {render,wallet,openTrack,garageExpansion,expandGarage,catalogue(host,section,preview){
     const state=read(),city=MestoStavba.city(state.priebeh);
     (section==="plots"?plots:upgrades)(state,city,host,preview);
   }};

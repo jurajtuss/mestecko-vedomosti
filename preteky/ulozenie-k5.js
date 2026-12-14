@@ -67,9 +67,19 @@ const K5Save=(()=>{
       },{profile:s,day:d,locked});
     });
   }
+  function buyTrack(offer){
+    return atomic((_round,_saveRound,{profile})=>{
+      const priebeh=MestoDraha.buy(profile,offer);
+      if(!priebeh)return {ok:false};
+      const next={...profile,revizia:profile.revizia+1,priebeh};
+      if(!platnyHernyStav(next))return {reason:"storage"};
+      save(PROFILE,next);
+      return {ok:true};
+    });
+  }
   function uiLocale(){
    const n=raw()?.nastavenia, code=n?.jazykRozhrania??n?.jazyk;
    return typeof K7Text!=="undefined"&&K7Text.known(code)?code:jazykZariadenia();
   }
-  return {PROFILE,PICK,RACE,get,raw,platform,pick,access,atomic,cupStatus,uiLocale};
+  return {PROFILE,PICK,RACE,get,raw,platform,pick,access,atomic,buyTrack,cupStatus,uiLocale};
 })();

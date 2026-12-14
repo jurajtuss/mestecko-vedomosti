@@ -133,3 +133,15 @@ body[data-k5-state=finish] #rank .rank-cell{font-size:12px;padding:3px 6px}
 }
 #charge[data-full=true]{color:#102f35}
 #nitro-now:before{content:"";display:inline-block;background:currentColor;clip-path:polygon(47% 0,100% 0,65% 37%,100% 37%,15% 100%,37% 54%,0 54%);width:.7em;height:1em;vertical-align:-.1em;margin-right:.35em}
+
+#track-upgrade{background:linear-gradient(#216d60,#125349);color:#fffbe9;border-color:#ffe096;box-shadow:0 3px #8e6531;min-height:46px;max-width:100%;padding:7px 16px;line-height:1.25}
+#track-upgrade small{display:block;color:#ffebac;margin-top:2px;font-size:.88em}
+#track-upgrade:disabled{opacity:1;background:#475f59;box-shadow:none}
+#track-message{font-size:.92em;font-weight:700;color:#175846}
+#track-message:not(:first-child){margin-top:7px}
+@media (max-height:620px) and (orientation:landscape){
+ #ready>*+*{margin-top:5px}
+ #ready h2{font-size:1.12em}
+ #ready p:last-child{margin-top:0}
+ #track-upgrade{padding:4px 10px}
+}

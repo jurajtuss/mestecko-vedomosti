@@ -53,7 +53,11 @@
   FactoryWorkshop.bind(() => stav, ulozitMinihru);
   PortGame.bind(() => stav, ulozitMinihru);
   const stavebnyPanel=pripravitStavebnyPanel({
-    panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async change=>{const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));vykreslit(snap);return snap;},
+    panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
+      const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):
+        await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));
+      vykreslit(snap);return snap;
+    },
     math:()=>sAkciou("matematika")[0].click()
   });
   MestoGarazL1.bind?.(async (change,model)=>{
@@ -530,6 +534,7 @@
     }
   }
   if(!document.hidden) await income("enter");
+  if(new URLSearchParams(location.search).get("draha")==="preteky")stavebnyPanel.openTrack();
   setInterval(()=>income("tick"),20000);
   document.addEventListener("visibilitychange",()=>income(document.hidden?"leave":"enter"));
   window.addEventListener("pagehide",()=>income("leave"));

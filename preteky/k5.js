@@ -14,6 +14,42 @@
   for(const b of $("responses").querySelectorAll("button"))b.disabled=blocked||r?.phase==="feedback";
  }
  function message(text) {fill("save-error",text);shown("save-error",!!text);}
+ let trackStatus="",trackCooldown=false,canUpgrade=false;
+ function gateTrack(){
+  $("track-upgrade").disabled=busy||trackCooldown||!canUpgrade;
+ }
+ function trackCard(host){
+  shown("track-card",false);
+  if(!host)return;
+  const offer=MestoDraha.quote(K5Save.raw()),words=MestoDraha.text(K5Save.uiLocale());
+  if(!offer&&!trackStatus)return;
+  const card=$("track-card"),button=$("track-upgrade");
+  if(host==="ready")$("start").after(card);
+  else $(host).append(card);
+  shown("track-card",true);shown("track-upgrade",!!offer);
+  fill("track-message",trackStatus);shown("track-message",!!trackStatus);
+  if(!offer)return;
+  fill("track-title",words.title+" · L"+(offer.level+1));
+  fill("track-detail",words.steps+" "+offer.done+"/"+offer.steps+(offer.ready?" · "+words.price(offer):" →"));
+  canUpgrade=!offer.ready||offer.affordable;
+  gateTrack();
+  button.onclick=async()=>{
+   if(busy||button.disabled)return;
+   if(!offer.ready){location.replace("../hra/index.html?draha=preteky");return;}
+   busy=true;gateTrack();$("start").disabled=true;
+   try{
+    const result=await K5Save.buyTrack(offer).catch(()=>({reason:"storage"}));
+    trackStatus=result.ok?words.success(offer.level+1):result.reason==="storage"?t("storage"):words.error;
+    // A double tap on a completed tier must not buy the next one.
+    trackCooldown=true;
+    setTimeout(()=>{trackCooldown=false;gateTrack();},1000);
+    await refresh();
+   }finally{
+    busy=false;gateTrack();
+    if(!bad&&!r)$("start").disabled=!gfx;
+   }
+  };
+ }
  function noGo(reason){
   if(!reason)return;
   loading++;bad=reason;shown("race-progress",false);cancelAnimationFrame(frame);frame=0;animation=null;
@@ -21,6 +57,7 @@
   shown("race-layout",false);shown("notice",true);
   fill("notice-copy",t(reason)||t("invalid"));
   shown("clear",reason!=="day-locked"&&K5Race.canClear(K5Save.get(K5Save.RACE)));
+  trackCard(["day-locked","no-pick","bad-pick","sold"].includes(reason)?"notice":null);
   $("notice-title").focus({preventScroll:true});
   document.body.dataset.k5State="blocked";document.body.dataset.k5Reason=reason;
  }
@@ -92,6 +129,8 @@
   fill("race-progress","L"+level+(r?" · "+(r.index+1)+" / 10":""));
   for(const id of ["ready","question","travel","finish"])shown(id,false);
   message("");
+  if(r&&r.phase!=="finish")trackStatus="";
+  trackCard(!r?"ready":r.phase==="finish"?"finish":null);
   RacePanel.status(r);
   document.body.dataset.k5State=r?.phase??"ready";delete document.body.dataset.k5Reason;
   if(!r){
@@ -204,7 +243,7 @@
  async function act(action,value=null){
   if(busy)return;
   if(!gfx&&action!=="end")return;
-  busy=true;
+  busy=true;gateTrack();
   if(action==="drive"&&r?.index===9)gfx?.enableSound?.();
   if(action==="new"){$("start").disabled=true;$("start").setAttribute("aria-busy","true");}
   try{
@@ -215,7 +254,7 @@
    if(result.reason==="storage"){message(t("storage"));if(action==="next"){shown("next",true);$("next").focus({preventScroll:true});}return;}
    noGo(result.reason);
   }finally{
-   busy=false;
+   busy=false;gateTrack();
    if(action==="new")$("start").removeAttribute("aria-busy");
    // Ending a round often reuses the loaded scene. No load callback
    // remains to unlock Start after the busy flag is cleared.

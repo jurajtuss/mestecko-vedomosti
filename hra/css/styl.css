@@ -1125,3 +1125,12 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
   .pokrok-hlava-horna {align-items:flex-start;}
 }
 
+
+#skolska-uloha .draha-postup {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:.25rem .55rem;padding:.42rem .6rem;margin:.25rem 0 .45rem;
+  font-size:.88rem;color:#184d41;background:#e6efdf;border:1px solid #a9bf9f;border-radius:.65rem;
+}
+.draha-postup [role=status] {flex-basis:100%;}
+#draha-kupit {min-height:44px;background:#17594c;color:#fff9e6;font-weight:700;}
+#draha-kupit:disabled {background:#475f59;opacity:1;}
