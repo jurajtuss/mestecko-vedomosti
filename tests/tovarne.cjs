@@ -73,12 +73,41 @@ const taps=example("F2");
 delete taps.cells[28];delete taps.cells[27];
 assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[28]}));
 assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[28,27]}));
+// A child can stop on the last free tile below the filler. No hidden final tap.
+assert.equal(taps.cells[27].dir,3);
+assert.ok(R.simulate("F2",taps).ok);
 assert.ok(R.edit(taps,"F2",{type:"beltPath",path:[27,19]}));
 assert.equal(taps.cells[28].entry,1);
 assert.ok(R.simulate("F2",taps).ok);
+for(const path of [[28,27],[20,28,27],[20,28,27,19],[20,28,36,35,27]]){
+  const f=example("F2");
+  delete f.cells[28];delete f.cells[27];
+  assert.ok(R.edit(f,"F2",{type:"beltPath",path}));
+  const result=R.simulate("F2",f);
+  assert.ok(result.ok,JSON.stringify(result.error));
+  assert.deepEqual(Array.from(result.trace.filter(e=>e.pos===23),e=>e.piece),[1,2,3]);
+  assert.equal(result.trace.filter(e=>e.piece===2 && e.pos===20).length,2);
+}
+const oldBear=example("F2");
+oldBear.cells[27]={kind:"belt",entry:2,dir:2};
+const saved=JSON.stringify(oldBear),fault=R.simulate("F2",oldBear).error;
+assert.equal(fault.key,"turnBear");
+assert.equal(fault.pos,27);assert.equal(fault.dir,3);
+assert.equal(JSON.stringify(oldBear),saved);
+assert.ok(R.edit(oldBear,"F2",{type:"rotate",at:fault.pos}));
+assert.ok(R.test(oldBear,"F2",500).ok);
+assert.equal(oldBear.time,500);
+const spare=R.state({},"F2");spare.groups=2;
+spare.cells[19]={kind:"fill",dir:0};
+assert.ok(R.edit(spare,"F2",{type:"beltPath",path:[28,27]}));
+assert.equal(spare.cells[27].dir,2); // Not the inspector's return branch.
 for(let dir=0;dir<4;dir++){
   const plan={cells:{20:{kind:"check",dir}}},out=(dir+1)%4;
   assert.equal(R.beltEntry(plan,"F2",R.step(20,out)),out);
+  const fill=R.step(20,(dir+2)%4),below=R.step(20,out),end=R.step(fill,out);
+  plan.cells[fill]={kind:"fill",dir};
+  assert.ok(R.edit(plan,"F2",{type:"beltPath",path:[20,below,end]}));
+  assert.equal(plan.cells[end].dir,(dir+3)%4);
 }
 delete bear.cells[28];assert.equal(R.simulate("F2",bear).error.key,"returnBear");
 const bike=example("F3");bike.wheelBatch=1;assert.equal(R.simulate("F3",bike).error.key,"missingWheel");bike.wheelBatch=2;

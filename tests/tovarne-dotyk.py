@@ -53,10 +53,10 @@ def exercise(browser):
         return p.evaluate("([i,h])=>factoryPoint(i,h)",[i,h])
     def state():
         return p.evaluate("K5Save.raw().priebeh.tovarne3d.F1")
-    def place(k,i):
+    def place(k,i,factory="F1"):
         tap(k)
         p.touchscreen.tap(*point(i))
-        p.wait_for_function('([i,k])=>K5Save.raw().priebeh.tovarne3d.F1.cells[i]?.kind===k',arg=[i,k])
+        p.wait_for_function('([i,k,id])=>K5Save.raw().priebeh.tovarne3d[id].cells[i]?.kind===k',arg=[i,k,factory])
     def answer(correct):
         p.wait_for_selector('.fw-prompt')
         indexes=p.evaluate("""correct=>{
@@ -125,15 +125,70 @@ def exercise(browser):
     tap('unlock')
     answer(True)
     assert p.evaluate('picks.length===4 && picks.every((q,i)=>q.q.sourceLang==="sk"&&q.q.catalogueExact&&(!i||q.subject!==picks[i-1].subject))')
+    tap('unlock')
+    answer(True)
+    for i,k in enumerate(['cut','sew','fill','check','finish','bow'],17):
+        place(k,i,'F2')
+    tap('belt')
+    p.touchscreen.tap(*point(20,.4))
+    p.wait_for_selector('.fw-tools [data-action=belt][aria-pressed=true]')
+    for i in [28,27]:
+        p.touchscreen.tap(*point(i))
+        p.wait_for_function('i=>K5Save.raw().priebeh.tovarne3d.F2.cells[i]?.kind==="belt"',arg=i)
+    assert p.evaluate('K5Save.raw().priebeh.tovarne3d.F2.cells[27].dir===3')
+    # Recreate a pre-fix belt pointing left, and reopen the saved line.
+    for expected in [0,1,2]:
+        tap('rotate')
+        p.wait_for_function('dir=>K5Save.raw().priebeh.tovarne3d.F2.cells[27].dir===dir',arg=expected)
+    leave()
+    p.reload()
+    enter('F2')
+    tap('plan')
+    tap('run')
+    p.wait_for_selector('.fw-tile[data-pos="27"][data-error=true][data-selected=true]')
+    assert p.evaluate('!K5Save.raw().priebeh.tovarne3d.F2.active')
+    assert '↑' in p.locator('.fw-status').inner_text()
+    tap('rotate')
+    p.wait_for_function('K5Save.raw().priebeh.tovarne3d.F2.cells[27].dir===3')
+    tap('plan')
+    tap('run')
+    p.wait_for_function('!!K5Save.raw().priebeh.tovarne3d.F2.active')
+    assert p.evaluate('''() => {
+      const f=K5Save.raw().priebeh.tovarne3d.F2, events=FactoryRules.simulate("F2",f.active).trace;
+      return f.failures===0 && events.filter(e=>e.pos===23).map(e=>e.piece).join()==="1,2,3"
+        && events.filter(e=>e.piece===2 && e.pos===19).length===2
+        && events.filter(e=>e.piece===2 && e.pos===20).length===2;
+    }''')
+    print('PASS F2 inspector, return belt, reopened v7, repair, three bears and active line',flush=True)
     leave()
     p.reload()
     p.wait_for_selector('[data-game=F1]')
     assert p.evaluate('''() => {
       const s=K5Save.raw(),f=s.priebeh.tovarne3d;
-      return platnyHernyStav(s,7)&&f.F2.groups===1&&f.F1.groups===2&&!!f.F1.active&&!f.F1.cells[19]&&s.priebeh.mince===556;
+      return platnyHernyStav(s,7)&&f.F2.groups===2&&!!f.F2.active&&f.F1.groups===2&&!!f.F1.active&&!f.F1.cells[19]&&s.priebeh.mince===556;
     }''')
     assert not errors,errors
     print('PASS touch · unlocking, feedback, questions across F1/F2, 3D picking, drawing, plan, test, rebuild and reload v7')
+    # A rotated inspector may also be the endpoint of the incoming belt.
+    p.evaluate('''() => {
+      const s=K5Save.raw(), f=s.priebeh.tovarne3d.F2;
+      f.cells={}; f.rev++;
+      for (const [at,dir,kind="belt"] of [[17,0,"cut"],[18,0,"sew"],[19,0,"fill"],[20,0],
+           [12,3,"check"],[4,0],[5,0,"finish"],[6,0,"bow"],[7,1],[15,1],
+           [13,1],[21,1],[29,2],[28,2],[27,3]]) f.cells[at]={kind,dir};
+      if(!platnyHernyStav(s,7)||FactoryRules.simulate("F2",f).ok)throw Error("bad fixture");
+      localStorage.setItem(K5Save.PROFILE,JSON.stringify(s));
+    }''')
+    p.reload()
+    enter('F2')
+    tap('plan')
+    tap('belt')
+    for i in [20,12]:
+        p.locator('.fw-tile[data-pos="'+str(i)+'"]').tap()
+    p.wait_for_function('K5Save.raw().priebeh.tovarne3d.F2.cells[20].dir===3')
+    assert p.evaluate("FactoryRules.simulate('F2',K5Save.raw().priebeh.tovarne3d.F2).ok")
+    assert not errors,errors
+    print('PASS F2 belt into rotated inspector',flush=True)
     c.close()
 
 

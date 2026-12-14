@@ -33,6 +33,13 @@
 .fw-glyph{display:inline-block;line-height:1}
 .fw-dir,.fw-wire{position:absolute;font:bold clamp(10px,2.4vw,16px)/1 system-ui}
 .fw-dir{right:1px;bottom:1px;color:#234965}
+.fw-return,.fw-bear-belt{display:grid;place-items:center;pointer-events:none;background:#923b15;color:#ffdd70;border-radius:4px;width:1.12em;height:1.12em;font:bold clamp(14px,3vw,18px)/1 system-ui}
+.fw-return{position:absolute}
+.fw-bear-belt{margin:auto;background:#154c50;color:#fff9dd;font-size:clamp(17px,4vw,23px)}
+.fw-return[data-dir="0"]{right:0;top:50%;transform:translateY(-50%)}
+.fw-return[data-dir="1"]{bottom:0;left:50%;transform:translateX(-50%)}
+.fw-return[data-dir="2"]{left:0;top:50%;transform:translateY(-50%)}
+.fw-return[data-dir="3"]{top:0;left:50%;transform:translateX(-50%)}
 .fw-wire{left:1px;top:1px;background:#ffe69a;color:#68480d;border-radius:4px;padding:1px}
 .fw-dialog button[aria-pressed=true],.fw-question button[aria-pressed=true]{background:#c2e0d1;border:2px solid #286954}
 .fw-dialog .fw-primary,.fw-question .fw-primary{background:#226868;color:white;border:1px solid #1d5455;font-weight:700}

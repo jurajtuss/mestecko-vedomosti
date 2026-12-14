@@ -66,6 +66,25 @@ const FactoryRules = (() => {
     });
     return incoming.length===1?incoming[0]:null;
   }
+  // Only the inspector's side outlet may feed the filler from the side.
+  // Follow the actual belts, including those pending in the current stroke.
+  function bearInlet(cells,tip=null) {
+    const find=kind=>Number(Object.keys(cells).find(at=>cells[at].kind===kind));
+    const check=find("check"),fill=find("fill");
+    if(!cells[check] || !cells[fill])return null;
+    let dir=(cells[check].dir+1)%4,pos=step(check,dir);
+    const seen=new Set();
+    while(pos>=0 && !seen.has(pos)){
+      const part=cells[pos];
+      if(pos!==tip && part?.kind!=="belt")break;
+      const turn=direction(pos,fill);
+      if((tip===null || tip===pos) && turn>=0 && turn%2!==cells[fill].dir%2 && turn!==(dir+2)%4)
+        return {pos,dir:turn};
+      if(pos===tip || part.dir===(dir+2)%4)break;
+      seen.add(pos);dir=part.dir;pos=step(pos,dir);
+    }
+    return null;
+  }
   // Validate the entire stroke before editing. A route may start or end at a machine.
   function layBelt(f,id,path) {
     if(!Array.isArray(path)||!path.length||path.length>count||new Set(path).size!==path.length)return false;
@@ -93,7 +112,9 @@ const FactoryRules = (() => {
           const next=step(at,d),target=f.cells[next];
           return next>=0&&next!==path[i-1]&&(endpoints[id][next]==="exit" || (target && target.kind!=="belt" && target.dir===d));
         });
-        if(targets.length===1)dir=targets[0];
+        const inlet=id==="F2" && bearInlet({...f.cells,...edits},at);
+        if(inlet)dir=inlet.dir;
+        else if(targets.length===1)dir=targets[0];
       }
       edits[at]={kind:"belt",dir,...(entry!=null?{entry}:{})};
     }
@@ -195,6 +216,12 @@ const FactoryRules = (() => {
         const start=trace.length;
         follow(16,["cut","sew",...middle,"finish","bow"],"source");
         for(let j=start;j<trace.length;j++)trace[j].piece=i+1;
+      }
+      // Old saves may point past the filler. Mark the belt the player can
+      // turn, leaving the saved layout and the last working line untouched.
+      if(error && trace.at(-1)?.product==="underfilled"){
+        const inlet=bearInlet(f.cells);
+        if(inlet && f.cells[inlet.pos].dir!==inlet.dir)error={key:"turnBear",...inlet};
       }
     }
     if(id==="F3" || id==="F4"){

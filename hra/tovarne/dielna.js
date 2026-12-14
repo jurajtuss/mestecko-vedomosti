@@ -124,7 +124,8 @@ const FactoryWorkshop = (() => {
           tap(s,locations.get(k));return;
         }
         s.tool=k==="wire" && s.tool===k?null:k;s.moving=false;s.selected=null;s.beltTail=null;
-        status(s,t(s.tool===null?"selectTile":k==="wire"?"wireHelp":k==="belt"?"guideBelt":"chooseCell"));render(s);
+        const bearBelt=s.id==="F2" && k==="belt" && locations.has("check") && locations.has("fill");
+        status(s,t(s.tool===null?"selectTile":k==="wire"?"wireHelp":bearBelt?"hintBear":k==="belt"?"guideBelt":"chooseCell"));render(s);
       },"fw-part");
       b.dataset.built=String(built);
       b.setAttribute("aria-pressed",String(built?locations.get(k)===s.selected:s.tool===k));s.tools.append(b);
@@ -169,7 +170,7 @@ const FactoryWorkshop = (() => {
       const sign=c?.kind==="belt"?arrows[c.dir]:"·";
       if(c && c.kind!=="belt")b.append(picture(c.kind));
       else if(k && k!=="belt")b.append(picture(inputPictures[label] || (k==="exit"?s.id:k)));
-      else b.append(node("span","fw-glyph",sign));
+      else b.append(node("span",c?.kind==="belt" && s.id==="F2"?"fw-glyph fw-bear-belt":"fw-glyph",sign));
       if(c?.kind==="belt"){
         const entry=c.entry??R.beltEntry(f,s.id,i);
         if(entry!=null && entry%2!==c.dir%2){
@@ -177,8 +178,13 @@ const FactoryWorkshop = (() => {
         }
       }
       if(c && c.kind!=="belt")b.append(node("small","fw-dir",arrows[c.dir]));
+      if(s.id==="F2" && c?.kind==="check"){
+        const out=(c.dir+1)%4;
+        const port=node("small","fw-return",arrows[out]);port.dataset.dir=out;b.append(port);
+      }
       if(f.wires.includes(i))b.append(node("small","fw-wire","ϟ"));
       b.dataset.pos=i;b.title=b.ariaLabel=(i%8+1)+","+(Math.floor(i/8)+1)+(k?" · "+t(label):"")+(c?" "+arrows[c.dir]:"")+(f.wires.includes(i)?" · "+t("wire"):"");
+      if(s.id==="F2" && c?.kind==="check")b.title=b.ariaLabel=b.title+" · "+t("returnBear")+" "+arrows[(c.dir+1)%4];
       b.dataset.selected=String(i===(s.selected??firstTile(s,f)));b.dataset.error=String(i===s.error?.pos);s.board.append(b);
     }
     drawScene(s,f,true);if(!s.usePlan)s.scene?.resize();
@@ -199,7 +205,8 @@ const FactoryWorkshop = (() => {
         s.beltTail=null;
         s.selected=op.type==="remove"?null:op.type==="move"?op.to:["color","wheelBatch"].includes(op.type)?s.selected:op.at;
       }
-      s.moving=false;s.error=null;status(s,t(op.type==="beltPath"?"beltNext":"saved"));render(s);
+      const ready=s.id==="F2" && R.simulate(s.id,get(s)).ok;
+      s.moving=false;s.error=null;status(s,t(ready?"ready":op.type==="beltPath"?"beltNext":"saved"));render(s);
     }else status(s,t(op.type==="beltPath"?"beltBlocked":"moveBlocked"));
   }
   function tap(s,i){
@@ -208,7 +215,13 @@ const FactoryWorkshop = (() => {
     if(s.tool==="wire"){apply(s,{type:"wire",at:i});return;}
     const f=get(s);
     if(s.tool==="belt"){
-      if(s.beltTail!=null && R.direction(s.beltTail,i)>=0){
+      const incoming=s.beltTail==null?-1:R.direction(s.beltTail,i);
+      // A tap on the input finishes an incoming belt. Other taps on the
+      // inspector can start its side branch without cancelling the tool.
+      if(s.id==="F2" && f.cells[i]?.kind==="check" && incoming!==f.cells[i].dir){
+        s.selected=s.beltTail=i;status(s,t("hintBear"));render(s);return;
+      }
+      if(incoming>=0){
         apply(s,{type:"beltPath",path:[s.beltTail,i]});return;
       }
       if(!f.cells[i] && !R.endpoints[s.id][i]){apply(s,{type:"beltPath",path:[i]});return;}
@@ -296,7 +309,7 @@ const FactoryWorkshop = (() => {
   }
   function guideWords(s){
     const first=s.id==="F1"?"guideFirst":"guideFirstOther";
-    return (Object.keys(get(s).cells).length?"":t(first)+" ")+t("guideMachines");
+    return (Object.keys(get(s).cells).length?"":t(first)+" ")+t("guideMachines")+(s.id==="F2"?" "+t("returnBear"):"");
   }
   function guide(s){
     const d=node("dialog","fw-guide fw-question");d.ariaLabel=t("howTo");
@@ -396,14 +409,19 @@ const FactoryWorkshop = (() => {
     }catch{if(current===s)status(s,t("questionUnavailable"));}
     finally{s.busy=false;}
   }
+  function showBearRepair(s,e){
+    s.error=e;s.tool=null;s.beltTail=null;s.moving=false;s.selected=e.pos;
+    status(s,t("turnBear")+" "+arrows[e.dir]);render(s);
+  }
   function hint(s){
     const f=get(s), e=R.simulate(s.id,f).error;
     if(!e){status(s,t("ready"));return;}
+    if(e.key==="turnBear"){showBearRepair(s,e);return;}
     if(e.needed && R.recipes[s.id].flat().includes(e.needed) && !R.allowed(s.id,f.groups).includes(e.needed)){
       render(s);s.unlock.focus({preventScroll:true});status(s,t("hintUnlock")+" · "+t(e.needed));return;
     }
     const k=({noPower:"hintPower",soft:"hintOrder",wrong:"hintOrder",returnBear:"hintBear",missingWheel:"hintBike"})[e.key] || "hintRoute";
-    s.error={...e,pos:e.gap??e.pos};status(s,t(k)+(e.needed?" · "+t(e.needed):""));render(s);
+    s.error={...e,pos:e.gap??e.pos};status(s,t(k)+(e.needed && e.key!=="returnBear"?" · "+t(e.needed):""));render(s);
   }
   async function run(s){
     if(s.busy||s.playing)return;
@@ -462,7 +480,10 @@ const FactoryWorkshop = (() => {
       verdict=R.test(f,s.id,Date.now());return true;
     });
     if(current!==s)return;
-    s.playing=false;s.error=ok?verdict.error:null;render(s);
+    s.playing=false;s.error=ok?verdict.error:null;
+    if(s.error?.key==="turnBear"){showBearRepair(s,s.error);return;}
+    render(s);
+    if(s.error?.key==="returnBear"){status(s,t("returnBear"));return;}
     status(s,!ok?t("stale"):verdict.ok?t("success"):t(verdict.error.key)+(verdict.error.needed?" · "+t(verdict.error.needed):""));
   }
   function open(id){
