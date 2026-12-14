@@ -472,151 +472,93 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  // Transparent animated water over the existing public fountain, in its painted coordinates.
+  const spray=Array.from({length:96},(_,i)=>{
+    const h=k=>{const s=Math.sin((i+17)*k)*43758.5453;return s-Math.floor(s);};
+    const a=2.39996323*i;
+    const height=i<34?44+12*h(3):i<65?23+21*h(3):6+15*h(3);
+    const reach=i<34?8+13*h(5):i<65?14+13*h(5):15+17*h(5);
+    return {x:Math.cos(a)*reach,y:.32*Math.sin(a)*reach,peak:height,offset:h(11),
+      size:.36+.74*h(23),duration:Math.sqrt(8*height/390),phase:h(37)*6.283};
+  });
   function fountainWater(c,f,t,night,litPool){
     c.save();
-    c.translate(f.x+f.w/2,f.y+f.h*.60);
-    c.scale(f.w/175,f.h/111);
+    c.translate(f.x+f.w/2,f.y+f.h*.60);c.scale(f.w/175,f.h/111);
+    const alpha=c.globalAlpha;
+    const bright=litPool?"#d9fff6":night?"#c5ecff":"#fffef3";
+    const tint=litPool?"#64f5da":night?"#77badd":"#99e3ea";
+    const mist=litPool?"137,255,226":night?"124,203,255":"212,251,255";
+    const pulse=.5+.5*Math.sin(2.7*t+.33*Math.sin(3.9*t));
+    const head=50+7*pulse+1.35*Math.sin(5.4*t);
+    const light=night&&!litPool ? .82 : 1;
     c.lineCap="round";
-    const pal=litPool ? {
-      lit:"rgba(202,255,238,.90)",
-      foam:"rgba(224,255,246,.82)",
-      shade:"rgba(74,216,198,.62)",
-      ripple:"rgba(154,252,228,.64)",
-      caustic:"108,248,218",
-      mist:"144,252,228",
-      core:"rgba(232,255,248,.92)"
-    } : night ? {
-      lit:"rgba(176,222,244,.82)",
-      foam:"rgba(196,232,248,.70)",
-      shade:"rgba(82,148,184,.54)",
-      ripple:"rgba(148,204,234,.50)",
-      caustic:"138,198,232",
-      mist:"170,218,242",
-      core:"rgba(208,236,252,.86)"
-    } : {
-      lit:"rgba(244,254,255,.92)",
-      foam:"rgba(250,255,255,.86)",
-      shade:"rgba(92,182,196,.64)",
-      ripple:"rgba(235,252,255,.68)",
-      caustic:"218,250,255",
-      mist:"242,253,255",
-      core:"rgba(255,255,255,.95)"
-    };
-    // (a) Clipped basin surface: 4 expanding concentric ripples, gentle caustics and bubbling foam around the nozzle.
-    c.save();
-    c.beginPath();c.ellipse(0,.5,71.5,21.3,0,0,Math.PI*2);c.clip();
-    for(let r=0;r<4;r++){
-      const phase=(t*.34+r/4)%1;
-      const rx=8+phase*59, ry=2.4+phase*17.4;
-      const alpha=Math.sin(phase*Math.PI)*(1-phase*.38)*(night?(litPool?.78:.56):.72);
-      c.save();
-      c.globalAlpha*=alpha;
-      c.beginPath();c.ellipse(0,1,rx,ry,0,0,Math.PI*2);
-      c.strokeStyle=pal.ripple;c.lineWidth=1.15-.45*phase;c.stroke();
-      c.restore();
+    // Reflection broken by the surface. Keep the stone lip and the outer plaza dry.
+    c.save();c.beginPath();c.ellipse(0,1.5,68,19.5,0,0,Math.PI*2);c.clip();
+    for(let i=0;i<32;i++){
+      const radius=11+(i*19)%54,a=2.39996*i;
+      const x=Math.cos(a)*radius+1.6*Math.sin(t*2+a);
+      const y=1+.283*radius*Math.sin(a)+.9*Math.sin(2.9*t+i);
+      const flash=.5+.5*Math.sin(3.1*t+a+Math.sin(1.7*t+i));
+      c.globalAlpha=alpha*light*(.04+.45*flash*flash);
+      oval(c,x,y,(.6+flash)*(1+i%4*.5),.18+flash*.31,i%3===0?tint:bright);
     }
-    c.save();
-    c.globalCompositeOperation="screen";
-    for(let i=0;i<14;i++){
-      const ang=i*2.39996+Math.sin(t*.42+i)*.18;
-      const dist=12+((i*19)%48)+3*Math.sin(t*.75+i*1.3);
-      const cx=Math.cos(ang)*dist, cy=.6+Math.sin(ang)*dist*.28;
-      const pulse=Math.max(0,Math.sin(t*(1.4+(i%4)*.35)+i*1.7));
-      const strength=(night?(litPool?.34:.16):.24)*pulse*pulse;
-      if(strength>.01)glow(c,cx,cy,5.2+(i%3)*1.8,1.7+(i%2)*.6,pal.caustic,strength);
+    for(let i=0;i<20;i++){
+      const p=(t*.63+i*.381966)%1, a=2.39996*i+.07*Math.sin(2*t+i);
+      const r=9+51*p;
+      c.globalAlpha=alpha*light*(.21+.21*(i%3===1))*Math.sin(Math.PI*p);
+      c.beginPath();c.ellipse(0,1.65,r,.315*r,0,a,a+.14+(i%4)*.072);
+      c.lineWidth=.5+(1-p)*.7;c.strokeStyle=i%4?bright:tint;c.stroke();
+    }
+    for(let i=0;i<12;i++){
+      const y=4+i*1.6,u=Math.sin(t*5-i*1.6);
+      c.globalAlpha=alpha*light*(.55-.03*i)*(.75+.25*u);
+      oval(c,1.6*u,y,3.8+1.4*Math.cos(4*t+i),.63,bright);
     }
     c.restore();
-    // Bubbling collar of foam around the nozzle base.
-    glow(c,0,1.2,11.5,3.8,pal.mist,night?(litPool?.44:.24):.36);
-    for(let b=0;b<8;b++){
-      const phase=(t*1.15+b/8)%1;
-      const ang=b*Math.PI/4+Math.sin(t*.9+b)*.25;
-      const rad=2.2+phase*7.5;
-      c.save();
-      c.globalAlpha*=(1-phase)*.85;
-      oval(c,Math.cos(ang)*rad,1+Math.sin(ang)*rad*.33,1.25-.45*phase,.65-.2*phase,pal.foam);
-      c.restore();
+    // At impact, a broken ring travels out from the actual point of entry.
+    for(let i=0;i<spray.length;i+=6){
+      const d=spray[i],u=(t/d.duration+d.offset)%1,r=1.1+u*7.5;
+      c.globalAlpha=alpha*light*(1-u)*.74;
+      c.lineWidth=.38+.62*(1-u);c.strokeStyle=bright;
+      c.beginPath();c.ellipse(d.x,d.y,r,r*.34,0,d.phase,d.phase+3.8);c.stroke();
+      if(u<.55)oval(c,d.x+u*3*Math.sin(d.phase),d.y-3.8*Math.sin(u*5.71),.76,.86,bright);
     }
-    const jets=[
-      {dist:17,landY:5.4,peak:19.5,speed:.92,phase:.05},
-      {dist:30,landY:1.8,peak:28.5,speed:.84,phase:.37},
-      {dist:43,landY:-2.2,peak:34.5,speed:.78,phase:.69}
-    ];
-    // (b-ripples) Clipped impact ripples inside the basin for all six parabolic side jets.
-    for(const side of [-1,1]){
-      for(let s=0;s<jets.length;s++){
-        const jet=jets[s], reach=side*jet.dist, landY=jet.landY;
-        const splashPhase=(t*.82+jet.phase+(side>0?.18:0))%1;
-        c.save();
-        c.globalAlpha*=(1-splashPhase)*(night?(litPool?.86:.68):.82);
-        c.beginPath();c.ellipse(reach,landY,2+splashPhase*11.5,.8+splashPhase*3.1,0,0,Math.PI*2);
-        c.strokeStyle=pal.lit;c.lineWidth=1.05-.35*splashPhase;c.stroke();
-        c.restore();
+    c.globalAlpha=alpha;
+    glow(c,0,.2,21,5.8,mist,.56);
+    glow(c,.65*Math.sin(4*t),-head+5,9.5,12,mist,.42);
+    // One column, with overlapping, differently lit strands breaking into spray.
+    for(let k=0;k<8;k++){
+      const side=k%2?-1:1,ph=k*2.39996;
+      const x=side*(.7+k*.61),h=head-k*(3.3+1.1*Math.sin(3*t+ph));
+      const end=x*(1.1+.36*Math.sin(2.5*t+ph))+.62*Math.sin(5*t+ph);
+      c.globalAlpha=alpha*light*(k<4 ? .35 : .23);
+      c.fillStyle=k%2 ? bright : tint;
+      c.beginPath();c.moveTo(.7+.23*x,-5.7);
+      c.quadraticCurveTo(x*.34+.65,-h*.78,end,-h);
+      c.quadraticCurveTo(end+side*2.45,-h*1.015,end+side*2.8,-h+3.7);
+      c.bezierCurveTo(end+side*.65,-h-1,side*1.35,-h*.84,x*.23+side*1.27+.7,-5.7);
+      c.fill();
+    }
+    // Project each droplet's parabolic path, and align its highlight with its velocity.
+    for(let i=0;i<spray.length;i++){
+      const d=spray[i], u=(t/d.duration+d.offset)%1;
+      const pressure=.93+.091*Math.sin(2.7*(t-u*d.duration)+d.phase*.14);
+      const x=.7+(d.x-.7)*u,y=-5.7+(d.y+5.7)*u-4*d.peak*pressure*u*(1-u);
+      const dx=d.x-.7,dy=d.y+5.7-4*d.peak*pressure*(1-2*u);
+      const len=Math.min(1-u,.032*d.size*(i<34 ? 1.05 : .95)*(1-.44*u));
+      const a=light*alpha*Math.min(1,u*7,(1-u)*19)*(.66+.26*Math.cos(d.phase+t*4));
+      c.globalAlpha=a;c.lineWidth=d.size*1.37;c.strokeStyle=i%8===0?tint:bright;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*len,y+dy*len);c.stroke();
+      if(i%4===0){
+        c.globalAlpha=a*.65;
+        oval(c,x-dx*.014,y-dy*.014,.46,.54,bright);
       }
     }
-    c.restore();
-    // (b) Six parabolic side jets (3 left, 3 right) with droplets and impact splashes above the basin rim.
-    for(const side of [-1,1]){
-      for(let s=0;s<jets.length;s++){
-        const jet=jets[s], reach=side*jet.dist, landY=jet.landY;
-        const peak=jet.peak+2.1*Math.sin(t*2.3+s*1.4+side*.5);
-        const ctrlX=reach*.47, ctrlY=-peak*2;
-        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(ctrlX,ctrlY,reach,landY);
-        c.strokeStyle=pal.shade;c.lineWidth=1.75-s*.12;c.stroke();
-        c.beginPath();c.moveTo(0,-1);c.quadraticCurveTo(ctrlX,ctrlY+1.5,reach,landY);
-        c.strokeStyle=pal.lit;c.lineWidth=.65;c.stroke();
-        for(let j=0;j<5;j++){
-          const u=(t*jet.speed+j/5+jet.phase+(side>0?.09:0))%1;
-          const inv=1-u;
-          const dx=2*inv*u*ctrlX+u*u*reach;
-          const dy=2*inv*u*ctrlY+u*u*landY;
-          oval(c,dx,dy,.95-.2*u,1.45-.25*u,pal.lit);
-        }
-        // Fine splash droplets bouncing upward at each jet's landing point.
-        for(let sp=0;sp<3;sp++){
-          const p=(t*1.45+sp/3+jet.phase+side*.2)%1;
-          const spread=(sp-1)*3.6+Math.sin(sp*4.1+side)*1.1;
-          const sx=reach+spread*p, sy=landY-7.5*p*(1-p)*1.8;
-          c.save();c.globalAlpha*=(1-p)*.88;
-          oval(c,sx,sy,.85-.3*p,.85-.3*p,pal.foam);
-          c.restore();
-        }
-      }
-    }
-    // (c) Strong central geyser with misty plume crown and falling pearls.
-    const gPeak=50+3.2*Math.sin(t*2.15)+1.3*Math.sin(t*4.6);
-    const colGrad=c.createLinearGradient(0,1,0,-gPeak);
-    colGrad.addColorStop(0,pal.shade);
-    colGrad.addColorStop(.65,pal.lit);
-    colGrad.addColorStop(1,"rgba(255,255,255,0)");
-    c.beginPath();
-    c.moveTo(-3.6,1.2);c.quadraticCurveTo(-2.1,-gPeak*.55,-1.2,-gPeak);
-    c.lineTo(1.2,-gPeak);c.quadraticCurveTo(2.1,-gPeak*.55,3.6,1.2);
-    c.closePath();c.fillStyle=colGrad;c.fill();
-    c.beginPath();c.moveTo(0,1);c.lineTo(Math.sin(t*3.1)*.6,-gPeak*.92);
-    c.strokeStyle=pal.core;c.lineWidth=1.45;c.stroke();
-    for(let j=0;j<10;j++){
-      const u=(t*1.08+j/10)%1;
-      const wx=Math.sin(j*2.7+t*2.2)*(.6+u*1.8);
-      oval(c,wx,-gPeak*u,1.25-.45*u,2.4-.7*u,pal.core);
-    }
-    // Misty crown at the apex of the geyser.
-    const mistPulse=.86+.14*Math.sin(t*3.2);
-    glow(c,Math.sin(t*1.7)*.8,-gPeak+3,9.5*mistPulse,7.2*mistPulse,pal.mist,night?(litPool?.62:.38):.52);
-    for(let m=0;m<5;m++){
-      const a=m*1.26+t*.8;
-      oval(c,Math.cos(a)*3.4,-gPeak+2+Math.sin(a)*2.2,2.4,1.9,pal.foam);
-    }
-    // Falling pearls arching down from the geyser crown back into the basin.
-    for(let p=0;p<12;p++){
-      const u=(t*.86+p/12)%1;
-      const side=p%2===0?1:-1;
-      const drift=side*(3.5+(p%3)*3.4);
-      const px=drift*u+Math.sin(p*1.9)*1.2*u;
-      const py=-gPeak*(1-u*u)+(p%3-1)*1.4*u;
-      c.save();c.globalAlpha*=Math.min(1,u*5)*(1-u*.55);
-      oval(c,px,py,.92-.22*u,1.35-.2*u,pal.core);
-      c.restore();
+    // Small returning drops at the base scatter onto the pool.
+    for(let i=0;i<19;i++){
+      const u=(t*1.9+i*.618034)%1,a=2.4*i,r=3+u*11;
+      c.globalAlpha=alpha*light*(1-u)*.84;
+      oval(c,r*Math.cos(a),r*.3*Math.sin(a)-12*u*(1-u),.76+(i%3)*.4,.74,bright);
     }
     c.restore();
   }
