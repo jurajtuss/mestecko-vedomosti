@@ -209,24 +209,47 @@ const MestoPristav = (() => {
       equipment(ink,progress,1);equipment(hit,progress,1,true);
     }
 
-    // All three painted hulls use the same resting positions for drawing and picking.
-    // Each rope starts at its fixed post; its other end follows only its own boat.
-    function moorings(g,t) {
+    // Post, cleat and centre of buoyancy are measured in the original tile.
+    // The mask and still image use the painted positions, without reflections.
+    function moorings(g,t,floating=false) {
       const vessels=[
-        [layers.sail,340,134,350,140,0],
-        [layers.nearBoat,360,182,380,184,1.9],
-        [layers.farBoat,350,156,419,169,3.6]
+        [layers.sail,340,134,350,140,385,158,0],
+        [layers.nearBoat,360,182,380,184,402,196,1.9],
+        [layers.farBoat,350,156,419,169,441,181,3.6]
       ];
-      for(const [layer,px,py,bx,by,phase] of vessels){
-        const dx=.65*(Math.sin(t*.6+phase)-Math.sin(phase));
-        const dy=.45*(Math.sin(t*.83+phase)-Math.sin(phase));
+      for(const [layer,px,py,bx,by,cx,cy,phase] of vessels){
+        const sail=layer===layers.sail;
+        const swell=t*1.57-phase*.72,chop=t*2.39+phase;
+        const dx=floating ? .65*Math.sin(swell-.6)+.28*Math.cos(chop) : 0;
+        const dy=floating ? (sail?1.12:1.4)*Math.sin(swell)+.38*Math.sin(chop) : 0;
+        const angle=floating ? (sail ? .019 : .036)*(Math.cos(swell)+.37*Math.cos(chop)) : 0;
+        const cos=Math.cos(angle),sin=Math.sin(angle);
+        const x=cx+dx+cos*(bx-cx)-sin*(by-cy),y=cy+dy+sin*(bx-cx)+cos*(by-cy);
         g.beginPath();g.moveTo(px,py);
-        g.quadraticCurveTo((px+bx+dx)/2,(py+by+dy)/2+3,bx+dx,by+dy);
+        g.quadraticCurveTo((px+x)/2,(py+y)/2+3-dx*.65,x,y);
         g.lineWidth=.85;g.strokeStyle=night?"#958d75":"#a7844c";g.stroke();
-        paint(g,layer,dx,dy);
+        g.save();
+        if(floating){
+          g.translate(cx+dx,cy+dy);g.rotate(angle);g.translate(-cx,-cy);
+          // Discontinuous reflected hull colour directly below each keel.
+          const span=sail?31:18;
+          for(let j=0;j<7;j++){
+            const u=j/3-1,wave=Math.sin(chop*.8+j*1.9);
+            const sx=cx+u*span+wave*1.4,sy=cy+1+(sail?9:6.5)*u-5.8*u*u;
+            const r=(sail?5.8:3.7)+wave*1.1;
+            g.fillStyle=night?"rgba(9,34,60,.38)":"rgba(22,83,87,.32)";
+            g.beginPath();g.ellipse(sx,sy+1.1,r*1.48,2.1,.22,0,Math.PI*2);g.fill();
+            const opacity=g.globalAlpha;g.globalAlpha*=.74+.26*wave;
+            g.fillStyle=night?"rgba(153,205,225,.36)":"rgba(255,235,174,.60)";
+            g.beginPath();g.ellipse(sx+wave*1.55,sy+3.45+wave,r*(.83+.34*wave),.69,.035,0,Math.PI*2);g.fill();
+            g.globalAlpha=opacity;
+          }
+        }
+        paint(g,layer);
+        g.restore();
       }
     }
-    const boats=progress===12?(g,t)=>{g.save();g.translate(left,top);moorings(g,t);g.restore();}:null;
+    const boats=progress===12?(g,t)=>{g.save();g.translate(left,top);moorings(g,t,true);g.restore();}:null;
     if(boats && !live){moorings(hit,0);moorings(ink,0);}
     scene.getContext("2d").drawImage(tile,left,top);
     return {region:MestoPobrezie.paintedMask("pristav",maskLeft,top,hit),boats,harbour};

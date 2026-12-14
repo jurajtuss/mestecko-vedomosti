@@ -1174,15 +1174,6 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  // Coastal surf curves along the southern beach (trimmed at x~974 when the harbour is built).
-  const beachWest=[[415,786],[458,775],[510,765],[565,757],[628,749],[698,747],[774,748],[848,753],[916,761],[974,770]];
-  const beachEastRetreated=[[974,770],[1031,767],[1060,761],[1126,749],[1225,735],[1306,732],[1368,735]];
-  const beachEastOriginal=[[974,770],[1040,784],[1120,804],[1200,824],[1270,820],[1320,792],[1365,772]];
-  // Prominent coastal rocks surrounded by gentle tidal foam rings.
-  const coastalRocks=[
-    [232,862,24,8.5],[286,828,30,10],[408,834,42,12],[534,860,28,9],[358,786,19,6.5],
-    [1368,825,38,11],[1544,810,32,10],[1588,725,31,10],[1536,616,23,8],[48,668,21,8]
-  ];
   // Night stars placed strictly on clear open sky (clear of mountains, L5 skyscrapers and the moon).
   const nightStars=[
     [28,24,1.1,.9],[64,52,.9,2.1],[96,18,1.25,3.4],[118,86,.85,1.5],[148,42,1.0,4.2],
@@ -1208,130 +1199,160 @@ const MestoKresba = (() => {
     [336,640,20,10,.50,3.8],[462,654,18,9,.46,5.0],[1210,596,24,12,.40,.9],
     [1318,554,22,11,.44,2.1],[1384,618,18,9,.52,4.3],[1164,274,20,10,.39,3.2]
   ];
-  function drawCoastalSurf(c,active,time,night){
-    const hasHarbour=Boolean(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav"));
-    const shore=hasHarbour ? beachWest : beachWest.concat((active.growth ? beachEastRetreated : beachEastOriginal).slice(1));
-    const foamRGB=night?"182,216,238":"250,253,246";
-    const glowRGB=night?"140,188,218":"232,248,244";
-    c.save();
-    c.lineCap="round";c.lineJoin="round";
-    for(let w=0;w<3;w++){
-      const phase=(time*.24+w/3)%1;
-      const rush=1-(1-phase)*(1-phase);
-      const wash=Math.sin(phase*Math.PI);
-      const offset=(1-rush)*13.5-wash*2.6;
-      const alpha=Math.pow(wash,1.15)*(night?.36:.66);
-      if(alpha<=.01)continue;
-      const pts=[];
-      for(let i=0;i<shore.length-1;i++){
-        const [x0,y0]=shore[i], [x1,y1]=shore[i+1];
-        const steps=Math.max(2,Math.round((x1-x0)/18));
-        for(let s=0;s<(i===shore.length-2?steps+1:steps);s++){
-          const f=s/steps, px=x0+(x1-x0)*f, py=y0+(y1-y0)*f;
-          const swell=Math.sin(px*.028-time*.85+w*2.1)*1.8+Math.sin(px*.067+time*.45)*.7;
-          pts.push([px,py+offset+swell]);
+  // Follow the painted lip of the beach. The eastern shelf changes with
+  // reclamation; the stone quay replaces it when the port is purchased.
+  const westBeach=[[424,794],[460,784],[512,771],[563,766],[628,753],[692,751],[775,752],[848,756],[918,765],[974,771]];
+  const eastBeach=[[974,771],[1040,786],[1120,806],[1200,826],[1270,822],[1320,795]];
+  const eastShelf=[[974,771],[1028,765],[1088,753],[1148,746],[1225,739],[1294,738]];
+  // Short water-facing contours, left to right. Never draw behind a rock.
+  const rockEdges=[
+    [[8,785],[31,798],[56,800],[82,790]],[[65,803],[119,819],[165,812]],
+    [[167,867],[215,880],[263,873]],[[211,829],[269,840],[311,832]],
+    [[296,837],[324,847],[352,842]],[[341,849],[384,861],[418,858],[462,844]],
+    [[481,867],[524,880],[571,872]],[[1460,767],[1496,779],[1528,774]],
+    [[1494,804],[1539,823],[1574,820],[1602,806]],[[1519,735],[1569,752],[1614,743]],
+    [[1571,704],[1630,733],[1666,725]],[[1545,666],[1597,683],[1666,675]]
+  ];
+  // Store the brushwork in map units. Vary crest shape and timing
+  // independently, with no new random samples between animation frames.
+  function breaker(edge,x0,x1,seed,rock){
+    let state=seed+71;
+    const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+    const face=new Path2D(),froth=new Path2D(),spray=new Path2D(),points=[];
+    const width=x1-x0,steps=Math.ceil(width/1.5);
+    let j=1,ripple=0;
+    for(let i=0;i<=steps;i++){
+      const u=i/steps,x=x0+u*width;
+      while(j<edge.length-1 && x>edge[j][0])j++;
+      const [ax,ay]=edge[j-1],[bx,by]=edge[j];
+      const fade=Math.sin(u*Math.PI);
+      const f=(x-ax)/(bx-ax),slope=(by-ay)/(bx-ax);
+      // Rounded turns at rock corners, without extending foam inland.
+      const prev=edge[j-2],next=edge[j+1];
+      const start=rock && prev?(by-prev[1])/(bx-prev[0]):slope;
+      const end=rock && next?(next[1]-ay)/(next[0]-ax):slope;
+      const curve=f*(1-f)*(bx-ax)*((1-f)*(start-slope)-f*(end-slope));
+      ripple=ripple*.64+(random()-.5)*1.6;
+      const bend=rock?0:1.75*Math.sin(x*.076+seed)+1.4*Math.cos(x*.033-seed);
+      const y=ay+(by-ay)*f+curve+bend+ripple+.5*Math.sin(.53*x);
+      const thickness=fade*(.9+random()*1.8);
+      points.push([x,y,fade]);
+      if(i===0)face.moveTo(x,y);
+      else {
+        face.lineTo(x,y);
+        const [px,py]=points[i-1];
+        if(random()<.57+.38*fade && fade>.08){
+          froth.moveTo(px-.2,py);froth.lineTo(x+.3,y);
+          froth.lineTo(x,y+thickness);froth.lineTo(px,py+thickness*.5);froth.closePath();
         }
       }
-      // Fade softly at both ends of the shoreline (including x~974 next to the harbour).
-      for(let i=0;i<pts.length-1;i++){
-        const u=(i+.5)/(pts.length-1);
-        const endFade=Math.min(1,u*8,(1-u)*8);
-        const segAlpha=alpha*endFade;
-        if(segAlpha<=.01)continue;
-        c.strokeStyle=`rgba(${glowRGB},${(segAlpha*.45).toFixed(3)})`;
-        c.lineWidth=3.4-phase*1.1;
-        c.beginPath();c.moveTo(pts[i][0],pts[i][1]+1.2);c.lineTo(pts[i+1][0],pts[i+1][1]+1.2);c.stroke();
-        c.strokeStyle=`rgba(${foamRGB},${segAlpha.toFixed(3)})`;
-        c.lineWidth=1.55-.45*phase;
-        c.beginPath();c.moveTo(pts[i][0],pts[i][1]);c.lineTo(pts[i+1][0],pts[i+1][1]);c.stroke();
+      if(random()<fade*.87){
+        const r=.3+random()*.86;
+        const dy=thickness+random()**2*(rock?3.5:7);
+        spray.moveTo(x+r,y+dy);spray.ellipse(x,y+dy,r,r*.65,0,0,Math.PI*2);
+        if(random()>.5){
+          spray.moveTo(x-1,y+dy+1);spray.lineTo(x+2.7,y+dy);
+          spray.lineTo(x+1.3,y+dy+1.25);spray.closePath();
+        }
       }
     }
-    // Gentle tidal foam rings around coastal rocks.
-    for(let i=0;i<coastalRocks.length;i++){
-      const [rx,ry,radX,radY]=coastalRocks[i];
-      for(let r=0;r<2;r++){
-        const p=(time*.29+i*.19+r*.5)%1;
-        const a=Math.sin(p*Math.PI)*(1-p*.3)*(night?.26:.46);
-        if(a<=.01)continue;
-        const expand=1+p*.26;
-        c.save();
-        c.strokeStyle=`rgba(${foamRGB},${a.toFixed(3)})`;
-        c.lineWidth=1.15-.4*p;
-        c.setLineDash([7+radX*.18,4.5,5,3.5]);
-        c.lineDashOffset=-time*4-i*7;
-        c.beginPath();c.ellipse(rx,ry+1.5,radX*expand,radY*expand,0,0,Math.PI*2);c.stroke();
-        c.restore();
-      }
+    for(let i=steps;i>=0;i--){
+      const [x,y,fade]=points[i];
+      face.lineTo(x,y+fade*((rock?4:8)+random()*3));
     }
-    c.restore();
+    face.closePath();
+    const ys=points.map(point=>point[1]);
+    return {face,froth,spray,rock,x0:x0-10,x1:x1+10,y0:Math.min(...ys)-6,y1:Math.max(...ys)+56,
+      center:(x0+x1)/2,shift:random(),period:rock?3.1+random()*1.8:4.7+random()*1.45,
+      reach:rock?6+random()*3:21+random()*10,drift:(random()-.5)*(rock?2:6)};
   }
+  const breakers=new Map();
+  function waveSet(active){
+    const port=active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav");
+    const coast=port?westBeach:active.growth?eastShelf:eastBeach;
+    if(breakers.has(coast))return breakers.get(coast);
+    const waves=rockEdges.map((edge,i)=>breaker(edge,edge[0][0],edge[edge.length-1][0],i,true));
+    function shore(edge){
+      const end=edge[edge.length-1][0];
+      for(let x=edge[0][0],i=0;x<end-24;i++){
+        const span=95+(i*47)%63;
+        waves.push(breaker(edge,x,Math.min(x+span,end),x,false));
+        x+=Math.floor(span*.52);
+      }
+    }
+    shore(westBeach);
+    if(!port)shore(coast);
+    breakers.set(coast,waves);
+    return waves;
+  }
+  function drawCoastalSurf(c,active,time,night){
+    // When zoomed, skip complete crests well outside the visible map.
+    const m=c.getTransform(),aligned=m.a>0 && m.d>0 && !m.b && !m.c;
+    const opacity=c.globalAlpha*(night ? .57 : 1);
+    for(const w of waveSet(active)){
+      if(aligned && (m.e+w.x1*m.a<0 || m.e+w.x0*m.a>c.canvas.width ||
+        m.f+w.y1*m.d<0 || m.f+w.y0*m.d>c.canvas.height))continue;
+      const p=(time/w.period+w.shift)%1;
+      // The leading edge slows in the shallows. Small flecks lag behind
+      // as the water draws back and the crest disappears.
+      const rise=Math.max(0,1-p/.73),fall=Math.max(0,(p-.73)/.27);
+      const y=1.6+w.reach*(rise**1.55+.25*fall*fall);
+      const wash=Math.sin(p*Math.PI),strength=opacity*wash*(w.rock ? .83 : 1);
+      const dx=w.drift*wash;
+      // Let the wave break at one end first, then spread along shore.
+      const skew=.037*wash*Math.sin(w.shift*17+p*3.2);
+      c.save();
+      c.transform(1,skew,0,1,dx,y-skew*w.center);
+      c.fillStyle=night?"#65c6e7":"#62e3da";
+      c.globalAlpha=strength*.27;c.fill(w.face);
+      c.fillStyle=night?"#d1edff":"#fffef2";
+      c.globalAlpha=strength*.95;c.fill(w.froth);
+      const trail=wash*(w.rock?1.4:3.1);
+      c.translate(-dx*.65,trail);
+      c.globalAlpha=strength*(.41+.48*p);c.fill(w.spray);
+      c.restore();
+    }
+  }
+  // Tapered strokes and smaller neighbouring glints follow two overlapping
+  // surface ripples. Keep them out of the harbour and the exposed rocks.
   function drawWaterShimmer(c,active,time,night){
-    const hasHarbour=Boolean(active.harbour || active.growth?.land?.some(plot=>plot.id==="pristav"));
     c.save();
-    if(!night){
-      // Daytime sun glints across the southern shallows, northern horizon, east sea and west cove.
-      c.globalCompositeOperation="screen";
-      const drawGlint=(gx,gy,len,phase,speed,strength)=>{
-        const s=Math.max(0,Math.sin(time*speed+phase));
-        const b=s*s*s*s*strength;
-        if(b<=.02)return;
-        c.strokeStyle=`rgba(255,253,234,${b.toFixed(3)})`;
-        c.lineWidth=1.05;c.lineCap="round";
-        c.beginPath();c.moveTo(gx-len,gy);c.lineTo(gx+len,gy);c.stroke();
-        if(b>.32)oval(c,gx,gy,1.25,.65,`rgba(255,255,244,${(b*.85).toFixed(3)})`);
-      };
-      for(let i=0;i<26;i++){
-        const gx=570+((i*173+29)%(hasHarbour?405:760));
-        const gy=776+((i*47)%146)+Math.sin(time*.6+i)*1.5;
-        if(hasHarbour && gx>978 && gy<865)continue;
-        drawGlint(gx,gy,2.6+(i%3)*1.2,i*1.9,1.7+(i%5)*.32,.62);
+    const opacity=c.globalAlpha;
+    c.globalCompositeOperation="screen";
+    c.fillStyle=night?"#b9defa":"#fff5ce";
+    function fleck(x,y,r,h){
+      c.moveTo(x-r,y+.25);c.quadraticCurveTo(x,y-h,x+r,y-.18);
+      c.quadraticCurveTo(x+.3*r,y+1.4*h,x-r,y+.25);
+    }
+    function glint(x,y,i,scale,power){
+      const t=time*(1.46+i%5*.26)+i*2.39;
+      const a=(.5+.5*Math.cos(t))**4*power;
+      if(a<.018)return;
+      x+=Math.sin(t*.51+y)*2.1*scale;
+      y+=Math.sin(time*1.07+x*.08)*1.6*scale;
+      const r=scale*(2.5+i%4+1.7*Math.sin(.78*t));
+      c.globalAlpha=opacity*a;
+      c.beginPath();fleck(x,y,r,scale*1.23);
+      if(i%3)fleck(x+r*Math.sin(i),y-scale*2.3,r*.51,scale*.76);
+      if(a>.23 && i%4)fleck(x+Math.cos(i)*r,y+scale*2.9,r*.65,scale*.95);
+      c.fill();
+    }
+    for(let i=0;i<54;i++)glint(586+(i*173+29)%376,796+(i*89)%133,i,1.15,night ? .31 : .86);
+    for(let i=0;i<44;i++)glint(19+(i*353)%1630,889+(i*19)%45,i+22,1.23,night ? .28 : .65);
+    if(night){
+      // Broken moonlight, broadening towards the viewer.
+      for(let i=0;i<72;i++){
+        const d=(i*41)%88;
+        glint(1518+d*.14+Math.sin(i*3.71)*(8+d*.19),157+d,i,.88+d*.008,.83);
       }
-      for(let i=0;i<16;i++){
-        const gx=860+((i*211+37)%795);
-        const gy=156+((i*17)%25);
-        drawGlint(gx,gy,2.2+(i%3)*.9,i*2.3,1.5+(i%4)*.38,.52);
-      }
-      for(let i=0;i<9;i++){
-        const gx=1566+((i*37)%96);
-        const gy=190+((i*29)%104);
-        drawGlint(gx,gy,2.4+(i%2)*1.0,i*1.6,1.6+(i%3)*.4,.50);
-      }
-      for(let i=0;i<6;i++){
-        const gx=10+((i*23)%64);
-        const gy=514+((i*29)%88);
-        drawGlint(gx,gy,2.1+(i%2)*.9,i*2.1,1.55+(i%3)*.35,.46);
-      }
+      for(let i=0;i<15;i++)glint(1534+Math.sin(i*4.5)*15,271+i*1.07,i+4,1.22,.62);
+      for(let i=0;i<18;i++)glint(1631+i*1.27+Math.sin(i*2.7)*10,328+i*1.94,i+11,1.25,.4);
     }else{
-      // Night silver moon path trembling on the eastern sea under the full moon.
-      c.globalCompositeOperation="screen";
-      c.lineCap="round";
-      const breath=.86+.14*Math.sin(time*.68);
-      const bands=[
-        {y0:156,y1:244,step:3.6,cx:y=>1518+(y-156)*.14,spread:y=>14+(y-156)*.15,amp:1.0},
-        {y0:270,y1:288,step:4.2,cx:y=>1532+(y-270)*.35,spread:()=>22,amp:.72},
-        {y0:326,y1:362,step:5.2,cx:y=>1632+(y-326)*.65,spread:()=>16,amp:.42}
-      ];
-      for(const b of bands){
-        let row=0;
-        for(let y=b.y0;y<=b.y1;y+=b.step,row++){
-          const center=b.cx(y), half=b.spread(y);
-          const wave=Math.sin(time*1.85-y*.19+row*.5);
-          const shimmer=.42+.58*Math.pow(.5+.5*Math.sin(time*(2.1+(row%4)*.35)+row*1.7),2);
-          const alpha=b.amp*breath*shimmer*.58;
-          const drift=wave*2.6+Math.sin(time*.9+row)*1.2;
-          const w1=half*(.48+.36*shimmer);
-          c.strokeStyle=`rgba(218,238,255,${alpha.toFixed(3)})`;
-          c.lineWidth=1.15+(y>210?.25:0);
-          c.beginPath();c.moveTo(center+drift-w1,y);c.lineTo(center+drift+w1,y);c.stroke();
-          const sparkle=Math.pow(Math.max(0,Math.sin(time*2.7+row*2.3)),3);
-          if(sparkle>.12){
-            const sx=center+Math.sin(row*3.1+time*.6)*(half*.65);
-            c.strokeStyle=`rgba(244,250,255,${(b.amp*sparkle*.78).toFixed(3)})`;
-            c.lineWidth=1.35;
-            c.beginPath();c.moveTo(sx-3.2,y);c.lineTo(sx+3.2,y);c.stroke();
-          }
-        }
-      }
+      // Even at L5 the skyline ends before x=1070. Keep distant flecks
+      // between the horizon and the factory roofs on every island level.
+      for(let i=0;i<19;i++)glint(1080+(i*211+37)%570,161+(i*17)%7,i,.75,.56);
+      for(let i=0;i<15;i++)glint(1569+(i*37)%85,193+(i*29)%101,i+9,.91,.58);
+      for(let i=0;i<10;i++)glint(14+(i*23)%58,515+(i*29)%85,i+1,.97,.56);
     }
     c.restore();
   }
@@ -1503,14 +1524,11 @@ const MestoKresba = (() => {
     if(!sheet)return;
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
-    const sway=Math.sin(time*.8);
     c.save();
     drawSkyAtmosphere(c,time,night);
     drawSeaMist(c,active.seaMist,time);
     drawCoastalSurf(c,active,time,night);
     drawWaterShimmer(c,active,time,night);
-    for(let i=0;i<20;i++){const x=(i*349+39)%1650,y=866+i*11%66+Math.sin(time*.45+i)*1.8;
-      stroke(c,[[x,y],[x+3,y+.6],[x+9+2*sway,y]],night?"rgba(126,195,212,.22)":"rgba(239,252,242,.42)",.85);}
     fountainWater(c,window.MESTO_DATA.parts.fontana,time,night,Boolean(night && m.noc));
     for(const {item:f,leaf} of active.trees || []){
       const wind=reducedMotion ? 0 : Math.sin(time*.68+f.x*.05)*.68+Math.sin(time*1.58+f.x*.09)*.32;
