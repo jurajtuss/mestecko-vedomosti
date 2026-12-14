@@ -40,10 +40,19 @@ def exercise(browser):
     }""")
     def tap(key):
         p.locator('.fw-dialog [data-action="'+key+'"]:visible').last.tap()
+    def check_bear_guide():
+        guide=p.locator('.fw-guide[open] .fw-guide-goal')
+        text=guide.inner_text()
+        assert 'Druhý má málo výplne' in text and 'k plničke' in text,text
+        assert 'bočnej šípky' in text and 'znova na kontrolu' in text,text
+        assert guide.evaluate('el=>el.closest(".fw-question-body").scrollTop===0')
     def enter(id):
         p.locator('[data-game='+id+']').tap()
         p.wait_for_selector('.fw-host canvas')
         if p.locator('.fw-guide[open]').count():
+            if id=='F2':
+                check_bear_guide()
+                p.locator('.fw-guide .fw-question-body').evaluate('el=>el.scrollTop=el.scrollHeight')
             tap('startBuilding')
             p.wait_for_selector('.fw-guide[open]',state='detached')
     def leave():
@@ -122,6 +131,9 @@ def exercise(browser):
     assert '19' not in state()['cells'] and state()['active']['cells']['19']['kind']=='cool'
     leave()
     enter('F2')
+    tap('howTo')
+    check_bear_guide()
+    tap('startBuilding')
     tap('unlock')
     answer(True)
     assert p.evaluate('picks.length===4 && picks.every((q,i)=>q.q.sourceLang==="sk"&&q.q.catalogueExact&&(!i||q.subject!==picks[i-1].subject))')

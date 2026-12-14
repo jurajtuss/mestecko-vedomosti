@@ -309,13 +309,16 @@ const FactoryWorkshop = (() => {
   }
   function guideWords(s){
     const first=s.id==="F1"?"guideFirst":"guideFirstOther";
-    return (Object.keys(get(s).cells).length?"":t(first)+" ")+t("guideMachines")+(s.id==="F2"?" "+t("returnBear"):"");
+    return (Object.keys(get(s).cells).length?"":t(first)+" ")+t("guideMachines");
   }
   function guide(s){
     const d=node("dialog","fw-guide fw-question");d.ariaLabel=t("howTo");
     const content=node("div","fw-question-body");
     const title=node("h3","",t(s.id));content.append(title);
-    const goal=node("div","fw-guide-goal");goal.append(picture(s.id),node("strong","",t("goal"+s.id)));content.append(goal);
+    const goal=node("div","fw-guide-goal"),words=node("div");
+    words.append(node("strong","",t("goal"+s.id)));
+    if(s.id==="F2")words.append(node("div","fw-belt-tip",t("guideBear")));
+    goal.append(picture(s.id),words);content.append(goal);
     const list=node("ol","fw-steps"),first=plans[s.id][0][0];
     for(const [art,text] of [[first,guideWords(s)],["belt",t("guideBelt")],["run",t("guideRun")]]){
       const li=node("li"),label=node("span","",text);if(art===first)s.guideStep=label;
@@ -494,7 +497,12 @@ const FactoryWorkshop = (() => {
     const bar=node("header","fw-bar"),heading=node("div"),title=node("h2","",t(id));
     title.id="fw-title";heading.append(title,s.stats=node("span","fw-stats"));
     bar.append(picture(id));
-    const help=illustrated("howTo",()=>{s.guideStep.textContent=guideWords(s);caption(s.guideButton,"howTo",t("helpClose"));s.guide.showModal();},"fw-help");
+    const help=illustrated("howTo",()=>{
+      s.guideStep.textContent=guideWords(s);
+      caption(s.guideButton,"howTo",t("helpClose"));
+      s.guide.showModal();
+      s.guide.querySelector(".fw-question-body").scrollTop=0;
+    },"fw-help");
     bar.append(heading,help,button("close",()=>d.close(),"fw-close","×"));bar.lastChild.ariaLabel=t("close");
     const recipe=node("div","fw-recipe");
     recipe.append(node("strong","fw-goal",t("goal"+id)));recipe.ariaLabel=t("recipe");plans[id].forEach((line,i)=>{
