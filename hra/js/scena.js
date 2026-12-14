@@ -122,7 +122,7 @@
     const parks={};
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
     const sky=MestoCas.here();
-    const appearance=city.vzhlad && {...city.vzhlad,staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const appearance=city.vzhlad && {...city.vzhlad,winter:sky.season==="zima",staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
     const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=MestoCas.theme(city.vzhlad?.items,sky.season) || "";

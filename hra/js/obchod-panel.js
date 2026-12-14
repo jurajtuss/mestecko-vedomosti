@@ -51,7 +51,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   }
   function stockPreview(c,item,time,p){
     return MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{
-      moonlight:time.night>=.5,season:MestoCas.theme(p.ozdoby,time.season)
+      moonlight:time.night>=.5,winter:time.season==="zima",season:MestoCas.theme(p.ozdoby,time.season)
     })).catch(()=>{c.hidden=true;});
   }
   function stock(host,p,groups){

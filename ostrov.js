@@ -404,7 +404,14 @@
       return !document.hidden && shown && !motion.matches && !portOpen && (active?.weather || active?.options);
     }
     function animate(now){
-      frame=0;if(!moving()){previous=0;return;}
+      frame=0;
+      if(!moving()){
+        previous=0;
+        // A pending frame can see the preference before the media change
+        // event. Draw the resting pose instead of freezing a mid-gust branch.
+        if(motion.matches && !document.hidden)onMotionChange();
+        return;
+      }
       if(!previous || now-previous>=15){
         const dt=previous?Math.min(100,now-previous)/1000:0;
         clock+=dt;previous=now;
@@ -524,7 +531,12 @@
             drawWeather(ctx,model.weather,motion.matches?0:clock);
             ctx.restore();
           }
-          if(model.options){ctx.save();ctx.translate(cw/2-x*s,ch/2-y*s);ctx.scale(s,s);MestoKresba.draw(ctx,model,clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0]);ctx.restore();}
+          if(model.options){
+            const view={left:x-halfX,right:x+halfX,top:y-halfY,bottom:y+halfY};
+            ctx.save();ctx.translate(left,top);ctx.scale(s,s);
+            MestoKresba.draw(ctx,model,clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0],view);
+            ctx.restore();
+          }
         }
       }
       drawScene(ctx,active);
@@ -676,7 +688,11 @@
             model.facades=new Map(list.front.filter(f=>/^(?:\d{2}|D\d+)$/.test(f.id)).map(f=>[f.id,f]));
             model.wallHit=hit;
           }
-          if(options){MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night);MestoKresba.prepare(model,hit);}
+          if(options){
+            const visibleFinal=local?(x,y)=>!guards.some(mask=>blocksReference(mask,x,y)):null;
+            MestoKresba.recolor(model.scene,options,list.front,(x,y)=>pick(x,y,model),model.night,visibleFinal,Boolean(parks.P2));
+            MestoKresba.prepare(model,hit);
+          }
           const sites=options?.staveniska || [];
           model.siteIcons=new Map(await Promise.all(sites.filter(site=>site.id!=="06").map(async site=>[site.id,await sitePicture(site.id)])));
           for(const site of sites)if(!site.stoji)drawSite(model.scene.getContext("2d"),site,model.night);

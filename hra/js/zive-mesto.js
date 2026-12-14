@@ -156,14 +156,18 @@ const MestoKresba = (() => {
     }
     oval(c,x,y,size*.24,size*.22,night?"#a9957e":"#e7b35b");
   }
-  function springOrchard(c,night){
-    // Replace the six painted fruits with foliage and clusters of blossom on the same branches.
-    const leaf=document.createElement("canvas");leaf.width=29;leaf.height=28;
-    leaf.getContext("2d").drawImage(c.canvas,50,42,29,28,0,0,29,28);
+  function coverFruit(c,night,spring){
+    // Cover all six fruits with foliage from the same tree. Only spring adds blossoms.
+    const leaf=document.createElement("canvas");leaf.width=87;leaf.height=29;
+    const brush=leaf.getContext("2d");
+    for(const [i,x,y] of [[0,111,46],[1,121,100],[2,174,85]]){
+      brush.drawImage(c.canvas,x-14,y-14,29,29,i*29,0,29,29);
+    }
     c.save();c.globalCompositeOperation="source-atop";
-    for(const [x,y,r] of [[139,64,14],[93,87,14],[77,90,13],[164,116,14],[38,122,13],[177,137,11]]){
+    for(const [x,y,r,i] of [[90,60,5,0],[156,143,4,1],[140,64,16,0],[93,87,15,2],[77,90,15,1],[164,116,16,1],[39,122,15,2],[178,137,12,0]]){
       c.save();c.beginPath();c.ellipse(x,y,r,r*1.05,0,0,Math.PI*2);c.clip();
-      c.drawImage(leaf,x-r,y-r*1.05,2*r,2.1*r);c.restore();
+      c.drawImage(leaf,i*29,0,29,29,x-r,y-r*1.05,2*r,2.1*r);c.restore();
+      if(!spring || r<10)continue;
       blossom(c,x-r*.41,y+r*.18,r*.52,night);
       blossom(c,x+r*.37,y-r*.31,r*.40,night);
     }
@@ -203,8 +207,9 @@ const MestoKresba = (() => {
   }
   function tile(i,mods={}){
     const season=i===3 ? mods.season || MestoTovar.selectedSeason(mods) : null;
+    const winter=i===3 && (season==="zima" || (!season && mods.winter));
     const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:(i<=5 || i===7 || i===8)?["moonlight"]:[];
-    const key=i+":"+relevant.filter(k=>mods[k]).join(",")+(season?":"+season:"");
+    const key=i+":"+relevant.filter(k=>mods[k]).join(",")+(season?":"+season:winter?":winter-plain":"");
     if(cache.has(key))return cache.get(key);
     const [x,y,w,h]=cells[i],can=document.createElement("canvas");can.width=w;can.height=h;
     const c=can.getContext("2d");c.drawImage(sheet,x,y,w,h,0,0,w,h);
@@ -227,11 +232,11 @@ const MestoKresba = (() => {
       c.putImageData(im,0,0);
     }
     if(i!==3 && (i<=5 || i===7 || i===8) && mods.moonlight)moonlight(c,i);
-    if(i===3 && (mods.moonlight || season)){
+    if(i===3 && (mods.moonlight || season || winter)){
       const reference=season && c.getImageData(0,0,w,h);
       if(mods.moonlight)moonlight(c,i);
       if(reference)tintVegetation(c,reference,season,mods.moonlight,true);
-      if(season==="jar")springOrchard(c,mods.moonlight);
+      if(season==="jar" || winter)coverFruit(c,mods.moonlight,!winter);
     }
     c.scale(w/100,h/100);
     if(i===12 && mods.ciapka){oval(c,50,9,19,6,"#245e78");oval(c,59,12,17,2,"#327e94");}
@@ -797,11 +802,84 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function recolor(scene,options,front,pick,night){
+  // Fruit is also part of the residential garden paintings. Restrict the
+  // winter pass to measured crowns, before the seasonal tint and lights.
+  const gardenCrowns=[
+    [286,572,19,12],[394,577,17,14],[461,608,15,13],[530,562,17,14],[555,572,9,6],
+    [625,568,16,10],[667,588,11,5],[391,502,9,8],[434,483,17,12],
+    [495,456,10,8],[533,437,11,10],[555,435,18,14],[562,479,8,4],
+    [583,477,6,5],[603,487,9,7],[619,461,20,16],[670,500,14,12],[675,524,11,9],
+    [881,534,18,14],[943,522,14,12],[955,470,9,8],[1019,435,4,6],
+    [1061,422,20,12],[1203,429,11,10],[1366,538,7,8],
+    [902,567,8,7],[934,577,16,13],[973,570,8,6],[1005,590,11,8],
+    [1046,596,18,14],[1133,625,15,9],[1184,612,20,15],[1209,584,3,3],[1238,586,11,9],
+    [1275,571,10,7],[1313,611,15,12],[1340,612,7,5],[1342,579,16,12],[1356,569,7,6]
+  ];
+  function winterCrowns(front,park){
+    const crowns=front.some(f=>/^(?:1[1-9]|2\d|30)\/5\/body$/.test(f.key))?gardenCrowns.slice():[];
+    // P2 reuses the two lowest branches of the final panorama even in a new town.
+    // The park layer sits above the unfinished lots and has its own visibility.
+    if(park || crowns.length){
+      const layer=park?"P2":undefined;
+      crowns.push([1058,604,4,3,layer],[1096,619,6,4,layer]);
+    }
+    // In the small villa paintings the trees belong to the house's own
+    // click mask. Each pair is registered to that level, not to the final garden.
+    const villa=front.find(f=>f.id==="15");
+    const pairs=[[[317,577,5,4],[344,576,3,3]],[[313,571,6,5],[356,573,6,5]],
+      [[315,572,8,6],[354,574,7,5]],[[318,575,8,6],[352,576,7,5]]];
+    const pair=villa && pairs[Number(villa.key.split("/")[1])-1];
+    if(pair)for(const crown of pair)crowns.push([...crown,"15"]);
+    if(front.some(f=>/^14\/[1-4]\/body$/.test(f.key)))crowns.push([461,610,10,9,"14"]);
+    return crowns;
+  }
+  function winterGardens(im,crowns,pick,night,visibleFinal){
+    const d=im.data,w=im.width;
+    for(const [cx,cy,rx,ry,owner] of crowns){
+      // Include the bright rim around a warm centre. Sample the untouched
+      // foliage before writing any pixels in this crown.
+      const fill=new Map();
+      for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++){
+        if(((x-cx)/rx)**2+((y-cy)/ry)**2>1)continue;
+        const j=4*(y*w+x),r=d[j],g=d[j+1],b=d[j+2];
+        if(r<g*1.25 || r<b*(night?1.35:2) || r<(night?24:50))continue;
+        for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){
+          const k=j+4*(v*w+u);
+          const weight=u || v ? (u && v ? .20 : .48) : 1;
+          fill.set(k,Math.max(weight,fill.get(k)||0));
+        }
+      }
+      for(const [j,weight] of fill){
+        const x=(j/4)%w,y=Math.floor(j/4/w);
+        if(!owner && visibleFinal && !visibleFinal(x,y))continue;
+        const id=pick(x,y);
+        if(id && id!==owner)continue;
+        let sumR=0,sumG=0,sumB=0,n=0;
+        for(let radius=3;radius<=6 && n<3;radius+=3){
+          for(let v=-radius;v<=radius;v++)for(let u=-radius;u<=radius;u++){
+            const k=j+4*(v*w+u);
+            if(d[k+1]<=d[k] || d[k+1]<d[k+2]*1.12 || fill.has(k))continue;
+            sumR+=d[k];sumG+=d[k+1];sumB+=d[k+2];n++;
+          }
+        }
+        if(n>=3){
+          const shade=.67+.58*(.3*d[j]+.6*d[j+1]+.1*d[j+2])/(night?90:160);
+          const mix=shade*weight/n;
+          d[j]=d[j]*(1-weight)+mix*sumR;
+          d[j+1]=d[j+1]*(1-weight)+mix*sumG;
+          d[j+2]=d[j+2]*(1-weight)+mix*sumB;
+        }
+      }
+    }
+  }
+  function recolor(scene,options,front,pick,night,visibleFinal,park){
     const {items:m,color}=options;
     const season=MestoTovar.selectedSeason(m);
-    if(!season && !color)return;
+    const winter=season==="zima" || (!season && options.winter);
+    const crowns=winter?winterCrowns(front,park):[];
+    if(!season && !color && !crowns.length)return;
     const c=scene.getContext("2d"),im=c.getImageData(0,0,scene.width,scene.height),d=im.data,sw=im.width;
+    if(crowns.length)winterGardens(im,crowns,pick,night,visibleFinal);
     if(season){
       const palette=leafPalettes[season][night?"night":"day"];
       // Only vegetated land is seasonal. The sea, playing surface and racetrack
@@ -1022,13 +1100,107 @@ const MestoKresba = (() => {
     c.drawImage(mist,1479+7*Math.sin(time*.059+.8),163,180,20);
     c.restore();
   }
+  // Centres and half-extents of painted sprays, in the coordinates of their source.
+  // Leave trunks, pots, paths and gaps between the boughs in the still painting.
+  const westPines=[
+    [165,513,14,9],[185,505,13,9],[201,494,16,10],[218,492,17,10],
+    [235,494,14,9],[210,503,13,7],[249,504,17,7],[267,512,7,5],
+    [141,527,12,7],[161,533,16,9],[181,533,13,7],[193,533,7,5],
+    [118,546,13,9],[133,550,15,9],[153,542,15,8],[106,567,11,7],[87,575,12,9]
+  ];
+  const cliffGarden=[
+    [207,660,12,7],[219,652,12,8],[229,648,9,7],[247,662,12,9],
+    [262,659,10,8],[275,665,12,7],[254,674,9,6]
+  ];
+  const squareSprays=[[.52,.17,.20,.17],[.37,.30,.18,.17],[.67,.28,.16,.17],
+    [.17,.52,.16,.16],[.42,.50,.18,.18],[.81,.51,.16,.16],[.74,.65,.13,.10],[.27,.64,.14,.12]];
+  const orchardSprays=[[55,51,26,22],[87,37,24,23],[129,30,27,22],[165,48,27,23],
+    [139,65,21,21],[84,87,29,25],[44,85,24,21],[39,122,22,22],
+    [189,84,24,22],[166,116,24,23],[194,133,19,18],[64,137,19,14]];
+  const flowerSprays=[[48,79,31,26],[77,46,29,25],[120,44,32,28],[166,55,33,26],[204,79,27,22]];
+  // Short, tapered strokes along the tips of the sunlit branches. Keep both
+  // the hue and shade from the underlying season, including the night lights.
+  function leafTips(sheet,sprays){
+    const rgba=sheet.getContext("2d").getImageData(0,0,sheet.width,sheet.height).data;
+    const tips=document.createElement("canvas");
+    tips.width=sheet.width*3;tips.height=sheet.height*3;
+    const c=tips.getContext("2d");c.scale(3,3);
+    for(const {u,w,h,phase} of sprays){
+      const k=((2+h/2)*sheet.width+u+w/2)*4;
+      if(rgba[k+3]<150)continue;
+      const r=rgba[k],g=rgba[k+1],b=rgba[k+2];
+      const dark=`rgba(${r*.57},${g*.60},${b*.64},.52)`;
+      const light=`rgba(${Math.min(255,r*1.23+g*.18)},${Math.min(255,g*1.27)},${b*1.15+g*.18},.72)`;
+      for(let j=0;j<9;j++){
+        const a=phase+j*2.40,radius=.07+.029*j;
+        const x=u+w*(.48+radius*Math.cos(a)),y=2+h*(.43+.75*radius*Math.sin(a));
+        const l=Math.min(1.95,w*.12)*(.76+.22*Math.cos(a*3));
+        c.save();c.translate(x,y);c.rotate(-.8+.76*Math.sin(phase+j));
+        c.beginPath();c.moveTo(-l,0);c.quadraticCurveTo(-l*.2,-l*.92,l,-l*.12);
+        c.quadraticCurveTo(l*.28,l*.83,-l,0);c.fillStyle=j%3?light:dark;c.fill();c.restore();
+      }
+    }
+    return tips;
+  }
+  // A soft edge keeps the original brush strokes continuous across overlapping branches.
+  // Build once per scene from the current lit and seasonally tinted artwork.
+  function foliage(source,regions,x,y,strength,scale=1,detail=false){
+    const sheet=document.createElement("canvas");
+    sheet.width=regions.reduce((w,r)=>w+2*Math.ceil(r[2])+4,0);
+    sheet.height=2*Math.ceil(Math.max(...regions.map(r=>r[3])))+4;
+    const c=sheet.getContext("2d"),sprays=[];
+    let u=2;
+    for(const [cx,cy,a,b] of regions){
+      const rx=Math.ceil(a),ry=Math.ceil(b),w=2*rx,h=2*ry;
+      const left=Math.round(cx)-rx,top=Math.round(cy)-ry;
+      c.drawImage(source,left,top,w,h,u,2,w,h);
+      c.save();c.beginPath();c.rect(u,2,w,h);c.clip();
+      c.translate(u+rx,2+ry);c.scale(rx,ry);
+      const mask=c.createRadialGradient(0,0,0,0,0,1);
+      mask.addColorStop(0,"#000");mask.addColorStop(.52,"#000");mask.addColorStop(1,"transparent");
+      c.globalCompositeOperation="destination-in";c.fillStyle=mask;
+      c.fillRect(-1,-1,2,2);c.restore();
+      const phase=cx*.47+cy*.31;
+      sprays.push({u,w,h,dx:(left+rx)*scale,dy:(top+ry)*scale,phase,reach:(.82+.18*Math.cos(phase))*strength});
+      u+=w+4;
+    }
+    return {sheet,sprays,x,y,scale,tips:detail?leafTips(sheet,sprays):null};
+  }
+  function drawFoliage(c,group,time,wind,view){
+    const {sheet,sprays,x,y,scale,tips}=group;
+    for(const sp of sprays){
+      const {dx,dy,phase,reach,u,w,h}=sp;
+      // Cull offscreen branches at high zoom, allowing room for sway and rotation.
+      const pad=(w+h)*scale*.5+6;
+      if(view && (x+dx+pad<view.left || x+dx-pad>view.right ||
+          y+dy+pad<view.top || y+dy-pad>view.bottom))continue;
+      // Gusts move inland. Branches lag the gust and the tips spring back a little faster.
+      const t=time-(x+dx)*.007-dy*.012;
+      const gust=.63+.23*Math.sin(.71*t)+.14*Math.sin(1.13*t+.8);
+      const sway=gust*(.76*Math.sin(t*1.78)+.24*Math.sin(t*2.83+.8));
+      const flutter=Math.sin(t*3.84+phase)+.42*Math.sin(t*5.31+phase*1.6);
+      const bend=wind*reach*(sway+.21*flutter);
+      // Each cluster follows an arc about its attachment to a larger limb.
+      const arm=9+reach*3,side=arm*.46*Math.cos(phase),angle=bend/arm;
+      c.save();c.translate(x+dx-side,y+dy+arm);c.rotate(angle);
+      c.translate(side,-arm);
+      const width=w*scale,height=h*scale;
+      c.drawImage(sheet,u,2,w,h,-width/2,-height/2,width,height);
+      if(tips){
+        c.rotate(wind*flutter*.11);
+        c.globalAlpha*=.78+.14*flutter;
+        c.drawImage(tips,u*3,6,w*3,h*3,-width/2,-height/2,width,height);
+      }
+      c.restore();
+    }
+  }
   function prepare(active,hit){
     const c=active.scene.getContext("2d");
     const items=active.options.items;
     if(Object.hasOwn(items,"raketa"))northernHeadland(c,active.night);
     if(items.raketa)drawSpaceport(c,active.night);
     active.seaMist=paintedSeaMist(active.scene,active.night);
-    active.squareDecorations={...items,season:MestoTovar.selectedSeason(items),moonlight:active.night};
+    active.squareDecorations={...items,winter:active.options.winter,season:MestoTovar.selectedSeason(items),moonlight:active.night};
     if(items.plaz)prepareBeach(active);
     if(active.night && items.noc){
       squareLighting(c,window.MESTO_DATA.parts.fontana);
@@ -1037,6 +1209,14 @@ const MestoKresba = (() => {
     prepareSquare(active,c);
     active.production=active.front.filter(f=>VYROBA_TOVARNI[f.id] && active.options.factoryActive?.includes(f.id))
       .map(f=>({icon:product(f.id),x:f.x+f.w*.70,y:f.y+f.h*.76,travel:f.w*.12}));
+    active.wind=active.options.winter || active.squareDecorations.season==="zima" ? .52 : 1;
+    active.grove=[foliage(active.scene,westPines,0,0,2.45,1,true),foliage(active.scene,cliffGarden,0,0,1.55)];
+    for(const item of active.squareItems){
+      const fruit=item.id==="ovocny_strom";
+      if(!fruit && item.id!=="zahon")continue;
+      item.sprays=foliage(item.image,fruit?orchardSprays:flowerSprays,
+        item.x-item.width/2,item.y-item.height,fruit?1.06:.68,item.width/item.image.width);
+    }
     active.trees=[];
     for(const item of active.front.filter(f=>f.id==="strom-zapad" || f.id==="strom-vychod")){
       const h=Math.floor(item.h*.72),im=c.getImageData(item.x,item.y,item.w,h),leaf=document.createElement("canvas");
@@ -1049,7 +1229,8 @@ const MestoKresba = (() => {
           blossom(crown,u*leaf.width,v*h,Math.max(1,leaf.width*.034),active.night);
         }
       }
-      active.trees.push({item,leaf});
+      const regions=squareSprays.map(([x,y,a,b])=>[x*leaf.width,y*h,a*leaf.width,b*h]);
+      active.trees.push({item,leaf,branches:foliage(leaf,regions,item.x,item.y+item.h*.72-h,1.85,1,true)});
     }
     const level=active.levels.STD;
     if(!level)return;
@@ -1520,7 +1701,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view){
     if(!sheet)return;
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
@@ -1530,12 +1711,10 @@ const MestoKresba = (() => {
     drawCoastalSurf(c,active,time,night);
     drawWaterShimmer(c,active,time,night);
     fountainWater(c,window.MESTO_DATA.parts.fontana,time,night,Boolean(night && m.noc));
-    for(const {item:f,leaf} of active.trees || []){
-      const wind=reducedMotion ? 0 : Math.sin(time*.68+f.x*.05)*.68+Math.sin(time*1.58+f.x*.09)*.32;
-      c.save();c.translate(f.x+f.w*.5,f.y+f.h*.72);
-      c.transform(1,0,wind*.025,1,0,0);
-      c.rotate(wind*.012);
-      c.drawImage(leaf,-f.w*.5,-leaf.height);c.restore();
+    if(!reducedMotion)for(const group of active.grove)drawFoliage(c,group,time,active.wind,view);
+    for(const {item:f,leaf,branches} of active.trees){
+      c.drawImage(leaf,f.x,f.y+f.h*.72-leaf.height);
+      if(!reducedMotion)drawFoliage(c,branches,time,active.wind,view);
     }
     active.harbour?.draw(c,harbourPhase,harbourStep);
     if(!harbourStep)active.boats?.(c,time);
@@ -1557,6 +1736,10 @@ const MestoKresba = (() => {
         c.rotate(active.treeAngle);
       }
       c.drawImage(item.image,-item.width/2,-item.height,item.width,item.height);
+      if(!reducedMotion && item.sprays){
+        c.translate(-item.x,-item.y);
+        drawFoliage(c,item.sprays,time,active.wind,view);
+      }
       c.restore();
     }
     if(night){
