@@ -157,6 +157,10 @@
   }
   function siteBounds(site) {
     const [x,y] = siteAnchor(site);
+    if(site.id==="06"){
+      const rise=[18,14,14,16,20,26,35,35,35,35][site.postup];
+      return {x:x-39,y:y-rise,w:78,h:rise+3};
+    }
     return {x:x-28,y:y-28,w:56,h:30};
   }
 
@@ -448,14 +452,36 @@
     const onMotionChange=()=>{finishWave();resume();};
     if(motion.addEventListener)motion.addEventListener("change",onMotionChange);
     else if(motion.addListener)motion.addListener(onMotionChange);
-    function homeSite() {
-      return active?.options?.staveniska?.find(site => site.id === "06");
+    let houseFinishedAt=null;
+    const question=document.getElementById("otazkovy-dialog");
+    const welcome=document.getElementById("uvitanie-dom");
+    // Reserve the actual visible part of the map, including when help wraps.
+    // The modal borrows the camera. It never writes to the player's pan or zoom.
+    function houseFrame(rect,modal){
+      const cover=modal?question:welcome;
+      if(!cover || !cover.getClientRects().length)return null;
+      const panel=cover.getBoundingClientRect();
+      const side=panel.left-rect.left>rect.width*.31 && rect.right-panel.right<rect.width*.16;
+      const freeWidth=side?panel.left-rect.left:rect.width;
+      const top=modal?0:Math.min(56,rect.height*.22);
+      const freeHeight=(side?rect.height:panel.top-rect.top)-top;
+      if(freeHeight<=0 || freeWidth<=0)return null;
+      const scale=Math.min(freeWidth/(modal?121:165),freeHeight/(modal?79:98),modal?5.5:3.5);
+      const [ax,ay]=objects["06"].anchor;
+      return {scale,midX:freeWidth/2,midY:top+freeHeight*.5,ax,ay:ay-15};
+    }
+    if(fit==="cover" && question && welcome){
+      const layout=new ResizeObserver(()=>{
+        if(screen==="hra" && document.body.dataset.prvyDom)paint();
+      });
+      layout.observe(question);layout.observe(welcome);
     }
     // Keep the touch target and the progress label together at each map zoom.
     const labelWidth=site=>site.id==="06"?64:site.postup?74:40;
     function siteLabel(site,cw,ch,s) {
       const [ax,ay] = siteAnchor(site);
-      const badge={x:cw/2+(ax-x)*s, y:ch/2+(ay-23-y)*s-25, w:labelWidth(site), h:29, tip:0};
+      const height=site.id==="06"?ay-siteBounds(site).y:23;
+      const badge={x:cw/2+(ax-x)*s, y:ch/2+(ay-height-y)*s-25, w:labelWidth(site), h:29, tip:0};
       if(active?.options?.raceOpen){
         const track=parts["TR/"+active.levels.TR+"/body"];
         const garage=parts["GAR/"+active.levels.GAR+"/body"];
@@ -484,7 +510,7 @@
       return badge;
     }
     function paint() {
-      const {cw,ch,base}=geometry();
+      const {rect,cw,ch,base}=geometry();
       if(!base)return;
       const sw=active?.scene.width || w,sh=active?.scene.height || h;
       if(automaticView){
@@ -499,25 +525,27 @@
           x=sw/2;y=456;
         }else {zoom=1;x=sw/2;y=sh/2;}
       }
-      if(automaticView && homeSite() && mobileView.matches && cw>ch) {
-        zoom=clamp(Math.max(base*zoom,cw/760)/base,1,7);
+      const intro=fit==="cover" && screen==="hra" && document.body.dataset.prvyDom;
+      const modal=intro==="stavba" && question?.open;
+      const focus=intro && (modal || automaticView) && houseFrame(rect,modal);
+      if(focus && !modal){
+        zoom=clamp(focus.scale/base,1,7);
+        x=focus.ax+(cw/2-focus.midX)/(base*zoom);
+        y=focus.ay+(ch/2-focus.midY)/(base*zoom);
       }
-      const s=base*zoom;
-      if(automaticView && homeSite()) {
-        const [ax,ay]=objects["06"].anchor;
-        x=ax+(cw>ch ? .22*cw/s : 0);
-        y=ay+.06*ch/s;
-      }
+      const s=modal && focus?focus.scale:base*zoom;
       const dpr=Math.min(window.devicePixelRatio||1,3);
       const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const halfX=Math.min(sw/2,cw/(2*s)),halfY=Math.min(sh/2,ch/(2*s));
-      x=clamp(x,halfX,sw-halfX); y=clamp(y,halfY,sh-halfY);
+      if(!modal){x=clamp(x,halfX,sw-halfX); y=clamp(y,halfY,sh-halfY);}
+      const cx=modal && focus ? focus.ax+(cw/2-focus.midX)/s : x;
+      const cy=modal && focus ? focus.ay+(ch/2-focus.midY)/s : y;
       if(typeof FactoryWorkshop!=="undefined") FactoryWorkshop.placeCrate({cw,ch,s,x,y});
       function drawScene(ctx,model){
         ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#193b40";ctx.fillRect(0,0,cw,ch);
         if(model){
-          const left=cw/2-x*s, top=ch/2-y*s, right=left+sw*s, bottom=top+sh*s;
+          const left=cw/2-cx*s, top=ch/2-cy*s, right=left+sw*s, bottom=top+sh*s;
           if(model.mount && (top>0.01 || bottom<ch-.01 || left>.01 || right<cw-.01)){
             ctx.drawImage(model.mount.surround,0,0,cw,ch);
             if(top>0)ctx.drawImage(model.mount.sky,0,0,cw,top+.5);
@@ -532,8 +560,9 @@
             ctx.restore();
           }
           if(model.options){
-            const view={left:x-halfX,right:x+halfX,top:y-halfY,bottom:y+halfY};
+            const view={left:cx-halfX,right:cx+halfX,top:cy-halfY,bottom:cy+halfY};
             ctx.save();ctx.translate(left,top);ctx.scale(s,s);
+            if(model.homeStage)MestoUvodnyDom.draw(ctx,model.homeStage,...objects["06"].anchor);
             MestoKresba.draw(ctx,model,clock,motion.matches,walker?.pose(),harbourPhase(),harbourSteps[0],view);
             ctx.restore();
           }
@@ -545,6 +574,13 @@
         drawScene(twilightContext,twilightScene);
         ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=nightFraction;
         ctx.drawImage(twilightLayer,0,0);ctx.restore();
+      }
+      if(modal)return; // Progress is already printed on the question card.
+      if(houseFinishedAt!==null && (motion.matches || clock-houseFinishedAt>=1.85))houseFinishedAt=null;
+      if(houseFinishedAt!==null && intro==="bonus" && !question?.open){
+        ctx.save();ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(cw/2-x*s),dpr*(ch/2-y*s));
+        MestoUvodnyDom.celebrate(ctx,clock-houseFinishedAt,...objects["06"].anchor);
+        ctx.restore();
       }
       for(const site of screen==="hra" ? active?.options?.staveniska || [] : []) {
         const badge=siteLabel(site,cw,ch,s);
@@ -695,7 +731,11 @@
           }
           const sites=options?.staveniska || [];
           model.siteIcons=new Map(await Promise.all(sites.filter(site=>site.id!=="06").map(async site=>[site.id,await sitePicture(site.id)])));
-          for(const site of sites)if(!site.stoji)drawSite(model.scene.getContext("2d"),site,model.night);
+          for(const site of sites)if(!site.stoji){
+            if(site.id==="06" && fit==="cover" && typeof MestoUvodnyDom!=="undefined"){
+              model.homeStage=MestoUvodnyDom.paint(site.postup,model.night);
+            }else drawSite(model.scene.getContext("2d"),site,model.night);
+          }
           if(fit==="cover"){
             model.weather=landscapePaint(model,final ? await picture("ground-"+light) : background);
             model.mount=overviewMount(model.scene);
@@ -733,6 +773,10 @@
           });
           walker.setStreets(streetCache.grid);
         }
+        if(active?.homeStage && scenes[0].levels["06"]===1 && document.body.dataset.prvyDom==="bonus"){
+          automaticView=true;
+          houseFinishedAt=motion.matches?null:clock;
+        }else if(!document.body.dataset.prvyDom)houseFinishedAt=null;
         active=scenes[0];twilightScene=scenes[1] || null;
         if(!twilightScene && twilightLayer.width>1){twilightLayer.width=1;twilightLayer.height=1;}
         paint();resume();

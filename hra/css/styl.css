@@ -1134,3 +1134,72 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
 .draha-postup [role=status] {flex-basis:100%;}
 #draha-kupit {min-height:44px;background:#17594c;color:#fff9e6;font-weight:700;}
 #draha-kupit:disabled {background:#475f59;opacity:1;}
+
+/* Introductory maths only. The site stays on the island in the open part
+   of the screen and both feedback and choices keep the same footprint. */
+body[data-prvy-dom="stavba"] #otazkovy-dialog[open] {
+  --pad: clamp(.55rem,2.1vmin,1rem);
+  margin:auto auto max(.65rem,env(safe-area-inset-bottom));
+  width:min(30rem,calc(100vw - 1.2rem)); max-height:62dvh;
+  border:1px solid #8e6d49; border-top:4px double #ac8057;
+  border-radius:1.15rem; background:#fff8e9; padding:var(--pad);
+  box-shadow:0 .25rem 1rem #26381544;
+}
+body[data-prvy-dom="stavba"] #otazkovy-dialog::backdrop {background:transparent;}
+[data-prvy-dom="stavba"] #otazkovy-dialog header {
+  top:calc(-1 * var(--pad)); padding:.15rem 0 .45rem;
+  background:#fff8e9; border-bottom:1px solid #d5bc8b; margin:0;
+}
+[data-prvy-dom="stavba"] #otazkovy-dialog header h2 {color:#153f41;font-size:clamp(.97rem,3.8vw,1.3rem);}
+[data-prvy-dom="stavba"] #otazkovy-dialog header button {
+  border-radius:1.5rem;color:#175047;background:#eee7cf;font-size:.88rem;
+}
+[data-prvy-dom="stavba"] #otazkovy-dialog #otazka-info {font-size:1.2rem;}
+[data-prvy-dom="stavba"] #otazka-spat {max-width:39%;}
+[data-prvy-dom="stavba"] #otazkovy-dialog #otazka-text {
+  font:700 clamp(1.35rem,3.5vmin,1.85rem)/1.18 Georgia,serif;
+  margin:.6rem 0;text-align:center;color:#143f43;
+}
+[data-prvy-dom="stavba"] #otazkovy-dialog .volba-mriezka {gap:.5rem;}
+[data-prvy-dom="stavba"] #otazkovy-dialog .volba-tlacidlo {
+  position:relative;justify-content:center;text-align:center;padding:.34rem 1.7rem;
+  background:linear-gradient(#fffef8,#fff4d8);border:1px solid #c89759;
+  color:#183f3b; box-shadow:0 2px #c79e64; font-size:1.18rem; min-height:48px;
+}
+[data-prvy-dom="stavba"] #otazkovy-dialog .volba-tlacidlo:active {background:#ffe5a7;box-shadow:none;}
+[data-prvy-dom="stavba"] #otazkovy-dialog .volba-pismeno {position:absolute;left:.72rem;}
+[data-prvy-dom="stavba"] #otazkovy-dialog .postup {margin:.75rem 0 0;padding:0;border:none;}
+[data-prvy-dom="stavba"] #matematika-obsah .postup>div:first-child {
+  flex:auto;display:flex;align-items:center;gap:.45rem;
+  font-weight:bold;color:#175649;min-width:8rem;
+}
+[data-prvy-dom="stavba"] #krok-postup {
+  flex:1;display:flex;align-items:center;gap:.65rem;white-space:nowrap;
+}
+[data-prvy-dom="stavba"] #krok-postup::before {
+  content:"";height:.55rem;flex:1;background:linear-gradient(to right,#1f7e65 calc(10% * var(--built)),#e5d7b8 0);
+  border-radius:.25rem;mask:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent 0 10%);
+}
+[data-prvy-dom="stavba"] #matematika-obsah.ma-vysledok .otazka-list {
+  min-height:9.55rem;display:grid;align-content:center;
+}
+[data-prvy-dom="stavba"] #otazkovy-dialog #vysledok {text-align:center;font-size:1.04rem;line-height:1.32;}
+@media (orientation:landscape) {
+  body[data-prvy-dom="stavba"] #otazkovy-dialog[open]{
+    margin:auto max(.65rem,env(safe-area-inset-right)) auto auto;
+    width:min(30rem,49vw);max-height:calc(100dvh - 1.25rem);
+  }
+}
+@media (max-height:650px) {
+  body[data-prvy-dom="stavba"] #otazkovy-dialog[open] {--pad:.5rem;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog #otazka-text {font-size:1.2rem;margin:.39rem 0;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog .volba-tlacidlo {min-height:44px;}
+  [data-prvy-dom="stavba"] #matematika-obsah.ma-vysledok .otazka-list {min-height:8.2rem;}
+}
+@media (orientation:landscape) and (max-width:480px) {
+  body[data-prvy-dom="stavba"] #otazkovy-dialog[open] {width:56vw;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog header h2 {min-width:0;overflow-wrap:anywhere;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog header button {padding:.2rem .34rem;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog .volba-tlacidlo {padding:.34rem .4rem .34rem 1.65rem;}
+  [data-prvy-dom="stavba"] #otazkovy-dialog .volba-pismeno {left:.4rem;}
+}

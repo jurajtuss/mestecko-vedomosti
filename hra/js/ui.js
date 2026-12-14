@@ -244,6 +244,7 @@
     const buduje = MestoStavba.staviaDom(priebeh);
     const uv = uvodDomu[kod];
     document.body.dataset.prvyDom = buduje ? "stavba" : uvodny ? "bonus" : "";
+    if(buduje)prvok("krok-postup").style.setProperty("--built",priebeh.prvyDom);
     const bublina = prvok("uvitanie-dom");
     bublina.hidden = !uvodny || otvorena || obrazovka !== "hra";
     if (uvodny) {
