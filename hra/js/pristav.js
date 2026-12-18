@@ -78,18 +78,9 @@ const MestoPristav = (() => {
       g.fillStyle="#fff6c1";g.font="bold 14px serif";g.fillText("★",141,166);
     }
     g.globalCompositeOperation="source-over";
-    // Painted superstructures and boxed freight sit inside the existing quay footprint.
-    function container(x,y,w,h,tint){
-      g.fillStyle=tint;g.strokeStyle=night?"#241c2a":"#71442a";g.lineWidth=.85;
-      g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);
-      g.fillStyle=night?"#ffe0944a":"#fff1cfa0";g.fillRect(x+1,y+1,w-2,2);
-      for(let j=4;j<w-2;j+=4)g.fillRect(x+j,y+3,1,h-4);
-    }
-    g.save();g.transform(1,-.046,0,1,135,136);
-    if(model===1||model===3){
-      for(let i=0;i<4;i++)container(i*24,-5,23,14,["#3b9176","#ad4e37","#daa042","#517ba0"][i]);
-      if(model===3)for(let i=0;i<3;i++)container(i*24+12,-19,23,14,["#c84126","#28747c","#dfa94b"][i]);
-    }else{
+    if(model===1||model===3)freight29(g,model,night);
+    else{
+      g.save();g.transform(1,-.046,0,1,135,136);
       const gold=model===4,windows=night?"#fff1ab":"#16475e";
       for(let j=0;j<(gold?3:2);j++){
         const x=6+j*10,y=-5-j*10,w=82-j*10;
@@ -102,8 +93,8 @@ const MestoPristav = (() => {
         g.fillStyle="#81542b";g.fillRect(50,-49,2,23);
         g.fillStyle="#f1b429";g.beginPath();g.moveTo(51,-49);g.lineTo(72,-43);g.lineTo(51,-37);g.fill();
       }
+      g.restore();
     }
-    g.restore();
     return c;
   }
   function build(scene, sheet, progress, live, night, model=0) {
@@ -184,6 +175,12 @@ const MestoPristav = (() => {
       if(progress===12)moorings(restMask.getContext("2d"),0);
       const bits=MestoPobrezie.paintedMask("pristav",0,0,restMask.getContext("2d")).mask;
       harbour={
+        // Jemná kresba aj masky čítajú tú istú polohu lode a uhol žeriava.
+        atlas28:paint,
+        pose28(phase,step){
+          const k=step||progress,t=step?phase:1;
+          return {k,t,pivot,angle:k===5?boomAngle(t):0,shift:k>=7?shipPosition(k,t):null};
+        },
         draw(g,phase,step){
           g.save();g.translate(left,top);
           if(step)equipment(g,step,phase);
@@ -224,6 +221,8 @@ const MestoPristav = (() => {
         const dy=floating ? (sail?1.12:1.4)*Math.sin(swell)+.38*Math.sin(chop) : 0;
         const angle=floating ? (sail ? .019 : .036)*(Math.cos(swell)+.37*Math.cos(chop)) : 0;
         const cos=Math.cos(angle),sin=Math.sin(angle);
+        // Keep the hit transform current even when the vessels are off screen.
+        if(!g){harbour?.boat28?.(null,layer,cx,cy,dx,dy,cos,sin);continue}
         const x=cx+dx+cos*(bx-cx)-sin*(by-cy),y=cy+dy+sin*(bx-cx)+cos*(by-cy);
         g.beginPath();g.moveTo(px,py);
         g.quadraticCurveTo((px+x)/2,(py+y)/2+3-dx*.65,x,y);
@@ -246,13 +245,107 @@ const MestoPristav = (() => {
           }
         }
         paint(g,layer);
+        if(floating)harbour?.boat28?.(g,layer,cx,cy,dx,dy,cos,sin);
         g.restore();
       }
     }
-    const boats=progress===12?(g,t)=>{g.save();g.translate(left,top);moorings(g,t,true);g.restore();}:null;
+    const boats=progress===12?(g,t)=>{
+      if(!g){moorings(null,t,true);return}
+      g.save();g.translate(left,top);moorings(g,t,true);g.restore();
+    }:null;
     if(boats && !live){moorings(hit,0);moorings(ink,0);}
     scene.getContext("2d").drawImage(tile,left,top);
     return {region:MestoPobrezie.paintedMask("pristav",maskLeft,top,hit),boats,harbour};
   }
-  return {shapeCoast,build};
+  // Blízka hrana kopíruje obrubu nákladového priestoru (148,147) → (232,140).
+  // Tá istá projekcia pre atlas s maskou aj pre kresbu vo vysokom rozlíšení.
+  function freight29(g,model,night){
+    if(model!==1 && model!==3)return;
+    const steel=night?"#171929":"#48302a",silver=night?"#bec4c9":"#fff0c4";
+    const palette=[
+      ["#a0dcc2","#419f83","#28755f","#184c46"],
+      ["#edab71","#c45d3c","#933721","#62281e"],
+      ["#ffda79","#edab38","#bf7225","#844220"],
+      ["#9ec2df","#5589b7","#315d86","#203e61"],
+      ["#ffa173","#e25d38","#b23324","#76231c"],
+      ["#88d1d2","#278995","#186274","#103e50"],
+      ["#ffdd8a","#f1b347","#c97a28","#924e20"]
+    ].map(p=>p.map(c=>{
+      if(!night)return c;
+      const n=parseInt(c.slice(1),16);
+      return 'rgb('+[.46*(n>>16)+6,.49*(n>>8&255)+12,.66*(n&255)+30].map(Math.round).join(',')+')';
+    }));
+    const W=21.47,H=13.12,pitch=21.83,lift=13.45,dx=-10.64,dy=-8.51,s=-1/12;
+    const rect=(x,y,w,h,t)=>{g.fillStyle=t;g.fillRect(x,y,w,h)};
+    function shade(x,y,tx,ty,...cols){
+      const gr=g.createLinearGradient(x,y,tx,ty);
+      cols.forEach((v,i)=>gr.addColorStop(i/(cols.length-1),v));return gr
+    }
+    function plane(a,b,c,d,fn){
+      g.save();g.transform(a,b,c,d,0,0);fn();g.restore()
+    }
+    function panel(w,h,color){
+      rect(0,0,w,h,color);
+      g.strokeStyle=steel;g.lineWidth=.46;g.strokeRect(0,0,w,h);
+    }
+    function unit(slot,tier,paint,covered){
+      const [sun,light,dark,deep]=palette[paint];
+      const x=slot*pitch;
+      g.save();g.translate(144.7+x,146.8+s*x-H-lift*tier);
+      // Čelo s dvojkrídlovými dverami je vľavo.
+      plane(dx/12,dy/12,0,1,()=>{
+        panel(12,H,shade(0,0,8,H,dark,deep,deep));
+        for(const z of [.6,6,11.4])rect(z-.21,.41,.42,H-.82,steel);
+        for(const z of [1.78,4.52,7.48,10.22]){
+          rect(z-.23,.89,.53,H-1.78,"#1b1824aa");rect(z-.15,.9,.25,H-1.8,"#ffe2a6b0");
+          for(const y of [1.55,H-2.28])rect(z-.42,y,.86,.54,light)
+        }
+        for(const z of [2.78,6.65])rect(z,H*.63,2.4,.48,silver);
+        rect(.3,.4,11.4,.5,light);rect(.5,H-1,11,.48,dark)
+      });
+      // Dlhá profilovaná stena a rohové výstuhy.
+      plane(1,s,0,1,()=>{
+        panel(W,H,shade(0,0,.7,H,light,light,dark));
+        for(let i=0;i<9;i++){
+          const r=1.5+2.18*i;
+          rect(r,1.05,1.13,H-2.22,shade(r,0,r+1.13,0,deep,dark,dark,light));
+          rect(r+1.17,1.08,.27,H-2.29,"#fff5cd80");
+        }
+        rect(.25,H-1,W-.5,.76,deep);rect(.23,.27,W-.46,.36,sun);
+        for(const z of [.32,W-1.16]){
+          rect(z,.45,.79,H-.91,light);rect(z,.48,.25,H-.96,sun);
+          for(const v of [.44,H-1.17]){
+            rect(z-.07,v,.94,.76,deep);rect(z,v,.77,.24,silver)
+          }
+        }
+        rect(W-6.64,2.06,5.08,2.46,deep);rect(W-6.48,2.03,4.83,2.19,night?'#c3b4a3':'#fff0c2');
+        rect(W-6,2.52,3.8,.45,steel);rect(W-6,3.44,2.44,.27,steel);
+        if(covered)rect(0,.15,W,.98,"#231b2b65");
+      });
+      // Vrchný plech ustupuje do hĺbky po tej istej osi ako priečna hrana paluby.
+      plane(1,s,dx/12,dy/12,()=>{
+        panel(W,12,shade(0,0,W*.35,12,sun,sun,light));
+        for(let i=0;i<9;i++){
+          const r=1.5+i*2.18;
+          rect(r,1.06,.81,9.78,"#4c241935");
+          rect(r+.79,1.06,.43,9.78,"#fffad27a")
+        }
+        rect(.18,.26,W-.36,.49,"#fff3bfcc");
+        rect(.17,.3,.45,11.36,"#ffeeabab");
+        if(covered){
+          const x0=slot===0?W*.5:0,x1=slot===3?W*.5:W;
+          rect(x0,0,x1-x0,12,"#321c2766");
+          if(slot===3)rect(x1,0,2.3,12,shade(x1,0,x1+2.3,0,"#321c2766","#321c2700"))
+        }
+      });
+      g.restore();
+    }
+    g.save();g.lineJoin="round";
+    plane(1,s,0,1,()=>{rect(144.3,158.6,pitch*4+.3,1.09,'#30191bba')});
+    // Najprv vzdialené čelo, potom sused v popredí.
+    for(let i=3;i>=0;i--)unit(i,0,i,model===3);
+    if(model===3)for(let i=2;i>=0;i--)unit(i+.5,1,i+4,false);
+    g.restore()
+  }
+  return {shapeCoast,build,freight29};
 })();

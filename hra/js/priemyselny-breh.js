@@ -28,12 +28,12 @@ const MestoPriemyselnyBreh = (() => {
     }
   }
   // Coordinates are registered to the approved L5 road, cliff and ramp footprint.
-  function build(scene,progress,van,night) {
+  function build(scene,progress,van,night,detail=0) {
     const left=1447,top=211,width=54,height=63;
     const tile=document.createElement("canvas");
-    tile.width=width;tile.height=height;
+    tile.width=width*(detail||1);tile.height=height*(detail||1);
     const ink=tile.getContext("2d");
-    ink.translate(-left,-top);
+    if(detail)ink.scale(detail,detail);ink.translate(-left,-top);
     function face(points,color){
       ink.beginPath();ink.moveTo(...points[0]);
       for(const point of points.slice(1))ink.lineTo(...point);
@@ -49,7 +49,7 @@ const MestoPriemyselnyBreh = (() => {
       stone=night?"#79818a":"#c6bb9a", wall=night?"#47505d":"#8c8069",
       lip=night?"#9ba4a6":"#e4d6b0", iron=night?"#525a64":"#5f6561",
       rail=night?"#bbaf87":"#e1c27e";
-    const access=[[1461.7,232.5],[1464.2,228.0],[1478.5,223.7],[1481.2,225.7],[1481.8,228.4],[1465.5,233.1]];
+    const access=[...(detail?[[1458.6,232.9],[1461.4,228.8]]:[[1461.7,232.5],[1464.2,228.0]]),[1478.5,223.7],[1481.2,225.7],[1481.8,228.4],[1465.5,233.1]];
     if(progress>=1 && progress<4){
       for(const [x,y] of [[1463.7,230.7],[1474,225.8],[1479.4,225.5]]){
         line([[x,y],[x,y-1.5]],iron,.7);line([[x,y-1.6],[x+.8,y-1.6]],rail,.7);
@@ -61,6 +61,12 @@ const MestoPriemyselnyBreh = (() => {
       if(progress===3)for(const [x,y] of [[1467,229],[1471,228],[1475,226],[1473,227.5],[1466,230]])line([[x,y],[x+1,y]],soil,.5);
     }
     if(progress>=4)line([[1462,232],[1465.3,231.7],[1480,227.5]],joint,.65);
+    if(detail && progress>=2){
+      ink.save();ink.globalCompositeOperation="destination-out";
+      const ramp=ink.createLinearGradient(1459,231,1466,229);
+      ramp.addColorStop(0,"#000");ramp.addColorStop(1,"#0000");
+      ink.fillStyle=ramp;ink.fillRect(1457,224,11,11);ink.restore()
+    }
     if(progress>=5)face([[1465,231.5],[1480.7,227.2],[1483.6,229.3],[1467.5,234.3]],soil);
     if(progress>=6){
       const end=progress===6?1475:1483;
@@ -79,6 +85,7 @@ const MestoPriemyselnyBreh = (() => {
       // Painted compact van, facing the road; all four wheels stand on the turnout.
       ink.drawImage(van,1465.15,221.25,14.75,8.10);
     }
+    if(detail)return {image:tile,left,top,width:tile.width/detail,height:tile.height/detail};
     scene.getContext("2d").drawImage(tile,left,top);
     // Select the terrace and central rock face, excluding the through road and open water.
     face([[1460.2,218.6],[1466.8,220.2],[1474.6,223.2],[1488.9,227.1],

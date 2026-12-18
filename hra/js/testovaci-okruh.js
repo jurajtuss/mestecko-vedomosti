@@ -78,11 +78,11 @@ const MestoTestovaciOkruh = (() => {
   const access=curve(accessStart,accessSegments);
   const cones=[[142.2,263.5],[152.7,263.4],[164,260.2],[175.5,260.6]];
   const sensors=[[192.1,256.15],[192.7,261.6]];
-  function build(scene,step,night) {
+  function build(scene,step,night,detail=0) {
     const left=74,top=238;
     const tile=document.createElement("canvas");
-    tile.width=237;tile.height=35;
-    const g=tile.getContext("2d");g.translate(-left,-top);
+    tile.width=237*(detail||1);tile.height=35*(detail||1);
+    const g=tile.getContext("2d");if(detail)g.scale(detail,detail);g.translate(-left,-top);
     g.lineJoin="round";g.lineCap="round";
     const soil=night?"#50534c":"#9c8966",gravel=night?"#68747b":"#c0af8d";
     const edge=night?"#858e96":"#d6c5a1",surface=night?"#354352":"#686963";
@@ -97,6 +97,18 @@ const MestoTestovaciOkruh = (() => {
       for(const [x,y] of [[301,254],[278,250.3],[252,247.2],[228,252],[215,255]])peg(x,y);
     }
     if(step>=2)stroke(access,step===2?soil:gravel,step===2?2.2:3);
+    if(detail && step>=2){
+      const road=g.createLinearGradient(298,253,309,255);
+      road.addColorStop(0,step<4?gravel:surface);road.addColorStop(1,night?"#877763":"#cfaf78");
+      g.lineWidth=step<4?2.45:2.1;g.strokeStyle=road;
+      g.beginPath();g.moveTo(298,252.65);g.lineTo(308.55,254.82);g.stroke();
+    }
+    if(detail && step>=2){
+      g.save();g.globalCompositeOperation="destination-out";
+      const fade=g.createLinearGradient(298,253,309,255);
+      fade.addColorStop(0,"#0000");fade.addColorStop(.85,"#000");fade.addColorStop(1,"#000");
+      g.fillStyle=fade;g.fillRect(297,248,14,13);g.restore()
+    }
     if(step>=3)stroke(loop,soil,5.5);
     if(step>=4){
       stroke(access,surface,2);
@@ -131,6 +143,7 @@ const MestoTestovaciOkruh = (() => {
         g.fillStyle=night?"#d4ba79":"#ddbc70";g.fillRect(x-.60,y-2.35,1.3,.86);
       }
     }
+    if(detail)return {image:tile,left,top,width:tile.width/detail,height:tile.height/detail};
     scene.getContext("2d").drawImage(tile,left,top);
     // The hit surface includes the meadow and only the visible extent of the driveway.
     g.beginPath();g.moveTo(...parcel[0]);for(const p of parcel.slice(1))g.lineTo(...p);
