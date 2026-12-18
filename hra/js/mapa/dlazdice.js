@@ -35,7 +35,7 @@ window.Mapa44=(()=>{
    }
    return stats.bytes+n<=budget
  }
- const prefix=(opt,n)=>((opt?.winter?'zima':Object.keys(opt?.items||{}).find(k=>opt.items[k]&&['jar','leto','jesen','zima'].includes(k)))||'leto')+Number(n)+'_';
+ const prefix=(opt,n)=>(MestoTovar.selectedSeason(opt?.items)||'leto')+Number(n)+'_';
  const sleep=ms=>new Promise(done=>setTimeout(done,ms));
  async function essential(k,v){
   for(let i=0;i<3&&v===sequence;i++){

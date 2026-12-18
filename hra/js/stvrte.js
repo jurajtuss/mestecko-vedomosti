@@ -347,7 +347,7 @@ const MestoStvrte = (() => {
     const built=front.filter(f=>(plans[f.id] || palettes[f.id]) && levels[f.id]>=1 && levels[f.id]<5);
     if(!built.length)return;
     const selected=MestoTovar.selectedSeason(options.items);
-    const season=selected || (options.winter?"zima":"leto");
+    const season=selected || "leto";
     const {plant,border}=nursery(season,night);
     const layer=document.createElement("canvas");
     layer.width=MESTO_DATA.w;layer.height=MESTO_DATA.h;

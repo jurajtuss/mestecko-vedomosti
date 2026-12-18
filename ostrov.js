@@ -75,7 +75,7 @@ const Spojenie = (()=>{
   if(!valid(m))return;
   c.save();
   // Pri starých fasádach 164630b ponechávame ich vlastné vstupné chodníky.
-  c.drawImage(surface(m.night,!!(m.options.winter||m.squareDecorations.season==='zima')),266,605,500,65);
+  c.drawImage(surface(m.night,m.squareDecorations.season==='zima'),266,605,500,65);
   c.restore()
  }
  return {draw,apply,valid,yAt}
@@ -313,7 +313,7 @@ function makeBrushes(sheet,cold,spring,fall,night){
  }
 
  async function prepare(m,light,list,parks,decalBytes){
-   const levels=m.levels,N=m.night,season=m.squareDecorations.season||(m.options.winter?'zima':'leto'),winter=season==='zima',autumn=season==='jesen',spring=season==='jar',lux=N&&m.options.items.noc;
+   const levels=m.levels,N=m.night,season=m.squareDecorations.season||'leto',winter=season==='zima',autumn=season==='jesen',spring=season==='jar',lux=N&&m.options.items.noc;
    const built=all.filter(id=>levels[id]),sites=m.options.staveniska||[];
    if(!built.length&&!sites.some(t=>anchor(t.id))&&!levels.STD)return;
    const specs=Object.entries(terrain),managed=new Set(built),objects=[],gates={},passages={},fences=[],stats={fruit:0,levels:{},errors:[]};
@@ -624,7 +624,8 @@ function tree(x,y,r,fruit=false){
    const a=j*2.4,b=j===7?0:.56;
    sprig(x+Math.cos(a)*r*b,y-h*.75+Math.sin(a)*r*b*.85,r*(j===7?1.52:1.04),r*(j===7?1.35:1.02),spring?5:-1,1.45)
  }
- if(!winter&&fruit&&!spring)for(let i=0;i<11;i++){const a=i*2.4,xx=x+Math.cos(a)*r*(.54+rand()*.3),yy=y-h*.75+Math.sin(a)*r*.66;dot(xx,yy,.66,.72,i%2?'dc4628':'ea8a2c');dot(xx-.12,yy-.24,.18,.16,paper);stats.fruit++}
+ // Dátum riadi úrodu aj bez témy. Súradnice žrebujeme vždy, aby sa okolie neposunulo.
+ if(!winter&&fruit&&!spring)for(let i=0;i<11;i++){const a=i*2.4,xx=x+Math.cos(a)*r*(.54+rand()*.3),yy=y-h*.75+Math.sin(a)*r*.66;if(m.options.winter)continue;dot(xx,yy,.66,.72,i%2?'dc4628':'ea8a2c');dot(xx-.12,yy-.24,.18,.16,paper);stats.fruit++}
 }
 function pave(p,x,y,w,h,co='efc899',s=4){
  clipped(p,()=>{
@@ -1008,6 +1009,7 @@ function arbor(x,y,r,fruit=false,kind){
  if(fruit&&!winter&&!spring){
    for(let i=0;i<9;i++){
     const a=2.4*i,u=x+Math.sin(a)*r*(.43+.22*rand()),v=y-hh*.62+Math.cos(a)*r*.53;
+    if(m.options.winter)continue;
     dot(u+.1,v+.18,.69,.74,ink);dot(u,v,.62,.65,i%2?'e85a28':'d73c20');dot(u-.22,v-.26,.22,.21,'ffcc71');stats.fruit++
    }
  }

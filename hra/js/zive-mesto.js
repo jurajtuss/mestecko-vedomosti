@@ -388,7 +388,7 @@ const MestoKresba = (() => {
   }
   function tile(i,mods={}){
     const season=(i===3||i===2) ? mods.season || MestoTovar.selectedSeason(mods) : null;
-    const winter=(i===3||i===2) && (season==="zima" || (!season && mods.winter));
+    const winter=season==="zima" || (i===3 && !season && mods.winter);
     const relevant=i===12?["ciapka","tricko","okuliare"]:i===13?["okuliare"]:(i<=8)?["moonlight"]:[];
     const key=i+":"+relevant.filter(k=>mods[k]).join(",")+(i===2?(winter?":snow":season==="jesen"?":jesen":""):season?":"+season:winter?":winter-plain":"");
     if(cache.has(key)){
@@ -790,7 +790,7 @@ line([[-14.5,4.6],[-11.3,4],[-8.75,4.48]],snow,.57);
 // na oblohe sú za nimi, mestské budovy a ich vybavenie ostávajú vpredu.
 function pripravBreh(m){
   const n=m.night,items=m.options.items,season=MestoTovar.selectedSeason(items),
-    ice=season==='zima'||(!season&&m.options.winter),autumn=season==='jesen';
+    ice=season==='zima',autumn=season==='jesen';
   const hd=3,x0=729,y0=154,w=103,h=61;
   const cape=document.createElement('canvas');cape.width=w*hd;cape.height=h*hd;
   const g=cape.getContext('2d');g.setTransform(hd,0,0,hd,-x0*hd,-y0*hd);
@@ -1230,7 +1230,7 @@ function pripravBreh(m){
   // v mriežke, snímke modelu či maskách. Kresbu nerasterizovať druhýkrát na 1x.
   function pobrezie(scene,growth,night,park,options,atlas,parkSite,siteAnchor){
     const find=id=>growth.land.find(l=>l.id===id)?.progress;
-    const hd=3,list=[],season=MestoTovar.selectedSeason(options.items)||(options.winter?'zima':'leto');
+    const hd=3,list=[],season=MestoTovar.selectedSeason(options.items)||'leto';
     const ctx=scene.getContext('2d');
     for(const [id,mod] of [['trening',MestoTreningoveCentrum],['breh',MestoPriemyselnyBreh],['okruh',MestoTestovaciOkruh]]){
       const step=find(id);if(!step)continue;
@@ -2012,7 +2012,7 @@ function pripravBreh(m){
   }
   function stadionPredpolie(active,west=false,hit,drawSite,court=false,decor=null,terrace=false,east=false,square=0,under=null){
     if(square||east?false:terrace?!active.levels['07']:court?!active.levels['07']&&!['28','29','30'].some(id=>active.levels[id]===5):active.levels.STD!==5)return null;
-    const night=active.night,season=active.squareDecorations.season||(active.options.winter?'zima':'leto');
+    const night=active.night,season=active.squareDecorations.season||'leto';
     const shelf=!active.growth || active.growth.land.some(p=>p.id==='trening');
     if(square===6&&!okolieCache.has(under.id))okolieCache.set(under.id,new Map());
     const cache=square===7?arenaCache:square===6?okolieCache.get(under.id):square===5?atriumCache:square===4?vstupyCache:square===3?bicykelCache:square===1?fontanaCache:square===2?lipaCache:east?namestieCache:terrace?terasaCache:court?dvorCache:west?zapadCache:stadionCache;
@@ -2035,7 +2035,7 @@ function pripravBreh(m){
     const brick=active.levels['03']||0;
     const stateSTD=active.levels.STD||0,stepSTD=active.options.stages?.STD||0;
     const key=(active.dual?"dual/":"solo/")+(square===7?JSON.stringify([stateSTD,stepSTD,season,night,lit]):square===6?JSON.stringify([active.levels[under.id],season,night,under.runs]):square===5?JSON.stringify([brick,season,night,under?.runs]):square===4?[season,night,shop,store,steps,byD13].join('/'):square===3?[season,night,lit,shop,pedal.key,bikeRack.key].join('/'):square===1?[night,lit,season==='zima',season].join('/'):
-      square===2?[urban,joint,season,night,lit].join('/'):east?JSON.stringify([home,paved,extraLamp,season,night,active.levels['07']===5]):terrace?JSON.stringify([active.levels['07'],season,night,lowD17]):court?JSON.stringify([season,night,houses.map(id=>active.levels[id]||0),active.options.color,sites]):west?[season,night,...houses.map(id=>active.levels[id]||0),
+      square===2?[urban,joint,season,night,lit].join('/'):east?JSON.stringify([home,paved,extraLamp,season,night,active.levels['07']===5]):terrace?JSON.stringify([active.levels['07'],season,night,lowD17]):court?JSON.stringify([season,night,!!active.options.winter,houses.map(id=>active.levels[id]||0),active.options.color,sites]):west?[season,night,...houses.map(id=>active.levels[id]||0),
       ...sites.map(s=>s.id+'-'+s.postup)].join('/'):
       [season,night,shelf].join('/'));
     if(cache.has(key)){
@@ -5584,6 +5584,7 @@ function part(id,x,y,w,h,d,paint){
           if(s<.55&&a>0)continue;
           const u=a+rnd()*1.7-.85,t=b+rnd()*1.5-.75,r=.7+rnd()*.42;
           const red=fall||rnd()>.46;
+          if(active.options.winter)continue;
           shade(u+.53,t+.71,r*1.41,r*1.29,'421608',.95);
           dot(u,t,r,r*.98,grad(u-.3,t-r,u+.42,t+r,'ffdf74',red?'f56325':'ffa717',red?'ba2512':'d65d07','8e2912'),0,'8c411b',.09);
           line([[u,t-r*.63],[u+.21,t-r*1.31]],'733013',.16);
