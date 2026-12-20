@@ -726,33 +726,50 @@
         if (it.progress >= 7) glowPool(it.x + it.w * 0.76, it.y + it.h * 0.50, 44, 255, 224, 142, 0.52 * lampStrength);
         continue;
       }
+      if (it.id === "fontana") {
+        // Subtle cool moonlit aqua water reflection strictly inside the central marble fountain basin (ZERO yellow window dots!)
+        const fnt = data.fountain || { cx: it.x + it.w * 0.5, cy: it.y + it.h * 0.52 };
+        glowPool(fnt.cx, fnt.cy - 2, 52, 118, 224, 255, 0.22 * lampStrength);
+        continue;
+      }
       if (it.isExtension || it.isPark || it.isShop) continue;
-
-      // Built houses, towers, factories, garage, track, stadium: subtle warm interior glow + crisp lit windows
-      const gx = it.x + it.w * 0.5, gy = it.y + it.h * 0.64;
-      const gr = Math.min(64, Math.max(it.w, it.h) * 0.26);
-      glowPool(gx, gy, gr, 255, 206, 118, (festiveNight ? 0.22 : 0.14) * lampStrength);
 
       // Stadium floodlights when STD is standing
       if (it.id === "STD") {
         const sMul = festiveNight ? 0.58 : 0.34;
         glowPool(it.x + it.w * 0.24, it.y + it.h * 0.26, 46, 238, 246, 255, sMul * lampStrength);
         glowPool(it.x + it.w * 0.76, it.y + it.h * 0.26, 46, 238, 246, 255, sMul * lampStrength);
+        continue;
       }
-      // Warm jewel-like golden window points inside standing buildings (deterministic by id)
-      if (effectiveNight > 0.35 && it.id !== "TR" && it.id !== "STD") {
-        const seed = it.id.split("").reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
-        const rows = it.h > 260 ? 5 : it.h > 140 ? 3 : 2;
-        const cols = it.w > 160 ? 3 : 2;
-        for (let rIdx = 0; rIdx < rows; rIdx++) {
-          for (let cIdx = 0; cIdx < cols; cIdx++) {
-            if (((seed + rIdx * 7 + cIdx * 13) % 3) === 0) continue;
-            const wx = it.x + it.w * (0.30 + (cIdx / Math.max(1, cols - 1)) * 0.40) + ((seed % 5) - 2);
-            const wy = it.y + it.h * (0.28 + (rIdx / Math.max(1, rows)) * 0.46);
-            if (!hit(it, wx, wy)) continue;
-            g.fillStyle = `rgba(255, 232, 148, ${(0.78 * lampStrength).toFixed(3)})`;
-            g.fillRect(wx - 1.7, wy - 2.2, 3.4, 4.4);
-            glowPool(wx, wy, 12, 255, 210, 114, 0.30 * lampStrength);
+      if (it.id === "TR") continue;
+
+      // Real painted window lighting strictly from verified data.windows[it.key] (ZERO dots on roofs, lawns, or walls!)
+      if (effectiveNight > 0.22) {
+        const wins = data.windows?.[it.key];
+        if (wins && wins.length) {
+          const coreAlpha = clamp((festiveNight ? 0.62 : 0.54) * lampStrength, 0, 0.70);
+          const edgeAlpha = clamp((festiveNight ? 0.30 : 0.24) * lampStrength, 0, 0.38);
+          const haloAlpha = clamp((festiveNight ? 0.30 : 0.22) * lampStrength, 0, 0.38);
+          for (const [dx, dy, rw, rh] of wins) {
+            const wx = it.x + dx;
+            const wy = it.y + dy;
+            const cx = wx + rw * 0.5;
+            const cy = wy + rh * 0.5;
+            const rad = Math.max(9, Math.max(rw, rh) * 1.55);
+            glowPool(cx, cy, rad, 255, 192, 86, haloAlpha);
+            const pr = Math.max(2.5, Math.hypot(rw, rh) * 0.56);
+            const wg = g.createRadialGradient(cx, cy, 0.5, cx, cy, pr);
+            wg.addColorStop(0, `rgba(255, 236, 158, ${coreAlpha.toFixed(3)})`);
+            wg.addColorStop(0.65, `rgba(255, 212, 118, ${(coreAlpha * 0.78).toFixed(3)})`);
+            wg.addColorStop(1, `rgba(255, 186, 84, ${edgeAlpha.toFixed(3)})`);
+            g.fillStyle = wg;
+            if (g.roundRect) {
+              g.beginPath();
+              g.roundRect(wx, wy, rw, rh, Math.min(2, rw * 0.28, rh * 0.28));
+              g.fill();
+            } else {
+              g.fillRect(wx, wy, rw, rh);
+            }
           }
         }
       }

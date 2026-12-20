@@ -86,8 +86,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   }
   function categoryArt(a,key,p,time){
     if(key==="cars"){
-      const img=el("img");img.alt="";img.width=240;img.height=120;
-      img.src="garaz-l1/katalog-aut/roadster.jpg";a.prepend(img);return;
+      const img=el("img");img.alt="";img.width=230;img.height=120;
+      img.src="../assets2k/shop/ikona_auta.webp";a.prepend(img);return;
     }
     const c=canvas();a.prepend(c);
     if(key==="character"){stockPreview(c,{id:"ciapka",sprite:12},time,p);return;}

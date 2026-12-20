@@ -111,11 +111,12 @@
 .fw-pic-STD{background-position:14.285714% 100%}
 .fw-pic-startBuilding{background-position:42.857143% 100%}
 .fw-pic-progress{background-position:57.142857% 100%}
-.fw-pic-shop{background-position:71.428571% 100%}
+.fw-pic-shop{background:url("../../assets2k/shop/ikona_obchod.webp") center/contain no-repeat}
 .fw-pic-parents{background-position:85.714286% 100%}
 .fw-pic-home{background-position:100% 100%}
 
 .dok .fw-picture{width:1.55rem;height:1.55rem;margin:auto}
+.dok .fw-pic-shop{transform:scale(1.18)}
 #island-subjects .mini-section{min-width:0}
 .mini-section .ciel-pokyn{margin:.12rem 0}
 #island-subjects .mini-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:.22rem}
