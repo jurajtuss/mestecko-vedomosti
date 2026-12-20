@@ -30,22 +30,22 @@ const PODKLADY_STAVBY = {
   "parky": {
     "P1": {
       "kotva": [
-        420,
-        433
+        992,
+        845
       ],
       "poradie": 1
     },
     "P2": {
       "kotva": [
-        1075,
-        612
+        1600,
+        824
       ],
       "poradie": 2
     },
     "P3": {
       "kotva": [
-        1444,
-        500
+        1768,
+        840
       ],
       "poradie": 3
     }
