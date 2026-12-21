@@ -367,7 +367,7 @@ const FactoryWorkshop = (() => {
     if(s.busy||s.playing||s.question.open)return;
     s.busy=true;
     try{
-      const data=await import("../js/garaz-kos.mjs?v=vlna1-m3-20261221");
+      const data=await import("../js/garaz-kos.mjs?v=vlna1-m4-20261221");
       const bank=await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if(current!==s)return;
       const f=get(s),mode="tovaren/"+s.id;

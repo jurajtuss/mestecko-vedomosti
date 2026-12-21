@@ -242,7 +242,7 @@ const MestoGarazL1 = (() => {
       questionFlight=ticket;questionNotice=null;update(true);
       let bank=null;
       try{
-        const api=await import('./garaz-kos.mjs?v=vlna1-m3-20261221');
+        const api=await import('./garaz-kos.mjs?v=vlna1-m4-20261221');
         if(questionFlight===ticket&&current()&&MestoGarazUpravy.catalogueRevision===api.revision)bank=await api.prepareUpgradeCatalogue(u.conf);
       }catch(_){/* no local fallback and no write on a failed or unavailable verified bank */}
       if(questionFlight!==ticket)return;

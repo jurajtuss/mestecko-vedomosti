@@ -1,7 +1,7 @@
-import {openCatalogue} from '../garaz-kos/catalogue.mjs?v=vlna1-m3-20261221';
-import {LOCALES,SUBJECTS} from '../garaz-kos/grade-proof.mjs?v=vlna1-m3-20261221';
-export const revision='KOS-V1-3948c917ee0eadd55d4497d9c643370d14c7d8aae908ceb2ac3d3f6504a79e18';
-const indexDigest='0f0fcbfe8f8dc044c1a9f68da9d3fb10a038801524abf9ccd040f5a9b10ed604';
+import {openCatalogue} from '../garaz-kos/catalogue.mjs?v=vlna1-m4-20261221';
+import {LOCALES,SUBJECTS} from '../garaz-kos/grade-proof.mjs?v=vlna1-m4-20261221';
+export const revision='KOS-V1-34c33fe11a320f05595f9a85891bbe6c241db209a52c052fb840bffa7ed65b0b';
+const indexDigest='3a8df5e626cce7d2315a18d8797abc8426c005ead2f5d49d94dd299217a18681';
 const cellBase=new URL('../garaz-kos/',import.meta.url);
 const hash=async b=>[...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function verified(raw,digest,max){
@@ -34,7 +34,7 @@ export function createGarageLoader(read){
       if(description?.path!==path)throw new RangeError('Missing exact upgrade cell');
       const catalogue=openCatalogue({schema:1,revision:d.revision,cells:{[k]:description}},async p=>{
         if(p!==path)throw new RangeError('Unexpected upgrade shard');
-        return verified(await read(p),description.sha256,512000);
+        return verified(await read(p),description.sha256,640000);
       });
       const lists=await Promise.all(SUBJECTS.filter(subject=>subject!=='matematika').map(subject=>catalogue.list({locale,grade,subject})));
       const items=Object.freeze(lists.flat());

@@ -261,6 +261,7 @@ const MestoOdpovede = (() => {
     }
     const list=document.createElement("div");list.className="stavba-odpovede volba-mriezka";
     if(/^prirodoveda\/atlas-v1\/g[1-4]\/a2-/.test(id)) list.className+=" volba-prirodoveda";
+    if(/\/atlas-v1\/g[3-9]\/b-/.test(id)) list.className+=" volba-b";
     list.setAttribute("role","group");list.setAttribute("aria-label",en?instruction("Answer choices"):"Možnosti odpovede");
     const confirm=document.createElement("button");
     confirm.type="button";confirm.className="volba-potvrdit";confirm.textContent=en?instruction("Confirm selection"):"Potvrdiť výber";

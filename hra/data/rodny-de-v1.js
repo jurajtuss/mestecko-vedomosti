@@ -15,8 +15,11 @@ const MestoRodnyDeBank = (() => {
   const validSource=typeof bank?.version==="string" && /^RODNY-DE-V1-[0-9a-f]{64}$/.test(bank.version);
   const cells=new Map(),index=new Map();
   for(const grade of Object.keys(GRADE_COUNTS).map(Number)){
-    const rows=validSource?bank.grades?.[String(grade)]:null;
-    if(!Array.isArray(rows)||rows.length!==GRADE_COUNTS[grade])continue;
+    const base=validSource?bank.grades?.[String(grade)]:null;
+    if(!Array.isArray(base)||base.length!==GRADE_COUNTS[grade])continue;
+    const extra=typeof VLNA1_B==="undefined"?[]:(VLNA1_B.de[grade]??[]);
+    if(extra.length&&extra.length!==30)continue;
+    const rows=base.concat(extra);
     const local=new Map(),prompts=new Set(),families=new Set();
     for(const row of rows){
       const slug=row?.id, set=row?.texts, item=set?.de;

@@ -338,6 +338,26 @@ const MestoUcivo = (() => {
     if(atlas){
       const [,base,lane,g,slug]=atlas;
       if(+g!==grade)return null;
+      if(slug.startsWith('b-')){
+        const m=/^b-(f|c|esl|de|ru|zh|ja|hi)([3-9])-([a-z]+)-(0[1-9]|[12][0-9]|30)$/.exec(slug);
+        if(!m||m[2]!==g)return null;
+        const code=m[1], part=Math.floor((+m[4]-1)/6);
+        if(code==='esl'){
+          if(base!=='anglictina-nova'||subject!=='anglictina'||locale!=='sk')return null;
+          return ['vocabulary','dialogue','grammar','meaning','reading'][part]===m[3]?'declared-grade':null;
+        }
+        if(grade<7)return null;
+        if(code==='f'||code==='c'){
+          const expected=code==='f'?'fyzika':'chemia';
+          if(subject!==expected||base!==expected+'-priprava')return null;
+          const topics=code==='f'?
+            ["meranie skupenstvo prenos vymena teplo","svetlo sila tlak pohyb praca","magnet naboj meranie odpor energia"]:
+            ["zmesi roztoky delenie latky reakcie","castice prvky oxidy kyseliny reakcie","vazby zdroje derivaty prirodne polymery"];
+          return topics[grade-7].split(' ')[part]===m[3]?'declared-grade':null;
+        }
+        if(subject!=='slovencina'||code!==lane||locale!==(lane==='zh'?'zh-Hans':lane))return null;
+        return ['grammar','sentence','meaning','dialogue','reading'][part]===m[3]?'declared-grade':null;
+      }
       if(slug.startsWith('a2-')&&(base==='prirodoveda'||base==='logika-nove')){
         if(grade>4)return null;
         const code=base==='logika-nove'?/^a2-(?:classify|order|deduction|space|conditions)-([1-4])(?:0[1-9]|10)-[1-4]$/:/^a2-[a-z-]+-([1-4])(?:0[1-9]|[1-3][0-9]|40)$/;

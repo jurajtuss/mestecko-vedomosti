@@ -1,4 +1,4 @@
-import {LOCALES,SUBJECTS} from './grade-proof.mjs?v=vlna1-m3-20261221';
+import {LOCALES,SUBJECTS} from './grade-proof.mjs?v=vlna1-m4-20261221';
 const formats=['choice-one','choice-many','written','tap-error','order','segments'];
 const level=n=>Number.isInteger(n)&&n>=1&&n<=9;
 const text=s=>typeof s==='string'&&s.length>0&&s===s.trim();

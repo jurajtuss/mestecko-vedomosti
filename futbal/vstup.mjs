@@ -2,7 +2,7 @@ import {mountFootball} from './host.mjs?v=vlna1-20261221';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
-import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=vlna1-m3-20261221';
+import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=vlna1-m4-20261221';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
 import {NATIVE_UI} from './mince-texty.mjs?v=stadion-utes-1';
 import {mountClubUI} from './hraci-ui-v3.mjs?v=stadion-utes-1';
@@ -146,7 +146,7 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-vyber.mjs?v=vlna1-m3-20261221').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
+      const loading=import('./otazky/kos-vyber.mjs?v=vlna1-m4-20261221').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
       launch.questionPack=pack;launch.orderedQuestions=true;

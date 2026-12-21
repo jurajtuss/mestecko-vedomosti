@@ -1,7 +1,7 @@
-import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-m3-20261221';
+import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-m4-20261221';
 import {MATH} from '../../preteky/matematika-kos.mjs?v=vlna1-a1-20261221';
-import '../../hra/js/pravidla/prah-predmetov.js?v=vlna1-20261221';
-import '../../hra/js/pravidla/historia.js?v=vlna1-m3-20261221';
+import '../../hra/js/pravidla/prah-predmetov.js?v=vlna1-m4-20261221';
+import '../../hra/js/pravidla/historia.js?v=vlna1-m4-20261221';
 import {scope,quota,norm,portable,idFor,sharedReserveId,reserveSize,validQuestion,validPack,stamp} from './kos-format.mjs?v=futbal-spolocny-2';
 const stem=q=>q.subject==='matematika'?norm(q.prompt).replace(/[−–]/gu,'-').replace(/[·⋅]/gu,'×').replace(/:/gu,'÷'):norm(q.prompt);
 function shuffled(rows,rng){

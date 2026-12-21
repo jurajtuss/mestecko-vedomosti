@@ -94,7 +94,7 @@ const matches={
  '108-3':r=>+r===3-1+1,
  '108-4':r=>r==="→↑←".replace("→","").replace("←",""),
  '109-1':r=>valid[109](r,"●"),
- '109-2':r=>new Set(r).size===r.length,
+ '109-2':r=>[...r].map(x=>({'▲':'jump','●':'clap'}[x])).join(' ')==='jump clap clap',
  '109-3':r=>r.startsWith('◆')&&r.endsWith('■'),
  '109-4':r=>r.includes('●●'),
  '110-1':r=>valid[110](r,"▲","■"),

@@ -37,7 +37,7 @@ const MestoPredmety = (() => {
     const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf).filter(q=>MestoUcivo.proofFor(q,subject,conf));
     const seen=new Set(core.map(q=>q.idOtazky));
     const supplement=subject==="slovencina"?[...rodnyDeTasks(rec.uroven,conf),...rodnyRuTasks(rec.uroven,conf),...rodnyZhTasks(rec.uroven,conf),...rodnyJaTasks(rec.uroven,conf),...rodnyHiTasks(rec.uroven,conf),...rodnySkTasks(rec.uroven,conf),...rodnyEnTasks(rec.uroven,conf)]:[];
-    const introduction=subject==="fyzika"?physicsIntro?.tasks(conf.rocnik,rec.uroven,physicsIntro.locale(conf))??[]:subject==="chemia"?chemistryIntro?.tasks(conf.rocnik,rec.uroven,chemistryIntro.locale(conf))??[]:[];
+    const introduction=subject==="fyzika"?physicsIntro?.tasks(conf.rocnik,rec.uroven,physicsIntro.locale(conf),conf,attained)??[]:subject==="chemia"?chemistryIntro?.tasks(conf.rocnik,rec.uroven,chemistryIntro.locale(conf),conf,attained)??[]:[];
     return [...core,...pairs.filter(q=>!seen.has(q.idOtazky)),...supplement,...introduction];
   }
   function rodnyDeTasks(level,conf){
@@ -89,12 +89,12 @@ const MestoPredmety = (() => {
     }
     if(MestoUcivo.isExactPhysicsIntroId(task?.idOtazky)){
       if(subject!=="fyzika"||kind!=="regular")return null;
-      const same=physicsIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,physicsIntro.locale(conf));
+      const same=physicsIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,physicsIntro.locale(conf),conf);
       return same?{...task,...same}:null;
     }
     if(MestoUcivo.isExactChemistryIntroId(task?.idOtazky)){
       if(subject!=="chemia"||kind!=="regular")return null;
-      const same=chemistryIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,chemistryIntro.locale(conf));
+      const same=chemistryIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,chemistryIntro.locale(conf),conf);
       return same?{...task,...same}:null;
     }
     if(MestoUcivo.isExactRodnyDeId(task.idOtazky)){

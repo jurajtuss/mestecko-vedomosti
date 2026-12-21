@@ -13,6 +13,7 @@ const hash=v=>createHash('sha256').update(v).digest('hex');
 const folder='hra/garaz-kos/',index=JSON.parse(read(folder+'index.json'));
 const write=process.argv.includes('--write');
 const emit=(path,body)=>write?writeFileSync(path,body):assert.equal(hash(read(path)),hash(body),path);
+const {regularPool}=run('MestoPredmety');
 const {pool,view,proofFor}=run('MestoUcivo');
 const early=run('('+read('hra/data/ucivo.js').match(/const earlyRows = (\{[\s\S]*?\n  \});/)[1]+')');
 const translate=run(`(id,word,l,g)=>{
@@ -31,11 +32,11 @@ const short = new Map([
  ['zh-Hans/logika-nove/atlas-v1/g9/g9-valid-order-3','X<Y 表示 X 在 Y 前。D<A，D<B，F<C，F<G，D<G。哪种顺序符合全部条件？']
 ]);
 let changes={};
-for(const l of LOCALES)for(const g of [1,2,3,4,6,7,8,9]){
+for(const l of LOCALES)for(const g of [1,2,3,4,5,6,7,8,9]){
  const entry=index.cells[l+'/'+g],path=folder+entry.path,data=JSON.parse(read(path));
  const c=config(l,g,6);
  // Rebuild only the new extension. Never accumulate old localized text or levels.
- const items=data.items.filter(q=>!(g<3&&q.subject==='anglictina')&&
+ const items=data.items.filter(q=>!q.id.includes("/b-")&&!(g<3&&q.subject==='anglictina')&&
    !/^(?:logika-nove|prirodoveda)\/atlas-v1\/g[1-4]\/a2-/.test(q.id));
  if(g<=4)for(const subject of ['logika','prirodoveda']){
    const batch=new Map(),source='hra/data/'+subject+'-a-v1-otazky.js';
@@ -56,6 +57,30 @@ for(const l of LOCALES)for(const g of [1,2,3,4,6,7,8,9]){
      }
    }
    assert.equal(batch.size,40);items.push(...batch.values());
+ }
+ const subjects=g>=7?['fyzika','chemia']:[];
+ if(l==='sk'&&g>=3)subjects.push('anglictina');
+ if(g>=7&&!['sk','en'].includes(l))subjects.push('slovencina');
+ for(const subject of subjects){
+   const batch=new Map(),source='hra/data/vlna1-b-v1-otazky.js';
+   const science=subject==='fyzika'||subject==='chemia';
+   for(let level=1;level<=9;level++){
+     const cfg=config(l,g,level,6,6);
+     const tasks=regularPool(subject,{uroven:level},cfg).filter(q=>q.idOtazky.includes('/b-'));
+     assert.equal(tasks.length,science&&level<6?0:30,[l,g,level,subject].join('/'));
+     for(const q of tasks){
+       const id=q.idOtazky;
+       if(batch.has(id)){batch.get(id).levels.push(level);continue;}
+       const proof=proofFor(q,subject,cfg);
+       assert.ok(proof&&proof===gradeProof({id,subject,grade:g,locale:l,early}),id);
+       const {prompt,options,answers,why,sourceLang}=view(q,l);
+       assert.equal(sourceLang,l);assert.equal(options.length,4);assert.equal(answers.length,1);
+       assert.ok(options.includes(answers[0]));
+       batch.set(id,{id,sourceId:id,source,proof,locale:l,grade:g,subject,format:'choice-one',
+         difficulty:q.narocnost,levels:[level],prompt,options,answers,why});
+     }
+   }
+   assert.equal(batch.size,30);items.push(...batch.values());
  }
  const rows=new Map(items.map(q=>[q.id,q]));
  for(const q of items){
@@ -93,7 +118,7 @@ for(const l of LOCALES)for(const g of [1,2,3,4,6,7,8,9]){
  entry.count=items.length;
  entry.oneTap=items.filter(q=>q.format==='choice-one'&&q.options.length===4).length;
  entry.sha256=hash(body);
- changes[l+'/'+g]=items.filter(q=>g<=4?q.id.includes('/a2-'):q.levels.includes(6)&&/^(chemia|fyzika)\//.test(q.id)).length;
+ changes[l+'/'+g]=items.filter(q=>q.id.includes('/b-')).length;
  emit(path,body);
 }
 assert.equal(short.size,0);

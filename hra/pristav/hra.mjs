@@ -410,7 +410,7 @@ export async function open(read, write) {
     if (busy || h.round.helped) return;
     lock(true);
     try {
-      const data = await import('../js/garaz-kos.mjs?v=vlna1-m3-20261221');
+      const data = await import('../js/garaz-kos.mjs?v=vlna1-m4-20261221');
       const bank = await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if (closed) return;
       const item = MestoGarazUpravy.resumeOrPick(read(), bank, 'pristav');

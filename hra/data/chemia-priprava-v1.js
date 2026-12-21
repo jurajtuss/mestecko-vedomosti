@@ -13,6 +13,9 @@ const MestoChemiaPripravaBank = (() => {
   function verify(rows,grade){
     const prefix=PREFIX+"g"+grade+"/";
     if(!Array.isArray(rows)||rows.length!==(grade===8?78:grade===7?85:100))return null;
+    const extra=typeof VLNA1_B==="undefined"?[]:(VLNA1_B.c[grade]??[]);
+    if(extra.length&&extra.length!==30)return null;
+    rows=rows.concat(extra);
     const all=new Map(), seen=Object.fromEntries(CODES.map(code=>[code,new Set()]));
     for(const row of rows){
       const slug=row?.id, translations=row?.texts;
@@ -38,12 +41,15 @@ const MestoChemiaPripravaBank = (() => {
     return CODES.includes(code)&&conf.jazyk===(code==="sk"?"sk":"en")?code:null;
   }
   const allowed=(g,u,l)=>(g===5||g===6||g===7||g===8||g===9)&&Number.isInteger(u)&&u>=1&&u<=9&&CODES.includes(l);
-  function task(id,g,u,l){
-    return allowed(g,u,l)&&banks.get(g)?.has(id)?{idOtazky:id,uroven:u,narocnost:1}:null;
+  const eligible=(id,g,u,conf)=>!id.includes("/b-")||MestoPrahPredmetov.unlocked("chemia",g,u,conf);
+  function task(id,g,u,l,conf){
+    return allowed(g,u,l)&&banks.get(g)?.has(id)&&eligible(id,g,u,conf)?{idOtazky:id,uroven:u,narocnost:1}:null;
   }
-  function tasks(g,u,l){
+  function tasks(g,u,l,conf,attained=u){
     const bank=allowed(g,u,l)?banks.get(g):null;
-    return bank?[...bank.keys()].map(idOtazky=>({idOtazky,uroven:u,narocnost:1})):[];
+    // A bonus can target the next level before the player reaches it.
+    const available=Math.min(u,attained);
+    return bank?[...bank.keys()].filter(id=>eligible(id,g,available,conf)).map(idOtazky=>({idOtazky,uroven:u,narocnost:1})):[];
   }
   function view(id,code){
     const grade=typeof id==="string"&&id.startsWith(PREFIX)?Number(id.charAt(PREFIX.length+1)):0;

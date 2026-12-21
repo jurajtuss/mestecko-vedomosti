@@ -45,7 +45,7 @@
   }
   function dispose(){window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});}
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=vlna1-m3-20261221',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=vlna1-m4-20261221',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

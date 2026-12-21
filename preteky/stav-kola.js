@@ -97,7 +97,7 @@ const K5Race=(()=>{
     const witness=JSON.stringify(profile),seed=crypto.randomUUID();
     let pack;
     try{
-      const bank=await import('./kos-preteky.mjs?v=vlna1-m3-20261221');
+      const bank=await import('./kos-preteky.mjs?v=vlna1-m4-20261221');
       pack=await bank.prepareRaceQuestions(access,seed);
     }catch(_){return {reason:"bank"};}
     if(!pack)return {reason:"coverage"};

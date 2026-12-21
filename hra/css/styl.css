@@ -410,7 +410,8 @@ dialog::backdrop { background: #163f4560; }
 #otazka-panel> .postup,#stavba-panel.otazka-predmetu #stavba-obsah>p {font-size:.78rem;}
 #otazka-panel .pravidlo,#stavba-panel.otazka-predmetu p.pravidlo {font-size:.76rem;line-height:1.22;color:#34483c;margin:.3rem 0;}
 .volba-otazky .volba-mriezka {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;}
-.volba-otazky .volba-mriezka.volba-prirodoveda {grid-template-columns:minmax(0,1fr);}
+.volba-otazky .volba-mriezka.volba-prirodoveda,
+.volba-otazky .volba-mriezka.volba-b {grid-template-columns:minmax(0,1fr);}
 .volba-mriezka .volba-tlacidlo,
 #stavba-panel .volba-mriezka .volba-tlacidlo,
 #mesto-dialog .volba-mriezka .volba-tlacidlo {
@@ -726,7 +727,7 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty) {
   position:sticky; top:-.45rem; z-index:2; display:flex; align-items:center; gap:.3rem;
   padding:.25rem 0; margin:0 0 .35rem; background:#fff7e9;
 }
-#otazkovy-dialog header h2 {font:600 1.08rem/1.2 Georgia,serif;flex:1;margin:0;color:#553c29;}
+#otazkovy-dialog header h2 {font:600 1.08rem/1.2 Georgia,serif;flex:1;min-width:0;overflow-wrap:anywhere;margin:0;color:#553c29;}
 #otazkovy-dialog header button {padding:.25rem .5rem;min-height:40px;white-space:normal;}
 #otazka-info {font-size:1.15rem;min-width:40px;}
 #otazkovy-dialog h3,#otazkovy-dialog h4 {margin:.25rem 0 .5rem;font:600 1.05rem/1.25 Georgia,serif;overflow-wrap:anywhere;}
