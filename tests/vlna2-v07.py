@@ -9,7 +9,6 @@ from pathlib import Path
 import runpy
 import threading
 
-from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -316,6 +315,8 @@ def recovery(p):
 
 
 def run():
+    from playwright.sync_api import sync_playwright
+
     server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(common['QuietHandler'], directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:

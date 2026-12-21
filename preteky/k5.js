@@ -8,6 +8,25 @@
  K7Text.init(K5Save.uiLocale());
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
  let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="";
+ let preparing=null,leaving=false;
+ $("race-exit").addEventListener("click",async event=>{
+  if((!preparing&&!leaving)||event.defaultPrevented||event.button!==0||
+     event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+  event.preventDefault();
+  if(leaving)return;
+  leaving=true;
+  const href=event.currentTarget.href;
+  // WebKit revokes blob URLs on navigation. Let the current decodes settle,
+  // but never make the player wait for a slow download or a WebGL scene.
+  let timer;
+  try{
+   await Promise.race([preparing,new Promise(resolve=>{timer=setTimeout(resolve,250);})]);
+  }catch{ /* load() owns the error path. */ }
+  finally{clearTimeout(timer);location.assign(href);}
+ });
+ window.addEventListener("pageshow",event=>{
+  if(event.persisted&&leaving)location.reload();
+ });
  function gateGraphics(){
   const blocked=!gfx;
   for(const id of ["start","nitro-now","nitro-save","drive","next"])$(id).disabled=blocked||(id==="start"&&busy);
@@ -80,19 +99,25 @@
   gfx.paint(motion.stopping(checkpoint,totals),checkpoint,false,null,0,totals[0]);
  }
  async function load(info){
+  if(leaving)return;
   const key=[info.id,info.stage,info.paint,info.trackLevel].join("/");
   if(gfxKey===key&&gfx){beginMotion();return;}
   if(gfx){gfx.dispose();gfx=null;}
   const stamp=++loading;gfxKey=key;
+  let work;
   fill("graphic-status",t("loading"));gateGraphics();
   try{
    const rivals=K5Race.opponents(info.stage,info.id),path=K5Motion.create([info.id,...rivals.map(v=>v.id)],[info.stage,...rivals.map(v=>v.tier)]);
-   const next=await K5View.build(info,rivals,path);
+   work=K5View.build(info,rivals,path,()=>leaving);
+   preparing=work;
+   const next=await work;
+   if(!next)return;
    if(stamp!==loading){next.dispose();return;}
    gfx=next;motion=path;fill("graphic-status","");gateGraphics();
    staticPose();if(r?.phase==="drive")beginMotion();else if(r?.phase==="finish"&&r.award)gfx.celebrate?.(r.token,true);
    document.body.dataset.k5Ready="true";
-  }catch(e){if(stamp===loading){fill("graphic-status",t("graphics"));document.body.dataset.k5Ready="false";console.error(e);}}
+  }catch(e){if(stamp===loading&&!leaving){fill("graphic-status",t("graphics"));document.body.dataset.k5Ready="false";console.error(e);}}
+  finally{if(preparing===work)preparing=null;}
  }
  function showQuestion(){
   const q=K5Race.qFor(r),feedback=r.phase==="feedback",current=K5Race.totals(r).current;

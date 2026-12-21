@@ -691,6 +691,11 @@ body[data-prvy-dom="stavba"] .mesto-pata .dok,body[data-prvy-dom="bonus"] .mesto
  #uvitanie-dom h2,#uvitanie-dom progress,#uvitanie-dom .uvitanie-volby {flex:none;}
  #uvitanie-dom p {min-height:0;overflow-y:auto;margin:.25rem 0;line-height:1.25;}
  #uvitanie-dom .uvitanie-volby {margin-top:.2rem;}
+ /* Leave room for the two map buttons above the completed house. */
+ [data-prvy-dom="bonus"] #uvitanie-dom:not([hidden]) {
+   align-self:end;width:min(100% - 1rem,clamp(22rem,62vw,30rem));max-height:calc(100% - 4.25rem);
+ }
+ [data-prvy-dom="bonus"] .uvitanie-volby button {padding-inline:.65rem;}
 }
 
 /* The map and its illustrated choices share the same current building goals. */

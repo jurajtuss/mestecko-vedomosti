@@ -1,18 +1,20 @@
 "use strict";
 const K5View=(()=>{
  const $=id=>document.getElementById(id);
- async function build(profile,opponents,motion) {
+ async function build(profile,opponents,motion,leaving=()=>false) {
   const view=$('view'),urls=[],make=src=>{const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));urls.push(u);return u;};
   const c=make(VENDOR_K4.core),m=make(VENDOR_K4.three.replaceAll('./three.core.js',c));
   const u=make(VENDOR_K4.util.replaceAll("from 'three'",`from '${m}'`));
   const v=make(VENDOR_K4.gltf.replaceAll("from 'three'",`from '${m}'`).replaceAll('../utils/BufferGeometryUtils.js',u));
   const [T,{GLTFLoader}]=await Promise.all([import(m),import(v)]);
   for(const z of urls)URL.revokeObjectURL(z);
+  if(leaving())return null;
   const loader=new GLTFLoader(), specs=[{id:profile.id,tier:profile.stage,paint:profile.paint},...opponents];
   const [{buildIsland},{background},{circuit},{finishShow},...nodes]=await Promise.all([
     import('./ukazky/ostrov.mjs?v=zapad-2'),import('./ukazky/horizont.mjs?v=riviera'),
     import('./riviera.mjs?v=zapad-2'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
   ]);
+  if(leaving())return null;
   const scene=new T.Scene(),group=new T.Group();scene.add(group);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const progress=K5Save.raw()?.priebeh;

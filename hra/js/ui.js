@@ -285,7 +285,7 @@
     if (uvodny) {
       const zaciatok = buduje && !stav.cakajuce.otazka && !mat.poradie;
       prvok("uvitanie-nadpis").textContent = buduje ? (zaciatok ? uv.title : uv.building) : uv.ready;
-      prvok("uvitanie-text").textContent = zaciatok ? uv.welcome : buduje ? priebeh.prvyDom + " / 10" : "";
+      prvok("uvitanie-text").textContent = zaciatok ? uv.welcome : buduje ? priebeh.prvyDom + " / 10" : uv.bonusHint;
       prvok("uvitanie-postup").hidden = !buduje || zaciatok;
       prvok("uvitanie-postup").value = priebeh.prvyDom;
       prvok("uvitanie-postup").setAttribute("aria-label", uv.building);

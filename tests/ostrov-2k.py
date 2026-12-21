@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 import runpy
 import threading
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -208,6 +207,8 @@ def mobile(browser, url, name):
 
 
 def main():
+    from playwright.sync_api import sync_playwright
+
     http.server.ThreadingHTTPServer.request_queue_size = 100
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(ROOT)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
