@@ -205,7 +205,11 @@ def test(browser, url, engine):
                  Math.abs(w.y-f.cy)<f.outerRy}"""), p.evaluate("pose()")
         if night:
             tap(p, 1477, 766)
-            assert p.evaluate("Math.abs(pose().x-1476)<12 && Math.abs(pose().y-768)<20"), p.evaluate('pose()')
+            # Stop just in front of the purchased basin, not inside its old anchor.
+            assert p.evaluate("""()=>{
+              const {x,y}=pose(),b=town.facades.get('ozdoba/fontana');
+              return Math.abs(x-b.anchor[0])<12 && y>=b.footY && y<b.footY+4 && !town.wallHit(b,x,y);
+            }"""), p.evaluate('pose()')
         gate(p, engine, 'dom-l5-noc' if night else 'dom-l5-den')
         roofs(p)
         checked = routes(p)

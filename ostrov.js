@@ -15,7 +15,8 @@
   const { w, h, objects, parts, main } = data;
   const extensions = data.extensions || {};
   const shopItems = data.shop || {};
-  const SHOP_STATIC_ORDER = ["raketa", "lanovka", "plaz", "ovocny_strom", "socha", "lampa", "fontana", "zahon", "lavicka"];
+  const SQUARE_ITEMS = ["ovocny_strom", "socha", "lampa", "fontana", "zahon", "lavicka"];
+  const SHOP_STATIC_ORDER = ["raketa", "lanovka", "plaz", ...SQUARE_ITEMS];
   const pilotSet = new Set(data.pilotIds || ["06", "01", "05", "GAR", "TR"]);
   const orderedKeys = [...main, ...Object.keys(data.neighbor || {})];
   const publicNames = { fontana: "Fontána" };
@@ -1590,7 +1591,7 @@
 
         const facades = new Map();
         for (const it of drawnItems) {
-          if (!it.isSite && !it.isExtension && it.id !== "fontana") facades.set(it.pickId || it.id, it);
+          if (!it.isSite && !it.isExtension && (it.isShop || it.id !== "fontana")) facades.set(it.pickId || it.id, it);
         }
 
         const model = {
@@ -1617,8 +1618,12 @@
           homeSiteStep: siteById.get("06") && !levels["06"] ? siteById.get("06").postup : null,
         };
 
+        // Use the very same enabled, painted items for depth, walking and
+        // cache invalidation. An owned but switched-off item leaves no obstacle.
+        const fixtures = drawnItems.filter(it => it.isShop);
         const streetKey = walker && options
           ? JSON.stringify([revealed.segments.map(s => s.id), revealed.plazas.map(p => p.id), Object.keys(levels).sort(),
+              fixtures.map(it => it.key),
               drawnItems.filter(it => it.buildStep).map(it => [it.id, it.buildStep])])
           : null;
         if (streetKey) {
@@ -1626,8 +1631,8 @@
             model.streets = streetCache.grid;
           } else {
             model.streets = MestoChodza.streets2K(
-              revealed.segments, revealed.plazas, [],
-              (px, py) => pick(px, py, model)?.replace(/^stavba\//, ""), facades
+              revealed.segments, revealed.plazas, fixtures,
+              (px, py) => pick(px, py, model)?.replace(/^stavba\//, ""), facades, hit
             );
             streetCache = { key: streetKey, grid: model.streets };
           }
@@ -1637,7 +1642,7 @@
             if (loaded) recordPeakRam("after-walker-dress");
             if (loaded && !ready && version === tick && active === model) paint();
           });
-          walker.setStreets(model.streets);
+          walker.setStreets(model.streets, (px, py) => MestoKresba.visibleStop(model, px, py));
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {
@@ -1730,9 +1735,16 @@
       const cleanId = id?.startsWith("stavba/") ? id.slice(7) : id?.startsWith("ozdoba/") ? id.slice(7) : id;
       // The public basin and the garden decoration share a name, not a location.
       // Approach the tapped side of the basin on its own walkable ring.
-      const anchor = id === "fontana" ? null : objects[cleanId]?.anchor || extensions[cleanId]?.anchor || shopItems[cleanId]?.anchor;
+      const square = id?.startsWith("ozdoba/") && SQUARE_ITEMS.includes(cleanId);
+      const f = data.fountain;
+      let anchor = id === "fontana" ? null : objects[cleanId]?.anchor || extensions[cleanId]?.anchor || shopItems[cleanId]?.anchor;
+      // Both lamps share a sprite. Approach the one that was tapped.
+      if (square && cleanId === "lampa" && wx < f.cx) anchor = [2 * f.cx - anchor[0], anchor[1]];
       const reach = cleanId === "trening" ? 210 : cleanId ? 95 : Math.min(34, Math.max(10, 14 / geometry().s));
-      const canStop = id ? (px, py) => MestoKresba.visibleStop(active, px, py) : null;
+      // Approach plaza decorations from the plaza, never across town on the
+      // back street under the tree crown or behind the pedestal.
+      const canStop = id ? (px, py) => (!square || ((px - f.cx) / f.outerRx) ** 2 + ((py - f.cy) / f.outerRy) ** 2 <= 1)
+        && MestoKresba.visibleStop(active, px, py) : null;
       if (walker.go(anchor?.[0] ?? wx, anchor?.[1] ?? wy, reach, canStop)) {
         finishWave();
         if (motion.matches) walker.settle();

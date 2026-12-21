@@ -132,12 +132,37 @@ const MestoChodza = (() => {
     return y < wall.y + wall.h * 0.59;
   }
 
+  // First solid rows relative to the 2K shop sprites. A canopy, a lamp
+  // post and the upper part of a statue can overhang the lane behind them.
+  const baseRows = { ovocny_strom: 51, socha: 44, lampa: 84, fontana: 13 };
+  function blockShopBase(open, item, hit) {
+    const top = item.y + (baseRows[item.id] || 0);
+    const minX = Math.max(0, Math.floor((item.x - 3) / cell));
+    const maxX = Math.min(cols - 1, Math.ceil((item.x + item.w + 3) / cell));
+    const minY = Math.max(0, Math.floor((top - 2) / cell));
+    const maxY = Math.min(rows - 1, Math.ceil((item.y + item.h + 2) / cell));
+    for (let r = minY; r <= maxY; r++) {
+      for (let k = minX; k <= maxX; k++) {
+        const id = r * cols + k;
+        if (!open[id]) continue;
+        const [x, y] = point(id);
+        // Cover the full grid cell plus clearance for the shoes. Use the
+        // actual silhouette, including the gap between the pair of lamps.
+        for (let v = Math.max(top, Math.floor(y) - 2); open[id] && v <= y + 2; v++) {
+          for (let u = Math.floor(x) - 3; u <= x + 3; u++) {
+            if (hit(item, u, v)) { open[id] = 0; break; }
+          }
+        }
+      }
+    }
+  }
+
   /**
    * Builds the walkable grid dynamically from ONLY the currently revealed 2K road segments,
    * permanent Day-1 fountain + house-06 access, roundabout rings avoiding center trees,
    * and excluding building footprints & square fixtures.
    */
-  function streets2K(revealedSegments, revealedPlazas, fixtures, obstacle, facades) {
+  function streets2K(revealedSegments, revealedPlazas, fixtures, obstacle, facades, hit) {
     const c = gridCanvas();
     const g = c.getContext("2d", { willReadFrequently: true });
     g.scale(1 / cell, 1 / cell);
@@ -209,9 +234,28 @@ const MestoChodza = (() => {
       if (rgba[id * 4 + 3] >= 128) open[id] = 1;
     }
 
+    // Both side paths continue along the lower arc of the painted pavement.
+    // The original inset ellipse alone pinches shut at the bed and bench.
+    const bed = fixtures?.some(it => it.id === "zahon");
+    const bench = fixtures?.some(it => it.id === "lavicka");
+    if (bed || bench) {
+      const rx = fnt.outerRx + 4, ry = fnt.outerRy - 4, cy = fnt.cy + 12;
+      for (let r = Math.floor((fnt.cy - 26) / cell); r * cell <= cy + ry; r++) {
+        for (let k = Math.floor((fnt.cx - rx) / cell); k * cell <= fnt.cx + rx; k++) {
+          const x = (k + .5) * cell - fnt.cx, y = (r + .5) * cell;
+          if (x < 0 ? !bench : !bed) continue;
+          const gap = x < 0 ? 2 : 6;
+          if ((x / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 &&
+              (x / (fnt.basinRx + gap)) ** 2 + ((y - fnt.cy) / (fnt.basinRy + gap)) ** 2 >= 1)
+            open[r * cols + k] = 1;
+        }
+      }
+    }
+
     // Fast bbox-scoped footprint check (only tests cells inside active building ground footprints!)
     if (obstacle && facades && facades.size) {
       for (const wall of facades.values()) {
+        if (wall.isShop) continue;
         const yMin = Math.max(0, Math.floor(((wall.footY || wall.y + wall.h) - 10) / cell));
         const yMax = Math.min(rows - 1, Math.ceil((wall.y + wall.h) / cell));
         const xMin = Math.max(0, Math.floor(wall.x / cell));
@@ -229,6 +273,10 @@ const MestoChodza = (() => {
     }
 
     for (const obj of fixtures || []) {
+      if (obj.isShop) {
+        blockShopBase(open, obj, hit);
+        continue;
+      }
       const cx = obj.x, cy = obj.y - 2, rx = Math.max(4, obj.width * 0.34), ry = Math.max(3, rx * 0.38);
       for (let r = Math.max(0, Math.floor((cy - ry) / cell)); r <= Math.min(rows - 1, Math.floor((cy + ry) / cell)); r++) {
         for (let k = Math.max(0, Math.floor((cx - rx) / cell)); k <= Math.min(cols - 1, Math.floor((cx + rx) / cell)); k++) {
@@ -244,11 +292,16 @@ const MestoChodza = (() => {
   }
 
   // Legacy signature adapter so existing callers never break
-  function streets(scene, ground, final, night, fixtures, obstacle, facades) {
+  function streets(scene, ground, final, night, fixtures, obstacle, facades, hit = scene?.wallHit) {
+    // Older callers supply only the object picker, not the per-layer hit test.
+    const contains = hit || ((item, x, y) => {
+      const id = obstacle?.(x, y);
+      return id != null && (id === item.pickId || id === item.id);
+    });
     if (is2K && scene && Array.isArray(scene.revealedSegments)) {
-      return streets2K(scene.revealedSegments, scene.revealedPlazas, fixtures, obstacle, facades);
+      return streets2K(scene.revealedSegments, scene.revealedPlazas, fixtures, obstacle, facades, contains);
     }
-    return streets2K([], [], fixtures, obstacle, facades);
+    return streets2K([], [], fixtures, obstacle, facades, contains);
   }
 
   // Distances & gait rig preserved 100% from V55 Z1, scaled cleanly to 2K (2720x1530 vs 1672x941 = 1.627x)
@@ -364,16 +417,16 @@ const MestoChodza = (() => {
       } else pivot = null;
       return true;
     }
-    function setStreets(next) {
+    function setStreets(next, canStop) {
       if (next === grid) return;
       grid = next;
-      if (!grid[idAt(x, y)]) {
-        let pos = nearest(grid, x, y, 120);
+      if (!grid[idAt(x, y)] || (!target && canStop && !canStop(x, y))) {
+        let pos = nearest(grid, x, y, 120, canStop);
         if (pos < 0) pos = nearest(grid, ...origin, 60);
         if (pos < 0) { path = []; target = null; return; }
         [x, y] = point(pos);
       }
-      if (target && !go(...target, 24)) { path = []; target = null; }
+      if (target && !go(...target, 24, canStop)) { path = []; target = null; }
     }
     function settle() {
       if (target) [x, y] = target;
