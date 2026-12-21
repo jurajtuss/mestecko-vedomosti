@@ -86,6 +86,7 @@ const MestoKresba = (() => {
       return false;
     }
   }
+  let rim, rimCell, rimOutfit;
   function walkerFrame(i){
     const half=Boolean(images[0]?.half2k);
     const cw=half?60:120, ch=half?78:156;
@@ -106,6 +107,24 @@ const MestoKresba = (() => {
     }
     return frameCache.get(i);
   }
+  // A single, reusable silhouette of the equipped frame. Keep the original
+  // alpha intact for touches, including between the arm and body when waving.
+  function walkerRim(image,cell){
+    if(!rim){
+      rim=document.createElement("canvas");
+      rim.width=image.width;rim.height=image.height;
+    }
+    if(rimCell!==cell || rimOutfit!==outfit){
+      const ctx=rim.getContext("2d");
+      ctx.globalCompositeOperation="copy";
+      ctx.drawImage(image,0,0);
+      ctx.globalCompositeOperation="source-in";
+      ctx.fillStyle="#fff6c9";
+      ctx.fillRect(0,0,rim.width,rim.height);
+      rimCell=cell;rimOutfit=outfit;
+    }
+    return rim;
+  }
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
@@ -119,7 +138,7 @@ const MestoKresba = (() => {
       const b=iw*ih*4; bytes+=b;
       list.push({name:"atlas:chodec-"+(oKeys[idx]||idx),w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
     }
-    let fcBytes=0;
+    let fcBytes=rim?rim.width*rim.height*4:0;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
     if(fcBytes){
@@ -1401,6 +1420,20 @@ const MestoKresba = (() => {
     const image=pose.wave==null?tileImage:wavingSprite(tileImage,pose.wave,items.kostym);
     return {image,width,scale:width/tileImage.width,w:tileImage.width,h:tileImage.height};
   }
+  // Only rank destinations, never cut streets around overhanging roofs.
+  // Sample the resting silhouette at the feet, chest and face in atlas units.
+  function visibleStop(active,x,y){
+    const unit=MestoChodza.scaleAt(y)*4,side=6*unit;
+    for(const wall of active.facades.values()){
+      if(x+side<wall.x || x-side>=wall.x+wall.w || y<wall.y || y-60*unit>=wall.y+wall.h ||
+        !MestoChodza.behindRoof(wall,y))continue;
+      for(const row of [0,16,30,44,53,60]){
+        const py=y-row*unit;
+        if(active.wallHit(wall,x,py) || active.wallHit(wall,x-side,py) || active.wallHit(wall,x+side,py))return false;
+      }
+    }
+    return true;
+  }
   function hitPedestrian(active,pose,wx,wy,padding,object){
     if((!sheet && !dressed(active?.options?.items || {})) || !active?.options || !pose)return false;
     const {image,scale,w,h,animated,half}=pedestrianFrame(pose,active.options.items);
@@ -1419,16 +1452,26 @@ const MestoKresba = (() => {
       Math.abs(wy-(pose.y-padH*scale/2))>Math.max(padH*scale/2,padding))return false;
     return [0.24,0.60,0.86].some(height=>visible(pose.x,pose.y-height*h*scale));
   }
-  function pedestrian(c,pose,items,active){
+  function pedestrian(c,pose,items,active,zoom=1){
     const {x,y,facing,stride,target}=pose;
-    const {image,width,scale,w,h,animated}=pedestrianFrame(pose,items);
+    const {image,width,scale,w,h,animated,half}=pedestrianFrame(pose,items);
     const phase=Math.sin(stride*.50);
     if(target){
       c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
+      if(half && active.facades)clipBehindRoofs(c,active,target[0],target[1],5,3,3);
       c.beginPath();c.ellipse(target[0],target[1],3.7,1.8,0,0,2*Math.PI);c.stroke();c.restore();
     }
+    // Keep the actual stride, sprite and touch mask at world scale. Fade the
+    // foot ring away as the standing character grows from 10 to 30 CSS px.
+    const px=scale*zoom,small=half?Math.max(0,Math.min(1,(30-62*px)/20)):0;
+    const rx=small?Math.min(34,Math.max(14,4.9/px)):0;
     c.save();
-    if(active.facades)clipBehindRoofs(c,active,x,y,Math.max(width,(image.width-w/2)*scale)+1,h*scale+1,animated?5:1);
+    if(active.facades){
+      const edge=small?1.2/zoom:0;
+      const extent=Math.max(width,(image.width-w/2)*scale,rx*scale+edge);
+      const below=Math.max(animated?5:1,(image.height-h)*scale,rx*.40*scale+edge);
+      clipBehindRoofs(c,active,x,y,extent+1,h*scale+1,below+1);
+    }
     if(animated){
       c.translate(x+(pose.offset||0),y+(pose.lift||0));c.scale(facing*scale,scale);
       const shade=c.createRadialGradient(0,0,0,0,0,1);
@@ -1440,6 +1483,21 @@ const MestoKresba = (() => {
       c.rotate(pose.walking?Math.atan2(25/59*Math.cos(direction),Math.abs(Math.sin(direction))):0);
       c.scale(pose.walking?16+stretch*13:22,pose.walking?9-stretch*4.5:5.25);c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
       c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+      if(half){
+        if(small>0){
+          c.save();
+          c.globalAlpha*=small;
+          c.beginPath();c.ellipse(0,0,rx,rx*.40,0,0,2*Math.PI);
+          c.strokeStyle="#153f41";c.lineWidth=2.4/px;c.stroke();
+          c.strokeStyle="#ffed9f";c.lineWidth=1.15/px;c.stroke();
+          c.restore();
+        }
+        const light=walkerRim(image,pose.cell),d=Math.min(7,(.55+.58*small)/px);
+        c.save();c.globalAlpha*=.38+.52*small;
+        c.drawImage(light,-w/2-d,-h);c.drawImage(light,-w/2+d,-h);
+        c.drawImage(light,-w/2,-h-d);c.drawImage(light,-w/2,-h+d);
+        c.restore();
+      }
       c.drawImage(image,-w/2,-h);c.restore();return;
     }
     c.translate(x,y);c.scale(facing*scale,scale);
@@ -1924,7 +1982,7 @@ const MestoKresba = (() => {
       }
 
       // 3. Animated 1461-frame pedestrian with exact Y-sorted 1-bit overhang occlusion behind 2K buildings!
-      if(walker && (dressed(m) || sheet))pedestrian(c,walker,m,active);
+      if(walker && (dressed(m) || sheet))pedestrian(c,walker,m,active,view?.scale);
 
       // 4. Phase 5: Live 2K animated cable car cabin along NW mountain track (lanovka)
       if(m.lanovka && window.MESTO_DATA.lanovkaTrack){
@@ -2231,5 +2289,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,bitmapMetrics};
+  return {load,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
 })();

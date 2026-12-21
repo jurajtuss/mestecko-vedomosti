@@ -47,8 +47,9 @@ const MestoChodza = (() => {
   };
   const point = id => [(id % cols + 0.5) * cell, (Math.floor(id / cols) + 0.5) * cell];
 
-  function nearest(allowed, x, y, radius) {
+  function nearest(allowed, x, y, radius, canStop) {
     let best = -1, bestD = radius * radius;
+    let fallback = -1, fallbackD = bestD;
     const j0 = Math.max(0, Math.floor((y - radius) / cell));
     const j1 = Math.min(rows - 1, Math.floor((y + radius) / cell));
     const i0 = Math.max(0, Math.floor((x - radius) / cell));
@@ -57,11 +58,18 @@ const MestoChodza = (() => {
       for (let i = i0; i <= i1; i++) {
         const id = j * cols + i;
         if (!allowed[id]) continue;
-        const d = ((i + 0.5) * cell - x) ** 2 + ((j + 0.5) * cell - y) ** 2;
-        if (d <= bestD) { best = id; bestD = d; }
+        const px = (i + 0.5) * cell, py = (j + 0.5) * cell;
+        const d = (px - x) ** 2 + (py - y) ** 2;
+        if (d > bestD) continue;
+        if (canStop && !canStop(px, py)) {
+          if (d <= fallbackD) { fallback = id; fallbackD = d; }
+          continue;
+        }
+        best = id; bestD = d;
       }
     }
-    return best;
+    // Keep an otherwise reachable destination if the entire lane is behind a roof.
+    return best < 0 ? fallback : best;
   }
 
   function canStep(grid, id, k) {
@@ -151,12 +159,16 @@ const MestoChodza = (() => {
     g.lineTo(1360, 1138);
     g.stroke();
 
-    // Direct northern walkway from fountain plaza right up to player house 06 front gate
+    // End the path flush with the 06 gate. A rounded cap used to extend
+    // 21 px into the yard, behind the parcel mask, even at the door anchor.
+    g.save();
     g.lineWidth = 42;
+    g.lineCap = "butt";
     g.beginPath();
     g.moveTo(1360, 766);
-    g.lineTo(1360, 718);
+    g.lineTo(1360, window.MESTO_DATA.objects["06"].footY);
     g.stroke();
+    g.restore();
 
     // 2. Currently revealed organic road segments (strictly from active buildings/sites!)
     for (const seg of revealedSegments || []) {
@@ -210,7 +222,6 @@ const MestoChodza = (() => {
             if (!open[id]) continue;
             const [wx, wy] = point(id);
             if (behindRoof(wall, wy)) continue;
-            if (wall.id === "06" && Math.abs(wx - 1360) <= 24 && wy >= 716) continue;
             if (obstacle(wx, wy) === wall.id) open[id] = 0;
           }
         }
@@ -331,9 +342,9 @@ const MestoChodza = (() => {
       }
       return true;
     }
-    function go(tx, ty, radius) {
+    function go(tx, ty, radius, canStop) {
       if (!grid || !grid[idAt(x, y)]) return false;
-      const end = nearest(grid, tx, ty, radius * kScale);
+      const end = nearest(grid, tx, ty, radius * kScale, canStop);
       if (end < 0) return false;
       const start = idAt(x, y), via = flood(grid, start), route = [];
       if (!via[end]) return false;

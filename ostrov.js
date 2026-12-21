@@ -1218,7 +1218,7 @@
         }
 
         if (active.options) {
-          const view = { left: cx - halfX, right: cx + halfX, top: cy - halfY, bottom: cy + halfY };
+          const view = { left: cx - halfX, right: cx + halfX, top: cy - halfY, bottom: cy + halfY, scale: s };
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
@@ -1728,9 +1728,12 @@
     function walkTo(wx, wy, id) {
       if (!walker || !active?.streets || screen !== "hra") return;
       const cleanId = id?.startsWith("stavba/") ? id.slice(7) : id?.startsWith("ozdoba/") ? id.slice(7) : id;
-      const anchor = objects[cleanId]?.anchor || extensions[cleanId]?.anchor || shopItems[cleanId]?.anchor;
+      // The public basin and the garden decoration share a name, not a location.
+      // Approach the tapped side of the basin on its own walkable ring.
+      const anchor = id === "fontana" ? null : objects[cleanId]?.anchor || extensions[cleanId]?.anchor || shopItems[cleanId]?.anchor;
       const reach = cleanId === "trening" ? 210 : cleanId ? 95 : Math.min(34, Math.max(10, 14 / geometry().s));
-      if (walker.go(anchor?.[0] ?? wx, anchor?.[1] ?? wy, reach)) {
+      const canStop = id ? (px, py) => MestoKresba.visibleStop(active, px, py) : null;
+      if (walker.go(anchor?.[0] ?? wx, anchor?.[1] ?? wy, reach, canStop)) {
         finishWave();
         if (motion.matches) walker.settle();
         paint();
@@ -1747,7 +1750,10 @@
       if (!walker || !active?.streets || screen !== "hra") return false;
       const [wx, wy] = world(e.clientX, e.clientY);
       const { s } = geometry();
-      return MestoKresba.hitPedestrian(active, walker.pose(), wx, wy, (e.pointerType === "touch" ? 26 : 8) / s, tapTarget(wx, wy, s));
+      // At island scale a fixed 52 px box swallowed both paths beside the
+      // fountain. Cap its world radius while keeping a 24 px minimum target.
+      const pad = e.pointerType === "touch" ? clamp(data.fountain.basinRx * s, 12, 26) : 8;
+      return MestoKresba.hitPedestrian(active, walker.pose(), wx, wy, pad / s, tapTarget(wx, wy, s));
     }
 
     function wave() {
