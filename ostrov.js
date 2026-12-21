@@ -77,22 +77,25 @@
     return legacy.endsWith("assets/") ? legacy.slice(0, -7) + "assets2k/" : "assets2k/";
   }
 
-  function picture2k(relPath, keepInCache = true) {
+  function source2k(relPath) {
+    const revision = /^parcels\/F[1-4]_Site\.webp$/.test(relPath) ? "?v=vlna2-v02" : "";
+    return assetRoot2k() + relPath + revision;
+  }
+
+  function picture2k(relPath, keepInCache = true, src = source2k(relPath)) {
     if (keepInCache && art2k.has(relPath)) return art2k.get(relPath);
     const promise = new Promise((resolve, reject) => {
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
-        if (keepInCache) art2kLoaded.set(relPath, img);
+        if (keepInCache && art2k.get(relPath) === promise) art2kLoaded.set(relPath, img);
         resolve(img);
       };
       img.onerror = () => {
-        art2k.delete(relPath);
-        art2kLoaded.delete(relPath);
+        if (art2k.get(relPath) === promise) release2k(relPath);
         reject(new Error("Nepodarilo sa načítať 2K kresbu " + relPath));
       };
-      const revision = /^parcels\/F[1-4]_Site\.webp$/.test(relPath) ? "?v=vlna2-v02" : "";
-      img.src = assetRoot2k() + relPath + revision;
+      img.src = src;
     });
     if (keepInCache) art2k.set(relPath, promise);
     return promise;
@@ -941,7 +944,7 @@
     let version = 0, active = null, savedKey = "", pending;
     let zoom = 1, x = w / 2, y = h / 2, moved = false, pinch = null, initial = null, drag = null;
     let automaticView = true;
-    let nightFraction = 0;
+    let baking = false, homePatch = null;
 
     // Single reusable 2K scene canvas + tiny strip buffers (kept at 1x1 when idle -> 0 MiB!)
     const sceneCanvas = document.createElement("canvas");
@@ -976,6 +979,13 @@
       add("sceneCanvas", sceneCanvas.width, sceneCanvas.height);
       // 2. Visible viewport display canvas (e.g. 780x1688 = 5.02 MiB on mobile 390x844 DPR 2)
       add("displayCanvas", canvas.width, canvas.height);
+      if (homePatch) {
+        add("home:background", homePatch.base.width, homePatch.base.height);
+        for (const { it, img } of homePatch.layers) add("home:" + it.id, img.width, img.height);
+      }
+      for (const node of document.querySelectorAll("#mesto-dialog canvas, #mesto-dialog img")) {
+        add("shop:" + (node.className || node.localName), node.naturalWidth || node.width, node.naturalHeight || node.height);
+      }
       // 3. Transient road strip & seasonal grading buffers (0 when released to 1x1)
       add("roadStrip", roadStrip.width, roadStrip.height);
       add("roadMaskStrip", roadMaskStrip.width, roadMaskStrip.height);
@@ -1158,6 +1168,9 @@
     }
 
     function paint() {
+      // The visible canvas already holds the last complete frame. Never copy a
+      // half-baked terrain, even on a resize, a manual paint or a late load.
+      if (baking) return;
       const { rect, cw, ch, base } = geometry();
       if (!base) return;
       dirty = false;
@@ -1408,17 +1421,84 @@
       roadMaskStrip.width = 1; roadMaskStrip.height = 1;
     }
 
-    async function compose(requested, light = "den", parks = {}, growth = null, options = null, fraction = 0) {
+    // Retain only the pixels behind 06 and the few sprites crossing its bounds.
+    // Repainting from this base avoids cumulative tinting and preserves depth.
+    function rememberHome(it, img) {
+      if (it.id === "06" && !it.isSite) {
+        const base = document.createElement("canvas");
+        base.width = it.w; base.height = it.h;
+        base.getContext("2d", { alpha: false }).drawImage(sceneCanvas, it.x, it.y, it.w, it.h, 0, 0, it.w, it.h);
+        homePatch = { house: it, base, layers: [] };
+      }
+      if (!homePatch) return;
+      const { house } = homePatch;
+      if (it.x >= house.x + house.w || it.x + it.w <= house.x ||
+          it.y >= house.y + house.h || it.y + it.h <= house.y) return;
+      // Only regular painted sprites (today the statue and lamps) can be replayed.
+      if (it.isExtension || it.homeFrame || it.buildStep || !img) homePatch = null;
+      else homePatch.layers.push({ it, img });
+    }
+
+    function recolourHome(color) {
+      const { base, house, layers } = homePatch;
+      const original = layers[0].img, tinted = tintHome06(original, color, false);
+      // One synchronous, clipped pass. Keep the original world coordinates for
+      // gradient dithering and lights, including lights outside the house.
+      sceneCtx.save();
+      try {
+        sceneCtx.beginPath();
+        sceneCtx.rect(house.x, house.y, house.w, house.h);
+        sceneCtx.clip();
+        sceneCtx.drawImage(base, house.x, house.y);
+        for (const { it, img } of layers) {
+          drawSeasonalSprite(sceneCtx, it === house ? tinted : img, it.x, it.y, it.w, it.h, active.season, it);
+          if (it === house) recordPeakRam("shop:colour", tinted === original ? [] : [{ name: "home:tint", img: tinted }]);
+        }
+        applyDayNightAtmosphere(sceneCtx, active.phase, active.nightFraction, active.drawnItems,
+          { segments: active.revealedSegments }, active.festiveNight, active.season);
+      } finally {
+        sceneCtx.restore();
+        releaseSeasonBuf();
+        if (tinted !== original) tinted.width = tinted.height = 1;
+      }
+    }
+
+    function finishCompose() {
+      paint();
+      recordPeakRam("compose:complete");
+      resume();
+      canvas.removeAttribute("aria-busy");
+      canvas.dispatchEvent(new Event("mesto:hotovo"));
+    }
+
+    function dress(gear) {
+      return MestoKresba.dress(gear, incoming => recordPeakRam("shop:wardrobe",
+        incoming.map(img => ({ name: "incoming:chodec", img }))));
+    }
+
+    async function compose(requested, light = "den", parks = {}, growth = null, options = null, fraction = 0, restoring = false) {
       const effectiveNight = light === "noc" ? 1 : light === "prechod" ? clamp(fraction || 0, 0, 1) : 0;
       const key = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth, options]);
       if (key === savedKey) return pending;
       savedKey = key;
-      nightFraction = effectiveNight;
       const tick = ++version;
       canvas.setAttribute("aria-busy", "true");
 
       pending = (async () => {
         const itemsObj = options?.items || {};
+        const { kostym, tricko, ciapka, okuliare, ...mapItems } = itemsObj;
+        const mapKey = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth,
+          options && { ...options, color: null, items: mapItems }]);
+        const colorChanged = options?.color !== active?.options?.color;
+        if (!baking && walker && options && active?.mapKey === mapKey && (!colorChanged || homePatch)) {
+          const ready = await dress(itemsObj);
+          if (tick !== version) return;
+          if (!ready) throw new Error("Nepodarilo sa načítať oblečenie postavičky.");
+          if (colorChanged) recolourHome(options.color);
+          active.options = options;
+          finishCompose();
+          return;
+        }
         const season = resolveSeason(options);
         const phase = options?.phase || (effectiveNight >= 0.95 ? "noc" : effectiveNight <= 0.02 ? "den" : "sumrak");
         const festiveNight = Boolean(itemsObj.noc);
@@ -1505,17 +1585,33 @@
           ...drawnItems.flatMap(it => it.homeFrame ? [HOME_GROUND, it.homeFrame.file] : []),
           ...(drawnItems.some(it => it.buildStep) ? [BUILD_KIT] : []),
         ])];
-        // BOD 2 R2 P0-3: Release ALL static sprites (parcels/extensions/shop), tinted home cache & stale walker outfits
-        // BEFORE decoding transient V0 (15.88 MiB) so peak bitmap RAM stays strictly < 65 MiB even with Shop open!
-        evictTransient2k(new Set());
-        tintedHomeCache.clear();
-        if (typeof MestoKresba !== "undefined" && MestoKresba.evictUnusedOutfit) {
-          MestoKresba.evictUnusedOutfit(itemsObj);
+        // Keep only compressed WebPs of the last successful scene, not another
+        // decoded 2K canvas. A failed rebuild can then restore it even offline.
+        const sources = new Map();
+        async function sceneImage(file) {
+          let blob = active?.sources.get(file);
+          if (!blob) {
+            const response = await fetch(source2k(file));
+            if (!response.ok) throw new Error("Nepodarilo sa načítať 2K kresbu " + file);
+            blob = await response.blob();
+          }
+          sources.set(file, blob);
+          const url = URL.createObjectURL(blob);
+          try { return await picture2k(file, false, url); }
+          finally { URL.revokeObjectURL(url); }
         }
 
+        // A structural change supersedes any wardrobe-only request. Keep the
+        // currently painted outfit until its replacement is complete.
+        if (typeof MestoKresba !== "undefined") MestoKresba.evictUnusedOutfit(active?.options?.items || itemsObj, true);
+        evictTransient2k(new Set(active?.balonImg ? [shopItems.balon.file] : []));
+        tintedHomeCache.clear();
         const v0File = `V0_start_${season}.webp`;
-        let v0Img = await picture2k(v0File, false);
+        let v0Img = await sceneImage(v0File);
         if (tick !== version) return;
+        baking = true;
+        recordPeakRam("compose:before-V0", [{ name: "transient:" + v0File, img: v0Img }]);
+        homePatch = null;
         sceneCtx.clearRect(0, 0, w, h);
         sceneCtx.drawImage(v0Img, 0, 0, w, h);
         recordPeakRam("compose:after-V0", [{ name: `transient:${v0File}`, img: v0Img }]);
@@ -1525,7 +1621,7 @@
         const needRoads = revealed.segments.length > 0 || revealed.plazas.length > 0;
         if (needRoads) {
           const v1File = season === "leto" ? "V1_roads_delta.webp" : `V1_roads_delta_${season}.webp`;
-          let v1Img = await picture2k(v1File, false);
+          let v1Img = await sceneImage(v1File);
           if (tick !== version) return;
           drawProgressiveRoadsStrips(v1Img, revealed);
           v1Img = null;
@@ -1539,7 +1635,7 @@
         }
 
         // 4. Sequential low-RAM Stage C: Batch-load & bake static sprites transiently (8 items/batch -> < 2 MiB active!)
-        // Every static parcel/extension/shop sprite is baked permanently into sceneCanvas and immediately released!
+        // Keep only the small house patch needed for later colour changes.
         const homeColor = options?.color || null;
         const BATCH_SIZE = 8;
         for (let bi = 0; bi < drawnItems.length; bi += BATCH_SIZE) {
@@ -1552,12 +1648,13 @@
             if (it.buildStep) list.push(BUILD_KIT);
             return list;
           }))];
-          const batchImgs = await Promise.all(batchFiles.map(f => picture2k(f, false)));
+          const batchImgs = await Promise.all(batchFiles.map(sceneImage));
           if (tick !== version) return;
           const imgByFile = new Map(batchFiles.map((f, idx) => [f, batchImgs[idx]]));
           recordPeakRam("compose:during-parcels-batch", batchFiles.map((f, idx) => ({ name: "transient:" + f, img: batchImgs[idx] })));
 
           for (const it of batch) {
+            if (walker && options) rememberHome(it, imgByFile.get(it.file));
             if (it.isExtension) {
               drawExtensionItem(sceneCtx, it, imgByFile, effectiveNight > 0.5, season);
               continue;
@@ -1595,6 +1692,7 @@
         }
 
         const model = {
+          mapKey, sources, light, parks,
           scene: sceneCanvas,
           drawnItems,
           front: drawnItems.filter(it => !it.isSite),
@@ -1637,11 +1735,9 @@
             streetCache = { key: streetKey, grid: model.streets };
           }
           const gear = options.items || {};
-          const ready = MestoKresba.dressed(gear);
-          MestoKresba.dress(gear).then(loaded => {
-            if (loaded) recordPeakRam("after-walker-dress");
-            if (loaded && !ready && version === tick && active === model) paint();
-          });
+          const ready = await dress(gear);
+          if (tick !== version) return;
+          if (!ready && active?.options) throw new Error("Nepodarilo sa načítať oblečenie postavičky.");
           walker.setStreets(model.streets, (px, py) => MestoKresba.visibleStop(model, px, py));
         }
 
@@ -1653,17 +1749,21 @@
         }
 
         active = model;
-        paint();
-        recordPeakRam("compose:complete");
-        resume();
-        canvas.removeAttribute("aria-busy");
-        canvas.dispatchEvent(new Event("mesto:hotovo"));
-      })().catch(err => {
+        if (!needBalon && shopItems.balon) release2k(shopItems.balon.file);
+        baking = false;
+        finishCompose();
+      })().catch(async err => {
+        if (version !== tick) return;
         roadStrip.width = 1; roadStrip.height = 1;
         roadMaskStrip.width = 1; roadMaskStrip.height = 1;
         releaseSeasonBuf();
-        if (version === tick) {
-          savedKey = "";
+        savedKey = "";
+        if (baking && active && !restoring) {
+          // Replay the last complete inputs once. Never expose the failed
+          // partial bake or change the saved purchase during recovery.
+          await compose(active.levels, active.light, active.parks, active.growth,
+            active.options, active.nightFraction, true);
+        } else {
           canvas.removeAttribute("aria-busy");
         }
         throw err;
@@ -1875,6 +1975,7 @@
         loadedWebPs: [...art2kLoaded.keys()],
         usedWebPs: active?.usedWebPs || [],
         currentBitmapRamMiB: cur.mib,
+        compressedSceneBytes: active ? [...active.sources.values()].reduce((n, blob) => n + blob.size, 0) : 0,
         peakBitmapRamMiB: Math.round((peakBytes / 1048576) * 100) / 100,
         peakStage,
         stageSnapshots: { ...stageSnapshots },
@@ -1895,7 +1996,7 @@
       selectObject,
       changeZoom: f => setZoom(zoom * f),
       panBy: (dxWorld, dyWorld) => { automaticView = false; x += dxWorld; y += dyWorld; clampView(); schedulePaint(); },
-      snapshot: () => active?.scene,
+      snapshot: () => baking ? undefined : active?.scene,
       geometry: () => ({ x, y, zoom, ...geometry() }),
       metrics,
       resetPeakRam,

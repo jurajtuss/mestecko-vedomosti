@@ -3,7 +3,9 @@ const MestoKresba = (() => {
   const cells=[[5, 39, 246, 212], [337, 5, 93, 246], [517, 72, 246, 179], [781, 5, 229, 246], [12, 261, 232, 246], [305, 261, 157, 246], [544, 261, 191, 246], [773, 273, 246, 234], [41, 517, 174, 246], [284, 517, 200, 246], [517, 664, 246, 99], [773, 664, 246, 99], [80, 773, 95, 246], [327, 773, 113, 246], [567, 773, 146, 246], [851, 773, 90, 246]];
   let sheet,loading;
   const frameCache=new Map(),layers=new Map();
-  let outfit='',generation=0,images=[];
+  let outfit='',generation=0,images=[],cancelDecode;
+  const script=globalThis.document?.currentScript?.src;
+  const workerUrl=script && new URL("chodec-atlas-worker.js?v=vlna2-v07-20261221",script);
   function wardrobe(items){
     const keys=[items.kostym?'moon':items.tricko?'lagoon':'ochre'];
     if(items.ciapka && !items.kostym)keys.push('cap');
@@ -11,58 +13,87 @@ const MestoKresba = (() => {
     return keys;
   }
   function dressed(items){return outfit===wardrobe(items).join('/');}
-  function evictUnusedOutfit(items){
-    const keys=wardrobe(items||{});
+  function pruneLayers(keys){
     for(const key of [...layers.keys()]){
       if(!keys.includes(key)){
         layers.delete(key);
-        if(window.MestoOstrov?.release2k)MestoOstrov.release2k('chodec-'+key+'.webp');
+        window.MestoOstrov?.release2k?.('chodec-'+key+'.webp');
       }
     }
-    if(outfit && outfit!==keys.join('/')){
+  }
+  function evictUnusedOutfit(items,keepCurrent=false){
+    generation++;
+    cancelDecode?.();
+    const keys=wardrobe(items||{}),old=outfit.split('/');
+    pruneLayers(keepCurrent?[...keys,...old]:keys);
+    if(!keepCurrent && outfit && outfit!==keys.join('/')){
+      images.forEach((img,i)=>{if(!keys.includes(old[i]))img.close?.();});
       outfit='';images=[];frameCache.clear();
     }
   }
   // Load only the worn layers. Keep the original painted figure usable if
   // a request fails, and never apply late responses to a newer selection.
   let frames2kPromise=null;
+  function art2k(file){
+    const root=window.MESTO_ASSET_ROOT || "assets/";
+    return (root.endsWith("assets/")?root.slice(0,-7)+"assets2k/":"assets2k/")+file;
+  }
   function loadFrames2k(){
     if(!frames2kPromise){
-      const root=(window.MESTO_ASSET_ROOT || "assets/");
-      const base=root.endsWith("assets/")?root.slice(0,-7)+"assets2k/":"assets2k/";
-      frames2kPromise=fetch(base+"chodec-frames-2k.json").then(r=>{
+      frames2kPromise=fetch(art2k("chodec-frames-2k.json")).then(r=>{
         if(!r.ok)throw Error("Chýba chodec-frames-2k.json");
         return r.json();
       }).catch(e=>{frames2kPromise=null;throw e;});
     }
     return frames2kPromise;
   }
-  async function dress(items){
-    const keys=wardrobe(items),stamp=++generation;
-    for(const key of [...layers.keys()]){
-      if(!keys.includes(key)){
-        layers.delete(key);
-        if(window.MestoOstrov?.release2k)MestoOstrov.release2k('chodec-'+key+'.webp');
+  // Large WebPs can still block the first canvas draw after HTMLImageElement.decode().
+  // A new choice cancels the previous worker, keeping at most one incoming outfit.
+  function decodeOutfit(keys){
+    if(!outfit || !keys.length || !workerUrl || !window.Worker || !window.createImageBitmap)return null;
+    return new Promise(resolve=>{
+      let worker;
+      function finish(result){
+        worker?.terminate();cancelDecode=null;resolve(result);
       }
-    }
+      try{
+        worker=new Worker(workerUrl);
+        cancelDecode=()=>finish(null);
+        worker.onmessage=e=>finish(e.data);
+        worker.onerror=e=>{e.preventDefault();finish(null);};
+        worker.postMessage(keys.map(k=>new URL(art2k("chodec-"+k+".webp"),document.baseURI).href));
+      }catch{finish(null);}
+    });
+  }
+  async function dress(items,beforeSwap){
+    evictUnusedOutfit(items,true);
+    const keys=wardrobe(items),stamp=generation;
     if(dressed(items))return true;
     try{
       if(window.MESTO_DATA?.v2k && MestoOstrov.picture2k){
         const framesMap=await loadFrames2k();
-        const selected=await Promise.all(keys.map(async key=>{
-          if(!layers.has(key)){
-            layers.set(key,MestoOstrov.picture2k('chodec-'+key+'.webp').then(img=>{
-              img.frames=framesMap[key]?.frames;
-              img.half2k=true;
-              return img;
-            }));
-          }
-          return layers.get(key);
-        }));
         if(stamp!==generation)return false;
-        for(const [i,image] of selected.entries()){
+        const missing=keys.filter(k=>!layers.has(k));
+        const decoded=await decodeOutfit(missing);
+        if(stamp!==generation)return false;
+        missing.forEach((key,i)=>{
+          // Keep the existing loader for startup and browsers without transferable bitmaps.
+          const image=decoded?.[i] || MestoOstrov.picture2k('chodec-'+key+'.webp');
+          layers.set(key,Promise.resolve(image).then(img=>{
+            img.frames=framesMap[key]?.frames;
+            img.half2k=true;
+            return img;
+          }));
+        });
+        const selected=await Promise.all(keys.map(key=>layers.get(key)));
+        if(stamp!==generation)return false;
+        for(const image of selected){
           if(image.frames?.length!==1461)throw Error('Neplatný 2K atlas postavičky');
         }
+        // The current atlas stays drawable until all replacement layers are ready.
+        beforeSwap?.(selected.filter(img=>!images.includes(img)));
+        pruneLayers(keys);
+        for(const img of images)if(!selected.includes(img))img.close?.();
         outfit=keys.join('/');images=selected;frameCache.clear();
         return true;
       }
@@ -79,10 +110,13 @@ const MestoKresba = (() => {
             y+h<=image.naturalHeight && l+w<=120 && t+h<=156;
         }))throw Error('Neplatný atlas postavičky');
       }
+      pruneLayers(keys);
       outfit=keys.join('/');images=selected;frameCache.clear();
       return true;
     }catch(error){
-      if(stamp===generation){layers.clear();outfit='';images=[];frameCache.clear();}
+      if(stamp===generation){
+        pruneLayers(outfit.split('/'));
+      }
       return false;
     }
   }
@@ -132,13 +166,17 @@ const MestoKresba = (() => {
       const b=(sheet.naturalWidth||sheet.width)*(sheet.naturalHeight||sheet.height)*4;
       bytes+=b; list.push({name:"atlas:ozdoby",w:sheet.naturalWidth||sheet.width,h:sheet.naturalHeight||sheet.height,mib:Math.round(b/1048576*100)/100});
     }
+    for(const [name,img] of groundAtlases){
+      const w=img.naturalWidth,h=img.naturalHeight,b=w*h*4;
+      bytes+=b; list.push({name:"atlas:"+name,w,h,mib:Math.round(b/1048576*100)/100});
+    }
     const oKeys=outfit?outfit.split('/'):[];
     for(const [idx,img] of images.entries()){
       const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
       const b=iw*ih*4; bytes+=b;
       list.push({name:"atlas:chodec-"+(oKeys[idx]||idx),w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
     }
-    let fcBytes=rim?rim.width*rim.height*4:0;
+    let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
     if(fcBytes){
@@ -278,13 +316,15 @@ const MestoKresba = (() => {
     }
     c.putImageData(im,0,0);
   }
-  const grounds=new Map();
+  const grounds=new Map(),groundAtlases=new Map();
   function seasonalGround(season,night){
     const key=season+(night?"-noc":"-den");
     if(!grounds.has(key)){
       const day=MestoOstrov.picture("rozsirenia-den");
       const painting=night?MestoOstrov.picture("rozsirenia-noc"):day;
       const prepared=Promise.all([day,painting]).then(([dayAtlas,atlas])=>{
+        groundAtlases.set("rozsirenia-den",dayAtlas);
+        if(night)groundAtlases.set("rozsirenia-noc",atlas);
         const tile=document.createElement("canvas");tile.width=168;tile.height=70;
         const c=tile.getContext("2d");c.drawImage(dayAtlas,0,70,168,70,0,0,168,70);
         const daylight=c.getImageData(0,0,168,70);

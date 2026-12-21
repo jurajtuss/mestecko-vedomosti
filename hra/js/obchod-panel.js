@@ -6,6 +6,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   let saving=false,lastKey="";
   let carMarketHost=null,carMarket=null;
   let category="town",townPanel="",townCatalogue="",nameDraft,colorDraft,townFeedback="",townWallet=null;
+  let preview,previewId=0;
   const shopText=()=>MestoObchodText.get(kodRozhrania(read().nastavenia));
   dialog.addEventListener("close",()=>{if(!dialog.open)carMarket?.reset();});
   const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
@@ -242,7 +243,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       saving=false;
       if(dialog.open && category==="town"){
         const focused=document.activeElement?.dataset.key;
-        lastKey="";sync();
+        sync();
         if(focused==="town-name-submit" || focused==="town-color-submit"){
           const target=dialog.querySelector(focused==="town-name-submit"?"[data-town-name]":"[data-town-color][aria-pressed=true]");
           if(document.activeElement===document.body)target?.focus({preventScroll:true});
@@ -267,22 +268,26 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     input.oninput=()=>{nameDraft=input.value;townFeedback="";wallet();};
     const palette=el("div",undefined,"palette"),heading=el("h3",w.colour);
     palette.setAttribute("role","group");palette.setAttribute("aria-label",w.colour);
-    const preview=canvas("market-town-preview");preview.width=240;preview.height=114;
-    preview.removeAttribute("aria-hidden");preview.setAttribute("role","img");preview.dataset.townPreview="";
+    // Keep the last painted canvas even if a purchase rebuilds the product grid.
+    if(!preview){
+      preview=canvas("market-town-preview");preview.width=240;preview.height=114;
+      preview.removeAttribute("aria-hidden");preview.setAttribute("role","img");preview.dataset.townPreview="";
+    }
     const colorApply=btn(undefined,()=>commitTown("farba",currentColor()),"town-color-submit");colorApply.dataset.townColorSubmit="";
     const status=el("p",undefined,"market-town-status");status.setAttribute("role","status");
     function currentColor(){return colorDraft===undefined?(read().priebeh.mesto?.farba??null):colorDraft;}
-    let previewId=0;
     function drawColour(){
-      const value=currentColor(),serial=++previewId,name=colors[MestoTovar.colors.indexOf(value)]??w.original;
+      const value=currentColor(),name=colors[MestoTovar.colors.indexOf(value)]??w.original;
       preview.setAttribute("aria-label",w.preview+" · "+name);
+      if(preview.dataset.selectedColor===(value??"original"))return;
+      const serial=++previewId;
       preview.dataset.selectedColor=value??"original";
       MestoKresba.housePreview(preview.getContext("2d"),value,()=>serial===previewId)
-        .catch(()=>{preview.hidden=true;});
+        .catch(()=>{if(serial===previewId)delete preview.dataset.selectedColor;});
     }
     function swatch(value,name){
       const code=value??"original";
-      const a=btn(value?"":name,()=>{colorDraft=value;townFeedback="";drawColour();wallet();},"town-color-"+code);
+      const a=btn(value?"":name,()=>{colorDraft=value;townFeedback="";wallet();},"town-color-"+code);
       a.dataset.townColor=code;a.setAttribute("aria-label",name);a.title=name;
       if(value)a.style.background=value;
       else a.className="market-original";
@@ -298,7 +303,6 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       form.hidden=townPanel!=="name";
       colours.hidden=townPanel!=="colour";
       for(const a of actionsBar.children)a.setAttribute("aria-expanded",String(a.dataset.townEditorOpen===townPanel));
-      if(townPanel==="colour")drawColour();
     }
     const icons={
       name:"M4 5h16v10H4z M8 9h8 M8 12h5 M10 15v5 M14 15v5",
@@ -324,6 +328,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       button.disabled=saving||!quote||coins<quote.cost;
     };
     townWallet=latest=>{
+      if(nameDraft===undefined && input.value!==(latest.mesto?.meno??""))input.value=latest.mesto?.meno??"";
+      if(townPanel==="colour")drawColour();
       const coins=latest.mince??0;
       const nameQuote=MestoObchod.quoteTown(latest,"meno",input.value,w.defaultName);
       const colorQuote=MestoObchod.quoteTown(latest,"farba",currentColor(),w.defaultName);
@@ -354,7 +360,9 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     if(!dialog.open)return;
     const st=read();if(!st?.nastavenia.vek){close();return;}
     const p=st.priebeh,sky=MestoCas.here();
-    const key=JSON.stringify([category,st.nastavenia,p.mesto,p.ozdoby,townCatalogue,townCatalogue?[p.vystavba,p.mince]:null,sky.season,sky.night>=.5]);
+    // Name and colour are live editor values. Saving them only updates the wallet,
+    // the editor and its feedback, never the surrounding shop.
+    const key=JSON.stringify([category,st.nastavenia,p.ozdoby,townCatalogue,townCatalogue?[p.vystavba,p.mince]:null,sky.season,sky.night>=.5]);
     if(key===lastKey){wallet();return;}lastKey=key;
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
     title.textContent=shopText().shop;
