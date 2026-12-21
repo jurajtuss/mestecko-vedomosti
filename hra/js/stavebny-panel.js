@@ -4,7 +4,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
   let tab="pokrok", progressTab="badges", openBadgeId=null, subject=null, selection=null, saving=false, timer;
-  let knownUnlocked=null, toastTimer=0, toastEl=null;
+  let knownUnlocked=null, badgeQueue=[], toast=null;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
     if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -197,46 +197,103 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       }
     });
   }
-  function showBadgeToast(entry,state){
-    const code=kodRozhrania(state.nastavenia), t=MestoOdznakyText.get(code);
+  // Only announcements are queued. Coins are still awarded by the saved claim.
+  const question=document.getElementById("otazkovy-dialog");
+  const island=document.getElementById("ostrov"), welcome=document.getElementById("uvitanie-dom");
+  const dock=document.querySelector(".dok-pas");
+  const toastSize=new ResizeObserver(layoutToast);
+  const toastDialogs=new MutationObserver(layoutToast);
+  function makeToast(entry,code){
+    const t=MestoOdznakyText.get(code);
     const [title]=MestoOdznakyText.badge(code,entry.id);
-    if(!toastEl){
-      toastEl=document.createElement("button");
-      toastEl.type="button";
-      toastEl.className="odznak-toast";
-      toastEl.setAttribute("role","status");
-      toastEl.setAttribute("aria-live","polite");
-      toastEl.hidden=true;
-      toastEl.onclick=()=>{
-        toastEl.hidden=true;
-        progressTab="badges";
-        openBadgeId=entry.id;
-        show("pokrok");
-      };
-      document.body.append(toastEl);
-    }
-    toastEl.lang=code;
-    toastEl.replaceChildren();
-    toastEl.append(MestoOdznaky.medalElement(entry.id,entry.tier,44));
+    const button=node("button",undefined,"odznak-toast");
+    button.type="button";
+    button.lang=code;
+    button.setAttribute("aria-live","polite");
+    button.setAttribute("aria-atomic","true");
+    button.onfocus=button.onblur=()=>queueMicrotask(layoutToast);
+    button.onclick=()=>{
+      if(toast?.button!==button)return;
+      badgeQueue.shift();
+      progressTab="badges";
+      openBadgeId=entry.id;
+      show("pokrok");
+      body.querySelector(".odznak-karta.rozbaleny")?.scrollIntoView({block:"center"});
+    };
     const copy=node("span",undefined,"odznak-toast-text");
-    const tierName=t.tiers[entry.tier]?" · "+t.tiers[entry.tier]:"";
-    copy.append(
-      node("small",t.newBadge),
-      node("strong",title+tierName),
-      node("em","+"+pocetMinci(entry.reward,code))
-    );
-    toastEl.append(copy);
-    toastEl.hidden=false;
-    toastEl.classList.remove("viditelny");
-    void toastEl.offsetWidth;
-    toastEl.classList.add("viditelny");
-    clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>{
-      toastEl.classList.remove("viditelny");
-      toastTimer=setTimeout(()=>{toastEl.hidden=true;},320);
-    },4400);
-    document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
+    copy.append(node("small",t.newBadge+" · "+t.tiers[entry.tier]),node("strong",title));
+    button.append(MestoOdznaky.medalElement(entry.id,entry.tier,36),copy,node("em","+"+pocetMinci(entry.reward,code)));
+    return button;
   }
+  // The island's grid cell already excludes the header and bottom controls.
+  // Keep the interactive toast in the active modal's focus and hit-test layer.
+  function placeToast(button){
+    if(document.hidden || document.body.dataset.pohlad!=="hra" ||
+       document.querySelector("dialog[open]:not(#otazkovy-dialog),#mapa-vyber:focus-within,.mapa canvas:focus-visible"))return false;
+    const host=question.open?question:document.body;
+    if(button.parentNode!==host)host.append(button);
+    const map=island.getBoundingClientRect(), card=(question.open?question:welcome).getBoundingClientRect();
+    const beside=card.width && card.left-map.left>=210;
+    // At 10/10 on a landscape phone the player stands below the fountain on
+    // the left. Use the clear space below the welcome card on the right.
+    const below=beside && !question.open && card.right>map.right-16;
+    const left=below?card.left:map.left+8;
+    const right=below?card.right-4:(beside?card.left:map.right)-8;
+    const bottom=Math.min(map.bottom,card.width&&!beside?card.top:Infinity);
+    const top=Math.max(map.top+8,dock.getBoundingClientRect().bottom+4);
+    button.style.maxWidth=Math.min(360,right-left)+"px";
+    button.hidden=false;
+    const {width,height}=button.getBoundingClientRect();
+    // On short landscape phones the dock flanks the map instead of sitting above it.
+    let y=top+height<=bottom-4?top:map.top+8;
+    if(below)y=card.bottom+Math.max(3,(bottom-card.bottom-height)/2);
+    else if(beside&&!question.open)y=bottom-height-8;
+    button.style.left=left+(right-left-width)/2+"px";
+    button.style.top=y+"px";
+    const box=button.getBoundingClientRect();
+    if(box.top<map.top || box.bottom>bottom-2 || width>right-left)return false;
+    return !Array.from(dock.querySelectorAll("button")).some(control=>{
+      const b=control.getBoundingClientRect();
+      return b.width && b.bottom>box.top && b.top<box.bottom && b.left<box.right && b.right>box.left;
+    });
+  }
+  function layoutToast(){
+    const entry=badgeQueue[0];
+    if(toast && toast.entry!==entry){
+      clearTimeout(toast.timer);
+      toast.button.remove();
+      toast=null;
+    }
+    if(!entry){
+      toastSize.disconnect();
+      toastDialogs.disconnect();
+      return;
+    }
+    const code=kodRozhrania(read().nastavenia);
+    if(!toast){
+      toast={entry,button:makeToast(entry,code),remaining:4400};
+      for(const el of [island,dock,question,welcome])toastSize.observe(el);
+      toastDialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-pohlad"]});
+    }else if(toast.button.lang!==code){
+      toast.button.remove();
+      toast.button=makeToast(entry,code);
+    }
+    const visible=placeToast(toast.button);
+    toast.button.hidden=!visible;
+    if(!visible || document.activeElement===toast.button){
+      if(toast.timer){
+        clearTimeout(toast.timer);
+        toast.remaining-=performance.now()-toast.start;
+        toast.timer=null;
+      }
+    }else if(!toast.timer){
+      if(toast.start===undefined)document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
+      toast.start=performance.now();
+      toast.timer=setTimeout(()=>{badgeQueue.shift();layoutToast();},toast.remaining);
+    }
+  }
+  document.addEventListener("visibilitychange",layoutToast);
+  for(const event of ["focusin","focusout"])island.addEventListener(event,()=>queueMicrotask(layoutToast));
   function syncProgressNotifications(state){
     const summary=MestoOdznaky.evaluate(state);
     const openBtn=document.getElementById("otvor-pokrok");
@@ -262,14 +319,13 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       knownUnlocked=unlockedNow;
       return summary;
     }
+    badgeQueue=badgeQueue.filter(entry=>summary.unclaimed.some(u=>u.key===entry.key));
     if(state.nastavenia?.zvolenyJazyk && state.nastavenia?.vek!==null){
       for(const u of summary.unclaimed){
-        if(!knownUnlocked.has(u.key)){
-          showBadgeToast(u,state);
-          break;
-        }
+        if(!knownUnlocked.has(u.key))badgeQueue.push(u);
       }
     }
+    if(badgeQueue.length || toast)queueMicrotask(layoutToast);
     knownUnlocked=unlockedNow;
     return summary;
   }

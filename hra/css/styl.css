@@ -815,6 +815,8 @@ body[data-prvy-dom="stavba"] #matematika-obsah .postup > div:nth-child(2) {displ
 }
 /* K26: during the first house the only button(s) stay centred, without the arrow. */
 body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok {width:7.4rem;}
+/* WebKit otherwise sizes the bonus strip to the labels and clips the second button. */
+body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok {width:calc(2 * 7.4rem + .3rem);}
 body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok,
 body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok {flex:0 1 auto;margin-inline:auto;justify-content:center;}
 body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok button,
@@ -1123,20 +1125,24 @@ body[data-pohlad="hra"]:not([data-prvy-dom="stavba"]):not([data-prvy-dom="bonus"
 .uloha-odmena {font-size:.77rem; color:#7c5d1c; font-weight:600;}
 
 .odznak-toast {
-  position:fixed; top:max(.7rem,env(safe-area-inset-top)); left:50%; z-index:40;
-  transform:translate(-50%,-130%); opacity:0; transition:transform .28s ease,opacity .28s ease;
-  display:flex; align-items:center; gap:.65rem; padding:.5rem .95rem .5rem .65rem;
-  border-radius:999px; border:2px solid #d89d27; background:linear-gradient(135deg,#fff9e3,#fce8aa);
-  color:#2b1e05; box-shadow:0 10px 28px #102a2759; cursor:pointer; max-width:92vw; text-align:left;
+  position:fixed; z-index:40; width:max-content; display:flex; align-items:center;
+  gap:.45rem; padding:.3rem .6rem .3rem .4rem; border:1px solid #b97d23; border-radius:1rem;
+  background:linear-gradient(155deg,#fffdf0,#ffedb9); text-align:left;
+  box-shadow:inset 0 0 0 2px #fff9e3,0 3px 9px #102a2740;
+  animation:odznak-prichod .18s ease-out;
 }
-.odznak-toast.viditelny {transform:translate(-50%,0); opacity:1;}
-.odznak-toast-text {display:grid; line-height:1.18;}
-.odznak-toast-text small {font-size:.72rem; font-weight:700; text-transform:uppercase; color:#865d10;}
-.odznak-toast-text strong {font-size:.9rem; color:#17493e;}
-.odznak-toast-text em {font-style:normal; font-size:.8rem; font-weight:700; color:#8d5607;}
+@keyframes odznak-prichod {from {opacity:0;} to {opacity:1;}}
+.odznak-toast-text {display:grid; gap:.1rem; line-height:1.2; min-width:0; overflow-wrap:anywhere;}
+.odznak-toast-text small {font-size:.73rem; font-weight:700; color:#79501a;}
+.odznak-toast-text strong {font-size:.96rem; color:#17493e;}
+.odznak-toast em {
+  font-style:normal; font-size:.82rem; line-height:1.2; color:#754509;
+  padding:.38rem .45rem; border-radius:.8rem; background:#ffdf89; text-align:center;
+}
 
 @media(prefers-reduced-motion:reduce){
-  .pokrok-pas span,.odznak-karta,.odznak-toast {transition:none;}
+  .pokrok-pas span,.odznak-karta {transition:none;}
+  .odznak-toast {animation:none;}
 }
 @media(max-width:520px){
   .odznaky-mriezka {grid-template-columns:repeat(2,minmax(0,1fr));}
