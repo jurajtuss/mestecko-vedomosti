@@ -4,7 +4,7 @@
   const ostrov = document.getElementById("ostrov");
   const info = document.getElementById("napoveda");
   const uvodnyJazyk = jazykZariadenia();
-  let current = {jazyk: uvodnyJazyk === "sk" ? "sk" : "en", jazykRozhrania: uvodnyJazyk, obrazovka: "jazyk", postaveneDomy: ["06"], zbierka: []};
+  let current = {jazyk: uvodnyJazyk === "sk" ? "sk" : "en", jazykRozhrania: uvodnyJazyk, obrazovka: "jazyk", postaveneDomy: [], zbierka: []};
   const kod = () => current.jazykRozhrania || current.jazyk;
   const preklad = text => lokalizovat(kod(), text);
   function buildLandscape() {
@@ -114,8 +114,11 @@
     });
     return refreshPicker;
   }
-  function renderTown(ids,fromClock=false) {
-    const city=current.mesto||{};
+  function renderTown(fromClock=false) {
+    // Registration can carry legacy profile defaults. Only show the original terrain here.
+    const preview=current.obrazovka==="jazyk" || current.obrazovka==="vek";
+    const city=preview ? {} : current.mesto || {};
+    const ids=preview ? [] : current.postaveneDomy || [];
     const allowed=new Set([...ids,...(Array.isArray(city.postaveneObjekty)?city.postaveneObjekty:[])]);
     const level=n=>Number.isInteger(n) && n>=1 && n<=5 ? n : 1;
     const levels=Object.fromEntries(window.MESTO_DATA.main.filter(k=>allowed.has(k)).map(k=>[k,level(city.urovneObjektov?.[k])]));
@@ -177,9 +180,9 @@
     document.getElementById("zmenit-vek").hidden=!["hra","dom"].includes(current.obrazovka);
     if(!info.open)info.showModal();
   }
+  document.body.dataset.pohlad=current.obrazovka;
   const refreshPicker = buildLandscape();
-  translate();renderTown(["06"]);camera();
-  document.body.dataset.pohlad="jazyk";
+  translate();renderTown();camera();
   document.addEventListener("mestecko:stav",e=>{
     const previous=current;current=e.detail;
     const jazykZmeneny=previous.jazyk!==current.jazyk || previous.jazykRozhrania!==current.jazykRozhrania;
@@ -191,12 +194,12 @@
     ostrov.querySelector("canvas").tabIndex = current.obrazovka === "hra" ? 0 : -1;
     document.getElementById("mapa-vyber").hidden = current.obrazovka !== "hra";
     ostrov.setAttribute("inert", "");if(current.obrazovka==="hra")ostrov.removeAttribute("inert");
-    renderTown(current.postaveneDomy||["06"]);camera();
+    renderTown();camera();
     if (jazykZmeneny || previous.obrazovka !== current.obrazovka) refreshPicker();
   });
   ostrov.setAttribute("inert","");
   document.getElementById("pomoc").addEventListener("click",showHelp);
   document.getElementById("zmenit-vek").addEventListener("click",()=>info.close());
-  document.addEventListener("mesto:cas",()=>{if(current.obrazovka!=="dom")renderTown(current.postaveneDomy||["06"],true);});
+  document.addEventListener("mesto:cas",()=>{if(current.obrazovka!=="dom")renderTown(true);});
   window.addEventListener("resize",camera);
 })();

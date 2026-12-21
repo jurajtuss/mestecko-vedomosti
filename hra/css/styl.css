@@ -665,6 +665,20 @@ dialog[open], #stavba-panel[open], #otazka-panel, #mapa-vyber {
 [data-prvy-dom="stavba"] #otazka-panel .postup > div:nth-child(2),
 [data-prvy-dom="stavba"] #cena, [data-prvy-dom="stavba"] #uroven,
 [data-prvy-dom="stavba"] #mapa-vyber [data-akcia="schranka"] {display:none;}
+/* Keep the keyboard object picker clear of the parent button on the first plot. */
+[data-prvy-dom="stavba"] #mapa-vyber {
+  max-width:calc(50% - 4.75rem); flex-wrap:nowrap;
+}
+[data-prvy-dom="stavba"] #mapa-objekt {flex:1 1 auto;}
+[data-prvy-dom="stavba"] #mapa-vyber button {flex:none;}
+@media (max-width:1100px) {
+  [data-prvy-dom="stavba"] #mapa-vyber label {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+}
+@media (max-width:650px) {
+  [data-prvy-dom="stavba"] #mapa-vyber {top:4.25rem; width:calc(100% - .8rem); max-width:none;}
+}
 body[data-prvy-dom="stavba"] .mesto-pata .dok,body[data-prvy-dom="bonus"] .mesto-pata .dok {
   display:flex;width:auto;justify-content:center;
 }
@@ -800,6 +814,7 @@ body[data-prvy-dom="stavba"] #matematika-obsah .postup > div:nth-child(2) {displ
   [data-pohlad="hra"] .dok-pas .dok button {min-height:40px;font-size:.72rem;flex-basis:6.4rem;}
 }
 /* K26: during the first house the only button(s) stay centred, without the arrow. */
+body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok {width:7.4rem;}
 body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok,
 body[data-prvy-dom="bonus"][data-pohlad="hra"] .dok-pas .dok {flex:0 1 auto;margin-inline:auto;justify-content:center;}
 body[data-prvy-dom="stavba"][data-pohlad="hra"] .dok-pas .dok button,

@@ -1032,8 +1032,8 @@
 
     let frame = 0, previous = 0, clock = 0, lastPaintAt = 0, dirty = false, paintQueued = 0;
     function moving() {
-      const shown = screen === "hra" || screen === "jazyk" || screen === "vek";
-      return !document.hidden && shown && !motion.matches && !portOpen && Boolean(active);
+      // Registration shows only the baked landscape, without live town layers.
+      return !document.hidden && screen === "hra" && !motion.matches && !portOpen && Boolean(active);
     }
 
     function schedulePaint() {
@@ -1097,6 +1097,8 @@
     let houseFinishedAt = null;
     const question = document.getElementById("otazkovy-dialog");
     const welcome = document.getElementById("uvitanie-dom");
+    const dock = document.querySelector(".dok-pas .dok");
+    const picker = document.getElementById("mapa-vyber");
 
     function houseFrame(rect, modal) {
       const cover = modal ? question : welcome;
@@ -1104,12 +1106,31 @@
       const panel = cover.getBoundingClientRect();
       const side = panel.left - rect.left > rect.width * 0.31 && rect.right - panel.right < rect.width * 0.16;
       const freeWidth = side ? panel.left - rect.left : rect.width;
-      const top = modal ? 0 : Math.min(56, rect.height * 0.22);
-      const freeHeight = (side ? rect.height : panel.top - rect.top) - top;
-      if (freeHeight <= 0 || freeWidth <= 0) return null;
-      const scale = Math.min(freeWidth / (modal ? 340 : 480), freeHeight / (modal ? 230 : 300), modal ? 3.2 : 2.2);
+      const freeBottom = side ? rect.height : panel.top - rect.top;
+      if (freeBottom <= 0 || freeWidth <= 0) return null;
       const [ax, ay] = objects["06"].anchor;
-      return { scale, midX: freeWidth / 2, midY: top + freeHeight * 0.52, ax, ay: ay - 36 };
+      if (modal) {
+        // Keep the close-up of the construction phases behind a question.
+        const scale = Math.min(freeWidth / 340, freeBottom / 230, 3.2);
+        return { scale, midX: freeWidth / 2, midY: freeBottom * 0.52, ax, ay: ay - 36 };
+      }
+
+      // Frame the whole square in the space beside or above the welcome card.
+      // The progress badge is in CSS pixels, the lot and the plaza in map pixels.
+      const controls = dock?.getBoundingClientRect();
+      const midX = freeWidth / 2;
+      let top = controls && controls.left - rect.left < midX + 40 ? Math.max(0, controls.bottom - rect.top) : 0;
+      if (picker && (canvas.matches(":focus-visible") || picker.matches(":focus-within"))) {
+        top = Math.max(top, picker.getBoundingClientRect().bottom - rect.top);
+      }
+      const site = parts["06/Site"], fountain = data.fountain;
+      const north = site.y, south = fountain.cy + fountain.outerRy + 12;
+      const height = freeBottom - top;
+      const margin = Math.min(24, Math.min(height, freeWidth) * 0.05);
+      const badge = 38;
+      const scale = Math.min((freeWidth - 2 * margin) / (2 * fountain.outerRx),
+        (height - 2 * margin - badge) / (south - north), 2.2);
+      return { scale, midX, midY: top + (height + badge) / 2, ax, ay: (north + south) / 2 };
     }
 
     if (fit === "cover" && question && welcome) {
@@ -1117,6 +1138,12 @@
         if (screen === "hra" && document.body.dataset.prvyDom) paint();
       });
       layout.observe(question); layout.observe(welcome);
+      if (dock) layout.observe(dock);
+      if (picker) {
+        layout.observe(picker);
+        canvas.parentElement.addEventListener("focusin", schedulePaint);
+        canvas.parentElement.addEventListener("focusout", schedulePaint);
+      }
     }
 
     const labelWidth = site => site.id === "06" ? 68 : site.postup ? 76 : 44;
@@ -1134,23 +1161,30 @@
       if (!base) return;
       dirty = false;
       lastPaintAt = performance.now();
+      const cover = Math.max(cw / w, ch / h);
       if (automaticView) {
-        if (fit === "cover" && mobileView.matches) {
-          const scale = Math.min(cw / 960, ch / 1380);
+        if (fit === "cover" && (screen === "jazyk" || screen === "vek")) {
+          // On phones, keep the eastern cove behind both forms. In a panorama
+          // leave the public square to the right of the age and grade fields.
+          const coast = mobileView.matches || cw <= ch;
+          const scale = Math.max(cover, cw / (coast ? 1160 : w * 0.83));
+          zoom = scale / base;
+          x = coast ? w * 0.835 : w / 2 - cw * 0.1 / scale;
+          y = h * (coast ? 0.46 : 0.52);
+        } else if (fit === "cover" && mobileView.matches) {
+          const scale = Math.max(cover, Math.min(cw / 960, ch / 1380));
           zoom = clamp(scale / base, 1, 5);
           x = 1360; y = 780;
-        } else if (fit === "cover") {
-          zoom = clamp(Math.max(cw / w, ch / h) / base, 1, 5);
-          x = w / 2; y = h / 2;
         } else {
-          zoom = 1; x = w / 2; y = h / 2;
+          zoom = fit === "cover" ? clamp(cover / base, 1, 5) : 1;
+          x = w / 2; y = h / 2;
         }
       }
       const intro = fit === "cover" && screen === "hra" && document.body.dataset.prvyDom;
       const modal = intro === "stavba" && question?.open;
       const focus = intro && (modal || automaticView) && houseFrame(rect, modal);
       if (focus && !modal) {
-        zoom = clamp(focus.scale / base, 1, 5);
+        zoom = clamp(Math.max(cover, focus.scale) / base, 1, 5);
         x = focus.ax + (cw / 2 - focus.midX) / (base * zoom);
         y = focus.ay + (ch / 2 - focus.midY) / (base * zoom);
       }
