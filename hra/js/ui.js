@@ -47,13 +47,25 @@
   const panel=pripravitOtazkovyDialog(()=>stav,()=>ukazatMiesto("hra"));
   // Called by rendered questions, never by pack construction. Avoid repainting
   // (which would discard a selection) when only the display journal changes.
+  // A heartbeat can win the Web Lock while a hidden question is resuming.
+  // Ignore only income and timed stock. Keep settings, attempts and factory progress.
+  function displayContext(s){
+    const {prijemBudov,mince,tovarne3d,...progress}=s.priebeh;
+    const factories=Object.entries(tovarne3d||{}).map(([id,f])=>{
+      const {stock,time,...work}=f||{};
+      return [id,work];
+    });
+    return JSON.stringify([s.nastavenia,s.cakajuce,s.posledne,progress,factories]);
+  }
   MestoHistoria.bind(async (q,token,mode,item)=>{
     const seen=p=>MestoHistoria.recorded(p.historiaOtazok,q.idOtazky||q.id,token);
     if(seen(stav.priebeh))return true;
-    const revision=stav.revizia;
+    const initial=stav;
     const snapshot=await ulozenie.upravitPriebeh(latest=>{
       const p=latest.priebeh;
-      if(latest.revizia!==revision || !MestoHistoria.record(p,q,token,mode))return null;
+      if(seen(p))return null; // Another tab already recorded this token.
+      if(latest.revizia!==initial.revizia && displayContext(latest)!==displayContext(initial))return null;
+      if(!MestoHistoria.record(p,q,token,mode))return null;
       if(item)p.otvoreneMini={...p.otvoreneMini,[mode]:item};
       return p;
     },{lenTrvalo:true});
@@ -193,7 +205,8 @@
     prvok("vysledok").textContent = vysledok ? textVysledku(vysledok, texty, jazyk)
       : druh === "ponuka" ? texty.ponukaUrovne(aktivna.ciel) : "";
 
-    const host=prvok("mat-volby");
+    const host=prvok("mat-volby"),practice=prvok("mat-cvicenie");
+    practice.replaceChildren();
     if(moznoOdpovedat){
       const q=MestoOdpovede.math(zadanie,jazyk,aktivna.id,MestoPredmety.settings(stav).rocnik);
       prvok("otazka-text").textContent=MestoPrekladUloh.display(zadanie.idOtazky,q.prompt,code,grade);
@@ -202,7 +215,7 @@
     }else {
       host.replaceChildren();
       if(vysledok?.ciastocna && vysledok.zadanie?.dveMoznosti)
-        MestoOdpovede.practice(host,MestoOdpovede.math(vysledok.zadanie,jazyk,vysledok.id,grade),code,grade);
+        MestoOdpovede.practice(practice,MestoOdpovede.math(vysledok.zadanie,jazyk,vysledok.id,grade),code,grade);
     }
     prvok("cena").hidden = druh === "bonus" || druh === "skuska";
     skrytAkcie("dalsia", !otvorena || aktivna?.druh !== "vysledok" || Boolean(oneskorenyVysledok));
@@ -522,7 +535,7 @@
       const snapshot=await ulozenie.nacitat();
       if(stav && snapshot.stav.revizia>=stav.revizia) {
         const relevant=s=>{
-          const {prijemBudov,mince,futbal3dV1,...pokrok}=s.priebeh;
+          const {prijemBudov,mince,futbal3dV1,historiaOtazok,preteky3dV1,...pokrok}=s.priebeh;
           return JSON.stringify([s.nastavenia,s.cakajuce,s.posledne,pokrok]);
         };
         if(relevant(snapshot.stav)===relevant(stav)){

@@ -126,6 +126,16 @@ async function begin(wantsResume){
    const untilClosed=new Promise(resolve=>{release=resolve;});
    function endLease(){if(!held)return;held=false;release();if(cancelLease===endLease)cancelLease=null;}
    cancelLease=endLease;
+   async function onShown(id,prompt,revision){
+     for(let attempt=0;attempt<3;attempt++){
+       if(!held||epoch!==generation)return {ok:false,reason:'closed'};
+       const {state,nativeRevision}=native.view();
+       if(state?.phase!=='question'||state.roundId!==id||state.revision!==revision||state.pending?.id!==prompt)
+         return {ok:false,reason:'stale'};
+       const ack=await native.shown(id,prompt,revision,nativeRevision);
+       if(ack?.reason!=='stale'||attempt===2)return ack;
+     }
+   }
    async function checkpt(snapshot){
      if(!held||epoch!==generation||typeof snapshot!=='string')return {ok:false,reason:'closed'};
      const ack=await native.checkpoint({launch,picks,snapshot,expectedEpoch,previous,create,nativeRevision:old.nativeRevision,nativeWitness,expectedDay:old.day});
@@ -144,8 +154,7 @@ async function begin(wantsResume){
     }
     setup.hidden=true;play.hidden=false;
     live=await mountFootball({...launch,night:cfg.night,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
-      onShown:(id,prompt,revision)=>held&&epoch===generation
-        ?native.shown(id,prompt,revision,native.view().nativeRevision):Promise.resolve({ok:false}),
+      onShown,
       onExit:()=>{endLease();if(epoch===generation)tell('close');}},play);
     if(!held||epoch!==generation){live.dispose();return;}
     if(!live.getSnapshot()){live.dispose();paintSetup(t[11]);return;}
