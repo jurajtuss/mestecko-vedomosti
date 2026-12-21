@@ -31,6 +31,27 @@ function verifySteps(text,row){
    }
    const v=sum();assert.equal(tokens.length,0,exp);return v;
  };
+ // A1 also gives a localized hint. Check the worked calculation after it,
+ // independently from the answer derived from the input in vlna1-a1.mjs.
+ if(/^mat-\d-a-/.test(row[0])){
+   const answer=Number(row[2][row[3]]);
+   const work=text.match(/(?:^| )([0-9°()<>≈→▲■ +×÷−=]+)$/u)?.[1].trim();
+   assert.ok(work,text);
+   if(work.includes(' < ')){
+     const cells=work.split(' < ').map(Number);
+     assert.ok(cells.length===3&&cells[0]<cells[1]&&cells[1]<cells[2]);
+     assert.equal(answer,row[0].includes('-min-')?cells[0]:cells[2]);
+   }else if(work.includes(' ≈ ')){
+     const [a,b]=work.split(' ≈ ').map(Number);
+     assert.equal(Math.round(a/10)*10,b);assert.equal(answer,b);
+   }else if(work.includes(' → ')){
+     assert.equal(Number(work.split(' → ').at(-1)),answer);
+   }else{
+     const [a,b]=work.replaceAll('°','').split(' = ');
+     assert.equal(val(a),answer,text);assert.equal(val(b),answer,text);
+   }
+   return;
+ }
  for(const step of text.split('→')){
    const terms=step.trim().replace(/^x = /,'').split('=').map(s=>s.trim());
    if(terms.length>1){

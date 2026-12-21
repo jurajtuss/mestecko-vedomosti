@@ -1,4 +1,4 @@
-import '../hra/js/pravidla/historia.js?v=vlna1-20261221';
+import '../hra/js/pravidla/historia.js?v=vlna1-a1-20261221';
 import {CATALOG} from './katalog-hracov.mjs';
 import {roster,validPlan} from './hraci-v3.mjs';
 import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=futbal-spolocny-2';

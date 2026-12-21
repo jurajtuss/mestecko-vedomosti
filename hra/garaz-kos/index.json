@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "KOS-V1-1dde68da50b4bc067b6709b73dce47d50ef1d54ff4d7663dfe1ef40ab65953a3",
+  "revision": "KOS-V1-12128f217cb3ddf7ad49a450c9dfe912ce8ddd61068c4bea08848ebe0f6422a1",
   "baseline": "a3de563d07d45cf47d54690f3214377df7872fa9",
   "cells": {
     "sk/1": {
@@ -143,7 +143,7 @@
     },
     "de/6": {
       "path": "cells/de/6.json",
-      "sha256": "6e80fdecd0bc84f2b2095bccad87ed9e0ea4dcebaf0dae33ff1d6873a6cad39a",
+      "sha256": "48257c87c35285b23af75800356292f492de00900dbafee2506e130871b812fc",
       "count": 457,
       "oneTap": 415
     },
@@ -251,7 +251,7 @@
     },
     "zh-Hans/6": {
       "path": "cells/zh-Hans/6.json",
-      "sha256": "44e0b90494b8b625641b0354b0fa116ff8e537b8d79c3123cb1c196b7748eea9",
+      "sha256": "0dd5d4cb64b1f0dbe9d498d3f888ab253fc52439b71b8f287f9d62146d4b72d3",
       "count": 457,
       "oneTap": 415
     },
@@ -263,13 +263,13 @@
     },
     "zh-Hans/8": {
       "path": "cells/zh-Hans/8.json",
-      "sha256": "5574238d182168b17d769ac0fa87d303a80530c5f0eaeaf6f54e3b131608ec00",
+      "sha256": "dc0882c17652b6b04657300c963047d6beb29f4b97117e1df2473c78bc1ace29",
       "count": 406,
       "oneTap": 339
     },
     "zh-Hans/9": {
       "path": "cells/zh-Hans/9.json",
-      "sha256": "bedc58df436c8999270395c5aec341f6c78437235ca87bfa9540238d5a3bc8cb",
+      "sha256": "dfc752184ad3ed74705938a290b7e3b9882ab7b1a07a75b68ec6b3cc6e339c63",
       "count": 421,
       "oneTap": 375
     },

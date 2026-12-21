@@ -31,7 +31,7 @@ for(const cell of Object.keys(manifest.cells)){
         assert.equal(q.prompt,m.prompt);assert.deepEqual([...q.options].sort(),[...m.options].sort());assert.equal(q.options[q.correctIndex],m.correct);
       }else{
         assert.equal(q.subject,row.subject);assert.equal(q.grade,row.grade);assert.equal(q.locale,row.locale);
-        assert.equal(q.prompt,row.prompt);assert.deepEqual([...q.options].sort(),[...row.options].sort());assert.equal(q.options[q.correctIndex],row.answers[0]);
+        assert.equal(q.prompt,row.sportPrompt??row.prompt);assert.deepEqual([...q.options].sort(),[...row.options].sort());assert.equal(q.options[q.correctIndex],row.answers[0]);
         assert.ok(globalThis.MestoPrahPredmetov.allowed(row,practice,scope));
       }
     }

@@ -7,7 +7,7 @@ import {freezeQuestions} from '../preteky/kos-preteky.mjs';
 import {chooseQuestionPack} from '../futbal/otazky/kos-vyber.mjs';
 const loader=createGarageLoader(p=>readFile(new URL('../hra/garaz-kos/'+p,import.meta.url)));
 const report=[];
-for(const grade of [1,2])for(const seed of [173,947]){
+for(const grade of [1,2,3,4,6,7,8])for(const seed of [173,947]){
  const {run}=runtime(seed),{H,G,math,open}=run('({H:MestoHistoria,G:MestoGarazUpravy,math:matematikaPreRocnik,open:vytvoritBezneZadanie})');
  const cfg=config('sk',grade),bank=await loader.prepare(cfg);
  const s={nastavenia:cfg,priebeh:{},cakajuce:{},posledne:{}},steps=[],last=new Map();
@@ -38,7 +38,7 @@ for(const grade of [1,2])for(const seed of [173,947]){
   }
   tick++;
  }
- report.push({version:'vlna1',locale:'sk',grade,seed,level:1,subject:'matematika + sport',filters:'L1 6/6 D2',normalized,mathCount,min,immediate:0,afterTwo:0,seenTwice:exhausted(),steps});
+ report.push({version:'vlna1',locale:'sk',grade,seed,level:1,subject:'matematika + sport',filters:grade<=2?'L1 6/6 D2':'L1 6/6',normalized,mathCount,min,immediate:0,afterTwo:0,seenTwice:exhausted(),steps});
  console.log('PASS',grade,seed,steps.length,mathCount,min);
 }
 evidence('prechody',report);

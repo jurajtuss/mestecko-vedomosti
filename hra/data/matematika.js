@@ -372,6 +372,9 @@ function matematikaPreRocnik(stupen, rocnik) {
     const ids = new Set(uvodne.map(q => q.idOtazky));
     rozsah = [...uvodne, ...podielovyRez().filter(q => !ids.has(q.idOtazky))];
   }
+  // The new grade-specific pool is additive. Applying the old percentage cut
+  // to the combined array would displace already unlocked questions.
+  if (globalThis.MestoMatematikaA) rozsah.push(...MestoMatematikaA.tasks(rocnik,stupen));
   matematikaPodlaRocnika.set(kluc,rozsah);
   return rozsah;
 }

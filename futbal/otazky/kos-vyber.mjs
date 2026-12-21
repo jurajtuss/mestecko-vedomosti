@@ -1,7 +1,7 @@
-import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-20261221';
-import {MATH} from '../../preteky/matematika-kos.mjs?v=race-kos-1';
+import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-a1-20261221';
+import {MATH} from '../../preteky/matematika-kos.mjs?v=vlna1-a1-20261221';
 import '../../hra/js/pravidla/prah-predmetov.js?v=vlna1-20261221';
-import '../../hra/js/pravidla/historia.js?v=vlna1-20261221';
+import '../../hra/js/pravidla/historia.js?v=vlna1-a1-20261221';
 import {scope,quota,norm,portable,idFor,sharedReserveId,reserveSize,validQuestion,validPack,stamp} from './kos-format.mjs?v=futbal-spolocny-2';
 const stem=q=>q.subject==='matematika'?norm(q.prompt).replace(/[−–]/gu,'-').replace(/[·⋅]/gu,'×').replace(/:/gu,'÷'):norm(q.prompt);
 function shuffled(rows,rng){
@@ -17,7 +17,7 @@ export function chooseQuestionPack(bank,seed,practice){
   if(q?.locale!==locale||q.grade!==grade||q.format!=='choice-one'||q.subject==='matematika'||
      !Array.isArray(q.options)||!Array.isArray(q.answers)||q.answers.length!==1)continue;
   if(!globalThis.MestoPrahPredmetov.allowed(q,practice?.subjectPractice?.[q.subject],practice))continue;
-  rows.push(portable({...q,correctIndex:q.options.indexOf(q.answers[0])}));
+  rows.push(portable({...q,prompt:q.sportPrompt??q.prompt,correctIndex:q.options.indexOf(q.answers[0])}));
  }
  for(const [id,prompt,options,correctIndex] of MATH[locale+'/'+grade]??[]){
   rows.push(portable({id,grade,locale,subject:'matematika',prompt,options,correctIndex}));

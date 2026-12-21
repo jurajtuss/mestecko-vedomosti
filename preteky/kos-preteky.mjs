@@ -1,7 +1,7 @@
-import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=vlna1-20261221';
-import '../hra/js/pravidla/historia.js?v=vlna1-20261221';
+import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=vlna1-a1-20261221';
+import '../hra/js/pravidla/historia.js?v=vlna1-a1-20261221';
 import '../hra/js/pravidla/prah-predmetov.js?v=vlna1-20261221';
-import {MATH} from './matematika-kos.mjs?v=riviera';
+import {MATH} from './matematika-kos.mjs?v=vlna1-a1-20261221';
 const P=globalThis.K5QuestionSnapshot;
 export const snapshotRevision=P.revision;
 export const validateQuestions=P.good;
@@ -25,7 +25,7 @@ export function project(bank,scope){
     if(z?.locale!==locale||z.grade!==grade||z.format!=='choice-one'||z.subject==='matematika'||
        !Array.isArray(z.answers)||z.answers.length!==1||!Array.isArray(z.options)||z.options.length!==4)continue;
     if(scope!==undefined&&!globalThis.MestoPrahPredmetov.allowed(z,scope?.subjectPractice?.[z.subject],scope))continue;
-    rows.push(make(z.id,z.subject,z.prompt,[...z.options],z.options.indexOf(z.answers[0]),z.why));
+    rows.push(make(z.id,z.subject,z.sportPrompt??z.prompt,[...z.options],z.options.indexOf(z.answers[0]),z.why));
   }
   for(const [id,prompt,options,key,why] of MATH[locale+'/'+grade]??[])rows.push(make(id,'matematika',prompt,[...options],key,why));
   return rows.filter(q=>P.row(q,locale,grade));

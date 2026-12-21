@@ -104,8 +104,8 @@ const MestoOdpovede = (() => {
   }
   function math(task,lang,key,grade=9) {
     const answer = lang==="sk" ? task.spravnaOdpoved.replace(".",",") : task.spravnaOdpoved;
-    const q={prompt:task.texty[lang].replace(/−/g,"-"),answers:[answer],options:[],why:task.vysvetlenie?.[lang] || ""};
-    if (grade === 1 && /^\d+$/.test(answer)) {
+    const q={prompt:task.texty[lang].replace(/−/g,"-"),answers:[answer],options:task.volby?.slice() || [],why:task.vysvetlenie?.[lang] || ""};
+    if (grade === 1 && !q.options.length && /^\d+$/.test(answer)) {
       const max = task.uroven === 1 ? 10 : 20;
       const n = Number(answer);
       for (let d=1; q.options.length<3; d++) {

@@ -21,12 +21,29 @@ const translate=run(`(id,word,l,g)=>{
  if(!raw&&!/^(?:[0-9]+(?: A| g| °C)?|H₂O|HO₂|H₂O₂|OH|NaCl|KCl|NaOH|HCl|CO₂|CO|C₂O|O₂|I = [VR] [×÷] [RV])$/.test(word))return null;
  return MestoPrekladUloh.display(id,word,l,g);
 }`);
+// Sport-only compact variants keep full lesson text, proof, options and IDs.
+const short = new Map([
+ ['de/logika-nove/atlas-v1/g6/g6-kit-legal','Wähle 4 verschiedene Teile aus A–H, genau 2 davon aus C, D, E, H. Verbotene Paare sind AB, BC, CE, CF, CG, EF. Welche Auswahl passt?'],
+ ['zh-Hans/logika-nove/atlas-v1/g6/g6-code-move-first','将 CACBAC 的首字母移到末尾，其余顺序不变。再删去所有 B，最后添一个 B。结果是什么？'],
+ ['zh-Hans/logika-nove/atlas-v1/g8/g8-valid-order-1','X<Y 表示 X 在 Y 前。D<E，E<F，F<A，B<D，D<C。哪种顺序符合全部条件？'],
+ ['zh-Hans/logika/l9/31','依次做 A、B、C、D 四项任务。A 在 B 和 C 之前，D 在 B 和 C 之后。共有几种顺序？'],
+ ['zh-Hans/logika-nove/atlas-v1/g9/g9-combined-label-2','A★+，B◇★+△，C△‖◇，D+○★‖。哪项同时含有★△◇，且不含‖或×？'],
+ ['zh-Hans/logika-nove/atlas-v1/g9/g9-valid-order-3','X<Y 表示 X 在 Y 前。D<A，D<B，F<C，F<G，D<G。哪种顺序符合全部条件？']
+]);
 let changes={};
 for(const l of LOCALES)for(const g of [1,2,6,7,8,9]){
  if(g<3&&l!=='sk')continue;
  const entry=index.cells[l+'/'+g],path=folder+entry.path,data=JSON.parse(read(path));
  const c=config(l,g,6),items=data.items.filter(q=>!(g<3&&q.subject==='anglictina'));
  const rows=new Map(items.map(q=>[q.id,q]));
+ for(const q of items){
+   const key=l+'/'+q.id;
+   if(!short.has(key))continue;
+   q.sportPrompt=short.get(key);
+   const max=l==='de'?145:60;
+   assert.ok(q.subject==='logika'&&q.prompt.length>max&&q.sportPrompt.length<=max);
+   short.delete(key);
+ }
  for(const subject of g===9?['fyzika','chemia']:g>=6?['chemia']:[]){
   for(let level=6;level<=9;level++)for(const q of pool(subject,level,level,c)){
    const id=q.idOtazky;
@@ -57,6 +74,7 @@ for(const l of LOCALES)for(const g of [1,2,6,7,8,9]){
  changes[l+'/'+g]=items.filter(q=>q.levels.includes(6)&&/^(chemia|fyzika)\//.test(q.id)).length;
  emit(path,body);
 }
+assert.equal(short.size,0);
 index.revision='KOS-V1-'+hash(JSON.stringify(index.cells));
 const body=JSON.stringify(index,null,2)+'\n';
 emit(folder+'index.json',body);

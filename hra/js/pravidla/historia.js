@@ -89,8 +89,11 @@ globalThis.MestoHistoria ??= (() => {
       load.set(k,(load.get(k)||0)+1);
     }
     const size=r=>load.get(r.count+"/"+r.f)||0;
+    // At equal exposure an unused mirror ID (e.g. 3+2 after 2+3) is
+    // less valuable than a change of topic. Preserve bonus and mixed decks.
+    const varyMath = !bonus && items.every(q=>key(q)?.startsWith('mat-'));
     rows.sort((a,b)=>a.rank-b.rank || (a.rank===2?b.age-a.age:0) ||
-      a.count-b.count || a.idCount-b.idCount || (bonus?(a.q.narocnost||1)-(b.q.narocnost||1):0) ||
+      a.count-b.count || (varyMath ? b.spacing-a.spacing : 0) || a.idCount-b.idCount || (bonus?(a.q.narocnost||1)-(b.q.narocnost||1):0) ||
       b.spacing-a.spacing || size(b)-size(a) || a.rand-b.rand);
     return rows.map(row=>row.q);
   }
