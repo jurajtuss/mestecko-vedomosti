@@ -546,7 +546,7 @@
   function drawSeasonalSprite(dstCtx, spr, x, y, dw, dh, season, it, kit = null) {
     if (!spr) return;
     // Summer uses original crisp painted pixels directly (0 ms overhead); winter fruit tree already uses dedicated fruitless sprite
-    if (!kit && (season === "leto" || (season === "zima" && it?.id === "ovocny_strom"))) {
+    if (!kit && !it?.coverFruit && (season === "leto" || (season === "zima" && it?.id === "ovocny_strom"))) {
       dstCtx.drawImage(spr, x, y, dw, dh);
       return;
     }
@@ -558,6 +558,26 @@
       seasonBufCtx.clearRect(0, 0, sw, sh);
     }
     seasonBufCtx.drawImage(spr, 0, 0, sw, sh);
+    if (it?.coverFruit) {
+      // Local winter without the snow theme. As in the shop, replace each
+      // fruit with nearby leaves from this painting and preserve its silhouette.
+      seasonBufCtx.save();
+      seasonBufCtx.globalCompositeOperation = "source-atop";
+      for (const [cx, cy, sx, sy] of [
+        [34,16,25,15], [19,25,16,19], [49,24,42,17], [12,35,25,33],
+        [33,34,38,24], [53,37,46,33], [21,44,28,42], [44,43,40,30]
+      ]) {
+        seasonBufCtx.save();
+        seasonBufCtx.beginPath();
+        seasonBufCtx.arc(cx + .5, cy + .5, 4.5, 0, Math.PI * 2);
+        seasonBufCtx.clip();
+        seasonBufCtx.drawImage(spr, sx - 4, sy - 4, 9, 9, cx - 4, cy - 4, 9, 9);
+        seasonBufCtx.restore();
+      }
+      seasonBufCtx.restore();
+      dstCtx.drawImage(seasonBuf, x, y, dw, dh);
+      return;
+    }
     if (kit) buildDetails(seasonBufCtx, it, kit);
     const imgData = seasonBufCtx.getImageData(0, 0, sw, sh);
     if (kit) {
@@ -1160,10 +1180,24 @@
     const labelWidth = site => site.id === "06" ? 68 : site.postup ? 76 : 44;
     function siteLabel(site, cw, ch, s) {
       const [ax, ay] = siteAnchor(site);
-      const box = siteBounds(site);
+      // The playable track extends above its original construction lot.
+      const box = (site.id === "TR" && parts[`TR/${active?.levels.TR}/body`]) || siteBounds(site);
       const topY = Math.min(box.y, ay - 60);
       const badge = { x: cw / 2 + (ax - x) * s, y: ch / 2 + (topY - y) * s - 22, w: labelWidth(site), h: 29, tip: 0 };
       if (s < 0.35 && badge.y >= 0) badge.y = Math.max(18, badge.y);
+      // On a zoomed-out phone the garage label can cover the whole bend.
+      // Place it beside the garage when there is no room above it.
+      if (site.id === "GAR" && active?.levels.TR) {
+        const track = parts[`TR/${active.levels.TR}/body`];
+        const bottom = ch / 2 + (track.y + track.h - y) * s;
+        if (badge.y - badge.h / 2 < bottom + 2) {
+          const left = cw / 2 + (box.x - x) * s;
+          const right = left + box.w * s;
+          badge.side = left >= badge.w + 10 || right + badge.w + 10 > cw ? 1 : -1;
+          badge.x = (badge.side === 1 ? left : right) - badge.side * (badge.w / 2 + 8);
+          badge.y = ch / 2 + (box.y - y) * s;
+        }
+      }
       return badge;
     }
 
@@ -1265,12 +1299,15 @@
         ctx.roundRect(-badge.w / 2, -badge.h / 2, badge.w, badge.h, 9);
         ctx.fill();
         ctx.stroke();
-        const side = badge.below ? -1 : 1;
+        ctx.save();
+        if (badge.side) ctx.rotate(-badge.side * Math.PI / 2);
+        const edge = (badge.side ? badge.w : badge.h) / 2;
         ctx.beginPath();
-        ctx.moveTo(badge.tip - 5, side * (badge.h / 2 - 1));
-        ctx.lineTo(badge.tip, side * (badge.h / 2 + 6));
-        ctx.lineTo(badge.tip + 5, side * (badge.h / 2 - 1));
+        ctx.moveTo(badge.tip - 5, edge - 1);
+        ctx.lineTo(badge.tip, edge + 6);
+        ctx.lineTo(badge.tip + 5, edge - 1);
         ctx.fill();
+        ctx.restore();
         ctx.fillStyle = "#17493e";
         ctx.font = "bold 15px system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -1563,6 +1600,7 @@
           const spriteFile = (sid === "ovocny_strom" && season === "zima") ? "shop/ovocny_strom_zima.webp" : sh.file;
           drawnItems.push({
             key: `shop/${sid}`,
+            coverFruit: sid === "ovocny_strom" && season === "leto" && options.winter,
             id: sid,
             pickId: sid === "plaz" ? "plaz" : `ozdoba/${sid}`,
             isSite: false,
@@ -1882,11 +1920,12 @@
       for (const site of [...(active?.options?.staveniska || [])].reverse()) {
         const badge = siteLabel(site, cw, ch, s);
         const dx = Math.abs(cx - rect.left - badge.x), dy = cy - rect.top - badge.y;
-        if (dx > badge.w / 2 + 4 || Math.abs(dy) > 22) continue;
+        if (dx > badge.w / 2 + 6 || Math.abs(dy) > 22) continue;
         const bh = badge.h / 2, bw = badge.w / 2;
         const onPill = Math.hypot(Math.max(0, dx - bw + 9), Math.max(0, Math.abs(dy) - bh + 9)) <= 9.5;
-        const ty = badge.below ? -dy : dy;
-        const onTip = ty >= bh && ty <= bh + 6 && Math.abs(cx - rect.left - badge.x - badge.tip) <= 5 * (bh + 6 - ty) / 6;
+        const tx = badge.side ? -badge.side * dy : cx - rect.left - badge.x;
+        const ty = badge.side ? badge.side * (cx - rect.left - badge.x) - bw : dy - bh;
+        const onTip = ty >= 0 && ty <= 6 && Math.abs(tx - badge.tip) <= 5 * (6 - ty) / 6;
         if (id && id !== "stavba/" + site.id && !onPill && !onTip) continue;
         walkTo(...siteAnchor(site), "stavba/" + site.id);
         notifySelection("stavba/" + site.id);
