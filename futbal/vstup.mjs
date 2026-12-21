@@ -146,7 +146,7 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-vyber.mjs?v=vlna1-m4-20261221').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
+      const loading=import('./otazky/kos-vyber.mjs?v=vlna1-go-20261221').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
       launch.questionPack=pack;launch.orderedQuestions=true;

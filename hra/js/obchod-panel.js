@@ -373,7 +373,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   }
   document.getElementById("otvor-obchod").onclick=openShop;
   document.addEventListener("mesto:mini",e=>{
-    if(e.detail==="TR" && K8Pohar.canEnter(read()))location.assign("../preteky/index.html?v=vlna1-m4-20261221");
+    if(e.detail==="TR" && K8Pohar.canEnter(read()))location.assign("../preteky/index.html?v=vlna1-go-20261221");
     if(e.detail==="STD")globalThis.MestoFutbalVstup?.open(read());
   });
   document.addEventListener("mesto:cas",()=>{

@@ -729,6 +729,7 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty) {
 }
 #otazkovy-dialog header h2 {font:600 1.08rem/1.2 Georgia,serif;flex:1;min-width:0;overflow-wrap:anywhere;margin:0;color:#553c29;}
 #otazkovy-dialog header button {padding:.25rem .5rem;min-height:40px;white-space:normal;}
+#otazkovy-dialog header #otazka-spat {max-width:42%;}
 #otazka-info {font-size:1.15rem;min-width:40px;}
 #otazkovy-dialog h3,#otazkovy-dialog h4 {margin:.25rem 0 .5rem;font:600 1.05rem/1.25 Georgia,serif;overflow-wrap:anywhere;}
 #otazkovy-dialog .ucebna-uloha {padding:0;background:none;border:0;box-shadow:none;}
@@ -1157,7 +1158,7 @@ body[data-prvy-dom="stavba"] #otazkovy-dialog::backdrop {background:transparent;
   border-radius:1.5rem;color:#175047;background:#eee7cf;font-size:.88rem;
 }
 [data-prvy-dom="stavba"] #otazkovy-dialog #otazka-info {font-size:1.2rem;}
-[data-prvy-dom="stavba"] #otazka-spat {max-width:39%;}
+[data-prvy-dom="stavba"] #otazkovy-dialog header #otazka-spat {max-width:39%;}
 [data-prvy-dom="stavba"] #otazkovy-dialog #otazka-text {
   font:700 clamp(1.35rem,3.5vmin,1.85rem)/1.18 Georgia,serif;
   margin:.6rem 0;text-align:center;color:#143f43;

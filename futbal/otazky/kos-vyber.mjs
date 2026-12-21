@@ -1,4 +1,4 @@
-import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-m4-20261221';
+import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-go-20261221';
 import {MATH} from '../../preteky/matematika-kos.mjs?v=vlna1-a1-20261221';
 import '../../hra/js/pravidla/prah-predmetov.js?v=vlna1-m4-20261221';
 import '../../hra/js/pravidla/historia.js?v=vlna1-m4-20261221';
