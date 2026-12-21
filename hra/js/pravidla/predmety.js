@@ -18,7 +18,7 @@ const MestoPredmety = (() => {
   const names = {slovencina:["Slovenčina","English"], anglictina:["Angličtina","English vocabulary"],
     logika:["Logika","Logic"], prirodoveda:["Prírodoveda","Science"], fyzika:["Fyzika","Physics"], chemia:["Chémia","Chemistry"]};
   function offered(lang, grade) {
-    return ["slovencina", ...(lang==="sk"?["anglictina"]:[]), "logika", ...(grade>=5?["fyzika","chemia"]:["prirodoveda"])];
+    return ["slovencina", ...(lang==="sk"&&grade>=3?["anglictina"]:[]), "logika", ...(grade>=5?["fyzika","chemia"]:["prirodoveda"])];
   }
   function settings(state) {
     const n = state.nastavenia;
@@ -67,6 +67,15 @@ const MestoPredmety = (() => {
   }
   function bonusPool(subject,level,attained,conf){
     const original=MestoUcivo.pool(subject,level,attained,conf,true);
+    if(subject==="prirodoveda"){
+      // Reuse signed grade-specific, single-answer cards. No new text or keys.
+      const extra=regularPool(subject,{uroven:level},conf,attained).filter(q=>{
+        if(!MestoUcivo.isExactScienceId(q.idOtazky))return false;
+        const row=atlas?.view(q.idOtazky,atlas.locale(conf));
+        return row?.answers?.length===1 && row.options?.includes(row.answers[0]);
+      });
+      return [...new Map([...original,...extra].map(q=>[q.idOtazky,q])).values()];
+    }
     return original.length?original:regularPool(subject,{uroven:level},conf,attained).filter(q=>!/^rodny-en\/atlas-v1\/g[89]\/review-en89-/.test(q.idOtazky)&&!/^rodny-en\/atlas-v1\/g[67]\/review-en67-/.test(q.idOtazky)&&!/^rodny-en\/atlas-v1\/g[45]\/review-en45-/.test(q.idOtazky)&&!/^rodny-en\/atlas-v1\/g[123]\/review-en123-/.test(q.idOtazky)&&!/^rodny-sk\/atlas-v1\/g[789]\/review-sk789-/.test(q.idOtazky)&&!/^rodny-sk\/atlas-v1\/g6\/review-sk6-/.test(q.idOtazky)&&!/^rodny-sk\/atlas-v1\/g[45]\/review-sk45-/.test(q.idOtazky)&&!/^rodny-sk\/atlas-v1\/g[1-3]\/review-sk123-/.test(q.idOtazky)&&!/^anglictina-nova\/atlas-v1\/g[4689]\/review-esl-/.test(q.idOtazky));
   }
   function allowedTask(task,subject,rec,conf,kind='regular') {
@@ -171,6 +180,20 @@ const MestoPredmety = (() => {
   function retireCoinAttempts(priebeh,lang) {
     return retireCoinRecord(priebeh.ucivo?.logika,lang);
   }
+  function withPrompts(pool,conf,single=false) {
+    return pool.flatMap(task=>{
+      const id=task.idOtazky;
+      const code=MestoUcivo.isExactLocalizedId(id)?exactBank(id)?.locale(conf):conf.jazyk;
+      const row=MestoUcivo.view(task,code);
+      if(!row?.prompt)return [];
+      const q=MestoOdpovede.question(row,id,code,0);
+      if(single&&q.required!==1)return [];
+      return [{...task,prompt:MestoPrekladUloh.display(id,q.prompt,kodRozhrania(conf),conf.rocnik)}];
+    });
+  }
+  function bonusCandidates(subject,level,rec,conf){
+    return withPrompts(bonusPool(subject,level,rec.uroven,conf),conf,true);
+  }
   function open(state,subject,vetva,feedbackId=null,day=miestnyDatum()) {
     if(!available(state,subject)) return null;
     const route=MestoStavba.route(state,subject,vetva);
@@ -184,12 +207,13 @@ const MestoPredmety = (() => {
     if(rec.pending?.kind==="regular" && rec.pending.task.uroven!==rec.uroven) rec.pending=null;
     const valid=entry=>entry&&allowedTask(entry.task,subject,rec,conf,entry.kind)&&examEligible(entry,subject,rec,conf);
     const stale=Boolean(rec.pending&&!valid(rec.pending));
-    const staleBonus=Boolean(rec.pending?.kind==="bonus"&&stale || rec.bonus&&!valid(rec.bonus));
+    const staleBonus=rec.pending?.kind==="bonus"&&stale ? rec.pending : rec.bonus&&!valid(rec.bonus) ? rec.bonus : null;
     if(stale)rec.pending=null;
     for(const kind of ["bonus","exam"]) if(rec[kind]&&!valid(rec[kind]))rec[kind]=null;
     if(staleBonus&&!rec.bonus&&rec.pending?.kind!=="bonus"){
-      const bank=bonusPool(subject,Math.min(9,rec.uroven+1),rec.uroven,conf);
-      if(bank.length)rec.bonus=pack(bank[0],"bonus");
+      const task=vytvoritBonusoveZadanie(rec,Math.random,level=>bonusCandidates(subject,level,rec,conf),p);
+      if(!task)return null; // keep the outstanding entitlement on a failed load
+      rec.bonus={...staleBonus,task};
     }
     const legacy=rec.legacyPending?.[conf.jazyk];
     if(legacy&&!valid(legacy)){
@@ -228,27 +252,17 @@ const MestoPredmety = (() => {
       rec.legacyPending={...rec.legacyPending}; delete rec.legacyPending[conf.jazyk];
     } else if(!rec.ponukaUrovne) {
       const ordinal=rec.poradie+1;
-      const eligible=task=>task.uroven===rec.uroven && (!task.legacyLang || task.legacyLang===conf.jazyk)
+      const eligible=task=>(!task.legacyLang || task.legacyLang===conf.jazyk)
         && allowedTask(task,subject,rec,conf)?.idOtazky===task.idOtazky;
       const soon=rec.skoro.find(e=>e.po<=ordinal && eligible(e.otazka));
       const later=rec.dalsiDen.find(e=>e.datum<day && eligible(e.otazka));
       let task;
       if (soon || later) {
-        task={...(soon || later).otazka, navrat:soon?'skoro':'dalsiDen'};
-        vyhoditZBalicka(rec, task.idOtazky);
+        task={...(soon || later).otazka, uroven:rec.uroven, navrat:soon?'skoro':'dalsiDen'};
       } else {
-        const sada=regularPool(subject,rec,conf);
-        const kluc=subject+"/"+conf.rocnik+"/"+rec.uroven;
-        if(!sada.length)return null;
-        task=vytiahnutZBalicka(rec,sada,Math.random,1,kluc);
-        if(subject==="logika"&&sada.some(q=>MestoUcivo.isExactLogicId(q.idOtazky))){
-          const history=rec.historiaLogiky?.length?rec.historiaLogiky:rec.nedavne;
-          const {task:rotated,swapAt}=MestoUcivo.rotateLogicDeck(task,rec.balicek?.ids,sada,history);
-          if(swapAt>=0){
-            const ids=rec.balicek.ids.slice();ids[swapAt]=task.idOtazky;
-            rec.balicek={...rec.balicek,ids};task=rotated;
-          }
-        }
+        const sada=withPrompts(regularPool(subject,rec,conf),conf);
+        task=vybratZHistorie(p,sada,Math.random);
+        if(!task)return null;
       }
       rec.pending=pack(task,'regular');
     }
@@ -282,14 +296,14 @@ const MestoPredmety = (() => {
     if(credit===null)return null;
     if(task.idOtazky!==expected)return null;
     const result={id:token,spravna:credit===1,ciastocna:credit===0.5,odpoved:[].concat(value).join(" · "),zadanie:task};
+    MestoHistoria.record(p,{...task,prompt:MestoPrekladUloh.display(task.idOtazky,q.prompt,kodRozhrania(conf),conf.rocnik)},token,pending.kind);
     rec.pending=null;
     if (subject==='logika') rec.historiaLogiky=[...(rec.historiaLogiky || rec.nedavne),task.idOtazky].slice(-20);
     if(pending.kind!=='regular') MestoPrijem.update(p, Date.now(), 'answer', null);
     if(pending.kind==='regular') {
       const key=MestoUcivo.slot(subject);
       const rules={subject,vetva:route.vetva,band:MestoUcivo.band(subject,rec.uroven),badgeKey:key==='fyzika'?'priroda':key,
-        pool:level=>bonusPool(subject,level,rec.uroven,conf)};
-      if (subject==='logika') rules.pickBonus=(pool,random)=>MestoUcivo.pickLogic(pool,rec.historiaLogiky,random);
+        pool:level=>bonusCandidates(subject,level,rec,conf)};
       for(const next of vyhodnotitBezneZadanie(p,rec,task,result,day,Math.random,rules)) {
         const kind=next.druh==='skuska'?'exam':'bonus';
         rec[kind]=pack(next.zadanie,kind);
@@ -300,7 +314,7 @@ const MestoPredmety = (() => {
       if(next) rec.exam=pack(next.zadanie,'exam');
     }
     const {zadanie, ...feedback}=result;
-    rec.feedback={...feedback,kind:pending.kind,route,typ:q.kind||null,questionId:task.idOtazky,required:q.required,answer:answers.join(" · "),why,lang:q.sourceLang || conf.jazyk};
+    rec.feedback={...feedback,kind:pending.kind,route,typ:q.kind||null,questionId:task.idOtazky,required:q.required,...(credit===0.5?{practice:q}:{}),answer:answers.join(" · "),why,lang:q.sourceLang || conf.jazyk};
     return store(p,subject,rec);
   }
   function feedbackFor(rec, subject, lang, displayLang=lang) {

@@ -97,7 +97,7 @@ const K5Race=(()=>{
     const witness=JSON.stringify(profile),seed=crypto.randomUUID();
     let pack;
     try{
-      const bank=await import('./kos-preteky.mjs?v=riviera');
+      const bank=await import('./kos-preteky.mjs?v=vlna1-20261221');
       pack=await bank.prepareRaceQuestions(access,seed);
     }catch(_){return {reason:"bank"};}
     if(!pack)return {reason:"coverage"};
@@ -120,6 +120,15 @@ const K5Race=(()=>{
         return {ok:true,value:save(null)};
       }
       if(!valid(old))return {reason:"invalid"};
+      if(action==="shown"){
+        if(old.phase!=="question"||ticket?.token!==old.token||ticket.seq!==old.seq||
+           ticket.revision!==cup.profile.revizia)return {reason:"stale"};
+        const access=K5Save.access(K5Save.get(K5Save.PICK),old,cup.profile,cup.day);
+        if(!access.ok)return access;
+        const token=old.token+"/"+old.index;
+        if(MestoHistoria.record(cup.profile.priebeh,qFor(old),token,"preteky"))save(old);
+        return {ok:true,value:old};
+      }
       if(action==="open"){
         const again=K5Save.access(K5Save.get(K5Save.PICK),old,cup.profile,cup.day);
         return again.ok?{ok:true,value:old}:again;

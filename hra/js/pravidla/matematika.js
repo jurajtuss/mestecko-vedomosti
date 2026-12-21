@@ -29,12 +29,23 @@ function stavMatematiky(priebeh) {
   };
 }
 
-function pravidlaOdmenMatematiky(matematika) {
-  const opakuje = matematika.odmietnutePostupy >= 2 &&
-    matematika.poslednych40.length === 40 && matematika.poslednych40.filter(Boolean).length >= 38;
-  return opakuje
-    ? { odmena: 3, prahKroku: 15, stropMinci: 400, stropKrokov: 6 }
-    : { odmena: 5, prahKroku: 10, stropMinci: 800, stropKrokov: 12 };
+function pravidlaOdmenMatematiky() {
+  return {odmena:5, prahKroku:10, stropMinci:800, stropKrokov:12};
+}
+
+// This is profile progress, independent of the resettable promotion windows.
+function odmenaZaStupen(priebeh,mat,subject,vysledok) {
+  if (!vysledok.spravna || mat.uroven<2 || mat.uroven>9) return;
+  const key=subject+"/"+mat.uroven;
+  const bonus=priebeh.odmenyStupnov || {};
+  const count=Number.isInteger(bonus[key])?Math.max(0,bonus[key]):0;
+  if (count>=10) return;
+  priebeh.odmenyStupnov={...bonus,[key]:count+1};
+  if (count===9) {
+    priebeh.mince+=10;
+    vysledok.motivacia=10;
+    vysledok.zmenaMinci+=10;
+  }
 }
 
 function miestnyDatum(datum = new Date()) {
@@ -54,54 +65,10 @@ function zamiesatZoznam(zoznam, nahodne) {
   return a;
 }
 
-// Fresh cards first, recently used later, so a reshuffle does not start with the last
-// question. For math, minMedzera 20 keeps a 20-gap when the pool is large enough.
-function novePoradieBalicka(ids, recent, minMedzera, nahodne) {
-  const n = ids.length;
-  if (n <= 1) return ids.slice();
-  const posledna = recent[recent.length - 1];
-  const medzera = Math.min(Math.max(minMedzera, 1), n - 1);
-  const avoid = new Set(recent.filter((id) => ids.includes(id)).slice(-medzera));
-  let fresh = ids.filter((id) => !avoid.has(id));
-  let used = ids.filter((id) => avoid.has(id));
-  if (!fresh.length) {
-    fresh = ids.slice();
-    used = [];
-  }
-  const deck = [...zamiesatZoznam(fresh, nahodne), ...zamiesatZoznam(used, nahodne)];
-  if (posledna && deck[0] === posledna && deck.length > 1) {
-    const i = deck.findIndex((id, idx) => idx > 0 && id !== posledna);
-    if (i > 0) [deck[0], deck[i]] = [deck[i], deck[0]];
-  }
-  return deck;
-}
-
-function vyhoditZBalicka(rec, id, pole = "balicek") {
-  const stav = rec[pole];
-  if (stav && Array.isArray(stav.ids)) stav.ids = stav.ids.filter((x) => x !== id);
-}
-
-function vytiahnutZBalicka(rec, sada, nahodne, minMedzera, kluc, pole = "balicek") {
-  if (!sada.length) throw new Error("Prázdny zásobník otázok.");
-  const ids = sada.map((q) => q.idOtazky);
-  const otlacok = ids.slice().sort().join("|");
-  const recent = (Array.isArray(rec.historiaLogiky) && rec.historiaLogiky.length ? rec.historiaLogiky : rec.nedavne) || [];
-  const stav = rec[pole];
-  if (!stav || typeof stav !== "object" || stav.kluc !== kluc || !Array.isArray(stav.ids)) {
-    rec[pole] = { kluc, otlacok, ids: novePoradieBalicka(ids, recent, minMedzera, nahodne) };
-  } else if (stav.otlacok !== otlacok) {
-    const oldSet = new Set((stav.otlacok || "").split("|"));
-    const keep = stav.ids.filter((id) => ids.includes(id));
-    const added = ids.filter((id) => !oldSet.has(id));
-    rec[pole] = { kluc, otlacok, ids: keep.length || added.length
-      ? [...keep, ...zamiesatZoznam(added, nahodne)]
-      : novePoradieBalicka(ids, recent, minMedzera, nahodne) };
-    if (!rec[pole].ids.length) rec[pole].ids = novePoradieBalicka(ids, recent, minMedzera, nahodne);
-  } else if (!stav.ids.length) {
-    rec[pole].ids = novePoradieBalicka(ids, recent, minMedzera, nahodne);
-  }
-  const id = rec[pole].ids.shift();
-  return sada.find((q) => q.idOtazky === id) || sada[0];
+// The shared history replaces per-building decks. A pending attempt is
+// still frozen by its own token. Selection alone does not count as display.
+function vybratZHistorie(priebeh,sada,nahodne,bonus=false) {
+  return MestoHistoria.order(sada,MestoHistoria.history(priebeh),nahodne,bonus)[0] || null;
 }
 
 function aktivnaMatematika(stav) {
@@ -117,10 +84,20 @@ function aktivnaMatematika(stav) {
   if (!pokus) return null;
   const rocnik = MestoPredmety.settings(stav).rocnik;
   const stupen = MestoStavba.staviaDom(stav.priebeh) ? 1 : Math.min(9, matematika.uroven + (druh === "bonus" ? 1 : 0));
-  const sada = matematikaPreRocnik(stupen, rocnik);
+  let sada = matematikaPreRocnik(stupen, rocnik);
+  for(let l=stupen-1;druh==="bonus"&&!sada.length&&l>=1;l--)sada=matematikaPreRocnik(l,rocnik);
   const povodne = pokus.zadanie;
-  const index = povodne.skuska?.odpovede.length ?? MestoOdpovede.seed(pokus.id);
-  const vybrane = sada.find(q => q.idOtazky === povodne.idOtazky) || sada[index % sada.length];
+  if (!sada.length) return null;
+  // A remapped old attempt must not change after its display updates history.
+  const stored=stav.priebeh.historiaOtazok;
+  const fixed=stored?.math?.[druh];
+  const seen=fixed?.token===pokus.id?fixed:stored?.tail?.findLast?.(e=>e.token===pokus.id);
+  const random=nahodaSoSemienkom(MestoOdpovede.seed(pokus.id));
+  const vybrane = sada.find(q => q.idOtazky === povodne.idOtazky) ||
+    sada.find(q=>q.idOtazky===seen?.id) ||
+    (druh==="bonus"?vytvoritBonusoveZadanie(matematika,random,l=>matematikaPreRocnik(l,rocnik),stav.priebeh)
+      :vybratZHistorie(stav.priebeh,sada,random));
+  if(!vybrane)return null;
   const zadanie = {...vybrane};
   if (povodne.skuska) zadanie.skuska = povodne.skuska;
   if (povodne.navrat && vybrane.idOtazky === povodne.idOtazky) zadanie.navrat = povodne.navrat;
@@ -134,8 +111,9 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
   const poradove = mat.poradie + 1;
   const rocnik = MestoPredmety.settings(stav).rocnik;
   const uvod = MestoStavba.staviaDom(stav.priebeh);
-  const sada = uvod ? matematikaPreRocnik(1, rocnik).slice(0,20) : matematikaPreRocnik(mat.uroven, rocnik);
-  const povolena = q => q.uroven === mat.uroven && sada.some(item => item.idOtazky === q.idOtazky);
+  const sada = matematikaPreRocnik(uvod?1:mat.uroven, rocnik);
+  if (!sada.length) return null;
+  const povolena = q => sada.some(item => item.idOtazky === q.idOtazky);
   const skora = mat.skoro.find((chyba) => povolena(chyba.otazka) && chyba.po <= poradove);
   const starsia = mat.dalsiDen.find((chyba) => povolena(chyba.otazka) && chyba.datum < dnes);
   const zapisat = (task) => {
@@ -143,31 +121,30 @@ function vytvoritBezneZadanie(stav, dnes = miestnyDatum(), nahodne = Math.random
     return task;
   };
   if (skora) {
-    vyhoditZBalicka(mat, skora.otazka.idOtazky);
-    return zapisat({ ...skora.otazka, navrat: "skoro" });
+    return zapisat({ ...skora.otazka, uroven:mat.uroven, navrat: "skoro" });
   }
   if (starsia) {
-    vyhoditZBalicka(mat, starsia.otazka.idOtazky);
-    return zapisat({ ...starsia.otazka, navrat: "dalsiDen" });
+    return zapisat({ ...starsia.otazka, uroven:mat.uroven, navrat: "dalsiDen" });
   }
 
-  const kluc = (uvod ? "uvod/" : "") + "mat/" + mat.uroven + "/" + rocnik;
-  const task = vytiahnutZBalicka(mat, sada, nahodne, 20, kluc);
+  const task = vybratZHistorie(stav.priebeh,sada,nahodne);
   const starsi = !uvod && rocnik >= 5;
   return zapisat(starsi && /^\d+$/.test(task.spravnaOdpoved) && Number(task.spravnaOdpoved)>=6 && nahodne()<0.15
     ? {...task,dveMoznosti:true} : task);
 }
 
-function vytvoritBonusoveZadanie(mat, nahodne, pool, pick=vyberNahodne) {
-  const ciel = Math.min(mat.uroven + 1, 9);
-  for (let uroven = ciel; uroven >= 1; uroven -= 1) {
-    const sada = pool(uroven);
-    if (sada.length === 0) continue;
-    const bezChyby = sada.filter((otazka) => !Object.hasOwn(mat.chybyOtazok, otazka.idOtazky));
-    const zdroj = bezChyby.length ? bezChyby : sada;
-    return vytiahnutZBalicka(mat, zdroj, nahodne, 1, "bonus/" + uroven, "balicekBonus");
+function vytvoritBonusoveZadanie(mat, nahodne, pool, priebeh) {
+  for (let level=Math.min(mat.uroven+1,9);level>=1;level--) {
+    const sada=pool(level);
+    if (!sada.length) continue;
+    const safe=sada.filter(q=>MestoHistoria.usage(q,priebeh.historiaOtazok).age>2);
+    const poolNow=safe.length?safe:sada;
+    const clean=poolNow.filter(q=>!Object.hasOwn(mat.chybyOtazok,q.idOtazky));
+    if (clean.length) return vybratZHistorie(priebeh,clean,nahodne,true);
+    const oldest=Math.min(...poolNow.map(q=>mat.chybyOtazok[q.idOtazky]));
+    return vybratZHistorie(priebeh,poolNow.filter(q=>mat.chybyOtazok[q.idOtazky]===oldest),nahodne,true);
   }
-  throw new Error("Chýba základná sada matematiky.");
+  return null;
 }
 
 function ciselneHodnoty(odpoved) {
@@ -200,8 +177,6 @@ function obnovitPocitadlaUrovne(mat, uroven) {
     blok20: [],
     blok30: [],
     poslednych40: [],
-    nedavne: [],
-    historiaLogiky: [],
     balicek: null,
     balicekBonus: null,
     odmietnutePostupy: 0,
@@ -210,7 +185,7 @@ function obnovitPocitadlaUrovne(mat, uroven) {
 }
 
 function rovnakaOtazkaNaUrovni(a, b) {
-  return a.idOtazky === b.idOtazky && a.uroven === b.uroven;
+  return a.idOtazky === b.idOtazky;
 }
 
 function zapisatChybuMatematiky(mat, zadanie, datum) {
@@ -230,19 +205,20 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   const { spravna } = vysledok;
   const staviaPrvyDom = !predmet.subject && MestoStavba.staviaDom(priebeh);
   const dalsiePokusy = [];
-  const predoslyDen = priebeh.denneOdmeny;
-  const denne = predoslyDen && predoslyDen.datum >= datum
-    ? { ...predoslyDen }
-    : { datum, mince: 0, kroky: 0 };
-
-  HouseRules.record(priebeh, predmet.subject || "matematika", spravna, datum);
+  const subject=predmet.subject || "matematika";
+  const partial=vysledok.ciastocna===true;
+  HouseRules.record(priebeh, subject, spravna, datum, partial);
   mat.poradie += 1;
-  mat.odpovedeUrovne += 1;
-  mat.poslednych40 = [...mat.poslednych40, spravna].slice(-40);
   mat.nedavne = [...mat.nedavne, zadanie.idOtazky].slice(-20);
   if (zadanie.navrat) {
     mat[zadanie.navrat] = mat[zadanie.navrat].filter(({ otazka }) => !rovnakaOtazkaNaUrovni(otazka, zadanie));
   }
+  if (partial) {
+    Object.assign(vysledok,MestoStavba.answer(priebeh,subject,predmet.vetva ?? "domy",false,pravidla,datum,{partial:true}));
+    return [];
+  }
+  mat.odpovedeUrovne += 1;
+  mat.poslednych40 = [...mat.poslednych40, spravna].slice(-40);
 
   const pasmo = predmet.band ?? mat.uroven;
   const seria = spravna ? Math.min(5, (mat.seriePodlaPasma[pasmo] ?? 0) + 1) : 0;
@@ -254,13 +230,14 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
       vysledok.odznak = true;
     }
   } else {
-    zapisatChybuMatematiky(mat, zadanie, denne.datum);
+    zapisatChybuMatematiky(mat, zadanie, priebeh.denneOdmeny?.datum>datum?priebeh.denneOdmeny.datum:datum);
   }
   const branch = predmet.vetva ?? "domy";
   Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", branch, spravna, pravidla, datum, {
     badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
     partial: vysledok.ciastocna === true, retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
   }));
+  odmenaZaStupen(priebeh,mat,subject,vysledok);
   // A capped answer can earn credit without advancing construction.
   if (staviaPrvyDom) mat.spravneDoBonusu = priebeh.prvyDom;
   mat.kroky = priebeh.vystavba.steps[branch];
@@ -280,9 +257,12 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
     mat.dalsiaPonukaOd = mat.odpovedeUrovne + 30;
   }
 
-  if (mat.spravneDoBonusu === SPRAVNE_NA_BONUS) {
-    mat.spravneDoBonusu = 0;
-    dalsiePokusy.push({ druh: "bonus", zadanie: vytvoritBonusoveZadanie(mat, nahodne, predmet.pool, predmet.pickBonus) });
+  if (mat.spravneDoBonusu >= SPRAVNE_NA_BONUS) {
+    const bonus=vytvoritBonusoveZadanie(mat,nahodne,predmet.pool,priebeh);
+    if (bonus) {
+      mat.spravneDoBonusu -= SPRAVNE_NA_BONUS;
+      dalsiePokusy.push({druh:"bonus",zadanie:bonus});
+    }
   }
   return dalsiePokusy;
 }
@@ -323,6 +303,7 @@ function vyhodnotitMatematickuOdpoved(pokus, odpoved, datum = miestnyDatum(), na
   if(credit===null)return null;
   const spravna = credit===1;
   const priebeh = { ...stav.priebeh };
+  MestoHistoria.record(priebeh,zadanie,id,druh);
   const mat = stavMatematiky(priebeh);
   const vysledok = { id, druh, odpoved:[].concat(odpoved).join(" · "), zadanie:zadanie.dveMoznosti && q.required===1 ? {...zadanie,dveMoznosti:false} : zadanie, spravna, ciastocna:credit===0.5 };
   let dalsiePokusy = [];

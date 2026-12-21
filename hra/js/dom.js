@@ -422,7 +422,7 @@ function prepareHouse({read,write,goHome}) {
     dialog.append(element("p",tr("Cena prerábky","Renovation price")+" · "+pocetMinci(price,kodRozhrania(read().nastavenia))),
       element("p",tr("Všetky veci tejto úrovne sa stratia. Na novej úrovni začneš s prázdnym domom. Kúpené farby ostanú.","All items from this level will be lost. Your next level starts with an empty house. Purchased colours stay.")));
     if(h.pets.length)dialog.append(element("p",tr("Získané zvieratká ti ostanú.","You keep your pets.")));
-    if(missing>0)dialog.append(element("p",tr("Chýbajúce mince","Coins still needed")+" · "+missing));
+    if(missing>0)dialog.append(element("p",tr("Chýbajúce mince","Coins still needed")+" · "+missing.toLocaleString(dialog.lang || "sk")));
     else dialog.append(button(tr("Potvrdiť prerábku","Confirm renovation"),async()=>{
       if(busy)return;busy=true;
       try{await write(st=>HouseRules.renovate(st,level,price));if(HouseRules.home(read().priebeh).level>level){dialog.close();goHome();}else offer();}
@@ -449,7 +449,7 @@ function prepareHouse({read,write,goHome}) {
       note.textContent+=" "+(code==="sk" || code==="en" ? tr("Zostatok: "+pocetMinci(wallet,"sk")+".","Your balance is "+wallet+" coins.")
         : tr("Zostatok","Balance")+" · "+pocetMinci(wallet,code));
       apply.disabled=Boolean(paid && wallet<100);
-      apply.textContent=apply.disabled?tr("Chýbajúce mince","Coins needed")+" · "+(100-wallet):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
+      apply.textContent=apply.disabled?tr("Chýbajúce mince","Coins needed")+" · "+(100-wallet).toLocaleString(dialog.lang || "sk"):paid?tr("Kúpiť za 100 mincí","Buy for 100 coins"):tr("Použiť farbu","Apply colour");
     }
     select.onchange=update;dialog.append(select,note,apply);update();
   }

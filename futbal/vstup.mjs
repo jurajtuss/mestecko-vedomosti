@@ -1,8 +1,8 @@
-import {mountFootball} from './host.mjs?v=stadion-utes-1';
+import {mountFootball} from './host.mjs?v=vlna1-20261221';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
-import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=futbal-spolocny-2';
+import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=vlna1-20261221';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
 import {NATIVE_UI} from './mince-texty.mjs?v=stadion-utes-1';
 import {mountClubUI} from './hraci-ui-v3.mjs?v=stadion-utes-1';
@@ -136,14 +136,16 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-vyber.mjs?v=futbal-spolocny-2').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
+      const loading=import('./otazky/kos-vyber.mjs?v=vlna1-20261221').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
-      launch.questionPack=pack;
+      launch.questionPack=pack;launch.orderedQuestions=true;
      }catch{if(held&&epoch===generation)paintSetup(BANK_ERROR[cfg.locale]);return;}
     }
     setup.hidden=true;play.hidden=false;
     live=await mountFootball({...launch,night:cfg.night,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
+      onShown:(id,prompt,revision)=>held&&epoch===generation
+        ?native.shown(id,prompt,revision,native.view().nativeRevision):Promise.resolve({ok:false}),
       onExit:()=>{endLease();if(epoch===generation)tell('close');}},play);
     if(!held||epoch!==generation){live.dispose();return;}
     if(!live.getSnapshot()){live.dispose();paintSetup(t[11]);return;}

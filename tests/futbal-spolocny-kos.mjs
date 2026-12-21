@@ -17,7 +17,7 @@ for(const cell of Object.keys(manifest.cells)){
   const byId=new Map(bank.items.map(row=>[row.id,row]));
   const math=new Map(MATH[cell].map(([id,prompt,options,correctIndex])=>[id,{prompt,options,correct:options[correctIndex]}]));
   for(const practice of [1,9]){
-    const scope={fyzikaOd:7,chemiaOd:7,subjectPractice:{fyzika:practice,chemia:practice}};
+    const scope={fyzikaOd:7,chemiaOd:7,subjectPractice:Object.fromEntries(["slovencina","anglictina","logika","prirodoveda","fyzika","chemia"].map(s=>[s,practice]))};
     const pack=chooseQuestionPack(bank,grade*139+practice,scope);
     assert.ok(pack,cell);assert.equal(pack.version,2);
     const saved=JSON.parse(JSON.stringify(pack));

@@ -96,7 +96,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         subject===id && selection===choice && MestoStavba.sameRoute(MestoStavba.route(st,id,branch),route)
           ? change(st) : null);
       const ask=(feedback=null)=>current(st=>MestoPredmety.open(st,id,branch,feedback));
-      if(rules.odmena===3) body.append(node("p",tr("Opakovanie zvládnutého učiva","Review of mastered topics")));
+
       const pending=MestoStavba.sameRoute(rec.pending?.route,route)?rec.pending:null;
       const raw=MestoStavba.sameBranch(rec.feedback?.route,route)?MestoPredmety.feedbackFor(rec,id,lang,code):null;
       const questionId=raw?.questionId || (raw?.kind==="regular" ? rec.nedavne[rec.nedavne.length-1] : null);
@@ -136,6 +136,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         const choices=node("div");
         task.append(choices);
         MestoOdpovede.render(choices,q,lang,pending.token,answer,code,conf.rocnik);
+        MestoHistoria.observe({...q.task,prompt:prompt.textContent},pending.token,pending.kind,null,choices);
       } else if(f) {
         const msg=node("div");msg.setAttribute("role","status");
         if(f.ciastocna)msg.append(node("strong",tr("Jedna správna odpoveď z dvoch · polovica odmeny","One of two correct · half reward")));
@@ -152,13 +153,16 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
           explanation.lang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)
             ? (raw===rec.feedback ? raw.lang || lang : lang) : code);
           msg.append(explanation);
-          if(f.kind==="regular") msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
+          if(f.ciastocna && f.lang===code) MestoOdpovede.practice(msg,f.practice,code,conf.rocnik);
+          if(f.kind==="regular" && !f.ciastocna) msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
         if(f.stavba)msg.append(node("p",spravaStavby(f.stavba,conf),"vysledok-stavby"));
         const parcela=spravaParcely(f,conf);
         if(parcela)msg.append(node("p",parcela));
+        if(f.motivacia)msg.append(node("p","★ "+tr("Stupeň","Practice level")+" "+rec.uroven+" · +10 🪙"));
         if(f.odznak)msg.append(node("p",tr("Majster témy!","Topic master!")));
-        if(f.kind==="regular" && f.zmenaMinci)msg.append(node("p",(f.zmenaMinci>0?"+":"")+money(f.zmenaMinci)));
+        const bezMotivacie=f.zmenaMinci-(f.motivacia||0);
+        if(f.kind==="regular" && bezMotivacie)msg.append(node("p",(bezMotivacie>0?"+":"")+money(bezMotivacie)));
         if(f.vec || f.zvieratko)msg.append(node("p",tr("★ Výborne! Niečo nové pribudlo v tvojom dome.","★ Well done! Something new has appeared in your house.")));
         if(f.kind==="bonus" && f.zmenaMinci===10)msg.append(node("p",tr("★ Výborne! Získavaš 10 mincí.","★ Well done! You earn 10 coins.")));
         if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
@@ -544,7 +548,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const garage=vetva==="auto"&&MestoGarazL1.showConstruction();
     panel.show("school",()=>{
       clearTimeout(timer);subject=null;selection=null;
-      if(fromRace)location.replace("../preteky/index.html");
+      if(fromRace)location.replace("../preteky/index.html?v=vlna1-20261221");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     render();

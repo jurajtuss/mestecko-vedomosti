@@ -1,4 +1,4 @@
-import * as R from './pravidla.mjs';
+import * as R from './pravidla.mjs?v=vlna1-20261221';
 import { solve, choices, vectors } from './pohyb.mjs';
 import { createScene } from './scena.mjs';
 import { icon } from './ikony.mjs';
@@ -410,11 +410,10 @@ export async function open(read, write) {
     if (busy || h.round.helped) return;
     lock(true);
     try {
-      const data = await import('../js/garaz-kos.mjs?v=sk-korektura2-20261211');
+      const data = await import('../js/garaz-kos.mjs?v=vlna1-20261221');
       const bank = await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if (closed) return;
-      const history = read().priebeh.tovarneOtazky || {};
-      const item = MestoGarazUpravy.pickQuestion(read(), bank, history.lastSubject, history.recent);
+      const item = MestoGarazUpravy.resumeOrPick(read(), bank, 'pristav');
       if (!item) throw Error('catalogue');
       const q = item.q,
         selectedAnswers = new Set(),
@@ -458,6 +457,12 @@ export async function open(read, write) {
         [submit, closeQuestion],
         dismiss
       );
+      answers.inert = true;
+      if (!await MestoHistoria.observe(item, item.token, 'pristav', item, answers)) {
+        dismiss();
+        throw Error('stale');
+      }
+      answers.inert = false;
       async function grade() {
         if (graded || submit.disabled) return;
         const credit = MestoOdpovede.grade(
@@ -470,7 +475,8 @@ export async function open(read, write) {
         answers.inert = true;
         pop.oncancel = e => e.preventDefault();
         const ok = await commit((s, p) => {
-          if (s.round.helped || s.lastToken === item.token) return false;
+          if (s.round.helped || s.lastToken === item.token || p.otvoreneMini?.pristav?.token !== item.token) return false;
+          delete p.otvoreneMini.pristav;
           if (credit === 1 && !R.play(s.round, null, true)) return false;
           s.lastToken = item.token;
           const previous = p.tovarneOtazky?.recent || {};
@@ -498,6 +504,7 @@ export async function open(read, write) {
           el('p', '', q.answers.join(' · ')),
           el('p', '', q.why)
         );
+        if (credit === 0.5) MestoOdpovede.practice(feedback, q, item.lang, bank.grade);
         closeQuestion.disabled = false;
         pop.oncancel = e => {
           e.preventDefault();

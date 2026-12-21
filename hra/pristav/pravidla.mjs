@@ -145,7 +145,8 @@ export function finish(p, h, id, day) {
   const bonus = paid ? active.filter(Boolean).length * 5 : 0;
   const award = base + bonus;
   if (paid && day === h.day && h.earned + award > 300) return false;
-  if (!Number.isSafeInteger((p.mince ?? 0) + award)) return false;
+  const balance = (p.mince ?? 0) + award;
+  if (!Number.isFinite(balance) || balance < 0 || balance > Number.MAX_SAFE_INTEGER) return false;
   if (day > h.day) {
     h.day = day;
     h.paid = 0;

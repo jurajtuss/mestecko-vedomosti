@@ -14,7 +14,7 @@ const K5Garage=(()=>{
       try{
         const res=await K5Save.pick(id,lot);
         if(!res.ok){msg.textContent=t("retrySelect");return;}
-        location.assign("../preteky/index.html");
+        location.assign("../preteky/index.html?v=vlna1-20261221");
       }catch(_){msg.textContent=t("retrySelect");}
       finally{action.removeAttribute("aria-busy");action.disabled=false;}
     };

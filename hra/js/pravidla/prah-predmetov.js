@@ -11,10 +11,11 @@ globalThis.MestoPrahPredmetov=(()=>{
   };
   function allowed(row,practice,conf){
     const {id,grade,subject,levels}=row;
+    if(subject==="anglictina"&&grade<3)return false;
+    if(!Array.isArray(levels)||!levels.includes(level(practice)))return false;
     if(!Object.hasOwn(defaults,subject))return true;
     const attained=level(practice);
-    if(!Number.isInteger(grade)||grade<5||grade>9||typeof id!=="string"||
-       !Array.isArray(levels)||!levels.includes(attained))return false;
+    if(!Number.isInteger(grade)||grade<5||grade>9||typeof id!=="string")return false;
     if(id.startsWith(subject+"-priprava/atlas-v1/g"+grade+"/"))return true;
     const start=cutoff(subject,conf);
     if(grade<start||attained<start)return false;
@@ -23,8 +24,11 @@ globalThis.MestoPrahPredmetov=(()=>{
     return id.startsWith(prefix)&&/^\d+$/.test(id.slice(prefix.length));
   }
   function raceScope(settings,progress){
-    const subjectPractice=Object.freeze({fyzika:level(progress.ucivo?.fyzika?.uroven),chemia:level(progress.ucivo?.chemia?.uroven)});
-    return Object.freeze({fyzikaOd:cutoff("fyzika",settings),chemiaOd:cutoff("chemia",settings),subjectPractice});
+    const subjectPractice=Object.freeze(Object.fromEntries(
+      ["slovencina","anglictina","logika","prirodoveda","fyzika","chemia"].map(s=>[s,level(progress.ucivo?.[s]?.uroven)])
+    ));
+    const history=globalThis.MestoHistoria.history(progress);
+    return Object.freeze({fyzikaOd:cutoff("fyzika",settings),chemiaOd:cutoff("chemia",settings),subjectPractice,history});
   }
   return Object.freeze({allowed,raceScope});
 })();

@@ -2,7 +2,7 @@
 
 const MestoGarazUpravy = (() => {
   const max=5, roadster="roadster";
-  const catalogueRevision='KOS-V1-2a3b73e989e479b0beeeea824eac48bf37222687be32f3e54e4298ef2ec245ee';
+  const catalogueRevision='KOS-V1-1dde68da50b4bc067b6709b73dce47d50ef1d54ff4d7663dfe1ef40ab65953a3';
   const locales=['sk','en','de','ru','zh-Hans','ja','hi'];
   const supported=['choice-one','choice-many','tap-error'];
   const nonempty=x=>typeof x==='string'&&x.trim()===x&&x.length>0;
@@ -51,10 +51,10 @@ const MestoGarazUpravy = (() => {
   }
   function questions(s,subject,key,bank,conf,locale){
     if(subject==='matematika')return matematikaPreRocnik(stavMatematiky(s.priebeh).uroven,conf.rocnik).map(task=>
-      ({id:task.idOtazky,make:()=>mathQuestion(task,conf,locale,key)}));
+      ({id:task.idOtazky,tema:task.tema,texty:task.texty,make:()=>mathQuestion(task,conf,locale,key)}));
     const {uroven}=MestoPredmety.stateFor(s.priebeh,subject);
     return bank.items.filter(row=>row.locale===locale&&row.grade===conf.rocnik&&row.subject===subject&&supported.includes(row.format)&&
-      Array.isArray(row.levels)&&row.levels.includes(uroven)&&MestoPrahPredmetov.allowed(row,uroven,conf)).map(row=>({id:row.id,make:()=>{
+      Array.isArray(row.levels)&&row.levels.includes(uroven)&&MestoPrahPredmetov.allowed(row,uroven,conf)).map(row=>({id:row.id,prompt:row.prompt,make:()=>{
       const task={prompt:row.prompt,why:row.why,options:[...row.options],answers:[...row.answers],required:row.format==='choice-many'?2:1,sourceLang:locale};
       if(row.format==='tap-error')Object.assign(task,{kind:'chyba',tokens:[...row.tokens]});
       return exactSnapshot(MestoOdpovede.question(task,row.id,conf.jazyk,key),row.id,locale);
@@ -90,18 +90,29 @@ const MestoGarazUpravy = (() => {
     const conf=settings(s),cfg=config(s),lang=kodRozhrania(conf);
     if(bank?.revision!==catalogueRevision || bank.locale!==lang || bank.grade!==conf.rocnik)return null;
     const token=vytvoritIdPokusu();
-    for(const subject of order || randomSubjects(conf,lastSubject)) {
+    const journal=MestoHistoria.history(s.priebeh);
+    const groups=order || randomSubjects(conf,lastSubject);
+    const fallback=[],older=[];
+    for(const subject of groups) {
+      if(!offered(conf).includes(subject))continue;
       const pool=questions(s,subject,token,bank,conf,lang);
       const recent=history[subject]||[];
-      for(const candidates of [pool.filter(x=>!recent.includes(x.id)),pool.filter(x=>recent.includes(x.id))]){
-        while(candidates.length){
-          const [{id,make}]=candidates.splice(Math.floor(Math.random()*candidates.length),1),q=make();
-          if(!usable(q))continue;
-          return {token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang};
-        }
+      for(const row of MestoHistoria.order(pool,journal)){
+        const q=row.make();
+        if(!usable(q))continue;
+        const id=row.id, entry={token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang,family:MestoHistoria.family(row)};
+        if(!MestoHistoria.usage(row,journal).count && !recent.includes(id))return entry;
+        if(!s.priebeh.historiaOtazok && recent.includes(id)){older.push(entry);continue;}
+        fallback.push(entry);
+        break;
       }
     }
-    return null;
+    return MestoHistoria.order(fallback.length?fallback:older,journal)[0] || null;
+  }
+  function resumeOrPick(s,bank,mode){
+    const held=s.priebeh.otvoreneMini?.[mode], h=s.priebeh.tovarneOtazky || {};
+    if(held?.cfg===config(s)&&cataloguePending(held)&&usable(held.q))return held;
+    return pickQuestion(s,bank,h.lastSubject,h.recent);
   }
   function submit(s,token,value,model=roadster,lot){
     if(!ready(s,model,lot))return null;
@@ -109,10 +120,13 @@ const MestoGarazUpravy = (() => {
     if(!cataloguePending(item)||item.token!==token||item.cfg!==config(s)||r.stupen>=max)return null;
     const credit=MestoOdpovede.grade(item.q,value);
     if(credit===null)return null;
-    const step=MestoGarazSeria.odpoved(r,credit===1,max);
+    const step=MestoGarazSeria.odpoved(r,credit===1,max,credit===0.5);
+    const p={...s.priebeh};
+    MestoHistoria.record(p,item,item.token,"garaz");
+    HouseRules.record(p,item.subject,credit===1,MestoCas.day(new Date(),s.priebeh.rodic?.miesto||null),credit===0.5);
     const recent={...r.recent,[item.subject]:[item.id,...(r.recent[item.subject]||[]).filter(id=>id!==item.id)].slice(0,8)};
-    return store(s.priebeh,model,{...r,stupen:step.stupen,seria:step.seria,
-      recent,pending:null,feedback:{correct:credit===1,added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),
+    return store(p,model,{...r,stupen:step.stupen,seria:step.seria,
+      recent,pending:null,feedback:{correct:credit===1,...(credit===0.5?{partial:true,practice:item.q}:{}),added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),
         ...(credit<1?{why:item.q.why}:{}),...(item.q.catalogueExact===true?{exact:true}:{})}});
   }
   function view(s,model=roadster){
@@ -121,5 +135,5 @@ const MestoGarazUpravy = (() => {
     return {stupen:r.stupen,seria:r.seria,max,available:ready(s,model),pending,
       feedback:!pending&&r.feedback?.lang===kodRozhrania(settings(s))?r.feedback:null,conf:settings(s)};
   }
-  return {open,submit,view,offered,catalogueRevision,pickQuestion};
+  return {open,submit,view,offered,catalogueRevision,pickQuestion,resumeOrPick};
 })();

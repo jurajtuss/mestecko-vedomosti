@@ -32,7 +32,10 @@
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
   function onMessage(e){
    if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.protocol!==PROTO)return;
-   if(e.data.type==='ready')frame.contentWindow.postMessage({protocol:PROTO,type:'config',token,...cfg},location.origin);
+   if(e.data.type==='ready'){
+    const {questionScope,...view}=cfg;
+    frame.contentWindow.postMessage({protocol:PROTO,type:'config',token,...view},location.origin);
+   }
    if(e.data.type==='close'&&e.data.token===token)wrap.close();
   }
   function onStorage(e){
@@ -42,7 +45,7 @@
   }
   function dispose(){window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});}
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=stadion-utes-1',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=vlna1-20261221',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

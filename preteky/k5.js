@@ -110,7 +110,7 @@
    explain(q.why);
    if(!current.yes&&!q.why){
      const pending=r;
-     import('./kos-preteky.mjs?v=riviera').then(m=>m.explanationFor(pending,q.id)).then(why=>{
+     import('./kos-preteky.mjs?v=vlna1-20261221').then(m=>m.explanationFor(pending,q.id)).then(why=>{
        if(r===pending)explain(why);
      }).catch(()=>{ /* The old offline snapshot remains usable. */ });
    }
@@ -118,8 +118,32 @@
    const part=RaceK3.parts[r.index];
    fill("nitro-info",t("boost",{time:fmt(part.boost)})+(r.index===9?" "+t("expiry"):""));
    $("verdict").focus({preventScroll:true});
-  }else $("prompt").focus({preventScroll:true});
+  }else {
+   $("prompt").focus({preventScroll:true});
+   $("responses").inert=true;
+   confirmDisplay(r);
+  }
  }
+ let confirming=null;
+ async function confirmDisplay(round){
+  if(document.hidden||round?.phase!=="question"||confirming===round)return;
+  confirming=round;
+  try{
+   for(let retry=0;retry<3&&!document.hidden&&r===round;retry++){
+    const revision=K5Save.raw()?.revizia;
+    const ack=await K5Race.request("shown",{token:round.token,seq:round.seq,revision});
+    if(r!==round)return;
+    if(ack.ok){$("responses").inert=false;return;}
+    if(ack.reason!=="stale"){noGo(ack.reason);return;}
+    const latest=K5Save.get(K5Save.RACE);
+    if(latest?.token!==round.token||latest.seq!==round.seq){await refresh();return;}
+   }
+   if(!document.hidden&&r===round)noGo("storage");
+  }finally{if(confirming===round)confirming=null;}
+ }
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&!bad&&r?.phase==="question"&&$("responses").inert)confirmDisplay(r);
+ });
  function render(){
   bad="";shown("notice",false);shown("race-layout",true);
   const level=access.trackLevel;

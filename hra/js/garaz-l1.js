@@ -242,7 +242,7 @@ const MestoGarazL1 = (() => {
       questionFlight=ticket;questionNotice=null;update(true);
       let bank=null;
       try{
-        const api=await import('./garaz-kos.mjs?v=sk-korektura2-20261211');
+        const api=await import('./garaz-kos.mjs?v=vlna1-20261221');
         if(questionFlight===ticket&&current()&&MestoGarazUpravy.catalogueRevision===api.revision)bank=await api.prepareUpgradeCatalogue(u.conf);
       }catch(_){/* no local fallback and no write on a failed or unavailable verified bank */}
       if(questionFlight!==ticket)return;
@@ -326,12 +326,14 @@ const MestoGarazL1 = (() => {
       }
     }
     ui.task.hidden=!q;
+    if(q && panel==="upgrades" && ui.dialog.open)MestoHistoria.observe(q,q.token,"garaz",null,ui.task);
     ui.task.inert=busy;
     ui.message.hidden=!fb;
     if(fb){
       const sol=fb.exact===true?fb.solution:MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
       ui.message.textContent=fb.added?"✓ "+t[6]+(model==="roadster"?": "+t[11][u.stupen-1]:""):
-        fb.correct?"✓ "+t[4]:t[5]+" "+t[8]+": "+sol;
+        fb.correct?"✓ "+t[4]:(fb.partial?"½":t[5])+" "+t[8]+": "+sol;
+      if(fb.partial)MestoOdpovede.practice(ui.message,fb.practice,fb.lang,u.conf.rocnik);
       if(!fb.correct&&fb.why&&fb.why!==sol){
         const reason=document.createElement("span");
         reason.textContent=fb.why;ui.message.append(reason);

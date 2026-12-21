@@ -345,7 +345,8 @@ const FactoryWorkshop = (() => {
   }
   function recordAnswer(p,item,credit,source='factory'){
     const sub=item.subject, math=sub==="matematika", rec=math?stavMatematiky(p):MestoPredmety.stateFor(p,sub);
-    HouseRules.record(p,sub,credit,MestoCas.day(new Date(),p.rodic?.miesto || null));
+    HouseRules.record(p,sub,credit===1,MestoCas.day(new Date(),p.rodic?.miesto || null),credit===0.5);
+    if(credit===0.5)return;
     const city=MestoStavba.city(p);
     if(credit===1){
       p.hviezdy=(p.hviezdy || 0)+1;if(source==='factory')city.tasks.factory++;
@@ -366,11 +367,11 @@ const FactoryWorkshop = (() => {
     if(s.busy||s.playing||s.question.open)return;
     s.busy=true;
     try{
-      const data=await import("../js/garaz-kos.mjs?v=sk-korektura2-20261211");
+      const data=await import("../js/garaz-kos.mjs?v=vlna1-20261221");
       const bank=await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if(current!==s)return;
-      const f=get(s),history=read().priebeh.tovarneOtazky || {};
-      const item=MestoGarazUpravy.pickQuestion(read(),bank,history.lastSubject,history.recent);
+      const f=get(s),mode="tovaren/"+s.id;
+      const item=MestoGarazUpravy.resumeOrPick(read(),bank,mode);
       if(!item){status(s,t("questionUnavailable"));return;}
       const group=f.groups;
       const content=node("div","fw-question-body"),footer=node("div","fw-question-footer");
@@ -391,12 +392,18 @@ const FactoryWorkshop = (() => {
       }
       const close=button("close",()=>s.question.close());
       content.append(answers,feedback);footer.append(submit,close);s.question.showModal();content.scrollTop=0;
+      answers.inert=true;
+      if(!await MestoHistoria.observe(item,item.token,mode,item,answers)){
+        s.question.close();status(s,t("questionUnavailable"));return;
+      }
+      answers.inert=false;
       async function grade(){
         if(submit.disabled)return;submit.disabled=true;answers.inert=true;
         const credit=MestoOdpovede.grade(q,q.kind==="chyba"?[...selected][0]:[...selected]);
         if(credit==null){submit.disabled=false;answers.inert=false;return;}
         const ok=await change(s,(f,p)=>{
-          if(f.groups!==group || f.lastToken===item.token)return false;
+          if(f.groups!==group || f.lastToken===item.token || p.otvoreneMini?.[mode]?.token!==item.token)return false;
+          delete p.otvoreneMini[mode];
           f.lastToken=item.token;
           const previous=p.tovarneOtazky?.recent || {};
           p.tovarneOtazky={lastSubject:item.subject,recent:{...previous,
@@ -406,6 +413,7 @@ const FactoryWorkshop = (() => {
         if(current!==s)return;
         submit.hidden=true;feedback.replaceChildren(node("strong","",t(!ok?"stale":credit===1?"correct":credit?"partial":"wrongAnswer")));
         if(ok)feedback.append(node("p","",q.answers.join(" · ")),node("p","",q.why));
+        if(ok&&credit===0.5)MestoOdpovede.practice(feedback,q,item.lang,bank.grade);
         close.textContent=t(ok&&credit!==1?"tryAgain":"next");
         close.onclick=()=>{s.question.close();if(ok&&credit!==1)ask(s);};close.focus({preventScroll:true});feedback.scrollIntoView({block:"nearest"});
       }

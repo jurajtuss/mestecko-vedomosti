@@ -188,11 +188,20 @@ export async function mountFootball(input,root=document.getElementById('football
     nodes.actions.classList.toggle('one',buttons.length===1);nodes.actions.replaceChildren(...buttons);
     nodes.prompt.scrollTop=0;
     nodes['prompt-title'].focus({preventScroll:true});
+    if(v.phase==='question'&&input.onShown){
+      if(doc.hidden){lastPanel=null;return;}
+      setWriting(true);
+      Promise.resolve(input.onShown(v.roundId,p.id,v.revision)).then(ack=>{
+        if(active&&!ack?.ok)fault();
+      }).catch(fault).finally(()=>setWriting(false));
+    }
   }
   async function commit(cmd){
     if(!active||!state||writing||doc.hidden)return false;
     try{
-      const update=core.dispatch(state,cmd,feed);if(update.reason)return false;
+      const update=core.dispatch(state,cmd,feed);
+      if(update.reason==='question-unavailable'){fault();return false;}
+      if(update.reason)return false;
       const newlyFinished=state.phase!=='finished'&&update.state.phase==='finished';
       const durable=cmd.type!=='advance'||update.events.length||update.state.phase!==state.phase||update.state.elapsedMs-lastCheckpointMs>=1000;
       if(durable&&!await checkpoint(update.state)){fault();return false;}
@@ -232,9 +241,10 @@ export async function mountFootball(input,root=document.getElementById('football
     stop(t.invalid,true);return api;
   }
   try{
-    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs?v=utes-1'),savedFeedBuilder(input)]);
+    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs?v=vlna1-20261221'),savedFeedBuilder(input)]);
     if(!active)return api;
     core=logic;feed=buildFeed(logic.prepareFeed);
+    if(input.orderedQuestions===true)feed=Object.freeze({...feed,ordered:true});
     if(feed.grade!==input.grade||feed.locale!==input.locale)throw new TypeError('The question scope changed');
     if(input.savedRound!==undefined){
       state=logic.restoreMatch(input.savedRound,feed);

@@ -90,7 +90,7 @@ const MestoStavba = (() => {
   // two projects in lower grades, never used to infer which project was chosen.
   function subjectFor(vetva,conf) {
     return {domy:"matematika",auto:"slovencina",
-      tovarne:conf.jazyk==="sk"?"anglictina":"logika",
+      tovarne:conf.jazyk==="sk"&&conf.rocnik>=3?"anglictina":"logika",
       draha:conf.rocnik>=5?"fyzika":"prirodoveda",
       stadion:conf.rocnik>=5?"chemia":"logika"}[vetva] ?? null;
   }
@@ -168,7 +168,7 @@ const MestoStavba = (() => {
         }
       }
     }else{
-      s.tasks.streak=0;
+      if(!flags.partial)s.tasks.streak=0;
       if(flags.partial)credit(rules.odmena/2);
       else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }

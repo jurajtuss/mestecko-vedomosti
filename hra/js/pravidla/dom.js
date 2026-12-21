@@ -57,11 +57,16 @@ const HouseRules = (() => {
     p.mince = (p.mince || 0) - price;
     return p;
   }
-  function record(progress, subject, correct, date) {
+  function counts(row={}) {
+    // Older factories saved fractional correct counts. Recover an unambiguous half.
+    const half=Number(row.correct % 1===0.5);
+    return {answered:row.answered||0,correct:Math.floor(row.correct||0),partial:(row.partial||0)+half};
+  }
+  function record(progress, subject, correct, date, partial=false) {
     const days = progress.dniUcenia || {};
     const current = days[date] || {};
-    const count = current[subject] || {answered:0, correct:0};
-    const updated = {...days,[date]:{...current,[subject]:{answered:count.answered + 1, correct:count.correct + Number(correct)}}};
+    const count = counts(current[subject]);
+    const updated = {...days,[date]:{...current,[subject]:{answered:count.answered + 1, correct:count.correct + Number(correct===true && !partial), partial:count.partial + Number(partial)}}};
     // Moving the clock back must not discard days that will become visible again.
     const datesThroughToday = Object.keys(updated).filter(day => day <= date).sort();
     for (const expired of datesThroughToday.slice(0, -30)) delete updated[expired];
@@ -79,12 +84,13 @@ const HouseRules = (() => {
     const summary = {};
     for (const {subjects} of daysInPeriod(progress,7,today)) {
       for (const [subject,count] of Object.entries(subjects)) {
-        if (!summary[subject]) summary[subject] = {answered:0,correct:0};
+        if (!summary[subject]) summary[subject] = {answered:0,correct:0,partial:0};
         const row = summary[subject];
-        row.answered += count.answered; row.correct += count.correct;
+        const day=counts(count);
+        row.answered += day.answered; row.correct += day.correct; row.partial+=day.partial;
       }
     }
     return summary;
   }
-  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,daysInPeriod,week};
+  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,counts,daysInPeriod,week};
 })();

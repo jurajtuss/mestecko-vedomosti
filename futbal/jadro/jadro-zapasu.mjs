@@ -129,10 +129,15 @@ function offer(s,feed) {
   const lane=primary.length?primary:(feed.reserveItems??[]).filter(unused);
   const others=lane.filter(q=>q.subject!==s.lastSubject), pool=others.length?others:lane;
   if(!pool.length){
-    if(homePenalty&&feed.reserveId!==undefined)throw new Error('Exact penalty reserve exhausted');
+    // Leave an exhausted penalty pending. The caller must not persist a
+    // partial transition or grant an unearned result.
+    if(homePenalty&&feed.reserveId!==undefined)s.noQuestion=true;
     return;
   }
-  const question=copy(pool[Math.floor(random(s)*pool.length)]);
+  // Only new kickoffs use the history-aware shuffled order. Consume the same
+  // simulation draw as before so question ordering cannot change the play.
+  const roll=random(s);
+  const question=copy(feed.ordered?lane[0]:pool[Math.floor(roll*pool.length)]);
   s.usedQuestions.push(question.id);s.lastSubject=question.subject;
   const kind=local?r.kind:'substitution';
   // The menu is stored with the question. A pending pre-update kick keeps its original options.
@@ -242,7 +247,7 @@ function moveAfterTackle(s,side,p,b){
 }
 function advance(s,feed,ms){
   const limit=Math.min(FULL,s.elapsedMs+ms);
-  while(s.phase==='play'&&s.nextBeat<=limit){
+  while(!s.noQuestion&&s.phase==='play'&&s.nextBeat<=limit){
     s.elapsedMs=s.nextBeat;s.nextBeat+=STEP;
     if(s.elapsedMs===FULL){
       s.phase='finished';
@@ -302,6 +307,7 @@ export function dispatch(current,cmd,feed){
   else if(cmd.type==='answer'){
     s.pending.answer={index:cmd.index,correct:cmd.index===s.pending.question.correctIndex};s.phase='feedback';
   } else if(!applyFeedback(s,feed))return fail('invalid-substitution');
+  if(s.noQuestion)return fail('question-unavailable');
   s.revision++;
   return {state:s,events:copy(s.events),consumedMs:s.elapsedMs-current.elapsedMs,reason:null};
 }

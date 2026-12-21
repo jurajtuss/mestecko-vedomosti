@@ -310,8 +310,9 @@ function prepareParent({read,update}) {
       const days=HouseRules.daysInPeriod(read().priebeh,Number(period.value)).map(({day,subjects})=>{
         const counts=subject.value ? [subjects[subject.value]].filter(Boolean) : Object.values(subjects);
         const answered=counts.reduce((n,row)=>n+row.answered,0);
-        const wrong=answered-counts.reduce((n,row)=>n+row.correct,0);
-        return {label:dates.format(new Date(day+"T00:00:00Z")),answered,wrong};
+        const partial=counts.reduce((n,row)=>n+HouseRules.counts(row).partial,0);
+        const wrong=answered-partial-counts.reduce((n,row)=>n+HouseRules.counts(row).correct,0);
+        return {label:dates.format(new Date(day+"T00:00:00Z")),answered,wrong,partial};
       });
       const played=days.filter(d=>d.answered>0);
       result.replaceChildren();
@@ -322,6 +323,7 @@ function prepareParent({read,update}) {
       }
       const wrong=played.reduce((n,d)=>n+d.wrong,0),answered=played.reduce((n,d)=>n+d.answered,0);
       const percent=new Intl.NumberFormat(lang(),{style:"percent",maximumFractionDigits:1});
+      result.append(element("p","½ · "+number(played.reduce((n,d)=>n+d.partial,0))));
       result.append(element("p",tr("Chybné odpovede","Incorrect answers")+" · "+number(wrong)+" / "+number(answered)+" ("+percent.format(wrong/answered)+")"));
 
       function svgNode(tag,attributes,text){
@@ -382,8 +384,8 @@ function prepareParent({read,update}) {
       const rows=HouseRules.week(p);
       if(!Object.keys(rows).length)dialog.append(element("p",tr("Za toto obdobie ešte nie sú zaznamenané bežné odpovede.","No regular answers have been recorded for this period yet.")));
       else{
-        const table=element("table");const head=element("tr");[tr("Školský predmet","Subject"),tr("Správne","Correct"),tr("Odpovede","Answers")].forEach(v=>head.append(element("th",v)));table.append(head);
-        for(const [id,row] of Object.entries(rows)){const r=element("tr");r.append(element("td",tr(...subjectNames[id])),element("td",number(row.correct)),element("td",number(row.answered)));table.append(r);}dialog.append(table);
+        const table=element("table");const head=element("tr");[tr("Školský predmet","Subject"),tr("Správne","Correct"),"½",tr("Odpovede","Answers")].forEach(v=>head.append(element("th",v)));table.append(head);
+        for(const [id,row] of Object.entries(rows)){const r=element("tr");r.append(element("td",tr(...subjectNames[id])),element("td",number(row.correct)),element("td",number(row.partial)),element("td",number(row.answered)));table.append(r);}dialog.append(table);
       }
     } else {
       dialog.append(element("p",tr("Správne bežné odpovede spolu","Total correct regular answers")+" · "+number(p.hviezdy || 0)),

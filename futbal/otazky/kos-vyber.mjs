@@ -1,6 +1,7 @@
-import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=sk-korektura2-20261211';
+import {prepareUpgradeCatalogue,revision} from '../../hra/js/garaz-kos.mjs?v=vlna1-20261221';
 import {MATH} from '../../preteky/matematika-kos.mjs?v=race-kos-1';
-import '../../hra/js/pravidla/prah-predmetov.js';
+import '../../hra/js/pravidla/prah-predmetov.js?v=vlna1-20261221';
+import '../../hra/js/pravidla/historia.js?v=vlna1-20261221';
 import {scope,quota,norm,portable,idFor,sharedReserveId,reserveSize,validQuestion,validPack,stamp} from './kos-format.mjs?v=futbal-spolocny-2';
 const stem=q=>q.subject==='matematika'?norm(q.prompt).replace(/[−–]/gu,'-').replace(/[·⋅]/gu,'×').replace(/:/gu,'÷'):norm(q.prompt);
 function shuffled(rows,rng){
@@ -23,22 +24,25 @@ export function chooseQuestionPack(bank,seed,practice){
  }
  const primaryCount=Object.values(limits).reduce((a,b)=>a+b,0);
  const groups=new Map(),ids=new Set(),stems=new Set();
+ const history=practice?.history;
+ const distinct=[];
  for(const q of shuffled(rows,rng)){
   if(!validQuestion(q,locale,grade)||ids.has(q.id)||stems.has(stem(q)))continue;
   ids.add(q.id);stems.add(stem(q));
+  distinct.push(q);
+ }
+ for(const q of MestoHistoria.sportPool(distinct,history,primaryCount+reserveSize,2)){
   if(!groups.has(q.subject))groups.set(q.subject,[]);
   groups.get(q.subject).push(q);
  }
+ for(const [key,items] of groups)groups.set(key,MestoHistoria.order(items,history,rng).reverse());
  // Deal questions across subjects so a large subject bank cannot crowd out smaller ones.
- const needed=primaryCount+reserveSize,selected=[];
- while(selected.length<needed){
-  const available=[...groups.values()].filter(group=>group.length);
-  if(!available.length)return null;
-  for(const group of shuffled(available,rng)){
-   selected.push(group.pop());
-   if(selected.length===needed)break;
-  }
- }
+ const pool=[...groups.values()],mix=list=>shuffled(list,rng);
+ const main=MestoHistoria.deal(pool,history,primaryCount,2,mix);
+ if(!main)return null;
+ const spare=MestoHistoria.deal(pool,history,reserveSize,2,mix);
+ if(!spare)return null;
+ const selected=[...main,...spare];
  for(const question of selected){
   const answer=question.options[question.correctIndex];
   question.options=shuffled(question.options,rng);

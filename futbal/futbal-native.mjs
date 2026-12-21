@@ -1,3 +1,4 @@
+import '../hra/js/pravidla/historia.js?v=vlna1-20261221';
 import {CATALOG} from './katalog-hracov.mjs';
 import {roster,validPlan} from './hraci-v3.mjs';
 import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=futbal-spolocny-2';
@@ -152,5 +153,14 @@ export function nativeFootball({hooks,config,storage,locks,uuid}){
   return {next:{...a.current,round,wins,...(settlement?{last:{roundId:s.roundId,score:{...s.score},settlement}}:{})},
     balance,response:{ok:true,settlement,freshWin,celebrateFireworks}};
  });}
- return {view,quote,buy,quoteFireworks,unlockFireworks,checkpoint};
+ // The host calls this after mounting the answers. Choices, pack construction
+ // and checkpoint writes never mark any of the 120 reserves as displayed.
+ function shown(roundId,promptId,revision,nativeRevision){return atomic(a=>{
+  const r=a.current.round,s=r&&inspect(r.snapshot);
+  if(a.profile.revizia!==nativeRevision||s?.phase!=='question'||s.roundId!==roundId||
+     s.revision!==revision||s.pending?.id!==promptId)return {response:fail('stale')};
+  if(!MestoHistoria.record(a.profile.priebeh,s.pending.question,promptId,'futbal'))return {response:{ok:true}};
+  return {next:a.current,response:{ok:true}};
+ });}
+ return {view,quote,buy,quoteFireworks,unlockFireworks,checkpoint,shown};
 }

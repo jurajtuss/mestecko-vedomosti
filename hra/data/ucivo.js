@@ -329,9 +329,11 @@ const MestoUcivo = (() => {
     'slovencina/g34/30':4,'slovencina/g34/31':4,'slovencina/g34/32':4
   });
   const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
+  // Grade 9, reviewed curriculum subsets only. See tests/vlna1-kos.mjs.
+  const gradeNine = {fyzika:[2,3,4,5,19,20,21,24,25,34,35],chemia:[19,26,27,28,35,39,40]};
   function gradeProof({id,subject,grade,locale,tag,early={}}={}) {
     if(typeof id!=='string'||!Number.isInteger(grade)||grade<1||grade>9||!LOCALES.includes(locale)||!SUBJECTS.includes(subject))return null;
-    if((subject==='prirodoveda'&&grade>4)||(['chemia','fyzika'].includes(subject)&&grade<5)||(subject==='anglictina'&&locale!=='sk'))return null;
+    if((subject==='prirodoveda'&&grade>4)||(['chemia','fyzika'].includes(subject)&&grade<5)||(subject==='anglictina'&&(locale!=='sk'||grade<3)))return null;
     const atlas=/^(prirodoveda|logika-nove|anglictina-nova|fyzika-priprava|chemia-priprava|rodny-(sk|en|de|ru|zh|ja|hi))\/atlas-v1\/g([1-9])\/([a-z0-9][a-z0-9-]{2,63})$/.exec(id);
     if(atlas){
       const [,base,lane,g,slug]=atlas;
@@ -382,6 +384,7 @@ const MestoUcivo = (() => {
     if(tag?.from===grade&&tag.to===grade)return 'explicit-row-grade';
     if(tag?.from&&(grade<tag.from||grade>tag.to))return null;
     const key=book+'/'+group;
+    if(grade===9&&group==="g89"&&gradeNine[book]?.includes(+number))return "curriculum-reviewed-grade";
     if(own(early,key)&&own(early[key],grade)&&early[key][grade].includes(+number))return 'explicit-review-list';
     const dedicated=subject==='logika'&&group==='l'+grade||subject==='prirodoveda'&&new RegExp('^priroda'+grade+'[a-d]$').test(group)||
       ['slovencina','anglictina','prirodoveda'].includes(subject)&&grade<=2&&group==='u'+grade||subject==='chemia'&&(grade===6&&group==='u6'||grade===7&&group==='g7');

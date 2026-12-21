@@ -1,4 +1,6 @@
-import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=sk-korektura2-20261211';
+import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=vlna1-20261221';
+import '../hra/js/pravidla/historia.js?v=vlna1-20261221';
+import '../hra/js/pravidla/prah-predmetov.js?v=vlna1-20261221';
 import {MATH} from './matematika-kos.mjs?v=riviera';
 const P=globalThis.K5QuestionSnapshot;
 export const snapshotRevision=P.revision;
@@ -39,36 +41,32 @@ function shuffle(items,rand){
 }
 export function freezeQuestions(bank,seed,scope){
   if(!P.seedOK(seed))return null;
-  const rows=project(bank,scope);if(!rows.length)return null;
+  const history=scope?.history;
+  const rows=MestoHistoria.sportPool(project(bank,scope),history,10,3);if(!rows.length)return null;
   const buckets=new Map(),rand=random(bank.locale+'/'+bank.grade+'/'+seed);
-  for(const q of rows){if(!buckets.has(q.subject))buckets.set(q.subject,[]);buckets.get(q.subject).push(q);}
-  const groups=shuffle([...buckets.values()],rand).map(a=>shuffle(a,rand));
-  const items=[],stems=new Set(),ids=new Set();
-  while(items.length<10){
-    let added=false;
-    const cycle=shuffle(groups,rand);
-    const previous=items.at(-1)?.subject;
-    const start=cycle.findIndex(a=>a.length&&a.at(-1).subject!==previous);
-    if(start>0)[cycle[0],cycle[start]]=[cycle[start],cycle[0]];
-    for(const a of cycle){
-      let q;
-      do{q=a.pop();}while(q&&(ids.has(q.id)||stems.has(P.norm(q.prompt))));
-      if(!q)continue;
-      const answer=q.options[q.correctIndex],options=shuffle(q.options,rand);
-      items.push({...q,options,correctIndex:options.indexOf(answer)});
-      ids.add(q.id);stems.add(P.norm(q.prompt));added=true;
-      if(items.length===10)break;
-    }
-    if(!added)return null;
+  const stems=new Set(),ids=new Set();
+  for(const q of MestoHistoria.order(rows,history,rand)){
+    const stem=P.norm(q.prompt);
+    if(ids.has(q.id)||stems.has(stem))continue;
+    ids.add(q.id);stems.add(stem);
+    if(!buckets.has(q.subject))buckets.set(q.subject,[]);
+    buckets.get(q.subject).push(q);
   }
+  const groups=[...buckets.values()].map(group=>group.reverse());
+  const dealt=MestoHistoria.deal(groups,history,10,3,list=>shuffle(list,rand));
+  if(!dealt)return null;
+  const items=dealt.map(q=>{
+    const answer=q.options[q.correctIndex],options=shuffle(q.options,rand);
+    return {...q,options,correctIndex:options.indexOf(answer)};
+  });
   const questionSnapshot={catalogue:bank.revision,items,seal:P.seal(seed,bank.revision,items)};
   const pack={qrev:snapshotRevision,questionIds:items.map(x=>x.id),questionSnapshot};
   return P.good({...pack,seed,lang:bank.locale,grade:bank.grade})?pack:null;
 }
-export async function prepareRaceQuestions({lang,grade,fyzikaOd,chemiaOd,subjectPractice},seed){
+export async function prepareRaceQuestions({lang,grade,fyzikaOd,chemiaOd,subjectPractice,history},seed){
   if(!P.scoped(lang,grade)||!P.seedOK(seed))return null;
   const bank=await prepareUpgradeCatalogue({jazyk:lang==='sk'?'sk':'en',jazykRozhrania:lang,rocnik:grade,zvolenyJazyk:true});
-  return freezeQuestions(bank,seed,{fyzikaOd,chemiaOd,subjectPractice});
+  return freezeQuestions(bank,seed,{fyzikaOd,chemiaOd,subjectPractice,history});
 }
 export async function explanationFor({lang,grade},id){
   const bank=await prepareUpgradeCatalogue({jazyk:lang==='sk'?'sk':'en',jazykRozhrania:lang,rocnik:grade,zvolenyJazyk:true});

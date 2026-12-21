@@ -45,6 +45,21 @@
   let oneskorenyVysledok = null;
   let casovac;
   const panel=pripravitOtazkovyDialog(()=>stav,()=>ukazatMiesto("hra"));
+  // Called by rendered questions, never by pack construction. Avoid repainting
+  // (which would discard a selection) when only the display journal changes.
+  MestoHistoria.bind(async (q,token,mode,item)=>{
+    const seen=p=>MestoHistoria.recorded(p.historiaOtazok,q.idOtazky||q.id,token);
+    if(seen(stav.priebeh))return true;
+    const revision=stav.revizia;
+    const snapshot=await ulozenie.upravitPriebeh(latest=>{
+      const p=latest.priebeh;
+      if(latest.revizia!==revision || !MestoHistoria.record(p,q,token,mode))return null;
+      if(item)p.otvoreneMini={...p.otvoreneMini,[mode]:item};
+      return p;
+    },{lenTrvalo:true});
+    if(snapshot.stav.revizia>=stav.revizia)stav=snapshot.stav;
+    return seen(snapshot.stav.priebeh);
+  });
   const ulozitMinihru = async change => {
     const snapshot = await ulozenie.upravitPriebeh(change);
     if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
@@ -122,6 +137,7 @@
       if (vysledok.vec || vysledok.zvieratko) vety.push(texty.novaVec);
       else if (druh === "bonus" && zmenaMinci === 10) vety.push(texty.bonusMince);
       else vety.push(texty.spravne);
+      if (vysledok.motivacia) vety.push("★ "+texty.urovenNazov+" "+zadanie.uroven+" · +10 🪙");
       if (vysledok.odznak) vety.push(texty.odznak);
       if(vysledok.stavba)vety.push(spravaStavby(vysledok.stavba,stav.nastavenia));
       else if(vysledok.dom)vety.push(texty.dom);
@@ -133,10 +149,11 @@
       const label=zadanie.dveMoznosti ? (jazyk==="sk"?"Správne odpovede":"Correct answers") : texty.nespravne;
       vety.push(lokalizovat(code,label) + ": " + riesenie + sentenceEnd);
       if (vysvetlenie) vety.push(questionText(vysvetlenie));
-      if (druh === "otazka") vety.push(texty.zopakovanie);
+      if (druh === "otazka" && !vysledok.ciastocna) vety.push(texty.zopakovanie);
     }
-    if (druh === "otazka" && zmenaMinci) {
-      vety.push((zmenaMinci > 0 ? "+" : "") + pocetMinci(zmenaMinci,code) + sentenceEnd);
+    const bezMotivacie=zmenaMinci-(vysledok.motivacia||0);
+    if (druh === "otazka" && bezMotivacie) {
+      vety.push((bezMotivacie > 0 ? "+" : "") + pocetMinci(bezMotivacie,code) + sentenceEnd);
     }
     if (koniecSkusky) vety.push(hernyText(stav.nastavenia,"Výsledok skúšky","Test result")+" "+koniecSkusky.spravne+"/10 · "+hernyText(stav.nastavenia,"Stupeň","Practice level")+" "+koniecSkusky.uroven);
     return vety.join(" ");
@@ -181,7 +198,12 @@
       const q=MestoOdpovede.math(zadanie,jazyk,aktivna.id,MestoPredmety.settings(stav).rocnik);
       prvok("otazka-text").textContent=MestoPrekladUloh.display(zadanie.idOtazky,q.prompt,code,grade);
       MestoOdpovede.render(host,q,jazyk,aktivna.id,value=>odoslat(aktivna.id,value,jazyk,zadanie.idOtazky),code,grade);
-    }else host.replaceChildren();
+      MestoHistoria.observe(zadanie,aktivna.id,druh,null,host);
+    }else {
+      host.replaceChildren();
+      if(vysledok?.ciastocna && vysledok.zadanie?.dveMoznosti)
+        MestoOdpovede.practice(host,MestoOdpovede.math(vysledok.zadanie,jazyk,vysledok.id,grade),code,grade);
+    }
     prvok("cena").hidden = druh === "bonus" || druh === "skuska";
     skrytAkcie("dalsia", !otvorena || aktivna?.druh !== "vysledok" || Boolean(oneskorenyVysledok));
     skrytAkcie("prijat-uroven", !otvorena || druh !== "ponuka");

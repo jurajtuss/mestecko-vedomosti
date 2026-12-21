@@ -254,7 +254,7 @@ const MestoOdpovede = (() => {
     const multiple=q.required===2;
     const id=q.displayId || q.task?.idOtazky;
     const instruction=text=>citanieSpolocneJa(lokalizovat(displayLang,text),displayLang,MestoPrekladUloh.common(id)?rocnik:null);
-    if(multiple) {
+    if(multiple && !String(key).startsWith("practice/")) {
       const rule=document.createElement("p");rule.className="vyber-pokyn";
       rule.textContent=en?instruction("Choose two answers. One correct choice earns half the reward."):"Vyber dve odpovede. Za jednu správnu získaš polovicu odmeny.";
       group.append(rule);
@@ -290,5 +290,24 @@ const MestoOdpovede = (() => {
     }
     host.replaceChildren(group);
   }
-  return {seed,question,math,grade,render};
+  // Optional correction of a half answer. No route back to the award transaction.
+  function practice(host,q,code,rocnik) {
+    if(q?.required!==2)return;
+    const label={sk:"Precvičiť bez odmeny",en:"Practise without a reward",de:"Ohne Belohnung üben",ru:"Тренировка без награды",
+      ja:"報酬なしで練習",hi:"बिना इनाम के अभ्यास", "zh-Hans":"练习（无奖励）"};
+    const start=document.createElement("button"),area=document.createElement("div");
+    start.type="button";start.textContent=label[code]||label.en;
+    start.onclick=()=>{
+      const title=document.createElement("p"),answers=document.createElement("div");
+      const display=v=>MestoPrekladUloh.display(q.displayId || q.task?.idOtazky,v,code,rocnik);
+      title.textContent=display(q.prompt);
+      area.replaceChildren(title,answers);
+      render(answers,q,code==="sk"?"sk":"en","practice/"+vytvoritIdPokusu(),value=>{
+        const score=grade(q,value);
+        area.textContent=(score===1?"✓ ":score===0.5?"½ ":"× ")+q.answers.map(display).join(" · ");
+      },code,rocnik);
+    };
+    host.append(start,area);
+  }
+  return {seed,question,math,grade,render,practice};
 })();
