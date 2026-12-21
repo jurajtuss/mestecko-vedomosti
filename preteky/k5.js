@@ -110,7 +110,7 @@
    explain(q.why);
    if(!current.yes&&!q.why){
      const pending=r;
-     import('./kos-preteky.mjs?v=vlna1-a1-20261221').then(m=>m.explanationFor(pending,q.id)).then(why=>{
+     import('./kos-preteky.mjs?v=vlna1-m3-20261221').then(m=>m.explanationFor(pending,q.id)).then(why=>{
        if(r===pending)explain(why);
      }).catch(()=>{ /* The old offline snapshot remains usable. */ });
    }

@@ -23,6 +23,9 @@ globalThis.MestoHistoria ??= (() => {
     if (q.family) return q.family;
     if (q.tema) return q.tema;
     const id=q.idOtazky || q.id;
+    // Sport snapshots carry the stable source ID, but not the city atlas.
+    const extra=/^(prirodoveda|logika-nove)\/atlas-v1\/g[1-4]\/a2-([a-z-]+)-\d/.exec(id);
+    if(extra)return extra[1]==='prirodoveda'?'science-'+extra[2]:extra[2];
     if (typeof MestoUcivo !== "undefined" && /^logika[-/]/.test(id)) {
       const f=MestoUcivo.logicFamily(id);
       return f==="pattern"?"series":f==="sets"?"conditions":f;
@@ -88,7 +91,9 @@ globalThis.MestoHistoria ??= (() => {
       const k=row.count+"/"+row.f;
       load.set(k,(load.get(k)||0)+1);
     }
-    const size=r=>load.get(r.count+"/"+r.f)||0;
+    // Untagged legacy science cards participate from the first draw too.
+    const mixed=rows.some(r=>!r.f);
+    const size=r=>mixed&&String(r.f).startsWith('science-')?0:load.get(r.count+"/"+r.f)||0;
     // At equal exposure an unused mirror ID (e.g. 3+2 after 2+3) is
     // less valuable than a change of topic. Preserve bonus and mixed decks.
     const varyMath = !bonus && items.every(q=>key(q)?.startsWith('mat-'));

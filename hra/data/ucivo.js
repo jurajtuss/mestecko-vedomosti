@@ -338,6 +338,12 @@ const MestoUcivo = (() => {
     if(atlas){
       const [,base,lane,g,slug]=atlas;
       if(+g!==grade)return null;
+      if(slug.startsWith('a2-')&&(base==='prirodoveda'||base==='logika-nove')){
+        if(grade>4)return null;
+        const code=base==='logika-nove'?/^a2-(?:classify|order|deduction|space|conditions)-([1-4])(?:0[1-9]|10)-[1-4]$/:/^a2-[a-z-]+-([1-4])(?:0[1-9]|[1-3][0-9]|40)$/;
+        const expected=base==='logika-nove'?'logika':'prirodoveda';
+        return subject===expected&&code.exec(slug)?.[1]===g?'declared-grade':null;
+      }
       if(base==='logika-nove'&&slug.startsWith('review-g1-'))return grade===1&&subject==='logika'&&
         ['de','ru','zh-Hans','ja','hi'].includes(locale)&&/^review-g1-[a-z0-9][a-z0-9-]{2,52}$/.test(slug)?'declared-grade':null;
       if(base==='anglictina-nova'&&slug.startsWith('review-esl-'))return [4,6,8,9].includes(grade)&&

@@ -410,6 +410,7 @@ dialog::backdrop { background: #163f4560; }
 #otazka-panel> .postup,#stavba-panel.otazka-predmetu #stavba-obsah>p {font-size:.78rem;}
 #otazka-panel .pravidlo,#stavba-panel.otazka-predmetu p.pravidlo {font-size:.76rem;line-height:1.22;color:#34483c;margin:.3rem 0;}
 .volba-otazky .volba-mriezka {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;}
+.volba-otazky .volba-mriezka.volba-prirodoveda {grid-template-columns:minmax(0,1fr);}
 .volba-mriezka .volba-tlacidlo,
 #stavba-panel .volba-mriezka .volba-tlacidlo,
 #mesto-dialog .volba-mriezka .volba-tlacidlo {

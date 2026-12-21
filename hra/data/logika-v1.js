@@ -20,8 +20,11 @@ const MestoLogikaBank = (() => {
   const bank=typeof LOGIKA_ATLAS_V1_DATA==="undefined"?null:LOGIKA_ATLAS_V1_DATA;
   const cells=new Map(),index=new Map();
   for(let grade=1;grade<=9;grade++){
-    const rows=bank?.grades?.[String(grade)];
-    if(!Array.isArray(rows)||rows.length!==70)continue;
+    const base=bank?.grades?.[String(grade)];
+    if(!Array.isArray(base)||base.length!==70)continue;
+    const extra=typeof LOGIKA_A2==='undefined'?[]:(LOGIKA_A2.grades[grade]??[]);
+    if(!Array.isArray(extra)||extra.length!==0&&(grade>4||extra.length!==40))continue;
+    const rows=base.concat(extra);
     const local=new Map(),families=new Set(),prompts=Object.fromEntries(CODES.map(code=>[code,new Set()]));
     for(const row of rows){
       const slug=row?.id;
