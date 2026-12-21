@@ -193,10 +193,11 @@
     const dx = Math.floor(x) - item.x;
     const dy = Math.floor(y) - item.y;
     if (dx < 0 || dy < 0 || dx >= item.w || dy >= item.h) return false;
+    const i = dy * item.w + dx;
+    if (item.hitMask) return !!(item.hitMask[i >> 3] & (128 >> (i & 7)));
     const raw = data.hits[item.key];
     if (!raw) return false;
     if (!masks.has(item.key)) masks.set(item.key, atob(raw));
-    const i = dy * item.w + dx;
     return !!(masks.get(item.key).charCodeAt(i >> 3) & (128 >> (i & 7)));
   }
 
@@ -266,40 +267,46 @@
     return { x: ax - 70, y: ay - 62, w: 140, h: 68 };
   }
 
-  // Painterly 10-step build progress (steps 1..9): reveals real painted 06_L1 cottage rising
-  // smoothly from the foundations of 06_Site.webp with delicate timber scaffolding poles
-  function drawHome06ProgressOverlay(g, step, l1Img, l1Part, night, season = "leto") {
-    if (!Number.isInteger(step) || step <= 0 || step >= 10 || !l1Img || !l1Part) return;
-    const frac = 0.16 + (step / 10) * 0.80;
-    const cottageTop = 18;
-    const cottageBot = 104;
-    const revealY = Math.round(cottageBot - (cottageBot - cottageTop) * frac);
-    const revH = cottageBot - revealY;
-    const sx = 42, sw = 136;
-    g.save();
-    g.beginPath();
-    g.rect(l1Part.x + sx, l1Part.y + revealY, sw, revH);
-    g.clip();
-    drawSeasonalSprite(g, l1Img, l1Part.x, l1Part.y, l1Part.w, l1Part.h, season, l1Part);
-    g.restore();
+  // Paint just the current construction sprite on the original site. The common
+  // registration point is relative to the finished cottage, not the shorter site.
+  const HOME_GROUND = "parcels/06_Ground.webp";
+  function homeConstruction(site) {
+    const n = site.postup, body = parts["06/1/body"];
+    if (site.id !== "06" || !body || !Number.isInteger(n) || n < 1 || n > 9) return null;
+    return { file: "parcels/06_B0" + n + ".webp", x: body.x + 41, y: body.y - 5, w: 108, h: 104 };
+  }
 
-    if (step < 9) {
-      g.save();
-      const poleColor = night ? "rgba(110,88,62,.85)" : "rgba(142,96,50,.90)";
-      const plankColor = night ? "rgba(145,118,84,.88)" : "rgba(208,162,102,.92)";
-      const lx = l1Part.x + 68, rx = l1Part.x + 152, by = l1Part.y + 98;
-      const ty = l1Part.y + Math.max(28, revealY - 4);
-      g.strokeStyle = poleColor;
-      g.lineWidth = 2.2;
-      g.beginPath();
-      g.moveTo(lx, by); g.lineTo(lx, ty);
-      g.moveTo(rx, by); g.lineTo(rx, ty);
-      g.moveTo(lx - 4, ty + 4); g.lineTo(rx + 4, ty + 4);
-      g.stroke();
-      g.fillStyle = plankColor;
-      g.fillRect(lx - 3, ty + 2, (rx - lx) + 6, 3.2);
-      g.restore();
+  function drawHomeConstruction(g, site, images, season) {
+    const frame = site.homeFrame;
+    const sprite = images.get(frame.file);
+    // Backfill the trench before laying the foundation. The sun casts a
+    // progressively longer shadow to the right as the walls rise.
+    drawSeasonalSprite(g, images.get(HOME_GROUND), site.x + 42, site.y + 35, 91, 70, season, { isGround: true });
+    const reach = Math.min(30, 4 * site.site.postup);
+    g.save();
+    g.translate(frame.x, frame.y);
+    g.beginPath();
+    g.moveTo(9, 81); g.lineTo(39, 101); g.lineTo(98 + reach, 83);
+    g.lineTo(98 + reach, 58); g.lineTo(72, 65); g.closePath();
+    g.shadowColor = "rgba(55,34,13,.4)";
+    g.shadowBlur = 3;
+    g.fillStyle = "rgba(65,39,17,.26)";
+    g.fill();
+    g.restore();
+    drawSeasonalSprite(g, sprite, frame.x, frame.y, frame.w, frame.h, season, site);
+    // The roof may protrude above the site. Keep a 1-bit mask for this stage
+    // only. Reuse the seasonal scratch surface and release the image as usual.
+    if (season === "leto") {
+      seasonBuf.width = frame.w;
+      seasonBuf.height = frame.h;
+      seasonBufCtx.drawImage(sprite, 0, 0);
     }
+    const pixels = seasonBufCtx.getImageData(0, 0, frame.w, frame.h).data;
+    const mask = new Uint8Array(Math.ceil(frame.w * frame.h / 8));
+    for (let i = 0; i < frame.w * frame.h; i++) {
+      if (pixels[4 * i + 3] >= 128) mask[i >> 3] |= (128 >> (i & 7));
+    }
+    frame.hitMask = mask;
   }
 
   // Astra BOD 1 P1: Distinct painterly progressive build overlay for GAR (1..9/10), TR (1..9/10),
@@ -543,7 +550,7 @@
       // 2) Painted snow caps rest naturally on upper building roof edges & sunlit terracotta tiles
       // 3) Zero summer fruit/flowers on parks/planters!
       const isPitch = it?.id === "STD" || it?.id === "trening";
-      const isBuilding = !it?.isExtension && !it?.isPark && it?.id !== "lavicka" && it?.id !== "zahon" && it?.id !== "socha";
+      const isBuilding = !it?.isGround && !it?.isExtension && !it?.isPark && it?.id !== "lavicka" && it?.id !== "zahon" && it?.id !== "socha";
       // Track top opaque row per column for crisp top-ridge snow caps on buildings/towers/landmarks
       const topY = isBuilding ? new Int16Array(sw).fill(-1) : null;
       if (topY) {
@@ -1185,7 +1192,7 @@
         if (it.isSite) {
           if (it.id === "GAR" && distinctGarage(it.site, model)) continue;
           if (it.pilot) {
-            if (hit(it, wx, wy)) return "stavba/" + it.id;
+            if (hit(it, wx, wy) || (it.homeFrame && hit(it.homeFrame, wx, wy))) return "stavba/" + it.id;
           } else {
             if (wx >= it.x && wx < it.x + it.w && wy >= it.y && wy < it.y + it.h) return "stavba/" + it.id;
           }
@@ -1316,7 +1323,7 @@
           if (!site.stoji && !levels[site.id] && !parks?.[site.id]) {
             const pKey = `${site.id}/Site`;
             if (parts[pKey]) {
-              drawnItems.push({ key: pKey, id: site.id, isSite: true, site, ...parts[pKey] });
+              drawnItems.push({ key: pKey, id: site.id, isSite: true, site, ...parts[pKey], homeFrame: homeConstruction(site) });
             } else {
               const box = siteBounds(site);
               const fy = objects[site.id]?.footY || data.parks?.[site.id]?.footY || (box.y + box.h);
@@ -1368,8 +1375,6 @@
         drawnItems.sort((a, b) => (a.footY || a.z || 0) - (b.footY || b.z || 0) || (b.isSite ? 1 : 0) - (a.isSite ? 1 : 0) || a.key.localeCompare(b.key));
 
         // 1. Sequential low-RAM Stage A: Paint seasonal V0 wild island base, then release V0 reference before roads/parcels!
-        const home06Site = siteById.get("06");
-        const need06L1Progress = Boolean(home06Site && !levels["06"] && home06Site.postup > 0 && parts["06/1/body"]?.file);
         const stagesMap = options?.stages || growth?.stages || null;
         const facilityInProgress = new Map();
         if (stagesMap) {
@@ -1385,7 +1390,7 @@
           ...drawnItems.map(it => it.file).filter(Boolean),
           ...drawnItems.map(it => it.baseFile).filter(Boolean),
           ...(needBalon ? [shopItems.balon.file] : []),
-          ...(need06L1Progress ? [parts["06/1/body"].file] : []),
+          ...drawnItems.flatMap(it => it.homeFrame ? [HOME_GROUND, it.homeFrame.file] : []),
           ...[...facilityInProgress.values()].map(v => v.sitePart.file),
         ])];
         // BOD 2 R2 P0-3: Release ALL static sprites (parcels/extensions/shop), tinted home cache & stale walker outfits
@@ -1431,9 +1436,7 @@
             const list = [];
             if (it.file) list.push(it.file);
             if (it.baseFile) list.push(it.baseFile);
-            if (it.id === "06" && it.isSite && it.site && need06L1Progress && parts["06/1/body"]?.file) {
-              list.push(parts["06/1/body"].file);
-            }
+            if (it.homeFrame) list.push(HOME_GROUND, it.homeFrame.file);
             const fip = !it.isSite && !it.isShop && facilityInProgress.get(it.id);
             if (fip?.sitePart?.file) list.push(fip.sitePart.file);
             return list;
@@ -1466,10 +1469,7 @@
             }
             drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it);
             if (tintedTmp) { tintedTmp.width = 1; tintedTmp.height = 1; }
-            if (it.id === "06" && it.isSite && it.site && need06L1Progress) {
-              const l1Part = parts["06/1/body"];
-              drawHome06ProgressOverlay(sceneCtx, it.site.postup, imgByFile.get(l1Part.file), l1Part, effectiveNight > 0.5, season);
-            }
+            if (it.homeFrame) drawHomeConstruction(sceneCtx, it, imgByFile, season);
           }
         }
         releaseSeasonBuf();
