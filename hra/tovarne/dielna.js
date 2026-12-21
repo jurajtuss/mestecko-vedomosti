@@ -339,8 +339,18 @@ const FactoryWorkshop = (() => {
     }
     const footer=node("div","fw-question-footer"),start=illustrated("startBuilding",dismiss,"fw-primary");
     s.guideButton=start;
-    footer.append(start);d.append(content,footer);
-    d.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
+    // Leaving the introductory guide must not mark it as read.
+    function leave(){
+      if(start.disabled)return;
+      d.close();s.dialog.close();
+    }
+    const home=button("home",leave,"",hernyText(read().nastavenia,"Späť do mesta","Back to town"));
+    footer.append(home,start);d.append(content,footer);
+    d.addEventListener("cancel",e=>{
+      e.preventDefault();
+      if(get(s).guideSeen)dismiss();
+      else leave();
+    });
     return d;
   }
   function recordAnswer(p,item,credit,source='factory'){
@@ -538,7 +548,7 @@ const FactoryWorkshop = (() => {
     d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);
     document.body.append(d);d.showModal();render(s);if(!get(s).guideSeen)s.guide.showModal();
     d.addEventListener("close",e=>{if(e.target!==d)return;current=null;s.scene?.dispose();d.remove();refreshMap();});
-    import("./scena.mjs?v=areal-1").then(module=>{
+    import("./scena.mjs?v=vlna2-v06-20261221").then(module=>{
       if(current!==s)return;s.host.hidden=false;
       s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>s.moving);s.usePlan=false;render(s);
     }).catch(()=>{if(current===s){s.usePlan=true;render(s);}});

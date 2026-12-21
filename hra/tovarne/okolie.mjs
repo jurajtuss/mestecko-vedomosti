@@ -10,7 +10,10 @@ export function grounds(T,scene,textures) {
     if(!w||!h||tag===key)return;
     key=tag;
     const px=Math.min(2,Math.max(1,devicePixelRatio));
-    cv.width=Math.round(w*px);cv.height=Math.round(h*px);
+    const width=Math.round(w*px),height=Math.round(h*px);
+    // Rotation changes the immutable WebGL allocation, even with the guide open.
+    if(cv.width!==width||cv.height!==height)sky.dispose();
+    cv.width=width;cv.height=height;
     c.scale(px,px);
     const unit=h/(2*half), horizon=Math.max(0,(h/2-3.05*unit)*.69);
     let seed=187;

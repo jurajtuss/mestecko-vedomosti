@@ -1,0 +1,222 @@
+/* V06. Reuse the paper, ink and brass of the first-house card. */
+:root {
+  --papier:#fff8e9;
+  --atrament:#153f41;
+  --mosadz:#cfad72;
+  --smaragd:linear-gradient(#216858,#154f46);
+}
+#mesto-dialog, #dom-dialog, [data-prvy-dom=""] #otazkovy-dialog,
+.fw-question[open], .pt-dialog[open] {
+  background-color:var(--papier);
+  color:var(--atrament);
+  border:2px solid var(--mosadz);
+  border-radius:1rem;
+  box-shadow:inset 0 0 0 2px #fffef5, 0 7px 28px #142f3645;
+}
+#mesto-dialog, #dom-dialog {
+  --kraj:clamp(.65rem,3vw,1.1rem);
+  padding:0 var(--kraj) .8rem;
+  max-height:92dvh;
+  scroll-padding-top:4.5rem;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+#mesto-dialog header, #dom-dialog header, [data-prvy-dom=""] #otazkovy-dialog header {
+  position:sticky;
+  top:0;
+  z-index:3;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto fit-content(38%);
+  gap:.35rem;
+  margin:0 0 .45rem;
+  padding:.42rem 0;
+  border-bottom:1px solid var(--mosadz);
+  background:var(--papier);
+}
+#mesto-dialog header, #dom-dialog header {
+  margin-inline:calc(-1 * var(--kraj));
+  padding:1rem var(--kraj) .35rem;
+  background-image:inherit;
+  background-size:inherit;
+  background-position:inherit;
+  background-repeat:no-repeat;
+}
+#mesto-dialog header h2, #dom-dialog header h2, [data-prvy-dom=""] #otazkovy-dialog header h2,
+.fw-question h3, .pt-scroll h2, .dom-hlava h1, #island-subjects .mini-section h2 {
+  color:var(--atrament);
+  font:700 clamp(1.05rem,3.8vw,1.38rem)/1.16 Georgia,serif;
+  margin:0;
+  hyphens:auto;
+  overflow-wrap:anywhere;
+}
+#mesto-dialog header button, #dom-dialog header button,
+[data-prvy-dom=""] #otazkovy-dialog header>button, .dom-hlava [data-akcia="mesto"] {
+  min-width:44px;
+  min-height:44px;
+  padding:.25rem .55rem;
+  color:#184b43;
+  font:bold .89rem/1.16 "Trebuchet MS","Segoe UI",sans-serif;
+  background:#f6edd6;
+  border:1px solid #bba175;
+  border-radius:1.5rem;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#mesto-dialog #extra-info, #mesto-dialog #extra-close, #dom-dialog [aria-controls="dom-dialog-help"],
+[data-prvy-dom=""] #otazkovy-dialog #otazka-info {font-size:1.2rem;padding:0;}
+#mesto-dialog #extra-close {font-size:1.5rem;}
+#dom-dialog>button, #dom-dialog>select, #mesto-dialog button, .dom-nastroje button {
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#dom-dialog:has(select)>button:enabled, #mesto-dialog [data-town-name-submit]:enabled,
+#mesto-dialog [data-town-color-submit]:enabled, [data-prvy-dom=""] #otazkovy-dialog .hlavne:enabled,
+.fw-question .fw-question-footer .fw-primary:enabled {
+  background:var(--smaragd);
+  color:#fffef5;
+  border-color:#17483d;
+  box-shadow:inset 0 -2px #0e4138;
+}
+
+/* Preserve the dedicated first-house and bonus layouts. */
+[data-prvy-dom=""] #otazkovy-dialog {padding:0 .7rem .75rem;scroll-padding-top:4.5rem;}
+[data-prvy-dom=""] #otazkovy-dialog header #otazka-spat {max-width:none;}
+[data-prvy-dom=""] #otazkovy-dialog header h2 button {min-height:44px;max-width:100%;}
+[data-prvy-dom=""] #otazkovy-dialog #otazka-text {
+  text-align:center;
+  color:var(--atrament);
+  font-size:clamp(1.25rem,3.5vmin,1.55rem);
+}
+[data-prvy-dom=""] #otazkovy-dialog .volba-tlacidlo:not([aria-pressed=true]):enabled {
+  background:linear-gradient(#fffef8,#fff4d8);
+  border-color:#bd8d4e;
+  color:#183f3b;
+  box-shadow:0 2px #c79e64;
+}
+[data-prvy-dom=""] #mat-volby .volba-tlacidlo {justify-content:center;font-size:1.1rem;}
+[data-prvy-dom=""] #otazkovy-dialog .tap-medzera {width:44px;}
+[data-prvy-dom=""] #otazkovy-dialog .volba-potvrdit {min-height:44px;}
+
+/* Keep the balance and the illustrated categories readable down to 320px. */
+#mesto-dialog .market-categories {gap:.27rem;}
+#mesto-dialog .palette .market-original {min-width:44px;height:auto;min-height:44px;}
+#mesto-dialog .market-categories button {font-size:clamp(.78rem,2.7vw,.92rem);hyphens:auto;}
+#mesto-dialog .market-categories button[aria-pressed=true] {
+  background:#e2f0db;
+  box-shadow:inset 0 0 0 2px #246656, inset 0 -5px #ebc477;
+}
+#mesto-dialog .market-section h3 {font:700 1.18rem/1.2 Georgia,serif;margin:.8rem 0 .45rem;}
+#mesto-dialog .market-grid article {min-width:0;grid-template-columns:minmax(0,1fr);padding-inline:.4rem;}
+#mesto-dialog .market-grid h4 {font-size:.94rem;hyphens:auto;}
+#mesto-dialog .market-grid button {min-height:44px;padding:.3rem;font-size:.88rem;}
+#mesto-dialog .market-grid button[data-cost]:enabled {background:var(--smaragd);color:white;}
+#dom-dialog:has(select)>button, #dom-dialog>select {width:100%;margin-inline:0;}
+.dom-ovladanie {grid-template-columns:minmax(0,1fr);}
+#izba-volba button span:last-child {min-width:0;overflow-wrap:anywhere;hyphens:auto;}
+.dom-nastroje button {border-radius:.8rem;color:var(--atrament);}
+@media (max-width:720px) and (orientation:portrait) {
+  .dom-hlava {display:grid;grid-template-columns:minmax(0,1fr) fit-content(48%);gap:.12rem .45rem;}
+  .dom-hlava [data-akcia="mesto"] {grid-area:1/2/3/3;}
+  #dom-level {font-size:.87rem;}
+  #izba-volba {grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;}
+  #izba-volba button {flex-direction:column;gap:.12rem;padding:.24rem .12rem;font-size:.81rem;}
+  .dom-nastroje button {font-size:.88rem;padding:.36rem .56rem;}
+}
+@media (orientation:landscape) and (max-height:550px) and (min-width:480px) {
+  [data-pohlad="dom"] .svet {
+    grid-template-columns:minmax(0,1fr) clamp(13.5rem,38vw,21rem);
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+    gap:.22rem;
+  }
+  [data-pohlad="dom"] #interier {display:contents;}
+  [data-pohlad="dom"] .uvod-cas {display:none;}
+  [data-pohlad="dom"] .dom-hlava {
+    grid-area:1/1;
+    display:grid;
+    grid-template-columns:fit-content(27%) minmax(0,1fr) fit-content(43%);
+    min-width:0;
+    gap:.1rem .35rem;
+  }
+  [data-pohlad="dom"] .dom-hlava .miestny-cas {display:grid;grid-area:1/1/3/2;padding:0;}
+  .dom-hlava [data-akcia="mesto"] {grid-area:1/3/3/4;}
+  [data-pohlad="dom"] .nastroje {grid-area:1/2;}
+  #dom-level {font-size:.77rem;}
+  #izba-kresba {grid-area:2/1;}
+  #izba-veci {grid-area:3/1;}
+  [data-pohlad="dom"] #ulozenie-varovanie {grid-row:4;}
+  .dom-ovladanie {
+    grid-area:2/2/4/3;
+    max-height:100%;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    gap:.34rem;
+    padding:0 max(.35rem,env(safe-area-inset-right)) max(.25rem,env(safe-area-inset-bottom)) 0;
+  }
+  #izba-volba {grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;}
+  #izba-volba button, .dom-nastroje button {padding:.2rem;font-size:.8rem;gap:.16rem;}
+  #izba-volba button {flex-direction:column;gap:0;}
+  .dom-nastroje {width:100%;gap:.25rem;}
+  .dom-nastroje button {flex:1 1 43%;}
+}
+
+/* Let long names wrap, without shrinking the touch targets when rotated. */
+#island-subjects .mini-section h2 {font-size:1rem;}
+#island-subjects .mini-tile {min-height:44px;font-size:.81rem;hyphens:auto;}
+.mini-tile .fw-picture {flex:none;}
+#garaz-l1:not([data-lighting="night"]) {--g-bg:var(--papier);--g-ink:var(--atrament);border-color:var(--mosadz);}
+#garaz-l1 h2 {font-family:Georgia,serif;overflow-wrap:anywhere;}
+#garaz-l1[data-g-panel=""] .g-tile {width:clamp(44px,calc((100% - 16px)/5),65px);font-size:.72rem;}
+#garaz-l1 .g-tile>span {white-space:normal;overflow-wrap:anywhere;}
+.pt-dialog .pt-btn[data-pt=home] {background:#f6edd6;border-color:#bba175;}
+.fw-question .fw-question-footer {background:var(--papier);border-top-color:var(--mosadz);}
+.fw-guide .fw-question-footer {justify-content:space-between;}
+.fw-guide .fw-question-footer button {flex:1 1 40%;overflow-wrap:anywhere;}
+.fw-guide .fw-question-footer .fw-primary {flex-grow:1.5;}
+.fw-guide .fw-caption {min-width:0;}
+@media (max-width:480px) and (orientation:portrait) {
+  #island-subjects .mini-tiles {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:365px) and (orientation:portrait) {
+  [data-prvy-dom=""] #skolska-uloha .volba-mriezka {grid-template-columns:minmax(0,1fr);}
+  #island-subjects .mini-tile {font-size:.77rem;gap:.15rem;}
+  .mini-tile .fw-picture {width:1.28rem;height:1.28rem;}
+  #mesto-dialog .market-categories {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #mesto-dialog .market-categories button {display:flex;align-items:center;gap:.18rem;min-height:48px;}
+  #mesto-dialog .market-categories :is(canvas,img) {width:2.35rem;height:2rem;}
+}
+@media (orientation:landscape) and (max-height:550px) {
+  .mini-section {min-width:0;width:100%;}
+  #island-subjects .mini-section .mini-tiles {
+    display:grid;
+    flex:1;
+    grid-template-columns:repeat(auto-fit,minmax(min(23%,9.5rem),1fr));
+    gap:.2rem;
+    min-width:0;
+  }
+  #island-subjects .mini-tile {font-size:.78rem;}
+}
+@media (orientation:landscape) and (max-height:550px) and (max-width:720px) {
+  [data-pohlad="dom"] .nastroje #zvuk {width:44px;min-width:44px;padding:.3rem;font-size:0;}
+  [data-pohlad="dom"] .nastroje #zvuk::before {content:"♫";font-size:1.15rem;}
+  [data-pohlad="dom"] .nastroje #zvuk[aria-pressed=false]::before {text-decoration:line-through;}
+  #island-subjects .mini-tile {flex-direction:column;gap:0;padding:.06rem;font-size:.75rem;}
+  .mini-tile .fw-picture {width:1.28rem;height:1.28rem;}
+}
+/* A partly built island shows construction and minigames at the same time. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:360px) {
+  body[data-pohlad="hra"][data-prvy-dom=""] .mesto-pata:has(.mini-section) {
+    padding-block:0 env(safe-area-inset-bottom);
+  }
+  body[data-prvy-dom=""]:not(.math-open) #island-subjects:has(.ciel-volby + .mini-section) {
+    grid-template-columns:7.5rem minmax(0,1fr);
+    align-items:center;
+    padding-block:0;
+    gap:2px;
+  }
+  #island-subjects .ciel-volby + .mini-section {grid-column:1/-1;}
+  #island-subjects .mini-section h2 {font-size:.875rem;}
+  #island-subjects .mini-section .mini-tiles {row-gap:2px;}
+  #island-subjects .mini-tile:lang(ru) {flex-direction:row;gap:.12rem;}
+}

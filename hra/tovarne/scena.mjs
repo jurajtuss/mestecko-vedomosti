@@ -1,4 +1,4 @@
-import {grounds,batch,clearBatch,lightMap} from './okolie.mjs?v=areal-1';
+import {grounds,batch,clearBatch,lightMap} from './okolie.mjs?v=vlna2-v06-20261221';
 import {hall} from './hala.mjs?v=areal-1';
 import * as T from '../../futbal/three/three.module.mjs';
 
