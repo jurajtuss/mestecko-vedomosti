@@ -90,7 +90,8 @@
         art2kLoaded.delete(relPath);
         reject(new Error("Nepodarilo sa načítať 2K kresbu " + relPath));
       };
-      img.src = assetRoot2k() + relPath;
+      const revision = /^parcels\/F[1-4]_Site\.webp$/.test(relPath) ? "?v=vlna2-v02" : "";
+      img.src = assetRoot2k() + relPath + revision;
     });
     if (keepInCache) art2k.set(relPath, promise);
     return promise;
@@ -302,94 +303,144 @@
       seasonBufCtx.drawImage(sprite, 0, 0);
     }
     const pixels = seasonBufCtx.getImageData(0, 0, frame.w, frame.h).data;
-    const mask = new Uint8Array(Math.ceil(frame.w * frame.h / 8));
-    for (let i = 0; i < frame.w * frame.h; i++) {
-      if (pixels[4 * i + 3] >= 128) mask[i >> 3] |= (128 >> (i & 7));
-    }
-    frame.hitMask = mask;
+    frame.hitMask = alphaMask(pixels);
   }
 
-  // Astra BOD 1 P1: Distinct painterly progressive build overlay for GAR (1..9/10), TR (1..9/10),
-  // F1-F4 (1..2/3), and STD (1..4/5) while level===1 and still under construction.
-  const FACILITY_STAGE_TOTALS = { GAR: 10, TR: 10, F1: 3, F2: 3, F3: 3, F4: 3, STD: 5 };
+  function alphaMask(pixels) {
+    const mask = new Uint8Array(Math.ceil(pixels.length / 32));
+    for (let i = 0; i < pixels.length / 4; i++) {
+      if (pixels[4 * i + 3] >= 128) mask[i >> 3] |= (128 >> (i & 7));
+    }
+    return mask;
+  }
+
+  // V02. One painted kit supplements the real L1 footprint. Construction is
+  // selected by the same step as the game, including the playable TR at 5/10.
+  const BUILD_KIT = "parcels/vystavba.webp";
+  const BUILD_LIMIT = { GAR: 10, TR: 10, STD: 5, F1: 3, F2: 3, F3: 3, F4: 3 };
+  function facilityStep(id, level, n) {
+    const total = BUILD_LIMIT[id];
+    if (level !== 1 || !Number.isInteger(n) || !total || n < 1 || n > total) return 0;
+    // The tenth car part moves the Roadster inside. Production clears the yard.
+    return n === total && id !== "TR" && id !== "STD" ? 0 : n;
+  }
+
+  function buildDetails(ctx, it, atlas) {
+    const n = it.buildStep;
+    ctx.save();
+    ctx.imageSmoothingQuality = "high";
+    // Row-major 4 × 4 transparent tiles of 96 px each.
+    const sprite = (index, x, y, w, h, shade = true) => {
+      if (shade) {
+        ctx.fillStyle = "rgba(55,39,12,.24)";
+        ctx.beginPath();
+        ctx.ellipse(x + w * .61, y + h * .86, w * .42, Math.max(1, h * .09), -.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.drawImage(atlas, (index % 4) * 96, Math.floor(index / 4) * 96, 96, 96, x, y, w, h);
+    };
+    const flag = (x, y) => sprite(3, x, y, 18, 30);
+    const lamp = (x, y) => {
+      sprite(2, x, y, 25, 38);
+      (it.lamps ||= []).push([x + 12, y + 7]);
+    };
+    if (it.id === "TR") {
+      // Curb paint follows the two bends of this particular L1 oval.
+      if (n === 1) {
+        // A continuous unpainted shoulder, confined to the four curb arcs.
+        // Leave the flowers, gravel and tires outside those arcs untouched.
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(163, 28);
+        ctx.bezierCurveTo(199, 4, 246, 8, 278, 31);
+        ctx.bezierCurveTo(293, 41, 302, 53, 302, 65);
+        ctx.moveTo(179, 51);
+        ctx.bezierCurveTo(201, 34, 225, 35, 245, 50);
+        ctx.bezierCurveTo(260, 61, 263, 73, 247, 86);
+        ctx.moveTo(23, 143);
+        ctx.bezierCurveTo(24, 164, 47, 182, 71, 190);
+        ctx.bezierCurveTo(93, 198, 124, 201, 151, 190);
+        ctx.moveTo(83, 112);
+        ctx.bezierCurveTo(53, 130, 65, 156, 96, 164);
+        ctx.bezierCurveTo(114, 168, 137, 163, 150, 153);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#a49177"; ctx.lineWidth = 6.5; ctx.stroke();
+        ctx.strokeStyle = "#81786d"; ctx.lineWidth = 4.5; ctx.stroke();
+        ctx.restore();
+        sprite(11, 126, 87, 30, 21);
+      }
+      if (n >= 3) sprite(0, 70, 18, 53, 38);
+      if (n >= 4) sprite(1, 184, 85, 45, 59, false);
+      if (n >= 5) { flag(54, 36); flag(113, 1); lamp(267, 124); }
+      if (n >= 6) sprite(0, 35, 40, 48, 34);
+      if (n >= 7) for (const [x, y] of [[15,68],[143,4],[283,16],[171,165],[51,160]]) lamp(x, y);
+      if (n >= 8) {
+        // Two banks of spectators sit on the sloping bench rows.
+        const colours = ["#446388","#bb4730","#e6bd52","#eee5ce","#426444"];
+        for (let i = 0; i < 27; i++) {
+          const j = i % 14, k = Math.floor(j / 5);
+          const x = (i < 14 ? 83 : 46) + (j % 5) * 5 + k * 2;
+          const y = (i < 14 ? 39 : 59) - (j % 5) * 1.8 + k * 4;
+          ctx.fillStyle = colours[(i * 3 + k) % colours.length];
+          ctx.fillRect(x, y, 3, 3);
+          ctx.fillStyle = i % 3 ? "#ebbb83" : "#915936";
+          ctx.fillRect(x + .5, y - 2, 2, 2);
+        }
+      }
+      if (n >= 9) for (let i = 0; i < 3; i++) sprite(6, 108 + 23 * i, 116 - 15 * i, 25, 23);
+      if (n === 10) sprite(7, 208, 43, 35, 38);
+    } else if (it.id === "STD") {
+      if (n === 1) {
+        // The stands already painted on L1 have not been built yet.
+        ctx.save(); ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+        ctx.beginPath(); ctx.moveTo(132, 0); ctx.lineTo(256, 0);
+        ctx.lineTo(259, 42); ctx.lineTo(129, 42); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        sprite(11, 159, 19, 30, 22); sprite(8, 193, 15, 29, 26);
+      }
+      if (n >= 3) for (const [x, y] of [[76,4],[277,4],[75,122],[285,120]]) lamp(x, y);
+      if (n >= 4) sprite(4, 234, 5, 37, 31);
+      if (n === 5) { sprite(5, 109, 136, 49, 42); flag(120, 11); flag(266, 10); }
+    } else if (it.id === "GAR") {
+      // These steps assemble the car, not the garage building.
+      if (n === 1) {
+        ctx.save(); ctx.translate(132, 139); ctx.rotate(.55);
+        ctx.strokeStyle = "#4a3828"; ctx.lineWidth = 3;
+        ctx.strokeRect(-18, -6, 36, 12);
+        for (const x of [-14, -5, 5, 14]) { ctx.fillStyle = "#877556"; ctx.fillRect(x, -6, 2, 12); }
+        ctx.restore();
+      } else {
+        sprite(n === 2 ? 12 : n <= 4 ? 13 : n <= 6 ? 14 : 15, 108, 116, 49, 46);
+        if (n === 4) sprite(9, 133, 136, 10, 10, false);
+        if (n === 6) {
+          ctx.fillStyle = "#ffda77";
+          for (const [x,y] of [[139,149],[150,144]]) {ctx.beginPath(); ctx.arc(x,y,1.8,0,Math.PI*2); ctx.fill();}
+        }
+        if (n >= 8) {
+          ctx.save(); ctx.translate(120, 126); ctx.rotate(-.43);
+          ctx.fillStyle = "#48392f"; ctx.fillRect(-6, -1, 2, 4); ctx.fillRect(6, -1, 2, 4);
+          ctx.fillStyle = "#9c3022"; ctx.fillRect(-10, -3, 21, 3); ctx.restore();
+        }
+        if (n === 9) {
+          ctx.fillStyle = "#40464a";
+          ctx.fillRect(109,131,5,2); ctx.fillRect(111,134,5,2);
+        }
+      }
+    } else {
+      // Hall, machinery installation, then production (the unmodified L1).
+      const [x,y] = { F1: [25,72], F2: [97,66], F3: [32,64], F4: [24,80] }[it.id];
+      sprite(n === 1 ? 8 : 9, x - 13, y - 24, 28, 26);
+      if (n === 1) sprite(11, x + 9, y - 12, 17, 15);
+    }
+    ctx.restore();
+  }
+
   function resolveParkLevel(pid, baseLv, levels) {
     const lv = Number.isInteger(baseLv) && baseLv >= 1 && baseLv <= 5 ? baseLv : 1;
     const refIds = pid === "P1" ? ["11", "01"] : ["22", "07"];
     const distLv = Math.max(1, ...refIds.map(id => Number(levels?.[id]) || 1));
     return clamp(Math.max(lv, distLv), 1, 5);
-  }
-
-  function drawFacilityStageOverlay(g, id, stage, total, siteImg, sitePart, l1Img, l1Part, night, season = "leto") {
-    if (!siteImg || !sitePart || !l1Img || !l1Part) return;
-    const ratio = clamp(stage / total, 0.08, 0.94);
-    // 1. Real painted construction site base (graded for active season!)
-    drawSeasonalSprite(g, siteImg, sitePart.x, sitePart.y, sitePart.w, sitePart.h, season, sitePart);
-
-    // 2. Soft feathered progressive reveal of painted L1 facility (ZERO hard guillotine line!)
-    const tmp = document.createElement("canvas");
-    tmp.width = l1Part.w;
-    tmp.height = l1Part.h;
-    const tc = tmp.getContext("2d");
-    drawSeasonalSprite(tc, l1Img, 0, 0, l1Part.w, l1Part.h, season, l1Part);
-    tc.globalCompositeOperation = "destination-in";
-
-    if (id === "TR" || id === "STD") {
-      const fx = Math.round(l1Part.w * (0.20 + 0.72 * ratio));
-      const fade = 30;
-      const grad = tc.createLinearGradient(Math.max(0, fx - fade), 0, Math.min(l1Part.w, fx + fade), 0);
-      grad.addColorStop(0, "rgba(255,255,255,1)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      tc.fillStyle = grad;
-      tc.fillRect(0, 0, l1Part.w, l1Part.h);
-    } else {
-      const frac = 0.28 + 0.66 * ratio;
-      const fy = Math.round(l1Part.h * (1 - frac));
-      const fade = 12;
-      const grad = tc.createLinearGradient(0, Math.min(l1Part.h, fy + fade), 0, Math.max(0, fy - fade));
-      grad.addColorStop(0, "rgba(255,255,255,1)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      tc.fillStyle = grad;
-      tc.fillRect(0, 0, l1Part.w, l1Part.h);
-    }
-    g.drawImage(tmp, l1Part.x, l1Part.y, l1Part.w, l1Part.h);
-    tmp.width = 1; tmp.height = 1;
-
-    // 3. Delicate painted construction markers/scaffolding along active frontier (vanishes cleanly at final step!)
-    const poleCol = night ? "rgba(112,90,64,.85)" : "rgba(142,96,50,.90)";
-    const plankCol = night ? "rgba(150,122,86,.88)" : "rgba(216,170,104,.94)";
-    g.save();
-    if (id === "TR" || id === "STD") {
-      const fx = l1Part.x + Math.round(l1Part.w * (0.20 + 0.72 * ratio));
-      const y0 = l1Part.y + Math.round(l1Part.h * 0.34);
-      const y1 = l1Part.y + Math.round(l1Part.h * 0.78);
-      const coneCol = night ? "#c85b28" : "#ff6b22";
-      for (const [dx, cy] of [[-5, y0], [4, (y0 + y1) / 2], [-3, y1]]) {
-        g.fillStyle = "rgba(40,28,16,.28)";
-        g.beginPath(); g.ellipse(fx + dx, cy + 3.2, 4.6, 2.0, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = coneCol;
-        g.beginPath();
-        g.moveTo(fx + dx, cy - 6); g.lineTo(fx + dx - 4.2, cy + 3); g.lineTo(fx + dx + 4.2, cy + 3);
-        g.closePath(); g.fill();
-        g.fillStyle = "#fff6e5";
-        g.fillRect(fx + dx - 2.0, cy - 2.2, 4.0, 1.8);
-      }
-    } else {
-      const frac = 0.28 + 0.66 * ratio;
-      const ty = l1Part.y + Math.max(10, Math.round(l1Part.h * (1 - frac)));
-      const by = l1Part.y + l1Part.h - 14;
-      const lx = l1Part.x + Math.round(l1Part.w * 0.26);
-      const rx = l1Part.x + Math.round(l1Part.w * 0.74);
-      g.strokeStyle = poleCol;
-      g.lineWidth = 2.0;
-      g.beginPath();
-      g.moveTo(lx, by); g.lineTo(lx, ty);
-      g.moveTo(rx, by); g.lineTo(rx, ty);
-      g.moveTo(lx - 4, ty + 4); g.lineTo(rx + 4, ty + 4);
-      g.stroke();
-      g.fillStyle = plankCol;
-      g.fillRect(lx - 4, ty + 2, (rx - lx) + 8, 3.2);
-    }
-    g.restore();
   }
 
   // Phase 5: Clean whole-stage painterly rendering for the 4 natural extensions (okruh, breh, pristav, trening)
@@ -488,10 +539,10 @@
   seasonBuf.width = 1; seasonBuf.height = 1;
   const seasonBufCtx = seasonBuf.getContext("2d", { willReadFrequently: true });
 
-  function drawSeasonalSprite(dstCtx, spr, x, y, dw, dh, season, it) {
+  function drawSeasonalSprite(dstCtx, spr, x, y, dw, dh, season, it, kit = null) {
     if (!spr) return;
     // Summer uses original crisp painted pixels directly (0 ms overhead); winter fruit tree already uses dedicated fruitless sprite
-    if (season === "leto" || (season === "zima" && it?.id === "ovocny_strom")) {
+    if (!kit && (season === "leto" || (season === "zima" && it?.id === "ovocny_strom"))) {
       dstCtx.drawImage(spr, x, y, dw, dh);
       return;
     }
@@ -503,7 +554,15 @@
       seasonBufCtx.clearRect(0, 0, sw, sh);
     }
     seasonBufCtx.drawImage(spr, 0, 0, sw, sh);
+    if (kit) buildDetails(seasonBufCtx, it, kit);
     const imgData = seasonBufCtx.getImageData(0, 0, sw, sh);
+    if (kit) {
+      it.hitMask = alphaMask(imgData.data);
+      if (season === "leto") {
+        dstCtx.drawImage(seasonBuf, x, y, dw, dh);
+        return;
+      }
+    }
     const d = imgData.data;
 
     if (season === "jar") {
@@ -550,6 +609,7 @@
       // 2) Painted snow caps rest naturally on upper building roof edges & sunlit terracotta tiles
       // 3) Zero summer fruit/flowers on parks/planters!
       const isPitch = it?.id === "STD" || it?.id === "trening";
+      const turf = sw === it?.w && (it.id === "06" || Object.hasOwn(BUILD_LIMIT, it.id) || it.isExtension);
       const isBuilding = !it?.isGround && !it?.isExtension && !it?.isPark && it?.id !== "lavicka" && it?.id !== "zahon" && it?.id !== "socha";
       // Track top opaque row per column for crisp top-ridge snow caps on buildings/towers/landmarks
       const topY = isBuilding ? new Int16Array(sw).fill(-1) : null;
@@ -569,14 +629,18 @@
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
           // A. Grass / foliage / meadow transformation -> fresh sunlit winter snow with cool blue shadows
-          if (g > r - 3 && g > b * 1.11) {
+          // Sunlit grass has nearly equal red and green channels. Blend across
+          // this transition on the parcel ground, leaving warm stone paths intact.
+          const grass = turf && (py + y >= it.groundTop || it.id === "TR" || it.isExtension)
+            ? clamp((g - r + 21) / 13, 0, 1) * clamp((g - b - .17 * g) / 20, 0, 1) : 0;
+          if (grass || (g > r - 3 && g > b * 1.11)) {
             const wG = clamp((g - Math.max(r - 3, b * 1.08)) / 18, 0, 1);
             // Lighter grass -> crisp bright snow; deep shaded evergreen pine -> frost-dusted cool slate-pine
             const bright = clamp((lum - 52) / 108, 0, 1);
             const snowR = 148 + bright * 94;
             const snowG = 162 + bright * 84;
             const snowB = 182 + bright * 70;
-            const k = isPitch ? wG * 0.72 : wG * 0.94;
+            const k = Math.max(grass, wG * .94) * (isPitch ? .74 : 1);
             d[i] = clamp(r * (1 - k) + snowR * k, 0, 255);
             d[i + 1] = clamp(g * (1 - k) + snowG * k, 0, 255);
             d[i + 2] = clamp(b * (1 - k) + snowB * k, 0, 255);
@@ -603,7 +667,7 @@
             }
           }
           // Upper-half sunlit terracotta/warm roofs get light frosted snow dusting
-          if (isBuilding && py < sh * 0.62 && r > g + 22 && r > b + 36 && lum > 102) {
+          if (isBuilding && it.id !== "GAR" && it.id !== "TR" && !isPitch && py < sh * 0.62 && r > g + 22 && r > b + 36 && lum > 102) {
             snowCap = Math.max(snowCap, 0.46);
           }
 
@@ -709,7 +773,8 @@
       g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     };
 
-    for (const it of drawnItems) {
+    for (let layer = 0; layer < drawnItems.length; layer++) {
+      const it = drawnItems[layer];
       if (it.isSite) continue;
       if (it.isShop && it.id === "lampa") {
         for (const lx of [it.x + 18, it.x + it.w - 18]) {
@@ -741,14 +806,18 @@
       }
       if (it.isExtension || it.isPark || it.isShop) continue;
 
-      // Stadium floodlights when STD is standing
+      if (it.lamps) {
+        for (const [x, y] of it.lamps) glowPool(it.x + x, it.y + y, 20, 250, 243, 204, .62 * lampStrength);
+      }
+      // A playable pitch can exist before its floodlights are erected.
       if (it.id === "STD") {
+        if (it.buildStep && it.buildStep < 3) continue;
         const sMul = festiveNight ? 0.58 : 0.34;
         glowPool(it.x + it.w * 0.24, it.y + it.h * 0.26, 46, 238, 246, 255, sMul * lampStrength);
         glowPool(it.x + it.w * 0.76, it.y + it.h * 0.26, 46, 238, 246, 255, sMul * lampStrength);
         continue;
       }
-      if (it.id === "TR") continue;
+      if (it.id === "TR" || (it.buildStep && it.id.startsWith("F"))) continue;
 
       // Real painted window lighting strictly from verified data.windows[it.key] (ZERO dots on roofs, lawns, or walls!)
       if (effectiveNight > 0.22) {
@@ -762,6 +831,15 @@
             const wy = it.y + dy;
             const cx = wx + rw * 0.5;
             const cy = wy + rh * 0.5;
+            // Windows of a rear building must never shine through a taller neighbour.
+            let covered = false;
+            for (let j = layer + 1; j < drawnItems.length && !covered; j++) {
+              const front = drawnItems[j];
+              if (front.x >= wx + rw || front.x + front.w <= wx || front.y >= wy + rh || front.y + front.h <= wy) continue;
+              covered = hit(front, cx, cy) || hit(front, wx, wy) || hit(front, wx + rw - 1, wy) ||
+                hit(front, wx, wy + rh - 1) || hit(front, wx + rw - 1, wy + rh - 1);
+            }
+            if (covered) continue;
             const rad = Math.max(9, Math.max(rw, rh) * 1.55);
             glowPool(cx, cy, rad, 255, 192, 86, haloAlpha);
             const pr = Math.max(2.5, Math.hypot(rw, rh) * 0.56);
@@ -1206,7 +1284,7 @@
           if (hit(it, wx, wy)) return it.pickId;
         } else {
           if (it.isPark) continue;
-          if (hit(it, wx, wy)) return it.id;
+          if (hit(it, wx, wy)) return it.pickId || it.id;
         }
       }
       return null;
@@ -1319,6 +1397,8 @@
         if (parts.fontana) drawnItems.push({ key: "fontana", id: "fontana", isSite: false, ...parts.fontana });
 
         const siteById = new Map(sites.map(s => [s.id, s]));
+        const stages = options?.stages || growth?.stages;
+
         for (const site of sites) {
           if (!site.stoji && !levels[site.id] && !parks?.[site.id]) {
             const pKey = `${site.id}/Site`;
@@ -1336,7 +1416,14 @@
           if (!lv) continue;
           const pKey = `${id}/${lv}/body`;
           if (parts[pKey]) {
-            drawnItems.push({ key: pKey, id, level: lv, isSite: false, ...parts[pKey] });
+            const site = siteById.get(id);
+            const buildStep = facilityStep(id, lv, stages?.[id] ?? site?.faza);
+            const raceAvailable = id === "TR" && (options?.raceOpen ?? buildStep >= 5);
+            // Once racing is available the body launches the track and its badge
+            // still offers construction. A standing garage always opens the 3D room.
+            const pickId = site && buildStep && id !== "GAR" && !raceAvailable && buildStep < BUILD_LIMIT[id]
+              ? "stavba/" + id : id;
+            drawnItems.push({ key: pKey, id, level: lv, isSite: false, ...parts[pKey], buildStep, pickId });
           }
         }
         for (const pid of ["P1", "P2", "P3"]) {
@@ -1375,23 +1462,13 @@
         drawnItems.sort((a, b) => (a.footY || a.z || 0) - (b.footY || b.z || 0) || (b.isSite ? 1 : 0) - (a.isSite ? 1 : 0) || a.key.localeCompare(b.key));
 
         // 1. Sequential low-RAM Stage A: Paint seasonal V0 wild island base, then release V0 reference before roads/parcels!
-        const stagesMap = options?.stages || growth?.stages || null;
-        const facilityInProgress = new Map();
-        if (stagesMap) {
-          for (const [fid, total] of Object.entries(FACILITY_STAGE_TOTALS)) {
-            const stVal = Number(stagesMap[fid]);
-            if (levels[fid] === 1 && Number.isInteger(stVal) && stVal > 0 && stVal < total && parts[`${fid}/Site`]?.file) {
-              facilityInProgress.set(fid, { stage: stVal, total, sitePart: parts[`${fid}/Site`] });
-            }
-          }
-        }
         const needBalon = Boolean(itemsObj.balon && shopItems.balon?.file);
         const parcelFiles = [...new Set([
           ...drawnItems.map(it => it.file).filter(Boolean),
           ...drawnItems.map(it => it.baseFile).filter(Boolean),
           ...(needBalon ? [shopItems.balon.file] : []),
           ...drawnItems.flatMap(it => it.homeFrame ? [HOME_GROUND, it.homeFrame.file] : []),
-          ...[...facilityInProgress.values()].map(v => v.sitePart.file),
+          ...(drawnItems.some(it => it.buildStep) ? [BUILD_KIT] : []),
         ])];
         // BOD 2 R2 P0-3: Release ALL static sprites (parcels/extensions/shop), tinted home cache & stale walker outfits
         // BEFORE decoding transient V0 (15.88 MiB) so peak bitmap RAM stays strictly < 65 MiB even with Shop open!
@@ -1437,8 +1514,7 @@
             if (it.file) list.push(it.file);
             if (it.baseFile) list.push(it.baseFile);
             if (it.homeFrame) list.push(HOME_GROUND, it.homeFrame.file);
-            const fip = !it.isSite && !it.isShop && facilityInProgress.get(it.id);
-            if (fip?.sitePart?.file) list.push(fip.sitePart.file);
+            if (it.buildStep) list.push(BUILD_KIT);
             return list;
           }))];
           const batchImgs = await Promise.all(batchFiles.map(f => picture2k(f, false)));
@@ -1454,20 +1530,12 @@
             if (!it.file) continue;
             let spr = imgByFile.get(it.file);
             if (!spr) continue;
-            const fip = !it.isSite && !it.isShop && facilityInProgress.get(it.id);
-            if (fip) {
-              drawFacilityStageOverlay(
-                sceneCtx, it.id, fip.stage, fip.total,
-                imgByFile.get(fip.sitePart.file), fip.sitePart, spr, it, effectiveNight > 0.5, season
-              );
-              continue;
-            }
             let tintedTmp = null;
             if (it.id === "06" && !it.isSite && homeColor) {
               spr = tintHome06(spr, homeColor, false);
               if (spr instanceof HTMLCanvasElement) tintedTmp = spr;
             }
-            drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it);
+            drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it, it.buildStep ? imgByFile.get(BUILD_KIT) : null);
             if (tintedTmp) { tintedTmp.width = 1; tintedTmp.height = 1; }
             if (it.homeFrame) drawHomeConstruction(sceneCtx, it, imgByFile, season);
           }
@@ -1516,7 +1584,8 @@
         };
 
         const streetKey = walker && options
-          ? JSON.stringify([revealed.segments.map(s => s.id), revealed.plazas.map(p => p.id), Object.keys(levels).sort()])
+          ? JSON.stringify([revealed.segments.map(s => s.id), revealed.plazas.map(p => p.id), Object.keys(levels).sort(),
+              drawnItems.filter(it => it.buildStep).map(it => [it.id, it.buildStep])])
           : null;
         if (streetKey) {
           if (streetCache?.key === streetKey) {
@@ -1524,7 +1593,7 @@
           } else {
             model.streets = MestoChodza.streets2K(
               revealed.segments, revealed.plazas, [],
-              (px, py) => pick(px, py, model), facades
+              (px, py) => pick(px, py, model)?.replace(/^stavba\//, ""), facades
             );
             streetCache = { key: streetKey, grid: model.streets };
           }
@@ -1581,8 +1650,9 @@
         }
       }
       for (const site of active.options?.staveniska || []) {
-        if (distinctGarage(site, active)) targets.set("stavba/" + site.id, siteAnchor(site));
-        else {
+        if (distinctGarage(site, active) || (site.id === "TR" && (active.options.raceOpen ?? site.faza >= 5))) {
+          targets.set("stavba/" + site.id, siteAnchor(site));
+        } else {
           const box = siteBounds(site);
           locate("stavba/" + site.id, box.x, box.y, box.w, box.h);
         }
