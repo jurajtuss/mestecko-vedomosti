@@ -1973,54 +1973,6 @@ const MestoKresba = (() => {
         }
       }
 
-      // 2b. Phase 7: 2 miniature Grand Prix race cars lapping TR's exact painted asphalt circuit (ONLY when TR stands!)
-      if(active.levels?.TR && !reducedMotion){
-        if(!MestoKresba._trLoop2K){
-          const rawLoop=[
-            [566,720],[620,756],[658,780],[666,800],[642,816],[596,814],
-            [540,786],[486,756],[444,726],[444,706],[480,684],[472,658],
-            [510,646],[566,644],[630,648],[668,662],[668,678],[630,682],
-            [572,682],[534,694],[536,710],[566,720]
-          ];
-          const wrapped=[rawLoop[rawLoop.length-2],...rawLoop,rawLoop[1]];
-          MestoKresba._trLoop2K=MestoChodza.catmullPoints(wrapped,8).slice(8,-8);
-        }
-        const loop=MestoKresba._trLoop2K;
-        const nPts=loop.length;
-        const cars=[
-          {period:16.5,phase:0.0,body:"#e6392a",stripe:"#fff4dc"},
-          {period:18.8,phase:0.48,body:"#2288eb",stripe:"#e6f6ff"}
-        ];
-        for(const car of cars){
-          const f=((time/car.period+car.phase)%1+1)%1;
-          const idxF=f*nPts;
-          const i0=Math.floor(idxF)%nPts, i1=(i0+1)%nPts, frac=idxF-Math.floor(idxF);
-          const cx=loop[i0][0]+(loop[i1][0]-loop[i0][0])*frac;
-          const cy=loop[i0][1]+(loop[i1][1]-loop[i0][1])*frac;
-          const ang=Math.atan2(loop[i1][1]-loop[i0][1],loop[i1][0]-loop[i0][0]);
-          c.save();
-          c.translate(cx,cy);
-          c.rotate(ang);
-          if(night){
-            c.save();c.globalCompositeOperation="screen";
-            const hg=c.createLinearGradient(4,0,26,0);
-            hg.addColorStop(0,"rgba(255,246,196,.68)");hg.addColorStop(1,"rgba(255,230,150,0)");
-            c.fillStyle=hg;
-            c.beginPath();c.moveTo(4,-2);c.lineTo(26,-6.5);c.lineTo(26,6.5);c.lineTo(4,2);c.closePath();c.fill();
-            c.restore();
-          }
-          // Soft contact shadow
-          c.fillStyle="rgba(18,18,22,.36)";
-          c.beginPath();c.ellipse(0,1.2,5.6,2.8,0,0,Math.PI*2);c.fill();
-          // Miniature sports car chassis + white cockpit dot
-          c.fillStyle=car.body;
-          c.beginPath();c.roundRect(-4.8,-2.4,9.6,4.8,2);c.fill();
-          c.fillStyle=car.stripe;
-          c.fillRect(-1.6,-1.2,3.4,2.4);
-          c.restore();
-        }
-      }
-
       // 3. Animated 1461-frame pedestrian with exact Y-sorted 1-bit overhang occlusion behind 2K buildings!
       if(walker && (dressed(m) || sheet))pedestrian(c,walker,m,active,view?.scale);
 

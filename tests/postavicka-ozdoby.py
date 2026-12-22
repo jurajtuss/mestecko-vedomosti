@@ -29,12 +29,11 @@ def shop(p, on):
 
 
 def inspect_map(p, full):
-    # All solid pixels of the flower bed and bench must be off the grid,
-    # including the ends of the diagonal bench and the curved flower bed.
+    # Keep the entire hit masks of the low decorations clear of the street.
     return p.evaluate("""full=>{
       const items=town.drawnItems.filter(o=>o.isShop);
-      const low=items.filter(o=>o.id==='zahon'||o.id==='lavicka');
-      if(items.length!==(full?9:6) || low.length!==2)throw Error('Missing shop items');
+      const low=items.filter(o=>['zahon','lavicka','fontana'].includes(o.id));
+      if(items.length!==(full?9:6) || low.length!==3)throw Error('Missing shop items');
       const step=MESTO_DATA.w/906;
       for(let i=0;i<town.streets.length;i++) if(town.streets[i]){
         const x=(i%906+.5)*step,y=(Math.floor(i/906)+.5)*step;
@@ -49,7 +48,7 @@ def inspect_map(p, full):
           throw Error('Bad stop '+item.id);
         walker.setStreets(town.streets);
         if(!walker.go(end.x,end.y,2))throw Error('No path to '+item.id);
-        const plaza=item.w<200 && item.h<110;
+        const plaza=item.id!=='fontana' && item.w<200 && item.h<110;
         for(let i=0;walker.pose().target;i++){
           if(i>(plaza?1200:8000))throw Error('Excessive detour to '+item.id);
           walker.advance(.025);
@@ -62,6 +61,45 @@ def inspect_map(p, full):
       }
       return [items.length,samples];
     }""", full)
+
+
+def fountain(browser, url, engine):
+    errors = []
+    save = base['v02']['profile'](0, 0, 0, 0, 0, 1)
+    p = base['scene'](browser, url, errors, save, (768, 1024))
+    p.evaluate("""()=>{
+        const draw=MestoKresba.draw;
+        window.beforeFountain=town.streets.slice();
+        MestoKresba.draw=function(...args){window.town=args[1];return draw.apply(this,args)};
+    }""")
+    for on in (True, False, True):
+        p.locator('#otvor-obchod').tap()
+        p.locator('[data-key=fontana]').tap()
+        p.wait_for_function("""on=>readSave().priebeh.ozdoby.fontana===on &&
+          game.metrics().usedWebPs.includes('shop/fontana.webp')===on &&
+          !document.querySelector('#ostrov canvas[aria-busy=true]')""", arg=on)
+        p.locator('#extra-close').tap()
+        p.wait_for_function("!document.querySelector('dialog[open]')")
+        assert p.evaluate("""on=>{
+          const save=readSave();
+          game.paint();
+          return platnyHernyStav(save,7) && save.priebeh.mince===97800 &&
+            town.streets.every((v,i)=>Boolean(v)===Boolean(beforeFountain[i])) &&
+            game.pick(1360,826)==='fontana' && game.pick(1477,767)!=='ozdoba/fontana' &&
+            (game.pick(1620,1139)==='ozdoba/fontana')===on;
+        }""", on), (engine,on)
+        if on:
+            tap(p,1620,1139)
+            assert p.evaluate("""()=>Math.hypot(pose().x-1620,pose().y-1097)<4 &&
+              document.querySelector('#ostrov-popis').textContent.includes('Malá fontána')"""), p.evaluate('pose()')
+            tap(p,1360,826)
+    p.reload(wait_until='domcontentloaded')
+    p.wait_for_function("""()=>window.aktivnyOstrov?.pick(1620,1139)==='ozdoba/fontana'""")
+    assert p.evaluate("""()=>{const s=K5Save.raw();return platnyHernyStav(s,7) &&
+      s.priebeh.mince===97800 && s.priebeh.ozdoby.fontana}""")
+    assert not errors, errors
+    print('PASS',engine,'promenade, fountain purchase, off/on, reload, v7',flush=True)
+    p.context.close()
 
 
 def test(browser, url, engine, night):
@@ -92,7 +130,7 @@ def test(browser, url, engine, night):
     assert p.evaluate("v04Free() && Math.hypot(pose().x-1465,pose().y-833)<45")
     counts = inspect_map(p, night)
     for key, x, y in [('zahon',1465,833), ('lavicka',1250,856), ('ovocny_strom',1176,776),
-                      ('socha',1230,755), ('fontana',1477,767), ('lampa',1299,743), ('lampa',1420,744)]:
+                      ('socha',1230,755), ('lampa',1299,743), ('lampa',1420,744)]:
         p.evaluate("fromPlaza()")
         tap(p, x, y)
         assert p.evaluate("""([key,x,y])=>{
@@ -155,6 +193,7 @@ if __name__ == '__main__':
                     executable_path=os.getenv('CHROMIUM_PATH'), args=['--no-sandbox','--disable-dev-shm-usage'])
                 b = kind.launch(**opts)
                 try:
+                    fountain(b,'http://127.0.0.1:%s/hra/index.html'%server.server_port,engine)
                     for night in (False, True):
                         test(b,'http://127.0.0.1:%s/hra/index.html'%server.server_port,engine,night)
                 finally:

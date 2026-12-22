@@ -84,6 +84,27 @@ def finish(p,errors):
     p.context.close()
 
 
+def track_overlay(p):
+    # Inspect the live layer with motion enabled, independently of the baked
+    # cars, lamps and gantries. Summer has no drifting seasonal particles.
+    return p.evaluate("""()=>{
+        const draw=MestoKresba.draw;
+        let town;
+        MestoKresba.draw=(ctx,model,...args)=>{town=model;return draw(ctx,model,...args)};
+        try{aktivnyOstrov.paint()}finally{MestoKresba.draw=draw}
+        const tr=town.facades.get('TR'),c=document.createElement('canvas');
+        c.width=tr.w;c.height=tr.h;
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        ctx.translate(-tr.x,-tr.y);
+        for(const t of [0,2.4,5,8.25,11,14,16.5,18.8]){
+            ctx.clearRect(tr.x,tr.y,tr.w,tr.h);
+            draw(ctx,town,t,false,null);
+            if(ctx.getImageData(0,0,tr.w,tr.h).data.some(v=>v))return t;
+        }
+        return null;
+    }""")
+
+
 def badge(p, key):
     return p.evaluate("""key=>{
         const o=aktivnyOstrov,g=o.geometry(),label=o.siteLabelFor(key);
@@ -97,6 +118,8 @@ def badge(p, key):
 def taps(browser):
     for steps,level in [(10,n) for n in range(1,6)]+[(5,1),(9,5)]:
         p,errors=town(browser,steps,level,390,844,night=level==3,garage=7 if steps==9 else 10)
+        overlay = track_overlay(p)
+        assert overlay is None, ('Unexpected moving layer on TR',steps,level,overlay)
         # Observe which map target received each pointer sequence, before opening the scene.
         # With navigation intercepted, a transient title would resize the map between
         # taps. Keep this sampling viewport stable. The real entries below run unmodified.

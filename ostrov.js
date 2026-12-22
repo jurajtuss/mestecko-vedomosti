@@ -15,8 +15,8 @@
   const { w, h, objects, parts, main } = data;
   const extensions = data.extensions || {};
   const shopItems = data.shop || {};
-  const SQUARE_ITEMS = ["ovocny_strom", "socha", "lampa", "fontana", "zahon", "lavicka"];
-  const SHOP_STATIC_ORDER = ["raketa", "lanovka", "plaz", ...SQUARE_ITEMS];
+  const SQUARE_ITEMS = ["ovocny_strom", "socha", "lampa", "zahon", "lavicka"];
+  const SHOP_STATIC_ORDER = ["raketa", "lanovka", "plaz", "fontana", ...SQUARE_ITEMS];
   const pilotSet = new Set(data.pilotIds || ["06", "01", "05", "GAR", "TR"]);
   const orderedKeys = [...main, ...Object.keys(data.neighbor || {})];
   const publicNames = { fontana: "Fontána" };
@@ -820,6 +820,11 @@
         // Warm cabin light on harbor crane + docked cargo ship bridge
         glowPool(it.x + it.w * 0.24, it.y + it.h * 0.48, 36, 255, 214, 128, 0.45 * lampStrength);
         if (it.progress >= 7) glowPool(it.x + it.w * 0.76, it.y + it.h * 0.50, 44, 255, 224, 142, 0.52 * lampStrength);
+        continue;
+      }
+      if (it.isShop && it.id === "fontana") {
+        // The small pool lights its own rim on the promenade.
+        glowPool(it.x + it.w * .47, it.y + it.h * .57, 17, 118, 224, 255, .22 * lampStrength);
         continue;
       }
       if (it.id === "fontana") {

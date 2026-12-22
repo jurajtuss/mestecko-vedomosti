@@ -154,6 +154,8 @@ def motion(p, engine):
     tap(p, 1326, 890)
     p.wait_for_function("Math.abs(pose().x-1326)<3 && !pose().target")
     p.emulate_media(reduced_motion='no-preference')
+    # WebKit can deliver the preference change after the next tap.
+    p.wait_for_function("!matchMedia('(prefers-reduced-motion: reduce)').matches && game.metrics().fpsSamples>=2")
     tap(p, 1394, 890)
     p.wait_for_function("pose().walking && pose().facing===1 && pose().x>1333")
     tap(p)
@@ -204,11 +206,12 @@ def test(browser, url, engine):
           return !w.target && Math.abs(w.x-f.cx)<6 && Math.abs(w.y-f.cy)>f.basinRy &&
                  Math.abs(w.y-f.cy)<f.outerRy}"""), p.evaluate("pose()")
         if night:
-            tap(p, 1477, 766)
-            # Stop just in front of the purchased basin, not inside its old anchor.
+            tap(p, 1620, 1139)
+            # The purchased basin is across the south promenade from house 27.
             assert p.evaluate("""()=>{
               const {x,y}=pose(),b=town.facades.get('ozdoba/fontana');
-              return Math.abs(x-b.anchor[0])<12 && y>=b.footY && y<b.footY+4 && !town.wallHit(b,x,y);
+              return game.pick(1620,1139)==='ozdoba/fontana' && Math.hypot(x-1620,y-1097)<4 &&
+                !town.wallHit(b,x,y) && MestoKresba.visibleStop(town,x,y);
             }"""), p.evaluate('pose()')
         gate(p, engine, 'dom-l5-noc' if night else 'dom-l5-den')
         roofs(p)
