@@ -78,6 +78,8 @@
   }
 
   function source2k(relPath) {
+    const revisionId = data.parcelRevisions?.[relPath];
+    if (revisionId) return assetRoot2k() + relPath + "?v=" + revisionId;
     const revision = /^parcels\/F[1-4]_Site\.webp$/.test(relPath) ? "?v=vlna2-v02" : "";
     return assetRoot2k() + relPath + revision;
   }
@@ -949,7 +951,7 @@
     return ids;
   }
 
-  function resolveRevealedRoads(activeIds) {
+  function resolveRevealedRoads(activeIds, garageBuilt) {
     const nonHome = [...activeIds].some(id => id !== "06");
     if (!nonHome) return { segments: [], plazas: [] };
     const roads = data.roads?.segments || [];
@@ -970,6 +972,12 @@
     if (visible.has("north_link_07") || visible.has("north_cross_ne")) visible.add("north_front_east");
 
     const segments = roads.filter(s => visible.has(s.id));
+    // At the site the original spur is open. Once the garage stands there,
+    // lead the walker round its east wall to the forecourt, away from the roof.
+    const spur = segments.findIndex(s => s.id === "gar_spur");
+    if (garageBuilt && spur >= 0) {
+      segments[spur] = { ...segments[spur], pts: [[672,945], [683,985], [692,1025], [680,1038], [645,1044]] };
+    }
     const plazas = (data.roads?.plazas || []).filter(p =>
       owned(p) || (p.id === "west_roundabout" && visible.has("west_roundabout_to_north"))
     );
@@ -1396,7 +1404,7 @@
     }
 
     // Strip-based progressive road compositing (ZERO full 2K scratch canvas -> peaks at ~2.76 MiB!)
-    function drawProgressiveRoadsStrips(v1Img, revealed) {
+    function drawProgressiveRoadsStrips(v1Img, revealed, levels) {
       const [vx, vy, vw, vh] = data.roadsDeltaRect || [0, 0, w, h];
       const STRIP_H = 256;
       const PAD = 16;
@@ -1473,9 +1481,31 @@
         sceneCtx.drawImage(roadStrip, 0, padTop, vw, sh, vx, sy0, vw, sh);
       }
 
-      // Immediately release strip buffers back to 1x1 (0 MiB steady-state!)
+      // V1 has holes along the old cutouts. Keep only a tiny sample of
+      // the current season's south lane, including its kerb, for the joins.
       roadStrip.width = 1; roadStrip.height = 1;
       roadMaskStrip.width = 1; roadMaskStrip.height = 1;
+      if (levels.GAR || levels.TR) {
+        roadStrip.width = 76; roadStrip.height = 24;
+        roadStripCtx.drawImage(v1Img, 899 - vx, 971 - vy, 76, 24, 0, 0, 76, 24);
+        if (levels.TR) joinPaving(692, 746, 0.55, 73, 52);
+        if (levels.GAR) {
+          joinPaving(684, 989, 1.34, 41, 0);
+          if (revealed.segments.some(s => s.id === "sw_promenade")) {
+            joinPaving(707, 1060, -1.97, 26, 0);
+          }
+        }
+      }
+    }
+
+    function joinPaving(x, y, angle, length, kerb) {
+      sceneCtx.save();
+      sceneCtx.translate(x, y);
+      sceneCtx.rotate(angle);
+      if (kerb) sceneCtx.drawImage(roadStrip, 0, 0, kerb, 24, 0, -12, kerb, 24);
+      // Stop the raised kerb at the junction, leaving a continuous surface.
+      if (kerb < length) sceneCtx.drawImage(roadStrip, kerb, 6, length - kerb, 16, kerb, -10, length - kerb, 20);
+      sceneCtx.restore();
     }
 
     // Retain only the pixels behind 06 and the few sprites crossing its bounds.
@@ -1562,7 +1592,7 @@
         const levels = { ...(requested || {}) };
         const sites = options?.staveniska || [];
         const activeIds = collectActiveRoadIds(levels, parks, growth, options);
-        const revealed = resolveRevealedRoads(activeIds);
+        const revealed = resolveRevealedRoads(activeIds, levels.GAR);
 
         // Unified draw list (landmarks + buildings + parks + extensions + shop map items + sites) sorted by footY!
         const drawnItems = [];
@@ -1681,7 +1711,7 @@
           const v1File = season === "leto" ? "V1_roads_delta.webp" : `V1_roads_delta_${season}.webp`;
           let v1Img = await sceneImage(v1File);
           if (tick !== version) return;
-          drawProgressiveRoadsStrips(v1Img, revealed);
+          drawProgressiveRoadsStrips(v1Img, revealed, levels);
           v1Img = null;
         }
 
@@ -1726,10 +1756,12 @@
               if (spr instanceof HTMLCanvasElement) tintedTmp = spr;
             }
             drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it, it.buildStep ? imgByFile.get(BUILD_KIT) : null);
+            if (it.id === "GAR" && !it.isSite) joinPaving(655, 1043, -0.16, 43, 26);
             if (tintedTmp) { tintedTmp.width = 1; tintedTmp.height = 1; }
             if (it.homeFrame) drawHomeConstruction(sceneCtx, it, imgByFile, season);
           }
         }
+        roadStrip.width = 1; roadStrip.height = 1;
         releaseSeasonBuf();
         // Keep ONLY animated floating hot-air balloon cached live (0.05 MiB) when owned!
         const balonImg = needBalon ? await picture2k(shopItems.balon.file, true) : null;
