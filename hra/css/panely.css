@@ -101,7 +101,7 @@
 /* Keep the balance and the illustrated categories readable down to 320px. */
 #mesto-dialog .market-categories {
   gap:.25rem;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr);
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr);
 }
 #mesto-dialog .palette .market-original {min-width:44px;height:auto;min-height:44px;}
 #mesto-dialog .market-categories button {font-size:clamp(.78rem,2.7vw,.92rem);padding-inline:.05rem;hyphens:none;}
