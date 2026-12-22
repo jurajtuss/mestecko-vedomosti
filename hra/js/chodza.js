@@ -486,5 +486,50 @@ const MestoChodza = (() => {
     return { setStreets, go, advance, settle, greet, finishWave, pose, debugPath };
   }
 
-  return { streets, streets2K, create, behindRoof, scaleAt, origin, catmullPoints };
+  function isWalkable(grid, x, y) {
+    return Boolean(grid && x >= 0 && x < W && y >= 0 && y < H && grid[idAt(x, y)]);
+  }
+
+  function nearestPoint(grid, x, y, radius = 120, canStop) {
+    if (!grid) return null;
+    const id = nearest(grid, x, y, radius * kScale, canStop);
+    return id < 0 ? null : point(id);
+  }
+
+  function findPath(grid, sx, sy, tx, ty, radius = 48, canStop) {
+    if (!grid || !isWalkable(grid, sx, sy)) return null;
+    const end = nearest(grid, tx, ty, radius * kScale, canStop);
+    if (end < 0) return null;
+    const start = idAt(sx, sy);
+    if (start === end) return null;
+    const via = flood(grid, start);
+    if (!via[end]) return null;
+    const route = [];
+    for (let id = end; id !== start; id -= offsets[via[id] - 1]) route.push(id);
+    route.push(start);
+    const pts = corners(grid, route.reverse());
+    return pts.length >= 2 ? pts : null;
+  }
+
+  function sampleStops(grid, canStop, step = 6) {
+    if (!grid) return [];
+    const out = [];
+    for (let r = 2; r < rows - 2; r += step) {
+      for (let k = 2; k < cols - 2; k += step) {
+        const id = r * cols + k;
+        if (!grid[id]) continue;
+        // Prefer interior sidewalk cells (all 4 cardinal neighbors open) so residents stay cleanly off curbs.
+        if (!grid[id - 1] || !grid[id + 1] || !grid[id - cols] || !grid[id + cols]) continue;
+        const pt = point(id);
+        if (canStop && !canStop(pt[0], pt[1])) continue;
+        out.push(pt);
+      }
+    }
+    return out;
+  }
+
+  return {
+    streets, streets2K, create, behindRoof, scaleAt, origin, catmullPoints,
+    isWalkable, nearestPoint, findPath, sampleStops, cycle, depth,
+  };
 })();

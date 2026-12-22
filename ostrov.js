@@ -988,6 +988,7 @@
     const ctx = canvas.getContext("2d", { alpha: false });
     const pointers = new Map();
     const walker = fit === "cover" ? MestoChodza.create() : null;
+    const crowd = fit === "cover" && typeof MestoObyvatelia !== "undefined" ? MestoObyvatelia.create() : null;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
     let zoom = 1, x = w / 2, y = h / 2, moved = false, pinch = null, initial = null, drag = null;
@@ -1117,7 +1118,7 @@
         if (motion.matches && !document.hidden) onMotionChange();
         return;
       }
-      if (!previous || now - previous >= 15) {
+      if (!previous || now - previous >= 12) {
         const dt = previous ? Math.min(100, now - previous) / 1000 : 0;
         if (previous && now > previous) {
           fpsRing.push(1000 / (now - previous));
@@ -1125,11 +1126,12 @@
         }
         clock += dt; previous = now;
         const pose = walker?.pose();
-        if (screen === "hra" && (pose?.target || pose?.turning || pose?.wave != null) &&
-          !document.body.classList.contains("math-open") && !document.querySelector("dialog[open]")) {
-          walker?.advance(dt);
+        const uiBusy = document.body.classList.contains("math-open") || Boolean(document.querySelector("dialog[open]"));
+        if (screen === "hra" && !uiBusy) {
+          if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
+          if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
         }
-        if (dirty || now - lastPaintAt >= 12) paint();
+        if (dirty || now - lastPaintAt >= 11) paint(now);
       }
       frame = requestAnimationFrame(animate);
     }
@@ -1138,7 +1140,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) walker?.settle();
+      if (motion.matches) { walker?.settle(); crowd?.settle(); }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1229,14 +1231,14 @@
       return badge;
     }
 
-    function paint() {
+    function paint(at) {
       // The visible canvas already holds the last complete frame. Never copy a
       // half-baked terrain, even on a resize, a manual paint or a late load.
       if (baking) return;
       const { rect, cw, ch, base } = geometry();
       if (!base) return;
       dirty = false;
-      lastPaintAt = performance.now();
+      lastPaintAt = typeof at === "number" ? at : performance.now();
       const cover = Math.max(cw / w, ch / h);
       if (automaticView) {
         if (fit === "cover" && (screen === "jazyk" || screen === "vek")) {
@@ -1298,7 +1300,7 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view);
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses());
           ctx.restore();
         }
       } else {
@@ -1829,6 +1831,14 @@
           if (tick !== version) return;
           if (!ready && active?.options) throw new Error("Nepodarilo sa načítať oblečenie postavičky.");
           walker.setStreets(model.streets, (px, py) => MestoKresba.visibleStop(model, px, py));
+          if (crowd) {
+            const want = MestoObyvatelia.targetCount(levels, model.night);
+            if (want > 0 && MestoKresba.loadResidents) {
+              await MestoKresba.loadResidents();
+              if (tick !== version) return;
+            }
+            crowd.setStreets(model.streets, want, (px, py) => MestoKresba.visibleStop(model, px, py), model.night, motion.matches);
+          }
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {
@@ -2078,6 +2088,7 @@
         minFps,
         walkerPose: walker?.pose() || null,
         walkerPath: walker?.debugPath?.() || [],
+        crowdPoses: crowd?.poses() || [],
       };
     }
 
@@ -2092,6 +2103,7 @@
       metrics,
       resetPeakRam,
       walkTo,
+      isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
       siteLabelFor: id => {
         const site = active?.options?.staveniska?.find(s => s.id === id);
         if (!site) return null;
