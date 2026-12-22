@@ -2016,11 +2016,11 @@ const MestoKresba = (() => {
         c.save();c.globalCompositeOperation="screen";
         for(let i=0;i<5;i++){
           const ph=(time*2.1+i*0.37)%1;
-          const dx=Math.sin(i*2.4)*6.5*ph;
-          const dy=-11*Math.sin(ph*Math.PI)-2;
+          const dx=Math.sin(i*2.4)*sf.w*.095*ph;
+          const dy=-sf.h*(.22*Math.sin(ph*Math.PI)+.04);
           const al=Math.sin(ph*Math.PI)*(night?0.45:0.75);
           c.fillStyle=`rgba(232,252,255,${al.toFixed(3)})`;
-          c.beginPath();c.arc(sx+dx,sy+dy,1.15,0,Math.PI*2);c.fill();
+          c.beginPath();c.arc(sx+dx,sy+dy,sf.w*.017,0,Math.PI*2);c.fill();
         }
         c.restore();
       }

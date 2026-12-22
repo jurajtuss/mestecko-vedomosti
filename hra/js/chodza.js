@@ -134,7 +134,7 @@ const MestoChodza = (() => {
 
   // First solid rows relative to the 2K shop sprites. A canopy, a lamp
   // post and the upper part of a statue can overhang the lane behind them.
-  const baseRows = { ovocny_strom: 51, socha: 44, lampa: 84, fontana: 13 };
+  const baseRows = { ovocny_strom: 51, socha: 44, lampa: 84 };
   function blockShopBase(open, item, hit) {
     const top = item.y + (baseRows[item.id] || 0);
     const minX = Math.max(0, Math.floor((item.x - 3) / cell));
@@ -212,17 +212,24 @@ const MestoChodza = (() => {
       g.fill();
     }
 
-    // 4. Strictly carve out non-walkable obstacles: fountain basin & western roundabout inner tree!
+    // 4. Cut the solid islands after all incoming roads have been joined.
     g.globalCompositeOperation = "destination-out";
     g.beginPath();
     g.ellipse(fnt.cx, fnt.cy, fnt.basinRx + 6, fnt.basinRy + 6, 0, 0, Math.PI * 2);
     g.fill();
 
+    const fountain = fixtures?.find(it => it.isShop && it.id === "fontana");
     for (const pl of revealedPlazas || []) {
       if (pl.inner_tree) {
         // Carve center tree island so character walks cleanly around the ring, NEVER through the trunk!
         g.beginPath();
         g.ellipse(pl.cx, pl.cy, 24, 15, 0, 0, Math.PI * 2);
+        g.fill();
+      } else if (pl.id === "std_entry_pad" && fountain) {
+        // Leave room for the character's feet on either side of the rim.
+        // With the decoration off, the whole paved circle is walkable again.
+        g.beginPath();
+        g.ellipse(pl.cx, pl.cy, fountain.w / 2 + 6, fountain.h / 2 + 2, 0, 0, Math.PI * 2);
         g.fill();
       }
     }

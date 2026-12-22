@@ -823,8 +823,8 @@
         continue;
       }
       if (it.isShop && it.id === "fontana") {
-        // The small pool lights its own rim on the promenade.
-        glowPool(it.x + it.w * .47, it.y + it.h * .57, 17, 118, 224, 255, .22 * lampStrength);
+        // Scale the pool of light to the small basin by the football field.
+        glowPool(it.x + it.w * .47, it.y + it.h * .57, it.w * .25, 118, 224, 255, .22 * lampStrength);
         continue;
       }
       if (it.id === "fontana") {

@@ -206,13 +206,16 @@ def test(browser, url, engine):
           return !w.target && Math.abs(w.x-f.cx)<6 && Math.abs(w.y-f.cy)>f.basinRy &&
                  Math.abs(w.y-f.cy)<f.outerRy}"""), p.evaluate("pose()")
         if night:
-            tap(p, 1620, 1139)
-            # The purchased basin is across the south promenade from house 27.
+            # The eastern circle is outside the initial portrait viewport.
+            p.evaluate("()=>{game.panBy(2085-game.geometry().x,0);game.paint()}")
+            tap(p, 2085, 956)
+            # The shop fountain is approached on the paved ring by the stadium.
             assert p.evaluate("""()=>{
               const {x,y}=pose(),b=town.facades.get('ozdoba/fontana');
-              return game.pick(1620,1139)==='ozdoba/fontana' && Math.hypot(x-1620,y-1097)<4 &&
+              return game.pick(2085,956)==='ozdoba/fontana' && Math.hypot(x-2052,y-956)<4 &&
                 !town.wallHit(b,x,y) && MestoKresba.visibleStop(town,x,y);
             }"""), p.evaluate('pose()')
+            p.evaluate("game.reset()")
         gate(p, engine, 'dom-l5-noc' if night else 'dom-l5-den')
         roofs(p)
         checked = routes(p)

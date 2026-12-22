@@ -63,6 +63,37 @@ def inspect_map(p, full):
     }""", full)
 
 
+def roundabout(p):
+    # Cross the circle in both directions on four axes. Check the actual gait
+    # between corners too, as a clear destination alone cannot prove a detour.
+    return p.evaluate("""()=>{
+        const item=town.facades.get('ozdoba/fontana');
+        const {cx,cy}=town.revealedPlazas.find(pl=>pl.id==='std_entry_pad');
+        const step=MESTO_DATA.w/906;
+        const open=(x,y)=>town.streets[Math.floor(y/step)*906+Math.floor(x/step)];
+        if(game.pick(cx,cy)!==item.pickId || open(cx,cy))throw Error('Missing solid fountain');
+        let samples=0;
+        for(let i=0;i<8;i++){
+            const angle=i*Math.PI/4, dx=34*Math.cos(angle), dy=22*Math.sin(angle);
+            const walker=MestoChodza.create();
+            walker.setStreets(town.streets);
+            if(!walker.go(cx-dx,cy-dy,2))throw Error('Disconnected approach '+i);
+            walker.settle();
+            if(!walker.go(cx+dx,cy+dy,2))throw Error('Blocked exit '+i);
+            for(let n=0;walker.pose().target;n++){
+                if(n>600)throw Error('Excessive detour '+i);
+                walker.advance(.025);
+                const {x,y}=walker.pose();
+                if(!open(x,y) || town.wallHit(item,x,y) ||
+                   ((x-cx)/24)**2+((y-cy)/14)**2<1 || Math.hypot(x-cx,y-cy)>43)
+                    throw Error('Invalid crossing '+[i,x,y]);
+                samples++;
+            }
+        }
+        return samples;
+    }""")
+
+
 def fountain(browser, url, engine):
     errors = []
     save = base['v02']['profile'](0, 0, 0, 0, 0, 1)
@@ -71,8 +102,11 @@ def fountain(browser, url, engine):
         const draw=MestoKresba.draw;
         window.beforeFountain=town.streets.slice();
         MestoKresba.draw=function(...args){window.town=args[1];return draw.apply(this,args)};
+        game.changeZoom(5);
+        const g=game.geometry();game.panBy(2085-g.x,956-g.y);game.paint();
     }""")
-    for on in (True, False, True):
+
+    def toggle(on):
         p.locator('#otvor-obchod').tap()
         p.locator('[data-key=fontana]').tap()
         p.wait_for_function("""on=>readSave().priebeh.ozdoby.fontana===on &&
@@ -83,22 +117,61 @@ def fountain(browser, url, engine):
         assert p.evaluate("""on=>{
           const save=readSave();
           game.paint();
+          const w=pose(),step=MESTO_DATA.w/906;
           return platnyHernyStav(save,7) && save.priebeh.mince===97800 &&
-            town.streets.every((v,i)=>Boolean(v)===Boolean(beforeFountain[i])) &&
+            !!town.streets[Math.floor(w.y/step)*906+Math.floor(w.x/step)] &&
+            town.streets.every((v,i)=>Boolean(v)===Boolean(beforeFountain[i]) ||
+              (on && !v && Math.hypot((i%906+.5)*step-2085,(Math.floor(i/906)+.5)*step-956)<30)) &&
             game.pick(1360,826)==='fontana' && game.pick(1477,767)!=='ozdoba/fontana' &&
-            (game.pick(1620,1139)==='ozdoba/fontana')===on;
+            game.pick(1620,1139)!=='ozdoba/fontana' && (game.pick(2085,956)==='ozdoba/fontana')===on;
         }""", on), (engine,on)
-        if on:
-            tap(p,1620,1139)
-            assert p.evaluate("""()=>Math.hypot(pose().x-1620,pose().y-1097)<4 &&
-              document.querySelector('#ostrov-popis').textContent.includes('Malá fontána')"""), p.evaluate('pose()')
-            tap(p,1360,826)
+
+    # Purchase under the character. It must move to free paving immediately.
+    tap(p,2085,956)
+    assert p.evaluate("Math.hypot(pose().x-2085,pose().y-956)<3")
+    toggle(True)
+    assert p.evaluate("Math.hypot(pose().x-2085,pose().y-956)<40")
+    count = roundabout(p)
+    tap(p,2119,956)
+    tap(p,2085,956)
+    assert p.evaluate("""()=>Math.hypot(pose().x-2052,pose().y-956)<4 &&
+        document.querySelector('#ostrov-popis').textContent.includes('Malá fontána')"""), p.evaluate('pose()')
+    toggle(False)
+    tap(p,2085,956)
+    assert p.evaluate("Math.hypot(pose().x-2085,pose().y-956)<3")
+    # Start a direct crossing, switch the fountain on and keep the original destination.
+    tap(p,2051,956)
+    p.emulate_media(reduced_motion='no-preference')
+    p.wait_for_function("!matchMedia('(prefers-reduced-motion: reduce)').matches && game.metrics().fpsSamples>=2")
+    tap(p,2119,956)
+    p.wait_for_function('pose().walking')
+    target, route = p.evaluate('[pose().target,game.metrics().walkerPath]')
+    assert len(route)==2 and abs(target[0]-2119)<3, (target,route)
+    toggle(True)
+    assert p.evaluate('pose().target') == target and p.evaluate('game.metrics().walkerPath') != route
+    p.evaluate("""()=>{
+      window.crossing={frames:0,around:false,inside:false};
+      function tick(){
+        const {x,y,target}=pose();
+        if(town.wallHit(town.facades.get('ozdoba/fontana'),x,y) ||
+          ((x-2085)/24)**2+((y-956)/14)**2<1)crossing.inside=true;
+        if(Math.abs(x-2085)<5 && Math.abs(y-956)>14)crossing.around=true;
+        crossing.frames++;
+        if(target)requestAnimationFrame(tick);
+      }
+      tick();
+    }""")
+    p.wait_for_function('!pose().target',timeout=20000)
+    assert p.evaluate("""t=>crossing.around && !crossing.inside &&
+        Math.hypot(pose().x-t[0],pose().y-t[1])<.01""",target), p.evaluate('crossing')
+    frames = p.evaluate('crossing.frames')
     p.reload(wait_until='domcontentloaded')
-    p.wait_for_function("""()=>window.aktivnyOstrov?.pick(1620,1139)==='ozdoba/fontana'""")
+    p.wait_for_function("""()=>window.aktivnyOstrov?.pick(2085,956)==='ozdoba/fontana'""")
     assert p.evaluate("""()=>{const s=K5Save.raw();return platnyHernyStav(s,7) &&
       s.priebeh.mince===97800 && s.priebeh.ozdoby.fontana}""")
     assert not errors, errors
-    print('PASS',engine,'promenade, fountain purchase, off/on, reload, v7',flush=True)
+    print('PASS',engine,'stadium circle, 8 crossings',count,'samples, mid-walk',frames,
+          'frames, purchase, off/on, reload, v7',flush=True)
     p.context.close()
 
 
@@ -129,6 +202,8 @@ def test(browser, url, engine, night):
     shop(p, True)
     assert p.evaluate("v04Free() && Math.hypot(pose().x-1465,pose().y-833)<45")
     counts = inspect_map(p, night)
+    if night:
+        print('Winter circle, 8 crossings',roundabout(p),'samples',flush=True)
     for key, x, y in [('zahon',1465,833), ('lavicka',1250,856), ('ovocny_strom',1176,776),
                       ('socha',1230,755), ('lampa',1299,743), ('lampa',1420,744)]:
         p.evaluate("fromPlaza()")
