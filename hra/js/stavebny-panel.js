@@ -604,7 +604,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const garage=vetva==="auto"&&MestoGarazL1.showConstruction();
     panel.show("school",()=>{
       clearTimeout(timer);subject=null;selection=null;
-      if(fromRace)location.replace("../preteky/index.html?v=vlna1-go-20261221");
+      if(fromRace)location.replace("../preteky/index.html?v=vlna3-h06-1");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     render();

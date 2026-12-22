@@ -87,7 +87,7 @@ def shop(p):
 
 # Observe actual map paints. Pixel reads, screenshot capture and reduced motion
 # belong to a separate pass so they cannot bias the real-time measurements.
-START = """()=>{
+START = """(manual=false)=>{
   const game=aktivnyOstrov,draw=MestoKresba.draw,shop=document.querySelector('#mesto-dialog');
   game.resetPeakRam();
   const frames=[],raf=[];
@@ -101,7 +101,8 @@ START = """()=>{
   }
   id=requestAnimationFrame(tick);
   MestoKresba.draw=function(...args){
-    if(!shop.open)throw Error('Shop closed during sample');
+    if(!shop.open && !manual)throw Error('Shop closed during sample');
+    if(!shop.open)return draw.apply(this,args);
     painted=true;
     return draw.apply(this,args);
   };

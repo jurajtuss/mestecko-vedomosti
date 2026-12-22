@@ -99,9 +99,12 @@
 [data-prvy-dom=""] #otazkovy-dialog .volba-potvrdit {min-height:44px;}
 
 /* Keep the balance and the illustrated categories readable down to 320px. */
-#mesto-dialog .market-categories {gap:.27rem;}
+#mesto-dialog .market-categories {
+  gap:.25rem;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr);
+}
 #mesto-dialog .palette .market-original {min-width:44px;height:auto;min-height:44px;}
-#mesto-dialog .market-categories button {font-size:clamp(.78rem,2.7vw,.92rem);hyphens:auto;}
+#mesto-dialog .market-categories button {font-size:clamp(.78rem,2.7vw,.92rem);padding-inline:.05rem;hyphens:none;}
 #mesto-dialog .market-categories button[aria-pressed=true] {
   background:#e2f0db;
   box-shadow:inset 0 0 0 2px #246656, inset 0 -5px #ebc477;

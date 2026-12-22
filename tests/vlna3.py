@@ -1,6 +1,7 @@
 """Wave 3. Local HTTP and isolated v7 storage. No production data.
 BROWSERS=chromium,webkit V3_CASES=home,paths,race,football,industry python3 tests/vlna3.py
 Optional navigation stress test: BROWSERS=webkit V3_CASES=race_early python3 tests/vlna3.py
+Partial factory routes, shop tabs and race links: V3_CASES=roads,categories,race_links python3 tests/vlna3.py
 """
 import functools
 from http.server import ThreadingHTTPServer
@@ -113,6 +114,8 @@ def bonus_choices(p):
               const copy=uvodDomu[lang].bonusHint;
               return !!copy && info.textContent===copy && info.clientHeight>0 &&
                 panel.getBoundingClientRect().top>=dock.bottom &&
+                (innerWidth<innerHeight || document.getElementById('uvitanie-zacat').offsetTop===
+                  document.getElementById('uvitanie-byvat').offsetTop) &&
                 info.scrollWidth<=info.clientWidth+1 && info.scrollHeight<=info.clientHeight+1 &&
                 ['uvitanie-zacat','uvitanie-byvat'].every(id=>{
                   const b=document.getElementById(id);
@@ -120,6 +123,8 @@ def bonus_choices(p):
                   return height>=44 && width>=44 && b===document.elementFromPoint(x+width/2,y+height/2);
                 });
             }""",lang),(lang,dims,p.inner_text('#uvitanie-dom'))
+            if os.getenv('R2_SHOTS') and lang=='sk' and dims==(568,320) and p.context.browser.browser_type.name=='webkit':
+                p.screenshot(path=str(Path(os.environ['R2_SHOTS'])/'H03_Na_sirku.png'))
     print('H03 7 languages, hint and both choices, 4 layouts without overlap',flush=True)
 
 
@@ -223,6 +228,78 @@ def home(b):
     p.close()
 
 
+def roads(b):
+    maps=runpy.run_path(str(ROOT / 'tests/postavicka-mapa.py'))
+    for level in range(1,5):
+        state=maps['v02']['profile'](0,0,0,level*3,0,7)
+        if level==2:
+            state['priebeh']['ozdoby'].update(zahon=True,lavicka=True)
+        p=maps['scene'](b,base+'hra/index.html',errors,state,(1100,900))
+        p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+        target='F'+str(level)
+        stats=p.evaluate("""id=>{
+          const m=game.metrics(),roads=m.revealedRoads;
+          if(!m.activeParcels.some(x=>x.startsWith(id+'/1/')) ||
+             !['east_boulevard','ne_harbor_drop','ne_factory_connector','ne_factory_spine'].every(x=>roads.includes(x)) ||
+             roads.includes('lanovka_mountain_road') || roads.includes('north_skyline_10'))
+            throw Error(JSON.stringify([id,roads,m.activeParcels]));
+          const walker=MestoChodza.create(),step=MESTO_DATA.w/906,f=MESTO_DATA.fountain;
+          walker.setStreets(town.streets);
+          const anchor=MESTO_DATA.objects[id].anchor;
+          let samples=0;
+          for(const pt of [anchor,[1360,898]]){
+            if(!walker.go(...pt,95,(x,y)=>MestoKresba.visibleStop(town,x,y)))throw Error('No route to '+pt);
+            while(walker.pose().target){
+              if(++samples>20000)throw Error('Stalled '+id);
+              walker.advance(1/40);
+              const {x,y}=walker.pose();
+              if(!town.streets[Math.floor(y/step)*906+Math.floor(x/step)] ||
+                 Math.hypot((x-f.cx)/f.basinRx,(y-f.cy)/f.basinRy)<1)throw Error('Off road '+[x,y]);
+            }
+            if(Math.hypot(walker.pose().x-pt[0],walker.pose().y-pt[1])>95*MESTO_DATA.w/1672)
+              throw Error('Wrong stop '+pt);
+          }
+          game.walkTo(...anchor,id);
+          return {samples,segments:roads.length,distance:Math.hypot(pose().x-anchor[0],pose().y-anchor[1])};
+        }""",target)
+        print(target,json.dumps(stats),flush=True)
+        assert stats['samples'] and stats['distance']<95*2720/1672
+        if os.getenv('R2_SHOTS') and level==1 and b.browser_type.name=='chromium':
+            p.evaluate("""()=>{game.changeZoom(.90/game.geometry().s);
+              const g=game.geometry();game.panBy(1700-g.x,663-g.y);game.paint()}""")
+            p.locator('#ostrov canvas').screenshot(path=str(Path(os.environ['R2_SHOTS'])/'R2_Cesta_k_tovarni.png'),scale='css')
+        assert p.evaluate('platnyHernyStav(readSave(),7)')
+        p.close()
+
+
+def categories(b):
+    v6=runpy.run_path(str(ROOT / 'tests/vlna2-v06.py'))
+    nav='.market-categories button'
+    for lang in v6['LANGS']:
+        p=v6['visit'](b,base+'hra/index.html',errors,lang,True)
+        p.tap('#otvor-obchod')
+        for dims in [PHONE,*v6['SIZES']]:
+            v6['rotate'](p,dims)
+            v6['check'](p,nav)
+            labels=p.locator(nav+' span').evaluate_all("""els=>els.map(el=>{
+              const range=document.createRange(),b=el.closest('button').getBoundingClientRect();
+              range.selectNodeContents(el);
+              const lines=[...range.getClientRects()];
+              return [el.textContent,lines.every(r=>r.left>=b.left-1 && r.right<=b.right+1 &&
+                r.top>=b.top-1 && r.bottom<=b.bottom+1 && Math.abs(r.top-lines[0].top)<2)];
+            })""")
+            print('Shop',lang,dims,labels,flush=True)
+            assert len(labels)==4 and all(label and fits for label,fits in labels),(lang,dims,labels)
+            if os.getenv('R2_SHOTS') and lang=='sk' and dims==PHONE and b.browser_type.name=='webkit':
+                p.screenshot(path=str(Path(os.environ['R2_SHOTS'])/'R2_Obchod.png'))
+            for tab in ['cars','character','stadium','town']:
+                p.tap('[data-shop-category='+tab+']')
+                p.locator('[data-shop-section='+tab+']').wait_for()
+                v6['fits'](p,'#mesto-dialog,.market-section,.market-grid article')
+        assert p.evaluate('platnyHernyStav(readV7(),7)')
+        p.close()
+
+
 def paths(b):
     # The same v7 profile travels from a phone-sized to a tablet-sized viewport.
     s=common['make_save']('day1')
@@ -230,6 +307,7 @@ def paths(b):
     s['priebeh'].update(prvyDom=None,postaveneDomy=['06'],urovenDomu=1)
     s['priebeh']['dom06']['level']=1
     p=visit(b,PHONE,s)
+    answered=[]
     for goal,dims in [('01',PHONE),('TR',PHONE[::-1]),('01',TABLET),('TR',TABLET[::-1])]:
         size(p,dims)
         card='[data-ciel="'+goal+'"]'
@@ -245,6 +323,8 @@ def paths(b):
         p.locator('#otazka-pomoc').wait_for()
         assert sub in p.inner_text('#otazka-pomoc'),p.inner_text('#otazka-pomoc')
         p.tap('#otazka-info')
+        answered.append(p.evaluate("""school=>school?city().ucivo.prirodoveda.pending.token:
+          aktivnaMatematika(saved()).id""",school))
         answer(p,school=school)
         branch='draha' if school else 'domy'
         p.wait_for_function('a=>city().vystavba.partial[a[0]]===a[1]',arg=[branch,1 if dims in (PHONE,PHONE[::-1]) else 2])
@@ -252,9 +332,36 @@ def paths(b):
         if dims==PHONE[::-1]:
             reload_map(p)
     reload_map(p)
-    assert p.evaluate("""valid() && city().vystavba.partial.domy===2 && city().vystavba.partial.draha===2
-        && city().mince===520 && city().historiaOtazok.n===4"""),p.evaluate('[city().mince,city().historiaOtazok.n]')
-    print('H04 i, switching, reload: both 2/10, +20 coins, 4 history entries',flush=True)
+    # Auto-advance can display a new question before a slow Back tap.
+    # Require the four actual attempts and allow only still-pending extra tokens.
+    assert p.evaluate("""answered=>{
+        const s=saved(),p=s.priebeh,h=p.historiaOtazok,seen=h.tail.map(x=>x.token);
+        const pending=[s.cakajuce.otazka?.id,p.ucivo.prirodoveda.pending?.token].filter(Boolean);
+        return valid() && p.vystavba.partial.domy===2 && p.vystavba.partial.draha===2 &&
+          p.mince===520 && new Set(answered).size===4 && answered.every(t=>t && seen.includes(t)) &&
+          h.n===seen.length && new Set(seen).size===h.n && seen.every(t=>answered.includes(t)||pending.includes(t));
+    }""",answered),p.evaluate('[city().mince,city().historiaOtazok.n]')
+    print('H04 both 2/10, +20 coins, 4 answered, history',p.evaluate('city().historiaOtazok.n'),flush=True)
+    p.close()
+
+
+def race_links(b):
+    # The mini-game tile and the school return use different navigation handlers.
+    s=full()
+    s['priebeh']['vystavba']['levels']['TR']=1
+    p=visit(b,PHONE,s)
+    p.tap('[data-game=TR]')
+    for source in ['tile','school']:
+        p.wait_for_url('**/preteky/index.html*')
+        assert p.url.endswith('/preteky/index.html?v=vlna3-h06-1'),(source,p.url)
+        # With no selected car the upgrade card is available before any 3D load.
+        p.locator('#track-upgrade').wait_for()
+        assert p.evaluate('valid() && K8Pohar.trackLevel(saved())===1')
+        print('H06',source,'to',p.url.split('/')[-1],flush=True)
+        if source=='tile':
+            p.tap('#track-upgrade')
+            p.locator('.ucebna-uloha .volba-tlacidlo').first.wait_for()
+            p.tap('#otazka-spat')
     p.close()
 
 
@@ -266,6 +373,7 @@ def race(b):
     p.wait_for_function("document.querySelector('iframe[data-garaz-level]')?.contentWindow?.garazL1View",timeout=45000)
     p.tap('#k5-choose-roadster')
     p.wait_for_url('**/preteky/index.html*')
+    assert p.url.endswith('/preteky/index.html?v=vlna3-h06-1'),p.url
     ready="document.body.dataset.k5Ready==='true'"
     p.wait_for_function(ready,timeout=45000)
     p.tap('#start')

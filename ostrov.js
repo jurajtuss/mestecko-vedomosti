@@ -947,11 +947,26 @@
   function resolveRevealedRoads(activeIds) {
     const nonHome = [...activeIds].some(id => id !== "06");
     if (!nonHome) return { segments: [], plazas: [] };
-    const segments = (data.roads?.segments || []).filter(seg =>
-      seg.owners.some(o => activeIds.has(o))
-    );
-    const plazas = (data.roads?.plazas || []).filter(pl =>
-      pl.owners.some(o => activeIds.has(o))
+    const roads = data.roads?.segments || [];
+    const owned = part => part.owners.some(o => activeIds.has(o));
+    const visible = new Set(roads.filter(owned).map(s => s.id));
+
+    // Complete each branch back to the fountain along existing painted roads.
+    // A connecting road must not activate its other owners or their side streets.
+    if (visible.has("ne_factory_spine") || visible.has("ne_factory_upper_loop")) {
+      visible.add("ne_factory_connector");
+      visible.add("ne_harbor_drop");
+    }
+    if (visible.has("ne_harbor_drop")) visible.add("east_boulevard");
+    if (visible.has("west_roundabout_to_north")) visible.add("west_boulevard");
+    if (visible.has("north_link_01") || visible.has("north_mid_west")) visible.add("north_front_west");
+    // The rear road of 03 meets the north-west crossing on the bend at 04.
+    if (visible.has("north_skyline_03")) visible.add("north_skyline_04");
+    if (visible.has("north_link_07") || visible.has("north_cross_ne")) visible.add("north_front_east");
+
+    const segments = roads.filter(s => visible.has(s.id));
+    const plazas = (data.roads?.plazas || []).filter(p =>
+      owned(p) || (p.id === "west_roundabout" && visible.has("west_roundabout_to_north"))
     );
     return { segments, plazas };
   }

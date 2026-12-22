@@ -29,7 +29,7 @@ addEventListener('DOMContentLoaded',()=>{
     if(dialog.open){
       timer=setTimeout(()=>{
         if(!dialog.open || !dialog.querySelector('[data-shop-category]') || !window.aktivnyOstrov)return;
-        (""" + SHOP['START'] + """)();
+        (""" + SHOP['START'] + """)(true);
         active=true;
       },350);
     }else if(active){
