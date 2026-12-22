@@ -82,7 +82,8 @@ def solve(p,score=1):
                 pos+=1
         item.locator('.volba-potvrdit').click()
     else:
-        take=a['correct'] if score==1 else a['correct'][:1] if score else [next(i for i,v in enumerate(a['options']) if v not in a['answers'])]
+        wrong=[i for i in range(len(a['options'])) if i not in a['correct']]
+        take=a['correct'] if score==1 else a['correct'][:1] if score else wrong[:a['required']]
         for idx in take:item.locator('button.volba-tlacidlo').nth(idx).click()
         if a['required']==2:item.locator('.volba-potvrdit').click()
     p.wait_for_function("id=>Object.values(readSave().posledne).some(v=>v?.id===id)",arg=a['id'])
@@ -190,7 +191,36 @@ def daily_and_home(b,engine,errors):
         return dict(limit=12,stepsAdded=0,bonusAtLimit=True,house06=True,reward=0,firstPet=False)
     finally:ctx.close()
 
+def finish_partial_house(b,engine,errors):
+    ctx=context(b)
+    try:
+        old=player(first=True)
+        old['priebeh'].update(prvyDom=6,matematika={'spravneDoBonusu':6})
+        p=page(ctx,errors,old)
+        before=save(p)['priebeh']
+        assert before['prvyDom']==6 and before['spolocnyBonus']['pocet']==0
+        p.locator('#uvitanie-zacat').click()
+        for _ in range(4):solve(p)
+        p.wait_for_selector('#otazkovy-dialog',state='hidden')
+        s=save(p)
+        after=s['priebeh']
+        assert 'prvyDom' not in after and after['postaveneDomy']==['06']
+        assert after['spolocnyBonus']['pocet']==4 and not s['cakajuce']['bonus']
+        assert p.locator('#uvitanie-dom').is_hidden()
+        visible={'mathOpen':p.evaluate("document.body.classList.contains('math-open')"),
+                 'dock':p.locator('.dok-pas').is_visible(),
+                 'goals':p.locator('#island-subjects [data-ciel="01"]').is_visible()}
+        assert visible==dict(mathOpen=False,dock=True,goals=True),visible
+        snap(p,engine+'-06-dock')
+        target(p,'01')
+        meters=[p.locator(k).inner_text() for k in ('#krok-postup','#bonus-postup')]
+        assert meters==['0/10','4/10'] and p.locator('#krok-postup').is_visible(),meters
+        assert p.evaluate("performance.getEntriesByType('navigation')[0].type")=='navigate'
+        return dict(start=6,added=4,house='06',next='01',meters=meters,noReload=True,**visible)
+    finally:ctx.close()
+
 def migration(b,engine,errors):
+    partial=finish_partial_house(b,engine,errors)
     ctx=context(b)
     try:
         old=player()
@@ -217,15 +247,17 @@ def migration(b,engine,errors):
             p.reload(wait_until='domcontentloaded')
             assert target(p,next_house)==pending
             assert p.locator('#bonus-postup').inner_text()=='10/10'
-        return dict(old='7 + 5',after='0/10',revisions=[37,38],oldReward=0,newBonus='10/10',stableReloads=2)
+        return dict(old='7 + 5',after='0/10',revisions=[37,38],oldReward=0,newBonus='10/10',stableReloads=2,partialHouse=partial)
     finally:ctx.close()
 
 def preset(p,kind):
     # Pick a real question, keeping production validation/answer handlers intact.
     p.evaluate("""kind=>{
       const s=readSave(),c=s.nastavenia;
-      const task={...MestoMix.pool(c,'matematika',1,1).find(t=>/^\\d+$/.test(t.spravnaOdpoved)&&Number(t.spravnaOdpoved)>=6)};
-      if(kind==='half')task.dveMoznosti=true;
+      const task={...MestoMix.pool(c,'matematika',1,1).find(t=>kind==='rounding'
+        ? t.tema==='zaokruhlovanie' && t.spravnaOdpoved==='100'
+        : /^\\d+$/.test(t.spravnaOdpoved) && Number(t.spravnaOdpoved)>=6)};
+      if(kind==='half' || kind==='rounding')task.dveMoznosti=true;
       const bonus=kind==='bonus';
       const a={id:vytvoritIdPokusu(),subject:'matematika',kind:bonus?'bonus':'regular',shuffle:'ui-'+kind,
         route:MestoMix.route(s,'domy'),zadanie:task};
@@ -233,9 +265,55 @@ def preset(p,kind):
       localStorage['mestecko-vedomosti-stav']=JSON.stringify(s);
     }""",kind)
     p.reload(wait_until='domcontentloaded')
+def localized_pair(b,engine,errors):
+    checks={}
+    for lang,prefix in [('de','Runde bei'),('ru','Если в разряде'),('zh-Hans','个位是'),
+                        ('ja','一の位'),('hi','0–4 के')]:
+        ctx=context(b)
+        try:
+            p=page(ctx,errors,player(5,lang=lang))
+            checks[lang]={}
+            for score,cue in [(.5,'ciastocna.wav'),(0,'chyba.wav')]:
+                preset(p,'rounding')
+                a=target(p,'01')
+                assert a['required']==2 and 'zaokruhlovanie' in a['question']
+                solve(p,score)
+                feedback=p.locator('#vysledok')
+                why=feedback.locator(':scope > p').first.inner_text()
+                practice=feedback.locator(':scope > button')
+                assert prefix in why and 'Round down' not in why and practice.count()==int(score==.5),(lang,why,practice.count())
+                assert all(expr+' = 100' in why for expr in a['answers']),why
+                assert feedback.locator(':scope > p').first.get_attribute('lang')==lang
+                p.wait_for_function('()=>cues.length===1')
+                assert p.evaluate('calls')==p.evaluate('cues')==[cue]
+                log=dict(why=why,practice=practice.count(),audio=[cue])
+                if score==.5:
+                    assert practice.is_visible()
+                    if lang=='de':
+                        assert practice.inner_text()=='Ohne Belohnung üben'
+                        snap(p,engine+'-de5-half')
+                    stored=save(p)['priebeh']
+                    assert stored['mix']['feedback']['practice']['why']==why
+                    practice.click()
+                    area=feedback.locator(':scope > div')
+                    bad=next(i for i in range(4) if i not in a['correct'])
+                    area.locator('.volba-tlacidlo').nth(bad).click()
+                    area.locator('.volba-potvrdit').click()
+                    p.wait_for_function('()=>cues.length>=2')
+                    assert p.evaluate('calls')==p.evaluate('cues')==[cue,'chyba.wav']
+                    assert area.locator('p').inner_text()==why and all(x in area.inner_text() for x in a['answers'])
+                    now=save(p)['priebeh']
+                    assert all(now.get(k)==stored.get(k) for k in ('mince','hviezdy','spolocnyBonus','vystavba','mix'))
+                    log.update(practiceAudio='chyba.wav',practiceWhy=True,extraReward=0)
+                    if lang=='de':snap(p,engine+'-de5-practice')
+                checks[lang]['1/2' if score else '0/2']=log
+                p.locator('#otazka-spat').click()
+        finally:ctx.close()
+    return checks
+
 def audio_run(b,engine,errors):
+    result={'localized':localized_pair(b,engine,errors)}
     ctx=context(b);p=page(ctx,errors,player(5))
-    result={}
     try:
         for mode,score,cue in [('wrong',0,'chyba.wav'),('half',.5,'ciastocna.wav'),('mute',0,None),('blocked',0,None)]:
             preset(p,'half' if score==.5 else 'regular')
@@ -306,6 +384,56 @@ def race_tabs(b,engine,errors):
             result[kind]={'tabs':2,'awards':1,'tokenCleared':True}
         finally:ctx.close()
     return result
+def change_while_open(b,engine,errors):
+    # A parent can change settings while the player's dialog is still open in another tab.
+    checks=[]
+    for field in ['jazykRozhrania','rocnik','fyzikaOd','chemiaOd']:
+        intro=field in ('jazykRozhrania','rocnik')
+        ctx=context(b)
+        try:
+            game=player(3 if intro else 6,first=intro)
+            if not intro:
+                game['nastavenia'][field]=6
+                game['priebeh']['ucivo']={field[:-2]:{'uroven':6}}
+            p=page(ctx,errors,game)
+            if intro:
+                p.locator('#uvitanie-zacat').click()
+                old=card(p)
+                update={'jazykRozhrania':'de','jazyk':'en'} if field=='jazykRozhrania' else {'rocnik':4,'vek':9}
+            else:
+                p.evaluate("""id=>{
+                    const s=readSave(), c=s.nastavenia;
+                    s.priebeh.mix.key=['sk',6,...MestoMix.subjects(c)].join('/');
+                    s.priebeh.mix.cycle=[id,'matematika'];
+                    const task=MestoMix.pool(c,id,6,6).find(t=>t.idOtazky===(id==='fyzika'?'fyzika/g67/2':'chemia/u6/2'));
+                    s.cakajuce.otazka={id:vytvoritIdPokusu(),subject:id,kind:'regular',
+                      route:MestoMix.route(s,'domy'),shuffle:1,zadanie:task};
+                    localStorage['mestecko-vedomosti-stav']=JSON.stringify(s);
+                }""",field[:-2])
+                p.reload(wait_until='domcontentloaded')
+                old=target(p,'01')
+                assert old['question'] in ('fyzika/g67/2','chemia/u6/2')
+                update={field:7}
+            parent=page(ctx,errors)
+            status=parent.evaluate("""async update=>{
+                const store=vytvoritUlozenieHry();
+                return (await store.nastavit(update)).vysledok;
+            }""",update)
+            assert status=='ulozene'
+            parent.close()
+            p.wait_for_selector('#otazkovy-dialog',state='hidden')
+            assert not p.evaluate("document.body.classList.contains('math-open')")
+            if intro:
+                p.locator('#uvitanie-zacat').click()
+                card(p)
+            else:
+                current=target(p,'01')
+                assert current['id']!=old['id'] and current['question'].startswith(field[:-2]+'-priprava/'),(field,old['question'],current['question'],save(p)['priebeh']['mix']['cycle'])
+            assert save(p)['priebeh']['spolocnyBonus']['pocet']==0
+            checks.append(field)
+        finally:ctx.close()
+    return checks
+
 def resume_intro(b,engine,errors):
     result=[]
     for lang,grade in [('de',3),('sk',4)]:
@@ -376,7 +504,8 @@ def german_home(b,engine,errors):
             seen.append([a['subject'],t])
             solve(p)
         assert save(p)['priebeh']['prvyDom']==10
-        return {'de1':seen,'introAfterWrong':resume_intro(b,engine,errors),'repair':cross_goal(b,engine,errors)}
+        return {'de1':seen,'introAfterWrong':resume_intro(b,engine,errors),'repair':cross_goal(b,engine,errors),
+                'changedWhileOpen':change_while_open(b,engine,errors)}
     finally:ctx.close()
 
 def main():

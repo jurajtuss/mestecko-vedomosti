@@ -64,7 +64,7 @@ const MestoMix = (() => {
   function view(conf,subject,task,shuffle) {
     if(subject===math) {
       const q=MestoOdpovede.math(task,conf.jazyk,shuffle,conf.rocnik);
-      return {...q,task,why:postupPrikladu(task,kodRozhrania(conf),q)};
+      return {...q,task,why:postupPrikladu(task,kodRozhrania(conf),q,conf.rocnik)};
     }
     return MestoPredmety.present(task,conf,shuffle);
   }
@@ -223,9 +223,10 @@ const MestoMix = (() => {
     if(a){
       const kind=a.kind || (a===s.cakajuce.skuska?"exam":"regular");
       const id=a.subject || math;
-      if(a.subject && a.kind && MestoStavba.sameRoute(a.route,target))return hadFeedback;
+      // A parent can change the curriculum without changing the construction target.
       const task=eligible(s,id,a.zadanie,kind);
       if(task){
+        if(a.subject && a.kind && MestoStavba.sameRoute(a.route,target))return hadFeedback;
         s.cakajuce[slot[kind]]=pack(id,task,kind,target,a);
         return true;
       }
@@ -275,9 +276,13 @@ const MestoMix = (() => {
       else m.repairs.splice(i,1);
     }
   }
+  function allowed(s,a){
+    return !!eligible(s,a.subject,a.zadanie,a.kind);
+  }
   function submit(s,branch,token,value,day=miestnyDatum()){
     const a=active(s),target=route(s,branch);
     if(!a || a.id!==token || !MestoStavba.sameRoute(a.route,target) || s.priebeh.mix.feedback)return false;
+    if(!allowed(s,a))return false;
     const p=s.priebeh,m=p.mix,id=a.subject,rec=record(p,id);
     const q=question(s,a);
     if(!q?.why || (a.kind==="bonus"&&!four(q)))return false;
@@ -286,7 +291,7 @@ const MestoMix = (() => {
     const conf=MestoPredmety.settings(s),task=a.zadanie;
     const f={id:token,subject:id,kind:a.kind,route:target,questionId:task.idOtazky,level:task.uroven||rec.uroven,
       spravna:score===1,ciastocna:score===0.5,odpoved:[].concat(value).join(" · "),
-      typ:q.kind||null,answer:q.answers.join(" · "),required:q.required,why:q.why,lang:q.sourceLang||conf.jazyk};
+      typ:q.kind||null,answer:q.answers.join(" · "),required:q.required,why:q.why,lang:q.sourceLang||kodRozhrania(conf)};
     if(f.ciastocna)f.practice=q;
     MestoHistoria.record(p,task,token,a.kind);
     m.last=id;
@@ -320,5 +325,5 @@ const MestoMix = (() => {
     m.feedback=f;
     return true;
   }
-  return {migrate,route,active,open,decide,question,submit,record,counter,offer,subjects,pool,four};
+  return {migrate,route,active,allowed,open,decide,question,submit,record,counter,offer,subjects,pool,four};
 })();

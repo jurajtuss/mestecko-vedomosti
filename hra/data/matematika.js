@@ -379,7 +379,7 @@ function matematikaPreRocnik(stupen, rocnik) {
   return rozsah;
 }
 // Resolve the worked example at display time, including tasks saved before the beta switch.
-function postupPrikladu(task,code,q) {
+function postupPrikladu(task,code,q,grade) {
   const match=/^mat-(\d+)-(doplnenie|nasobenie|delenie|odmocnina)-/.exec(task.idOtazky);
   let why=q.why;
   if(match){
@@ -415,6 +415,10 @@ function postupPrikladu(task,code,q) {
         " "+result+" × "+result+" = "+a;
     }
   }
-  if(q.required===2)why+=" "+q.answers.map(term=>term+" = "+task.spravnaOdpoved).join(", ");
+  if(q.required===2){
+    // Translate the template while its dictionary key is still intact.
+    why=MestoPrekladUloh.display(task.idOtazky,why,code,grade);
+    why+=" "+q.answers.map(term=>term+" = "+task.spravnaOdpoved).join(", ");
+  }
   return why;
 }

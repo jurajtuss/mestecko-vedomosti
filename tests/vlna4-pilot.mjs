@@ -291,5 +291,67 @@ for(const [lang,grade] of [['de',3],['sk',4]]){
   assert.equal(total(firstHome),0);
 }
 results.D5.introAfterWrong=['language','grade'];
+// R2. Translating only the finished sentence would miss the original dictionary key.
+const translated=run('MestoPrekladUloh');
+results.D4.localized={};
+for(const lang of ['de','ru','zh-Hans','ja','hi']){
+  const outcomes=[];
+  for(const score of [.5,0]){
+    const game=profile(lang,5);
+    const task=mix.pool(game.nastavenia,'matematika',1,1).find(t=>t.tema==='zaokruhlovanie' && t.spravnaOdpoved==='100');
+    const card=game.cakajuce.otazka={id:'rounding',kind:'regular',subject:'matematika',
+      route:mix.route(game,'domy'),shuffle:1,zadanie:{...task,dveMoznosti:true}};
+    const q=mix.question(game,card);
+    const why=translated.display(task.idOtazky,task.vysvetlenie.en,lang,5);
+    assert.ok(why && why!==task.vysvetlenie.en);
+    const wrong=q.options.filter(t=>!q.answers.includes(t));
+    assert.ok(mix.submit(game,'domy',card.id,score?[q.answers[0],wrong[0]]:wrong,day));
+    const f=game.priebeh.mix.feedback;
+    const rendered=translated.feedback(f,task.idOtazky,lang,5);
+    assert.equal(f.lang,lang);
+    assert.equal(f.ciastocna,score===.5);
+    assert.equal(f.spravna,false);
+    assert.equal(rendered.why,why+' '+q.answers.map(term=>term+' = 100').join(', '));
+    assert.doesNotMatch(rendered.why,/Round down|ones digit/);
+    if(score)assert.equal(f.practice.why,rendered.why);
+    else assert.equal(f.practice,undefined);
+    assert.equal(total(game),0);
+    outcomes.push({score,why:rendered.why,practice:!!f.practice});
+  }
+  results.D4.localized[lang]=outcomes;
+}
+// A stale tab can submit before reopening. Check both paths independently.
+results.D5.thresholds=[];
+for(const [id,key] of [['fyzika','fyzika/g67/2'],['chemia','chemia/u6/2']]){
+  const game=profile('sk',6);
+  game.priebeh.ucivo={[id]:{uroven:6}};
+  const task=mix.pool(game.nastavenia,id,6,6).find(t=>t.idOtazky===key);
+  assert.ok(task,key);
+  const a=game.cakajuce.otazka={id:'old-'+id,kind:'regular',subject:id,
+    route:mix.route(game,'domy'),zadanie:task,shuffle:0};
+  const answer=mix.question(game,a).answers[0];
+  const openStore=stores(game);
+  const first=openStore(),parent=openStore();
+  await Promise.all([first.inicializovat(),parent.inicializovat()]);
+  const {stav:changed}=await parent.nastavit({[id+'Od']:7});
+  assert.equal(changed.nastavenia[id+'Od'],7);
+  const allowed=mix.pool(changed.nastavenia,id,6,6);
+  assert.ok(allowed.length && !allowed.some(t=>t.idOtazky===key));
+  const rejected=await first.upravitOtazky(s=>mix.submit(s,'domy',a.id,answer,day));
+  assert.equal(rejected.vysledok,'bezZmeny');
+  assert.equal(JSON.stringify(rejected.stav),JSON.stringify(changed));
+  setCycle(changed,[id,'matematika']);
+  assert.ok(mix.open(changed,'domy'));
+  const current=mix.active(changed);
+  assert.notEqual(current.id,a.id);
+  assert.equal(current.subject,id);
+  assert.ok(allowed.some(t=>t.idOtazky===current.zadanie.idOtazky));
+  assert.equal(mix.submit(changed,'domy',a.id,answer,day),false);
+  assert.equal(mix.open(changed,'domy'),false);
+  assert.equal(mix.active(changed).id,current.id);
+  solve(changed);
+  assert.equal(total(changed),1);
+  results.D5.thresholds.push({from:6,to:7,blocked:key,staleWrites:0,replacement:current.zadanie.idOtazky});
+}
 evidence("vlna4-pilot",results);
 console.log(JSON.stringify(results));

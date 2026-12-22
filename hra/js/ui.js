@@ -140,7 +140,6 @@
     MestoCas.setPlace(stav.priebeh.rodic?.miesto);
     const texty = Object.hasOwn(jazykovyStlpec,kod) ? prekladyMatematiky(kod) : jazyk==="en" ? textyEn : textySk;
     const obrazovka = !zvolenyJazyk || (ulozenyVek === null && meniUvodnyJazyk) ? "jazyk" : ulozenyVek === null ? "vek" : miesto;
-    const otvorena = obrazovka === "hra" && panel.mode==="school";
     document.documentElement.lang = kod;
     document.title = lokalizovat(kod, texty.nazov);
     for (const panel of document.querySelectorAll("[data-obrazovka]")) {
@@ -178,8 +177,6 @@
     const uv = uvodDomu[kod];
     document.body.dataset.prvyDom = buduje ? "stavba" : uvodny ? "bonus" : "";
     if(buduje)prvok("krok-postup").style.setProperty("--built",priebeh.prvyDom);
-    const bublina = prvok("uvitanie-dom");
-    bublina.hidden = !uvodny || otvorena || obrazovka !== "hra";
     if (uvodny) {
       const zaciatok = buduje && !priebeh.prvyDom && !stav.cakajuce.otazka && !priebeh.mix?.order;
       prvok("uvitanie-nadpis").textContent = buduje ? (zaciatok ? uv.title : uv.building) : uv.ready;
@@ -198,6 +195,9 @@
     FactoryWorkshop.refreshMap();
     parentZone.sync();extra.sync();
     stavebnyPanel.render();
+    // Rendering can close the dialog after moving in or changing school settings.
+    const otvorena = obrazovka === "hra" && panel.mode==="school";
+    prvok("uvitanie-dom").hidden = !uvodny || otvorena || obrazovka !== "hra";
     const garageShop=MestoGarazObchodAuta.view(stav);
     const garageCars=Object.fromEntries(garageShop.owned.map(({id})=>[id,{progress:MestoGarazUpravy.view(stav,id),paint:MestoGarazLak.view(stav,id)}]));
     const mesto=MestoStavba.view(priebeh);

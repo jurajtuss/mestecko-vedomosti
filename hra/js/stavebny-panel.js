@@ -160,8 +160,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(!f.spravna) {
           if(f.why)hint="oprava";
           const explanation=node("p",f.why);
-          explanation.lang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)
-            ? (raw===rec.feedback ? raw.lang || lang : lang) : code);
+          explanation.lang=f.lang || code;
           msg.append(explanation);
           if(f.ciastocna && f.lang===code) MestoOdpovede.practice(msg,f.practice,code,conf.rocnik);
           if(f.kind==="regular" && !f.ciastocna) msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
@@ -606,6 +605,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     if(!route)return;
     selection=route;trackMessage="";
     const garage=branch==="auto"&&MestoGarazL1.showConstruction();
+    // Do not expose old choices while the Web Lock validates the next attempt.
+    document.getElementById("skolska-uloha").replaceChildren();
     panel.show("school",()=>{
       clearTimeout(timer);selection=null;
       if(fromRace)location.replace("../preteky/index.html?v=vlna3-h06-1");
@@ -742,11 +743,12 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const route=MestoMix.route(state,selection.vetva);
       const mix=state.priebeh.mix;
       const feedback=MestoStavba.sameBranch(mix?.feedback?.route,route)?mix.feedback:null;
-      if(!MestoStavba.sameBranch(route,selection) || feedback?.nastahovanie){
+      const a=MestoMix.active(state);
+      const blocked=!feedback && (a?.subject==="fyzika" || a?.subject==="chemia") && !MestoMix.allowed(state,a);
+      if(!MestoStavba.sameBranch(route,selection) || feedback?.nastahovanie || blocked){
         panel.hide();selection=null;
-        if(feedback?.nastahovanie)document.getElementById("uvitanie-dom").hidden=state.priebeh.prvyDom==null;
       }else{
-        const host=document.getElementById("skolska-uloha"),a=MestoMix.active(state);
+        const host=document.getElementById("skolska-uloha");
         const pending=!feedback && MestoStavba.sameRoute(a?.route,route)?a:null;
         const offer=!feedback && !pending?MestoMix.offer(state):null;
         const id=pending?.subject || feedback?.subject || offer?.subject || "matematika";
