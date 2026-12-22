@@ -113,7 +113,9 @@ function prepareParent({read,update}) {
     if(rec.uroven===level)return;
     obnovitPocitadlaUrovne(rec,level);
     // Previously earned bonuses and exams retain their attempt; ordinary tasks use the new level.
-    if(math){st.cakajuce.otazka=null;if(rec.pokracovanie?.druh==="otazka")rec.pokracovanie=null;st.priebeh.matematika=rec;}
+    if((st.cakajuce.otazka?.subject||"matematika")===id)st.cakajuce.otazka=null;
+    if(st.priebeh.mix?.feedback?.subject===id && st.priebeh.mix.feedback.kind==="regular")st.priebeh.mix.feedback=null;
+    if(math){if(rec.pokracovanie?.druh==="otazka")rec.pokracovanie=null;st.priebeh.matematika=rec;}
     else {
       if(rec.pending?.kind==="regular")rec.pending=null;
       if(rec.feedback?.kind==="regular")rec.feedback=null;

@@ -66,7 +66,7 @@ globalThis.MestoHistoria ??= (() => {
     bump(ids,"/"+id);
     if (word) bump(text,word);
     const tail=h.tail.slice(-39);
-    tail.push({id,token,mode,family:family(q),word,reason:q.navrat || ""});
+    tail.push({id,token,mode,family:family(q),word,reason:q.navrat || "",...(q.vynimka?{exception:q.vynimka}:{})});
     // Retain the last receipt even if the player leaves a question open
     // and spends more than forty turns in another activity.
     const tokens={...h.tokens,["/"+id]:token};

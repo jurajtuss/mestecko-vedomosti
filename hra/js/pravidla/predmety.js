@@ -67,6 +67,15 @@ const MestoPredmety = (() => {
   }
   function bonusPool(subject,level,attained,conf){
     const original=MestoUcivo.pool(subject,level,attained,conf,true);
+    if(["logika","anglictina","chemia","fyzika"].includes(subject)){
+      const extra=regularPool(subject,{uroven:level},conf,attained).filter(q=>{
+        const bank=exactBank(q.idOtazky);
+        if(!bank)return false;
+        const row=bank.view(q.idOtazky,bank.locale(conf));
+        return row?.answers?.length===1 && row.options?.includes(row.answers[0]);
+      });
+      return [...new Map([...original,...extra].map(q=>[q.idOtazky,q])).values()];
+    }
     if(subject==="prirodoveda"){
       // Reuse signed grade-specific, single-answer cards. No new text or keys.
       const extra=regularPool(subject,{uroven:level},conf,attained).filter(q=>{
@@ -157,9 +166,12 @@ const MestoPredmety = (() => {
     if(!examEligible(pending,subject,rec,conf))return null;
     const task = allowedTask(pending.task,subject,rec,conf,pending.kind);
     if(!task)return null;
+    return present(task,conf,pending.shuffle);
+  }
+  function present(task,conf,shuffle){
     const code=MestoUcivo.isExactLocalizedId(task.idOtazky)?exactBank(task.idOtazky)?.locale(conf):conf.jazyk;
     const text = MestoUcivo.view(task,code);
-    return text?{...MestoOdpovede.question(text,task.idOtazky,code,pending.shuffle),task}:null;
+    return text?{...MestoOdpovede.question(text,task.idOtazky,code,shuffle),task}:null;
   }
   function retireCoinRecord(rec,lang) {
     // Older v6 SK Logic could only have opened the removed activity; its task
@@ -399,5 +411,5 @@ const MestoPredmety = (() => {
     }
     return p;
   }
-  return {matches, names, offered, regularPool, bonusPool, allowedTask, settings, stateFor, open, submit, shown, feedbackFor, decide, migrate, invalidateRoutes, retireCoinAttempts};
+  return {matches, names, offered, regularPool, bonusPool, present, withPrompts, allowedTask, settings, stateFor, open, submit, shown, feedbackFor, decide, migrate, invalidateRoutes, retireCoinAttempts};
 })();

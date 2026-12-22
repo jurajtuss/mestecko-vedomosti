@@ -378,3 +378,43 @@ function matematikaPreRocnik(stupen, rocnik) {
   matematikaPodlaRocnika.set(kluc,rozsah);
   return rozsah;
 }
+// Resolve the worked example at display time, including tasks saved before the beta switch.
+function postupPrikladu(task,code,q) {
+  const match=/^mat-(\d+)-(doplnenie|nasobenie|delenie|odmocnina)-/.exec(task.idOtazky);
+  let why=q.why;
+  if(match){
+    const [a,b]=task.texty.sk.match(/\d+/g).map(Number);
+    const result=task.spravnaOdpoved;
+    const label=(sk,en,de,ru,zh,ja,hi)=>({sk,en,de,ru,"zh-Hans":zh,ja,hi})[code];
+    if(match[2]==="doplnenie" && match[1]==="1"){
+      why=label("Od súčtu odčítaj známe číslo.","Subtract the known number from the sum.",
+        "Ziehe die bekannte Zahl von der Summe ab.","Вычти известное число из суммы.",
+        "从和中减去已知的加数。","合計からわかっている数をひこう。","योग में से दी गई संख्या घटाओ।")+
+        " "+b+" − "+a+" = "+result;
+    }else if(match[2]==="doplnenie"){
+      why=label("Súčin vydeľ známym číslom.","Divide the product by the known number.",
+        "Teile das Produkt durch die bekannte Zahl.","Раздели произведение на известное число.",
+        "用积除以已知的因数。","積をわかっている数でわろう。","गुणनफल को दी गई संख्या से भाग दो।")+
+        " "+b+" ÷ "+a+" = "+result;
+    }else if(match[2]==="nasobenie" && match[1]==="3"){
+      why=label("Sčítaj rovnaké čísla.","Add equal groups.","Addiere gleiche Zahlen.",
+        "Сложи одинаковые числа.","把相同的数相加。","同じ数をくりかえしたそう。","एक ही संख्या को बार-बार जोड़ो।")+
+        " "+Array(b).fill(a).join(" + ")+" = "+result;
+    }else if(match[2]==="delenie"){
+      why=label("Delenie si over násobením.","Check the division by multiplying.",
+        "Prüfe die Division durch Multiplikation.","Проверь деление умножением.",
+        "用乘法验算除法。","かけ算でわり算の答えをたしかめよう。","गुणा करके भाग की जाँच करो।")+
+        " "+b+" × "+result+" = "+a;
+    }else if(match[2]==="odmocnina"){
+      why=label("Nezáporná odmocnina vynásobená sama sebou dá pôvodné číslo.",
+        "The non-negative square root times itself gives the original number.",
+        "Die nichtnegative Quadratwurzel ergibt mit sich selbst multipliziert die Ausgangszahl.",
+        "Неотрицательный корень при умножении на себя даёт исходное число.",
+        "非负平方根乘以自身就得到原数。","0以上の平方根を2回かけると元の数になります。",
+        "ऋणेतर वर्गमूल को उसी से गुणा करने पर मूल संख्या मिलती है।")+
+        " "+result+" × "+result+" = "+a;
+    }
+  }
+  if(q.required===2)why+=" "+q.answers.map(term=>term+" = "+task.spravnaOdpoved).join(", ");
+  return why;
+}

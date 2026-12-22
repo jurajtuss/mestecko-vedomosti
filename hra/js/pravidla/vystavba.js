@@ -132,11 +132,13 @@ const MestoStavba = (() => {
     const before=p.mince || 0;let coins=before;
     function credit(value){const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
     const result={};
-    const uvod = staviaDom(p) && subject === "matematika";
+    const uvod = staviaDom(p);
     if(correct){
       p.hviezdy=(p.hviezdy || 0)+1;credit(rules.odmena);
       const t=s.tasks;
-      if(b==="tovarne")t.factory++;if(b==="domy")t.math++;if(b==="stadion"&&subject==="chemia")t.chemistry++;
+      if(b==="tovarne")t.factory++;
+      if(subject==="matematika")t.math++;
+      if(subject==="chemia")t.chemistry++;
       if(flags.badge && !t.badges.includes(flags.badge))t.badges.push(flags.badge);
       if(flags.retry)t.repeats++;
       if(flags.fixed)t.fixes++;

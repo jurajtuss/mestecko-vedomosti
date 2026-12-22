@@ -304,9 +304,19 @@ const MestoOdpovede = (() => {
       const display=v=>MestoPrekladUloh.display(q.displayId || q.task?.idOtazky,v,code,rocnik);
       title.textContent=display(q.prompt);
       area.replaceChildren(title,answers);
+      let answered=false;
       render(answers,q,code==="sk"?"sk":"en","practice/"+vytvoritIdPokusu(),value=>{
+        if(answered || !answers.isConnected)return;
         const score=grade(q,value);
+        if(score===null)return;
+        answered=true;
+        document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede({spravna:score===1,ciastocna:score===0.5})}));
         area.textContent=(score===1?"✓ ":score===0.5?"½ ":"× ")+q.answers.map(display).join(" · ");
+        if(score!==1 && q.why){
+          const explanation=document.createElement("p");
+          explanation.textContent=display(q.why);
+          area.append(explanation);
+        }
       },code,rocnik);
     };
     host.append(start,area);

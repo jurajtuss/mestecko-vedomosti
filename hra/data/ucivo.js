@@ -436,6 +436,7 @@ const MestoUcivo = (() => {
     const key = slot(subject)+'/'+group;
     // New rows use the selected UI locale, not the legacy browser-language fallback.
     const supplement=commonOnly?null:subject==="prirodoveda"?atlas:subject==="logika"?logicAtlas:subject==="anglictina"?englishAtlas:null;
+    const display=kodRozhrania(settings);
     const extraCode=supplement?.locale(settings)??null;
     const cacheKey = [subject,group,schoolGrade,target,commonOnly,extraCode,settings.jazyk,settings.jazykRozhrania,settings.zvolenyJazyk===true].join('/');
     if (cache.has(cacheKey)) return cache.get(cacheKey);
@@ -443,6 +444,8 @@ const MestoUcivo = (() => {
     const allowed = earlyRows[key]?.[schoolGrade];
     const rows = [];
     for (let i=0; i<length; i++) {
+      // These six legacy rows have only SK and EN text, including their explanations.
+      if(key==="logika/l1" && i>=34 && i<=39 && display!=="sk" && display!=="en")continue;
       // K29 rows carry a kind tag and may name the grades they are written for.
       const tag = subject === 'slovencina' ? MestoTypyOtazok.tag(window.OTAZKY.slovencina?.[group]?.[i]) : null;
       if (tag && tag.from && (schoolGrade < tag.from || schoolGrade > tag.to)) continue;

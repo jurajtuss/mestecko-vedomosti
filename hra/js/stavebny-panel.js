@@ -1,9 +1,9 @@
 "use strict";
 
-function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
+function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
-  let tab="pokrok", progressTab="badges", openBadgeId=null, subject=null, selection=null, saving=false, timer;
+  let tab="pokrok", progressTab="badges", openBadgeId=null, selection=null, saving=false, timer;
   let knownUnlocked=null, badgeQueue=[], toast=null;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
@@ -84,29 +84,39 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     }
     host.append(box);
   }
-  function learn(state,city,body,route){
-    const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
-    if(subject){
-      const id=subject, rec=MestoPredmety.stateFor(state.priebeh,id);
-      const branch=route.vetva, choice=selection;
+  function schoolName(id){
+    if(id==="matematika")return tr("Matematika","Mathematics");
+    if(id==="slovencina"){
+      const code=kodRozhrania(read().nastavenia);
+      if(code!=="sk")return MestoJazyky[code].meno;
+    }
+    return name(MestoPredmety.names[id]);
+  }
+  async function saveQuestion(change) {
+    if(saving)return;
+    saving=true;
+    try{return await questionChange(change);}
+    finally{saving=false;render();}
+  }
+  function learn(state,city,body,route,view){
+      const conf=MestoPredmety.settings(state), lang=conf.jazyk, code=kodRozhrania(conf);
+      const {id,rec,pending,feedback:raw,offer}=view;
+      const branch=route.vetva,choice=selection;
       const rules=pravidlaOdmenMatematiky(rec);
       const track=branch==="draha"&&MestoDraha.quote(state);
       if(track||branch==="draha"&&trackMessage)trackProgress(body,state,city,rules,track,code);
-      const current=change=>commit(st=>
-        subject===id && selection===choice && MestoStavba.sameRoute(MestoStavba.route(st,id,branch),route)
-          ? change(st) : null);
-      const ask=(feedback=null)=>current(st=>MestoPredmety.open(st,id,branch,feedback));
-
-      const pending=MestoStavba.sameRoute(rec.pending?.route,route)?rec.pending:null;
-      const raw=MestoStavba.sameBranch(rec.feedback?.route,route)?MestoPredmety.feedbackFor(rec,id,lang,code):null;
-      const questionId=raw?.questionId || (raw?.kind==="regular" ? rec.nedavne[rec.nedavne.length-1] : null);
+      const current=change=>saveQuestion(st=>
+        selection===choice && MestoStavba.sameRoute(MestoMix.route(st,branch),route) && change(st));
+      const ask=(feedback=null)=>current(st=>MestoMix.open(st,branch,feedback));
+      const questionId=raw?.questionId;
       const f=MestoPrekladUloh.feedback(raw,questionId,code,conf.rocnik);
       const task=node("div",undefined,"ucebna-uloha");
-      task.dataset.attempt=[id,pending?.token,f?.id,rec.ponukaUrovne?.id].join("/");
+      task.dataset.attempt=[id,pending?.id,f?.id,offer?.id].join("/");
+      task.dataset.subject=id;
       body.append(task);
       let hint="dalsia";
       if(pending){
-        const q=MestoPredmety.shown(pending,id,rec,conf);
+        const q=MestoMix.question(state,pending);
         if(!q){
           const unavailable={sk:"Túto otázku sa nepodarilo načítať.",en:"This question could not be loaded.",
             de:"Diese Frage konnte nicht geladen werden.",ru:"Не удалось загрузить вопрос.",
@@ -120,25 +130,25 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         }
         const answer=async value=>{
           trackMessage="";
-          const snap=await current(st=>MestoPredmety.submit(st,id,pending.token,value,miestnyDatum(),q.task.idOtazky,branch));
-          const f=snap?.stav.priebeh.ucivo?.[id]?.feedback;
-          if(f?.id===pending.token && ["ulozene","docasne"].includes(snap.vysledok)){
+          const snap=await current(st=>MestoMix.submit(st,branch,pending.id,value));
+          const f=snap?.stav.priebeh.mix?.feedback;
+          if(f?.id===pending.id && ["ulozene","docasne"].includes(snap.vysledok)){
             document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede(f)}));
             MestoPocet.otazka(id, Boolean(f.spravna));
           }
         };
-        if(pending.kind==="bonus")task.append(node("strong",tr("★ Bonusová otázka","★ Bonus question")));
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));
         const prompt=node("h3",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik));
+        prompt.id="otazka-text";
         prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
         task.append(prompt);
         hint=q.kind==="chyba"?"ukazChybu":q.kind==="poskladaj"?"poskladajVetu":q.kind==="slabiky"?"rozdelSlovo":q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
-        MestoOdpovede.render(choices,q,lang,pending.token,answer,code,conf.rocnik);
-        MestoHistoria.observe({...q.task,prompt:prompt.textContent},pending.token,pending.kind,null,choices);
+        MestoOdpovede.render(choices,q,lang,pending.id,answer,code,conf.rocnik);
+        MestoHistoria.observe({...q.task,prompt:prompt.textContent},pending.id,pending.kind,null,choices);
       } else if(f) {
-        const msg=node("div");msg.setAttribute("role","status");
+        const msg=node("div");msg.id="vysledok";msg.setAttribute("role","status");
         if(f.ciastocna)msg.append(node("strong",tr("Jedna správna odpoveď z dvoch · polovica odmeny","One of two correct · half reward")));
         const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):f.typ==="chyba"?tr("Slovo s chybou","Word with the mistake"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
         if(!f.spravna){
@@ -169,26 +179,23 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         task.append(msg);
         if(f.spravna && f.kind!=="bonus" && !f.koniecSkusky) {
           hint="pokracovanie";
-          timer=setTimeout(()=>{if(panel.mode==="school" && subject===id)ask(f.id);},f.krok?2600:f.odznak?1400:850);
+          timer=setTimeout(()=>{if(panel.mode==="school" && selection===choice)ask(f.id);},f.krok?2600:f.odznak?1400:850);
         } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask(f.id)));
-      } else if(rec.ponukaUrovne) {
+      } else if(offer) {
         hint="ponukaUrovne";
-        task.append(node("h3",tr("Vyskúšať stupeň","Try level")+" "+rec.ponukaUrovne.ciel+"?"));
+        task.append(node("h3",schoolName(id)+" · "+tr("Vyskúšať stupeň","Try level")+" "+offer.ciel+"?"));
         for(const [yes,title] of [[true,tr("Vyskúšať","Try it")],[false,tr("Ešte zostať","Stay here")]]) {
-          task.append(action(title,()=>current(st=>{
-            const p=MestoPredmety.decide(st,id,rec.ponukaUrovne.id,yes);
-            return p ? MestoPredmety.open({...st,priebeh:p},id,branch) || p : null;
-          })));
+          task.append(action(title,()=>current(st=>MestoMix.decide(st,branch,offer.id,yes))));
         }
-      } else task.append(action(tr("Ďalšia otázka","Next question"),()=>ask()));
-      const bonus=tr("Bonus","Bonus")+" "+(rec.bonus || pending?.kind==="bonus"?10:rec.spravneDoBonusu)+"/10";
-      const stavba=tr("Stavba","Building")+" "+(city.partial[branch] || 0)+"/"+rules.prahKroku;
-      const stavia=MestoStavba.ciele(state).some(goal=>goal.vetva===branch && goal.id!=="k-parkom");
+      } else if(!saving)task.append(action(tr("Ďalšia otázka","Next question"),()=>ask()));
+      const step=document.getElementById("krok-postup");
+      const first=MestoStavba.staviaDom(state.priebeh);
       const expansion=branch==="auto"&&garageExpansion();
-      const level=expansion?"L"+(expansion.level+1)+" · "+expansion.done+"/"+expansion.steps+" · ":"";
-      body.append(node("p",level+(!track&&(stavia||expansion&&!expansion.ready) ? stavba+" · "+bonus : bonus)));
+      step.parentElement.hidden=!!track || (!first && !route.ciel && !expansion);
+      step.textContent=(first?state.priebeh.prvyDom:city.partial[branch]||0)+"/"+rules.prahKroku;
+      document.getElementById("bonus-postup").textContent=MestoMix.counter(state)+"/10";
+      if(expansion)body.append(node("p","L"+(expansion.level+1)+" · "+expansion.done+"/"+expansion.steps));
       return hint;
-    }
   }
   function claimBadges(keys){
     return commit(st=>MestoOdznaky.claim(st,keys)).then(snap=>{
@@ -480,7 +487,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
         for(const {predmet,vetva} of practice){
           const button=action(nazovTreningu(predmet,conf,vetva),()=>{
             dialog.close();
-            openQuestions(predmet,vetva);
+            openQuestions(vetva);
           });
           button.dataset.trening=predmet;button.dataset.vetva=vetva;buttons.append(button);
         }
@@ -491,14 +498,14 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
       for(const id of ["matematika",...MestoPredmety.offered(conf.jazyk,conf.rocnik)]){
         const rec=id==="matematika"?stavMatematiky(state.priebeh):MestoPredmety.stateFor(state.priebeh,id);
         const label=temaHry(id,conf);
-        const schoolName=id==="matematika"?tr("Matematika","Mathematics"):name(MestoPredmety.names[id]);
+        const title=schoolName(id);
         const badges=rec.odznaky || [];
         const card=node("article",undefined,"predmet-karta");
         const icon=node("span",MestoOdznaky.subjectIcon(id),"predmet-ikona predmet-"+id);
         icon.setAttribute("aria-hidden","true");
         const infoBox=node("div",undefined,"predmet-info");
         infoBox.append(node("h3",label));
-        if(schoolName && schoolName!==label)infoBox.append(node("small",schoolName));
+        if(title && title!==label)infoBox.append(node("small",title));
         const meta=node("p",t.level+" "+rec.uroven+"/9"+(badges.length?" · ★ "+t.topicMaster+" × "+badges.length:""));
         infoBox.append(meta,progressBar(Math.min(1,rec.uroven/9),badges.length?"zlaty":""));
         card.append(icon,infoBox);
@@ -514,7 +521,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const goalDefs=[
       [tr("Majster témy · rôzne odznaky","Topic master · distinct badges"),tasks.badges.length,[5,10],[t.permitReward,t.voucherReward]],
       [tr("Správne pri továrňach","Correct factory answers"),tasks.factory,[150,300],[t.permitReward,t.voucherReward]],
-      [temaHry("matematika",conf),tasks.math,[300],[t.voucherReward]],
+      [schoolName("matematika"),tasks.math,[300],[t.voucherReward]],
       [name(MestoPredmety.names.chemia),tasks.chemistry,[150],[t.voucherReward]],
       [tr("Správne zopakované otázky","Correctly repeated questions"),tasks.repeats,[25],[t.permitReward]],
       [tr("Opravené chyby","Corrected mistakes"),tasks.fixes,[60],[t.voucherReward]],
@@ -585,31 +592,27 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     if(saving || !goal)return;
     if(state.priebeh.prvyDom==null && goal.id!=="k-parkom" && !(goal.vetva==="auto"&&goal.stoji))
       window.aktivnyOstrov.focusSite(goal.id);
-    openQuestions(state.priebeh.prvyDom!=null?"matematika":goal.predmet,goal.vetva);
+    openQuestions(goal.vetva);
   }
   function openTrack(){
     const state=read();
     if(panel.mode||!MestoDraha.quote(state))return;
-    openQuestions(MestoStavba.subjectFor("draha",MestoPredmety.settings(state)),"draha",true);
+    openQuestions("draha",true);
   }
-  function openQuestions(predmet,vetva,fromRace=false){
+  function openQuestions(branch="domy",fromRace=false){
     if(saving)return;
-    if(predmet==="matematika"){
-      if(dialog.open)dialog.close();
-      math();return;
-    }
-    const route=MestoStavba.route(read(),predmet,vetva);
+    if(dialog.open)dialog.close();
+    const route=MestoMix.route(read(),branch);
     if(!route)return;
-    subject=predmet;selection=route;trackMessage="";
-    const garage=vetva==="auto"&&MestoGarazL1.showConstruction();
+    selection=route;trackMessage="";
+    const garage=branch==="auto"&&MestoGarazL1.showConstruction();
     panel.show("school",()=>{
-      clearTimeout(timer);subject=null;selection=null;
+      clearTimeout(timer);selection=null;
       if(fromRace)location.replace("../preteky/index.html?v=vlna3-h06-1");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
-    render();
-    commit(st=>selection===route && MestoStavba.sameRoute(MestoStavba.route(st,predmet,vetva),route)
-      ? MestoPredmety.open(st,predmet,vetva) : null);
+    saveQuestion(st=>selection===route && MestoStavba.sameRoute(MestoMix.route(st,branch),route)
+      && MestoMix.open(st,branch));
   }
   document.addEventListener("mesto:vyber-stavbu",event=>openGoal(event.detail));
   // The ten Roadster parts and the building share the language branch.
@@ -626,8 +629,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     const path=garageExpansion();
     if(!path||path.level!==quote.level||path.cost!==quote.cost||path.ready!==quote.ready)return false;
     if(!path.ready){
-      const language=MestoStavba.subjectFor("auto",MestoPredmety.settings(read()));
-      openQuestions(language,"auto");
+      openQuestions("auto");
       return true;
     }
     const result=await purchase("upgrade","GAR","coins",path.cost,path.level)();
@@ -736,23 +738,30 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     syncProgressNotifications(state);
     const conf=state.nastavenia, words=slovaNavigacie[kodRozhrania(conf)];
     const city=MestoStavba.city(state.priebeh);
-    if(panel.mode==="school" && subject){
-      const route=MestoStavba.route(state,subject,selection.vetva);
-      if(!MestoStavba.sameBranch(route,selection)){
-        // An open card from the old language/grade cannot answer in the new profile.
-        panel.hide();subject=null;selection=null;
+    if(panel.mode==="school" && selection){
+      const route=MestoMix.route(state,selection.vetva);
+      const mix=state.priebeh.mix;
+      const feedback=MestoStavba.sameBranch(mix?.feedback?.route,route)?mix.feedback:null;
+      if(!MestoStavba.sameBranch(route,selection) || feedback?.nastahovanie){
+        panel.hide();selection=null;
+        if(feedback?.nastahovanie)document.getElementById("uvitanie-dom").hidden=state.priebeh.prvyDom==null;
       }else{
-        const host=document.getElementById("skolska-uloha"), rec=MestoPredmety.stateFor(state.priebeh,subject);
-        const feedback=MestoStavba.sameBranch(rec.feedback?.route,route)?rec.feedback:null;
-        const pending=MestoStavba.sameRoute(rec.pending?.route,route)?rec.pending:null;
-        const id=feedback?.stavba?.id || route.ciel;
+        const host=document.getElementById("skolska-uloha"),a=MestoMix.active(state);
+        const pending=!feedback && MestoStavba.sameRoute(a?.route,route)?a:null;
+        const offer=!feedback && !pending?MestoMix.offer(state):null;
+        const id=pending?.subject || feedback?.subject || offer?.subject || "matematika";
+        const rec=MestoMix.record(state.priebeh,id);
+        const goal=feedback?.stavba?.id || route.ciel;
         host.replaceChildren();
-        const hint=learn(state,city,host,route);
-        const school=name(MestoPredmety.names[subject]);
+        host.parentElement.classList.toggle("ma-vysledok",!!feedback);
+        const hint=learn(state,city,host,route,{id,rec,pending,feedback,offer});
         const kind=pending?.kind || feedback?.kind;
         const coins=kind==="regular"?"\n"+textOdmeny(state.priebeh,pravidlaOdmenMatematiky(rec),kodRozhrania(conf)):"";
-        panel.describe(id?nazovStavby(id,conf):nazovTreningu(subject,conf,route.vetva),
-          school+" · "+popisStupna(state,rec.uroven)+" · "+(kind==="exam" || kind==="bonus"?napovedaOtazky(state,kind):name(hints[hint || "dalsia"]))+coins);
+        const title=kind==="bonus"?"★ "+uvodDomu[kodRozhrania(conf)].bonus:
+          MestoStavba.staviaDom(state.priebeh)?uvodDomu[kodRozhrania(conf)].building:
+          goal?nazovStavby(goal,conf):nazovTreningu(id,conf,route.vetva);
+        panel.describe(title,schoolName(id)+" · "+popisStupna(state,pending?.zadanie.uroven||feedback?.level||rec.uroven)+" · "+
+          (kind==="exam"||kind==="bonus"?napovedaOtazky(state,kind):name(hints[hint || "dalsia"]))+coins);
       }
     }
     if(!dialog.open)return;
@@ -793,7 +802,7 @@ function pripravitStavebnyPanel({read,write,math,panel,appearance}) {
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
-  return {render,wallet,openTrack,garageExpansion,expandGarage,catalogue(host,section,preview){
+  return {render,wallet,openTrack,openHome:()=>openQuestions("domy"),garageExpansion,expandGarage,catalogue(host,section,preview){
     const state=read(),city=MestoStavba.city(state.priebeh);
     (section==="plots"?plots:upgrades)(state,city,host,preview);
   }};

@@ -163,7 +163,14 @@ function upravitStareNakupyAHry(stav) {
     const keys=["dres","tribuny","ohnostroj","maskot"].filter(k=>Object.hasOwn(p.ozdoby,k));
     if(keys.length){n.ozdoby={...p.ozdoby};for(const k of keys)delete n.ozdoby[k];changed=true;}
   }
-  return changed?{...stav,priebeh:n}:null;
+  // The cut-over is part of the same exclusive transaction as other v7 migrations.
+  const next={...stav,priebeh:n};
+  if(typeof MestoMix!=="undefined" && !p.spolocnyBonus?.migrovane) {
+    const copy=skopirovatJson(next);
+    MestoMix.migrate(copy);
+    return copy;
+  }
+  return changed?next:null;
 }
 
 function vytvoritUlozenieHry({
@@ -217,12 +224,6 @@ function vytvoritUlozenieHry({
     const result=dekodovatHernyStav(zapis,povolitMigraciu);
     if (!result) return result;
     const n=stav.nastavenia;
-    // An earlier working build could queue the first bonus while the house was still unfinished.
-    if (MestoStavba.staviaDom(stav.priebeh) && stav.cakajuce.bonus) {
-      stav.cakajuce.bonus = null;
-      if (stav.priebeh.matematika) stav.priebeh.matematika.spravneDoBonusu = stav.priebeh.prvyDom;
-      result.migrovane = true;
-    }
     // Staršie verzie označili aj predvolený jazyk za vybraný. Klik na vlajku ukladá jazykRozhrania.
     if (n.vek === null && n.zvolenyJazyk && n.jazykRozhrania === undefined) {
       n.zvolenyJazyk = false;
@@ -342,6 +343,9 @@ function vytvoritUlozenieHry({
       });
     } catch {
       stavUlozenia = "odmietnute";
+    } finally {
+      // A storage-denied demo still uses the same transient question rules.
+      if(stavUlozenia!=="dostupne" && docasnaUkazka && typeof MestoMix!=="undefined")MestoMix.migrate(stav);
     }
   }
 
@@ -444,6 +448,11 @@ function vytvoritUlozenieHry({
     // Keep settings, parent credentials and affected lesson attempts in one revision.
     zmenitDom(uprava) {
       return vykonat(navrh => uprava(navrh) ? {uspech: "ulozene"} : null);
+    },
+
+    // A question and its reward must change the pending slot and progress together.
+    upravitOtazky(zmena) {
+      return vykonat(navrh => zmena(navrh) ? {uspech:"ulozene"} : null);
     },
 
     upravitPriebeh(vypocitat, moznosti) {

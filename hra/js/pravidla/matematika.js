@@ -203,7 +203,7 @@ function zapisatChybuMatematiky(mat, zadanie, datum) {
 function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne, predmet = {}) {
   const pravidla = pravidlaOdmenMatematiky(mat);
   const { spravna } = vysledok;
-  const staviaPrvyDom = !predmet.subject && MestoStavba.staviaDom(priebeh);
+  const staviaPrvyDom = MestoStavba.staviaDom(priebeh);
   const dalsiePokusy = [];
   const subject=predmet.subject || "matematika";
   const partial=vysledok.ciastocna===true;
@@ -224,13 +224,14 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   const seria = spravna ? Math.min(5, (mat.seriePodlaPasma[pasmo] ?? 0) + 1) : 0;
   mat.seriePodlaPasma = { ...mat.seriePodlaPasma, [pasmo]: seria };
   if (spravna) {
-    if (!staviaPrvyDom) mat.spravneDoBonusu += 1;
+    if (!predmet.mixed && !staviaPrvyDom) mat.spravneDoBonusu += 1;
     if (seria === 5 && !mat.odznaky.includes(pasmo)) {
       mat.odznaky = [...mat.odznaky, pasmo];
       vysledok.odznak = true;
     }
   } else {
-    zapisatChybuMatematiky(mat, zadanie, priebeh.denneOdmeny?.datum>datum?priebeh.denneOdmeny.datum:datum);
+    if (predmet.mixed) mat.chybyOtazok[zadanie.idOtazky]=mat.poradie;
+    else zapisatChybuMatematiky(mat, zadanie, priebeh.denneOdmeny?.datum>datum?priebeh.denneOdmeny.datum:datum);
   }
   const branch = predmet.vetva ?? "domy";
   Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", branch, spravna, pravidla, datum, {
@@ -239,7 +240,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   }));
   odmenaZaStupen(priebeh,mat,subject,vysledok);
   // A capped answer can earn credit without advancing construction.
-  if (staviaPrvyDom) mat.spravneDoBonusu = priebeh.prvyDom;
+  if (!predmet.mixed && staviaPrvyDom) mat.spravneDoBonusu = priebeh.prvyDom;
   mat.kroky = priebeh.vystavba.steps[branch];
   mat.spravneDoKroku = priebeh.vystavba.partial[branch] || 0;
 
@@ -257,7 +258,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
     mat.dalsiaPonukaOd = mat.odpovedeUrovne + 30;
   }
 
-  if (mat.spravneDoBonusu >= SPRAVNE_NA_BONUS) {
+  if (!predmet.mixed && mat.spravneDoBonusu >= SPRAVNE_NA_BONUS) {
     const bonus=vytvoritBonusoveZadanie(mat,nahodne,predmet.pool,priebeh);
     if (bonus) {
       mat.spravneDoBonusu -= SPRAVNE_NA_BONUS;
