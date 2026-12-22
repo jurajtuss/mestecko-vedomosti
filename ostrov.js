@@ -989,6 +989,7 @@
     const pointers = new Map();
     const walker = fit === "cover" ? MestoChodza.create() : null;
     const crowd = fit === "cover" && typeof MestoObyvatelia !== "undefined" ? MestoObyvatelia.create() : null;
+    const animals = fit === "cover" && typeof MestoZvieratka !== "undefined" ? MestoZvieratka.create() : null;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
     let zoom = 1, x = w / 2, y = h / 2, moved = false, pinch = null, initial = null, drag = null;
@@ -1130,6 +1131,7 @@
         if (screen === "hra" && !uiBusy) {
           if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
           if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
+          if (animals && active?.streets) animals.advance(dt, Boolean(active.night));
         }
         if (dirty || now - lastPaintAt >= 11) paint(now);
       }
@@ -1140,7 +1142,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1300,7 +1302,7 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses());
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses());
           ctx.restore();
         }
       } else {
@@ -1839,6 +1841,18 @@
             }
             crowd.setStreets(model.streets, want, (px, py) => MestoKresba.visibleStop(model, px, py), model.night, motion.matches);
           }
+          if (animals) {
+            const parkLevels = {
+              P1: parks?.P1 ? resolveParkLevel("P1", parks.P1, levels) : 0,
+              P2: parks?.P2 ? resolveParkLevel("P2", parks.P2, levels) : 0,
+              P3: parks?.P3 ? resolveParkLevel("P3", parks.P3, levels) : 0,
+            };
+            if (MestoZvieratka.hasAny(levels, parkLevels, model.night) && MestoKresba.loadAnimals) {
+              await MestoKresba.loadAnimals();
+              if (tick !== version) return;
+            }
+            animals.setContext(model.streets, levels, parkLevels, model.night, motion.matches);
+          }
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {
@@ -2089,6 +2103,7 @@
         walkerPose: walker?.pose() || null,
         walkerPath: walker?.debugPath?.() || [],
         crowdPoses: crowd?.poses() || [],
+        animalPoses: animals?.poses() || [],
       };
     }
 
@@ -2104,6 +2119,7 @@
       resetPeakRam,
       walkTo,
       isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
+      animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       siteLabelFor: id => {
         const site = active?.options?.staveniska?.find(s => s.id === id);
         if (!site) return null;
