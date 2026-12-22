@@ -419,7 +419,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         more.focus({preventScroll:true});
       },code,conf.rocnik);
       if(await MestoHistoria.observe({...q.task,subject:id,prompt:prompt.textContent},token,"trening",null,answers))answers.inert=false;
-      else if(answers.isConnected)answers.replaceChildren(node("p",empty));
+      else if(answers.isConnected)host.replaceChildren(node("p",empty));
     }
     next();
   }

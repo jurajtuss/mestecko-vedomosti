@@ -353,5 +353,67 @@ for(const [id,key] of [['fyzika','fyzika/g67/2'],['chemia','chemia/u6/2']]){
   assert.equal(total(changed),1);
   results.D5.thresholds.push({from:6,to:7,blocked:key,staleWrites:0,replacement:current.zadanie.idOtazky});
 }
+// BOD 2 R2 (P1-2): translateFeedback must not keep or English-leak cards ineligible in target locale.
+let blockedFeedback=0;
+for(const src of ['sk','en']){
+  for(let n=34;n<=39;n++){
+    const key='logika/l1/'+n;
+    for(const lang of ['de','ru','zh-Hans','ja','hi']){
+      const game=profile(src,1);
+      const task=mix.pool(game.nastavenia,'logika',1,1).find(t=>t.idOtazky===key);
+      assert.ok(task,key);
+      const a=game.cakajuce.otazka={id:'fb-'+src+n,kind:'regular',subject:'logika',route:mix.route(game,'domy'),zadanie:task,shuffle:0};
+      const q=mix.question(game,a);
+      const wrong=q.options.find(o=>!q.answers.includes(o));
+      assert.ok(mix.submit(game,'domy',a.id,wrong,day));
+      const store=stores(game)();
+      await store.inicializovat();
+      const {stav:switched}=await store.nastavit({jazyk:'en',jazykRozhrania:lang});
+      assert.equal(switched.priebeh.mix.feedback.route.jazyk,src);
+      assert.ok(mix.open(switched,'domy'));
+      const active=mix.active(switched);
+      assert.ok(active && active.route.jazyk===lang);
+      assert.doesNotMatch(active.zadanie.idOtazky,/^logika\/l1\/3[4-9]$/);
+      blockedFeedback++;
+    }
+  }
+}
+const keepGame=profile('sk',1);
+const keepTask=mix.pool(keepGame.nastavenia,'logika',1,1).find(t=>t.idOtazky==='logika/l1/0');
+const keepCard=keepGame.cakajuce.otazka={id:'fb-keep',kind:'regular',subject:'logika',route:mix.route(keepGame,'domy'),zadanie:keepTask,shuffle:0};
+const keepQ=mix.question(keepGame,keepCard);
+assert.ok(mix.submit(keepGame,'domy',keepCard.id,keepQ.options.find(o=>!keepQ.answers.includes(o)),day));
+const keepStore=stores(keepGame)();
+await keepStore.inicializovat();
+const {stav:keepDe}=await keepStore.nastavit({jazyk:'en',jazykRozhrania:'de'});
+assert.equal(keepDe.priebeh.mix.feedback.route.jazyk,'de');
+const keepRendered=translated.feedback(keepDe.priebeh.mix.feedback,'logika/l1/0','de',1);
+assert.doesNotMatch(keepRendered.why,/Add 1 each time/);
+results.D5.feedbackEligibility={blocked:blockedFeedback,eligibleTranslated:keepRendered.why};
+// BOD 2 R2 (P1-1): transient history writes succeed in odmietnute/bezZamku, but fail-closed when durable storage errors.
+const qHist={idOtazky:'mat-1-plus',subject:'matematika',prompt:'1 + 1 = ?'};
+const deniedDemo=makeStore({docasnaUkazka:true,ziskatUlozisko:()=>{throw new Error('denied');},ziskatZamky:()=>null});
+assert.equal((await deniedDemo.inicializovat()).stavUlozenia,'odmietnute');
+const dSnap=await deniedDemo.upravitPriebeh(st=>{const p=st.priebeh;return history.record(p,qHist,'tok-demo','trening')?p:null;});
+assert.equal(dSnap.vysledok,'docasne');
+assert.ok(history.recorded(dSnap.stav.priebeh.historiaOtazok,qHist.idOtazky,'tok-demo'));
+const noLockDb=storage();noLockDb.setItem(key,JSON.stringify(profile('sk',3)));
+const noLockDemo=makeStore({docasnaUkazka:true,ziskatUlozisko:()=>noLockDb,ziskatZamky:()=>null});
+assert.equal((await noLockDemo.inicializovat()).stavUlozenia,'bezZamku');
+const nlSnap=await noLockDemo.upravitPriebeh(st=>{const p=st.priebeh;if(!history.record(p,qHist,'tok-nl','tovaren/F1'))return null;p.otvoreneMini={...p.otvoreneMini,'tovaren/F1':{token:'tok-nl'}};return p;});
+assert.equal(nlSnap.vysledok,'docasne');
+assert.ok(history.recorded(nlSnap.stav.priebeh.historiaOtazok,qHist.idOtazky,'tok-nl'));
+assert.equal(nlSnap.stav.priebeh.otvoreneMini['tovaren/F1'].token,'tok-nl');
+const quotaDb=storage();quotaDb.setItem(key,JSON.stringify(profile('sk',3)));
+let failWrite=false;
+const quotaStore=makeStore({docasnaUkazka:true,
+  ziskatUlozisko:()=>({getItem:k=>quotaDb.getItem(k),removeItem:k=>quotaDb.removeItem(k),setItem:(k,v)=>{if(failWrite)throw new Error('QuotaExceededError');quotaDb.setItem(k,v);}}),
+  ziskatZamky:()=>({request:(k,o,fn)=>fn()})});
+assert.equal((await quotaStore.inicializovat()).stavUlozenia,'dostupne');
+failWrite=true;
+const qFail=await quotaStore.upravitPriebeh(st=>{const p=st.priebeh;return history.record(p,qHist,'tok-q','trening')?p:null;});
+assert.equal(qFail.vysledok,'neulozene');
+assert.ok(!history.recorded(qFail.stav.priebeh.historiaOtazok,qHist.idOtazky,'tok-q'));
+results.D3.transientHistory={odmietnute:true,bezZamku:true,durableQuotaFailClosed:true};
 evidence("vlna4-pilot",results);
 console.log(JSON.stringify(results));

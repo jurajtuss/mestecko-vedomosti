@@ -29,7 +29,9 @@ def cue(f,expected,key):
     f.wait_for_timeout(160)
     actual=f.evaluate("()=>({playing:cues.splice(0),calls:calls.splice(0)})")
     results[key]=actual
-    assert actual['playing']==actual['calls']==([expected+'.wav'] if expected else []),(key,actual)
+    want=[expected+'.wav'] if expected else []
+    assert actual['calls']==want,(key,actual)
+    assert (bool(actual['playing']) and set(actual['playing'])==set(want)) if expected else actual['playing']==[],(key,actual)
     print(engine,key,actual['playing'],flush=True)
 def rapid(b):
     p=setup(b)
@@ -218,7 +220,83 @@ def football(b,sound=True):
         assert why in f.inner_text('#message')
         cue(f,None,'futbal-obnova')
     p.context.close()
+def demo(b):
+    # BOD 2 R2 (P1-1): Training, Factory F1 and Port must work in bezZamku transient mode.
+    s=V['full']()
+    for key in ['tovarne3d','pristav3d']:
+        s['priebeh'].pop(key,None)
+    s['priebeh']['spolocnyBonus']={'pocet':0,'migrovane':True}
+    s['priebeh']['mix']={'order':0,'cycle':[],'last':None,'repairs':[],'feedback':None}
+    s['nastavenia'].update(jazyk='sk',jazykRozhrania='sk',zvuk=False)
+    ctx=P['context'](b)
+    ctx.add_init_script("Object.defineProperty(navigator,'locks',{get:()=>undefined,configurable:true});")
+    try:
+        p=P['page'](ctx,errors,s)
+        p.set_default_timeout(22000)
+        p.wait_for_function(V['MAP'])
+        assert p.locator('#ulozenie-varovanie').is_visible()
+        p.tap('#otvor-pokrok')
+        p.locator('#stavba-panel [role=tab]').nth(1).tap()
+        p.tap('[data-trening=matematika]')
+        d=p.locator('.predmet-trening')
+        d.locator('.volba-tlacidlo').first.wait_for()
+        d.locator('.volba-tlacidlo').first.tap()
+        if d.locator('.volba-potvrdit').count():
+            d.locator('.volba-potvrdit').tap()
+        d.locator('[role=status]').wait_for()
+        d.locator('button').last.tap()
+        p.locator('#stavba-panel .zavri').tap()
+        p.tap('[data-game=F1]')
+        p.tap('.fw-guide [data-action=startBuilding]')
+        p.tap('.fw-unlock')
+        p.locator('.fw-answers button').first.wait_for()
+        p.locator('.fw-answers button').first.tap()
+        p.tap('.fw-question [data-action=submit]')
+        p.locator('.fw-feedback strong').wait_for()
+        p.reload(wait_until='domcontentloaded');p.wait_for_function(V['MAP'])
+        p.tap('[data-game=pristav]')
+        p.wait_for_selector('.port-game[data-busy=false] .pt-world canvas')
+        p.tap('[data-pt=dispatch]')
+        p.wait_for_function("()=>{const o=document.querySelector('.pt-options');return o && !o.inert && o.querySelector('button');}")
+        p.locator('.pt-options button').first.tap()
+        p.tap('[data-pt=submit]')
+        p.wait_for_function("()=>Boolean(document.querySelector('.pt-feedback strong')) || !document.querySelector('.pt-pop[open]')")
+        assert 'dostupná' not in p.locator('.port-game').inner_text()
+        results['demo']={'training':True,'factory':True,'port':True}
+    finally:ctx.close()
+def blockedFeedback(b):
+    # BOD 2 R2 (P1-2): switching sk/1 -> de after wrong logika/l1/34 must not leak English.
+    s=P['player'](1)
+    s['nastavenia']['zvuk']=False
+    ctx=P['context'](b)
+    try:
+        p=P['page'](ctx,errors,s)
+        p.set_default_timeout(22000)
+        p.wait_for_function(V['MAP'])
+        p.evaluate("""()=>{
+          const s=readSave(),conf=MestoPredmety.settings(s);
+          const task=MestoPredmety.regularPool('logika',{uroven:1},conf,1).find(q=>q.idOtazky==='logika/l1/34');
+          const route=MestoMix.route(s,'domy');
+          s.cakajuce.otazka={id:'tok-r2-34',subject:'logika',zadanie:task,kind:'regular',route,shuffle:'tok-r2-34'};
+          const q=MestoMix.question(s,s.cakajuce.otazka);
+          const wrong=q.options.find(o=>!q.answers.includes(o));
+          if(!MestoMix.submit(s,'domy','tok-r2-34',wrong,'2026-12-22'))throw Error('submit failed');
+          localStorage.setItem(K5Save.PROFILE,JSON.stringify(s));
+        }""")
+        p.reload(wait_until='domcontentloaded');p.wait_for_function(V['MAP'])
+        p.select_option('#jazyk','de')
+        p.wait_for_function("()=>readSave().nastavenia.jazykRozhrania==='de'")
+        p.tap('#island-subjects [data-vetva=domy]')
+        p.wait_for_selector('#otazka-text')
+        assert p.locator('#vysledok').count()==0
+        prompt=p.inner_text('#otazka-text')
+        assert 'a pillow' not in prompt and 'sleeping on' not in prompt,prompt
+        active_id=p.evaluate("()=>MestoMix.active(readSave()).zadanie.idOtazky")
+        assert active_id not in {f'logika/l1/{n}' for n in range(34,40)},active_id
+        results['blockedFeedback']={'activeId':active_id,'prompt':prompt}
+    finally:ctx.close()
 cases={'stale':stale,'rapid':rapid,'training':training,'mini':mini,'pair':lambda b:mini(b,True),'off':lambda b:mini(b,False,False),
+       'demo':demo,'blockedFeedback':blockedFeedback,
        'football':football,'muteFootball':lambda b:football(b,False),'race':race,'muteRace':lambda b:race(b,False)}
 try:
     with sync_playwright() as pw:

@@ -126,7 +126,9 @@ const MestoMix = (() => {
     const code=kodRozhrania(conf);
     if(code===f.route.jazyk)return;
     if(f.subject==="slovencina"||f.subject==="anglictina")return; // different curricula
-    const q=view(conf,f.subject,f.original,f.id);
+    const task=eligible(s,f.subject,f.original,f.kind==="exam"?"examItem":f.kind||"regular");
+    if(!task)return;
+    const q=view(conf,f.subject,task,f.id);
     if(!q?.why)return;
     f.answer=q.answers.join(" · ");
     f.why=q.why;

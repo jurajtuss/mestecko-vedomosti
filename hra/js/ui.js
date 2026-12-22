@@ -63,7 +63,7 @@
       if(!MestoHistoria.record(p,q,token,mode))return null;
       if(item)p.otvoreneMini={...p.otvoreneMini,[mode]:item};
       return p;
-    },{lenTrvalo:true});
+    });
     if(snapshot.stav.revizia>=stav.revizia)stav=snapshot.stav;
     return seen(snapshot.stav.priebeh);
   });

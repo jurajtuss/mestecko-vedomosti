@@ -78,7 +78,7 @@ export async function explanations(rows,saved,source){
  let index;
  try{
   const [{prepareUpgradeCatalogue},{MATH}]=await Promise.all([
-   import('./garaz-kos.mjs?v=vlna4-b2'),import('../../preteky/matematika-kos.mjs?v=vlna4-b2')]);
+   import('./garaz-kos.mjs?v=vlna1-go-20261221'),import('../../preteky/matematika-kos.mjs?v=vlna4-b2')]);
   const bank=await prepareUpgradeCatalogue({jazyk:l==='sk'?'sk':'en',jazykRozhrania:l,rocnik:g,zvolenyJazyk:true});
   index=new Map([...bank.items.map(q=>[q.id,q.why]),...MATH[l+'/'+g].map(q=>[q[0],q[4]])]);
  }catch{/* Retry when the exact bank is available. */}
