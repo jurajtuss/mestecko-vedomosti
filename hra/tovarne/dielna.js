@@ -360,6 +360,7 @@ const FactoryWorkshop = (() => {
     const city=MestoStavba.city(p);
     if(credit===1){
       p.hviezdy=(p.hviezdy || 0)+1;if(source==='factory')city.tasks.factory++;
+      MestoStavba.subjectTask(p,sub,city);
       if(++city.tasks.streak===10){city.tasks.runs++;city.tasks.streak=0;}
     }else city.tasks.streak=0;
     p.vystavba=city;
@@ -411,7 +412,8 @@ const FactoryWorkshop = (() => {
         if(submit.disabled)return;submit.disabled=true;answers.inert=true;
         const credit=MestoOdpovede.grade(q,q.kind==="chyba"?[...selected][0]:[...selected]);
         if(credit==null){submit.disabled=false;answers.inert=false;return;}
-        const ok=await change(s,(f,p)=>{
+        const ok=await change(s,(f,p,latest)=>{
+          if(!MestoGarazUpravy.stillAllowed(latest,item))return false;
           if(f.groups!==group || f.lastToken===item.token || p.otvoreneMini?.[mode]?.token!==item.token)return false;
           delete p.otvoreneMini[mode];
           f.lastToken=item.token;
@@ -422,7 +424,12 @@ const FactoryWorkshop = (() => {
         });
         if(current!==s)return;
         submit.hidden=true;feedback.replaceChildren(node("strong","",t(!ok?"stale":credit===1?"correct":credit?"partial":"wrongAnswer")));
-        if(ok)feedback.append(node("p","",q.answers.join(" · ")),node("p","",q.why));
+        if(ok){
+          MestoOdpovede.sound(credit);
+          const answer=node("p","",MestoOdpovede.solution(q,item.lang));
+          answer.style.whiteSpace="pre-line";
+          feedback.append(answer,node("p","",q.why));
+        }
         if(ok&&credit===0.5)MestoOdpovede.practice(feedback,q,item.lang,bank.grade);
         close.textContent=t(ok&&credit!==1?"tryAgain":"next");
         close.onclick=()=>{s.question.close();if(ok&&credit!==1)ask(s);};close.focus({preventScroll:true});feedback.scrollIntoView({block:"nearest"});

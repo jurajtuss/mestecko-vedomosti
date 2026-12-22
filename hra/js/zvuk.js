@@ -20,7 +20,10 @@ function pripravitZvuk(music,enabled){
     if(!effects.has(id)){const sound=new Audio(src(id+".wav"));sound.volume=.74;effects.set(id,sound);}
     const sound=effects.get(id);
     try {
-      sound.currentTime=0;
+      // Stop an overlapping cue before rewinding. Seeking a fresh voice to
+      // its existing position can produce a second playing event in WebKit.
+      if(sound.paused===false)sound.pause();
+      if(sound.currentTime!==0)sound.currentTime=0;
       sound.play().catch(()=>{});
     } catch { /* The visual explanation and next step are always available. */ }
   }

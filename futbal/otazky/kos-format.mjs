@@ -48,6 +48,12 @@ export function validPack(p){
  const shared=p.version===2;
  if(!shared&&p.version!==1)return false;
  const keys=shared?[...packKeys,'reserveQuestions']:packKeys;
+ if(shared&&Object.hasOwn(p,'explanations')){
+  keys.push('explanations');
+  if(!obj(p.explanations)||!Array.isArray(p.reserveQuestions)||
+     Object.keys(p.explanations).length!==p.questions.length+p.reserveQuestions.length||
+     ![...p.questions,...p.reserveQuestions].every(q=>typeof p.explanations[q?.id]==='string'&&p.explanations[q.id].trim()))return false;
+ }
  if(Object.keys(p).length!==keys.length||!keys.every(k=>Object.hasOwn(p,k)))return false;
  const limits=quota(p.locale,p.grade);
  if(p.questions.length!==Object.values(limits).reduce((a,b)=>a+b,0))return false;

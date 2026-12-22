@@ -380,7 +380,7 @@ function matematikaPreRocnik(stupen, rocnik) {
 }
 // Resolve the worked example at display time, including tasks saved before the beta switch.
 function postupPrikladu(task,code,q,grade) {
-  const match=/^mat-(\d+)-(doplnenie|nasobenie|delenie|odmocnina)-/.exec(task.idOtazky);
+  const match=/^mat-(\d+)-(doplnenie|nasobenie|delenie|odmocnina|mocnina)-/.exec(task.idOtazky);
   let why=q.why;
   if(match){
     const [a,b]=task.texty.sk.match(/\d+/g).map(Number);
@@ -400,11 +400,25 @@ function postupPrikladu(task,code,q,grade) {
       why=label("Sčítaj rovnaké čísla.","Add equal groups.","Addiere gleiche Zahlen.",
         "Сложи одинаковые числа.","把相同的数相加。","同じ数をくりかえしたそう。","एक ही संख्या को बार-बार जोड़ो।")+
         " "+Array(b).fill(a).join(" + ")+" = "+result;
+    }else if(match[2]==="nasobenie" && match[1]==="4"){
+      const tens=a-a%10;
+      why=label("Rozdeľ prvé číslo na desiatky a jednotky.","Split the first number into tens and ones.",
+        "Zerlege die erste Zahl in Zehner und Einer.","Разложи первое число на десятки и единицы.",
+        "把第一个数拆成整十数和个位数。","はじめの数を十の位と一の位に分けよう。","पहली संख्या को दहाई और इकाई में बाँटो।")+
+        " "+tens+" × "+b+" + "+a%10+" × "+b+" = "+tens*b+" + "+(a%10)*b+" = "+result;
     }else if(match[2]==="delenie"){
       why=label("Delenie si over násobením.","Check the division by multiplying.",
         "Prüfe die Division durch Multiplikation.","Проверь деление умножением.",
         "用乘法验算除法。","かけ算でわり算の答えをたしかめよう。","गुणा करके भाग की जाँच करो।")+
         " "+b+" × "+result+" = "+a;
+    }else if(match[2]==="mocnina"){
+      why=label("Druhá mocnina znamená vynásobiť číslo samým sebou.",
+        "Square a number by multiplying it by itself.",
+        "Multipliziere die Zahl zum Quadrieren mit sich selbst.",
+        "Чтобы возвести число в квадрат, умножь его на себя.",
+        "求平方就是把这个数乘以它自己。","同じ数を2つかけると、その数の2乗になります。",
+        "वर्ग निकालने के लिए संख्या को उसी से गुणा करो।")+
+        " "+a+"² = "+a+" × "+a+" = "+result;
     }else if(match[2]==="odmocnina"){
       why=label("Nezáporná odmocnina vynásobená sama sebou dá pôvodné číslo.",
         "The non-negative square root times itself gives the original number.",
@@ -422,3 +436,6 @@ function postupPrikladu(task,code,q,grade) {
   }
   return why;
 }
+
+// Same worked steps for classic city scripts and the two sports modules.
+globalThis.MestoPostup = postupPrikladu;

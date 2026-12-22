@@ -9,6 +9,8 @@
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
  let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="";
  let preparing=null,leaving=false;
+ const sound=MestoSportZvuk(()=>K5Save.raw()?.nastavenia.zvuk===true);
+ let restoredWhy={},restoredToken=null;
  $("race-exit").addEventListener("click",async event=>{
   if((!preparing&&!leaving)||event.defaultPrevented||event.button!==0||
      event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
@@ -132,13 +134,7 @@
    $("answer-feedback").classList.toggle("wrong",!current.yes);
    fill("verdict",current.yes?t("correct"):t("solution",{answer:q.options[q.correctIndex]}));
    const explain=text=>{fill("why",text||"");shown("why",!current.yes&&!!text);};
-   explain(q.why);
-   if(!current.yes&&!q.why){
-     const pending=r;
-     import('./kos-preteky.mjs?v=vlna1-go-20261221').then(m=>m.explanationFor(pending,q.id)).then(why=>{
-       if(r===pending)explain(why);
-     }).catch(()=>{ /* The old offline snapshot remains usable. */ });
-   }
+   explain(q.why||restoredWhy[q.id]);
    fill("effect",t(current.yes?"good":"bad"));
    const part=RaceK3.parts[r.index];
    fill("nitro-info",t("boost",{time:fmt(part.boost)})+(r.index===9?" "+t("expiry"):""));
@@ -281,6 +277,20 @@
     if(r.phase==="finish")render();
     return;
    }
+   if(old.phase!=="finish"&&restoredToken!==old.token){
+    const cards=old.questionIds.map((_,i)=>K5Race.qFor(old,i));
+    if(cards.some(card=>!card.why?.trim())){
+     try{
+      const {explanations}=await import('../hra/js/sport-riesenia.mjs?v=vlna4-b2');
+      const reasons=await explanations(cards,null,'k7');
+      if(!reasons){noGo("bank");return;}
+      const latest=K5Save.get(K5Save.RACE);
+      if(latest?.token!==old.token||latest.seq!==old.seq)return;
+      restoredWhy=reasons;
+     }catch{noGo("bank");return;}
+    }
+    restoredToken=old.token;
+   }
    if(frame){cancelAnimationFrame(frame);frame=0;}
    if(old.phase==="drive")animation=null;
    r=old;access=q;render();await load(q);return;
@@ -298,6 +308,7 @@
   try{
    const current=action==="end"?(r??K5Save.get(K5Save.RACE)):r;
    const result=await K5Race.request(action,current,value);
+   if(result.ok&&action==="answer")sound.answer(value===K5Race.qFor(current).correctIndex);
    if(result.ok||result.reason==="stale"||result.reason==="resume"){await refresh();return;}
    if(action==="new"&&(result.reason==="bank"||result.reason==="coverage")){message(t(result.reason));return;}
    if(result.reason==="storage"){message(t("storage"));if(action==="next"){shown("next",true);$("next").focus({preventScroll:true});}return;}

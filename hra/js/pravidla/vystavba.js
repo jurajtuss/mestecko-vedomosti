@@ -18,6 +18,11 @@ const MestoStavba = (() => {
   }
   function cloneCity(p) { return skopirovatJson(city(p)); }
   function districtOf(id) {return +id<=10?"sever":+id<=20?"juhozapad":"juhovychod";}
+  function subjectTask(p,subject,s=city(p)){
+    if(subject==="matematika")s.tasks.math++;
+    if(subject==="chemia")s.tasks.chemistry++;
+    p.vystavba=s;
+  }
   function factoryCount(s) {return Math.min(4,Math.floor(s.steps.tovarne/3));}
   function progress(s,id) {
     switch(id) {
@@ -222,5 +227,5 @@ const MestoStavba = (() => {
       rozvoj:{land,ship:p.pristav3d?.ship||0,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
+  return {subjectTask,ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
 })();

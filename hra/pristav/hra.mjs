@@ -474,7 +474,8 @@ export async function open(read, write) {
         submit.disabled = closeQuestion.disabled = true;
         answers.inert = true;
         pop.oncancel = e => e.preventDefault();
-        const ok = await commit((s, p) => {
+        const ok = await commit((s, p, latest) => {
+          if (!MestoGarazUpravy.stillAllowed(latest, item)) return false;
           if (s.round.helped || s.lastToken === item.token || p.otvoreneMini?.pristav?.token !== item.token) return false;
           delete p.otvoreneMini.pristav;
           if (credit === 1 && !R.play(s.round, null, true)) return false;
@@ -494,6 +495,7 @@ export async function open(read, write) {
           return true;
         });
         if (!ok || closed) return;
+        MestoOdpovede.sound(credit);
         if (credit === 1) {
           pop.close();
           await animateLast();
@@ -501,7 +503,7 @@ export async function open(read, write) {
         }
         feedback.append(
           el('strong', '', t(credit ? 'partial' : 'wrongAnswer')),
-          el('p', '', q.answers.join(' · ')),
+          ...MestoOdpovede.solution(q, item.lang).split('\n').map(line => el('p', '', line)),
           el('p', '', q.why)
         );
         if (credit === 0.5) MestoOdpovede.practice(feedback, q, item.lang, bank.grade);

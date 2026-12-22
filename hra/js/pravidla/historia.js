@@ -66,14 +66,24 @@ globalThis.MestoHistoria ??= (() => {
     bump(ids,"/"+id);
     if (word) bump(text,word);
     const tail=h.tail.slice(-39);
-    tail.push({id,token,mode,family:family(q),word,reason:q.navrat || "",...(q.vynimka?{exception:q.vynimka}:{})});
+    const subject=q.subject||q.skolskyPredmet||null;
+    tail.push({id,token,mode,subject,family:family(q),word,reason:q.navrat || "",...(q.vynimka?{exception:q.vynimka}:{})});
     // Retain the last receipt even if the player leaves a question open
     // and spends more than forty turns in another activity.
     const tokens={...h.tokens,["/"+id]:token};
     const math={...h.math};
     if(q.skolskyPredmet==="matematika" && ["otazka","bonus","skuska"].includes(mode))
       math[mode]={token,id};
-    p.historiaOtazok={n,ids,text,tail,tokens,math};
+    let mini=h.mini;
+    if(subject && q.round){
+      const remaining=mini?.key===q.round.key?mini.remaining:[];
+      const pool=remaining?.includes(subject)?remaining:q.round.subjects;
+      mini={key:q.round.key,remaining:pool.filter(id=>id!==subject)};
+    }
+    // An abandoned construction prompt is not a completed turn. The regular
+    // transaction commits its own subject only once the answer is accepted.
+    if(subject&&p.mix&&!["regular","bonus","exam","trening"].includes(mode))p.mix.last=subject;
+    p.historiaOtazok={n,ids,text,tail,tokens,math,...(mini?{mini}:{})};
     return true;
   }
   // Shuffle ties among the least-used cards. A change of building, level, mode,
@@ -113,7 +123,7 @@ globalThis.MestoHistoria ??= (() => {
   }
   // Deal from the least-used subjects' cards first. Require the minimum mix
   // only when the remaining places would otherwise make the pack invalid.
-  function deal(groups,h,target,mix,shuffle) {
+  function deal(groups,h,target,mix,shuffle,last=h?.tail?.at(-1)?.subject) {
     const picked=[],subjects=new Set(),weights=new Map();
     const priority=q=>{
       if(!weights.has(q)){
@@ -130,7 +140,12 @@ globalThis.MestoHistoria ??= (() => {
       const best=Math.min(...available.filter(valid).map(g=>priority(g.at(-1))));
       if(best===Infinity)return null;
       const tier=shuffle(available.filter(g=>priority(g.at(-1))===best));
-      const first=tier.findIndex(g=>g.at(-1).subject!==picked.at(-1)?.subject);
+      const previous=picked.at(-1)?.subject??last;
+      const first=tier.findIndex(g=>g.at(-1).subject!==previous);
+      if(first===-1){
+        const alternatives=available.filter(g=>valid(g)&&g.at(-1).subject!==previous);
+        if(alternatives.length)tier.unshift(alternatives.sort((a,b)=>priority(a.at(-1))-priority(b.at(-1)))[0]);
+      }
       if(first>0)[tier[0],tier[first]]=[tier[first],tier[0]];
       for(const group of tier){
         if(!valid(group))continue;

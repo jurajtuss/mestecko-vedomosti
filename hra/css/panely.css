@@ -223,3 +223,9 @@
   #island-subjects .mini-section .mini-tiles {row-gap:2px;}
   #island-subjects .mini-tile:lang(ru) {flex-direction:row;gap:.12rem;}
 }
+
+.predmet-info [data-trening]{margin-top:.45rem;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.predmet-trening{margin:auto;padding:1rem;width:min(34rem,94vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:#173c39;background:#fff9eb;border:2px solid #c5a36d;border-radius:1rem}
+.predmet-trening::backdrop{background:#102b3080}
+.predmet-trening .ucebna-uloha{margin-block:1rem;overflow-wrap:anywhere}
+.predmet-trening .stavba-akcia{min-height:44px}

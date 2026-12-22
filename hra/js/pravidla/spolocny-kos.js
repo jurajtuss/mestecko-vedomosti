@@ -120,6 +120,29 @@ const MestoMix = (() => {
     }
     return null;
   }
+  function translateFeedback(s){
+    const f=s.priebeh.mix?.feedback,conf=MestoPredmety.settings(s);
+    if(!f||f.spravna||!f.original||f.route.rocnik!==conf.rocnik)return;
+    const code=kodRozhrania(conf);
+    if(code===f.route.jazyk)return;
+    if(f.subject==="slovencina"||f.subject==="anglictina")return; // different curricula
+    const q=view(conf,f.subject,f.original,f.id);
+    if(!q?.why)return;
+    f.answer=q.answers.join(" · ");
+    f.why=q.why;
+    f.lang=q.sourceLang||code;
+    if(f.ciastocna)f.practice=q;
+    f.route={...f.route,jazyk:code};
+  }
+  // Training never opens, consumes or replaces a construction attempt.
+  function training(s,id){
+    const conf=MestoPredmety.settings(s);
+    if(!subjects(conf).includes(id))return null;
+    const task=draw(s,id);
+    if(!task)return null;
+    const token=vytvoritIdPokusu();
+    return {id:token,subject:id,q:view(conf,id,task,token)};
+  }
   function pack(id,task,kind,target,old=null) {
     const token=old?.token || old?.id || vytvoritIdPokusu();
     return {id:token,subject:id,zadanie:task,kind,route:target,shuffle:old?.shuffle??token};
@@ -292,8 +315,9 @@ const MestoMix = (() => {
     const f={id:token,subject:id,kind:a.kind,route:target,questionId:task.idOtazky,level:task.uroven||rec.uroven,
       spravna:score===1,ciastocna:score===0.5,odpoved:[].concat(value).join(" · "),
       typ:q.kind||null,answer:q.answers.join(" · "),required:q.required,why:q.why,lang:q.sourceLang||kodRozhrania(conf)};
+    if(!f.spravna)f.original=task;
     if(f.ciastocna)f.practice=q;
-    MestoHistoria.record(p,task,token,a.kind);
+    MestoHistoria.record(p,{...task,subject:id},token,a.kind);
     m.last=id;
     s.cakajuce[slot[a.kind]]=null;
     if(a.kind==="regular"){
@@ -325,5 +349,5 @@ const MestoMix = (() => {
     m.feedback=f;
     return true;
   }
-  return {migrate,route,active,allowed,open,decide,question,submit,record,counter,offer,subjects,pool,four};
+  return {training,translateFeedback,migrate,route,active,allowed,open,decide,question,submit,record,counter,offer,subjects,pool,four};
 })();

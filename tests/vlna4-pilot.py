@@ -23,7 +23,7 @@ init="""()=>{
    const result=write.call(this,key,value);
    if(key==='mestecko-vedomosti-stav'){
      const s=JSON.parse(value);
-     window.revisions.push({rev:s.revizia,migrated:s.priebeh.spolocnyBonus?.migrovane,bonus:s.cakajuce.bonus?.id||null,coins:s.priebeh.mince});
+     window.revisions.push({rev:s.revizia,feedback:s.priebeh.mix?.feedback?.id||null,migrated:s.priebeh.spolocnyBonus?.migrovane,bonus:s.cakajuce.bonus?.id||null,coins:s.priebeh.mince});
    }
    return result;
  };
@@ -232,7 +232,7 @@ def migration(b,engine,errors):
         migrated=save(p)
         pr=migrated['priebeh']
         change=p.evaluate('revisions.find(v=>v.migrated)')
-        assert change==dict(rev=38,migrated=True,bonus=None,coins=234),p.evaluate('revisions')
+        assert change==dict(rev=38,feedback=None,migrated=True,bonus=None,coins=234),p.evaluate('revisions')
         assert not migrated['cakajuce']['bonus']
         assert 'prvyDom' not in pr and pr['mince']==234 and '06' in pr['postaveneDomy']
         assert not pr['ucivo']['logika'].get('pending')
@@ -380,8 +380,10 @@ def race_tabs(b,engine,errors):
                 assert after['hviezdy']-old['hviezdy']==1
                 assert after['vystavba']['partial']['domy']==1 and after['spolocnyBonus']['pocet']==1
             else:assert len(after['veci'])==1 and save(z)['cakajuce']['bonus'] is None
-            assert len(a.evaluate('calls'))+len(z.evaluate('calls'))<=1
-            result[kind]={'tabs':2,'awards':1,'tokenCleared':True}
+            traces=[tab.evaluate('({calls,cues,revisions})') for tab in (a,z)]
+            writes=sum(r['feedback']==one['id'] for t in traces for r in t['revisions'])
+            assert writes==1 and sum(len(t['calls']) for t in traces)<=1,(kind,traces)
+            result[kind]={'tabs':2,'awards':1,'tokenCleared':True,'writes':writes,'audio':[{'calls':t['calls'],'playing':t['cues']} for t in traces]}
         finally:ctx.close()
     return result
 def change_while_open(b,engine,errors):
@@ -453,6 +455,16 @@ def resume_intro(b,engine,errors):
             assert status=='ulozene',status
             p.reload(wait_until='domcontentloaded')
             p.locator('#uvitanie-zacat').click()
+            if lang=='de':
+                # A language switch now retains the explanation until the player continues.
+                shown=p.locator('#vysledok')
+                shown.wait_for()
+                feedback=save(p)['priebeh']['mix']['feedback']
+                assert feedback['id']==old['id'] and feedback['route']['jazyk']=='de'
+                assert 'Richtige Antwort' in shown.inner_text(),shown.inner_text()
+                assert not any(w in shown.inner_text() for w in ['Správna','Correct answer','Which','Subtract','Sčítaj'])
+                snap(p,engine+'-preklad')
+                p.locator('#skolska-uloha .ucebna-uloha > .stavba-akcia').click()
             assert card(p)['id']!=old['id']
             s=save(p)['priebeh']
             assert s['prvyDom']==s['spolocnyBonus']['pocet']==0 and len(s['mix']['repairs'])==1

@@ -353,7 +353,7 @@ def race_links(b):
     p.tap('[data-game=TR]')
     for source in ['tile','school']:
         p.wait_for_url('**/preteky/index.html*')
-        assert p.url.endswith('/preteky/index.html?v=vlna3-h06-1'),(source,p.url)
+        assert p.url.endswith('/preteky/index.html?v=vlna4-b2'),(source,p.url)
         # With no selected car the upgrade card is available before any 3D load.
         p.locator('#track-upgrade').wait_for()
         assert p.evaluate('valid() && K8Pohar.trackLevel(saved())===1')
@@ -373,7 +373,7 @@ def race(b):
     p.wait_for_function("document.querySelector('iframe[data-garaz-level]')?.contentWindow?.garazL1View",timeout=45000)
     p.tap('#k5-choose-roadster')
     p.wait_for_url('**/preteky/index.html*')
-    assert p.url.endswith('/preteky/index.html?v=vlna3-h06-1'),p.url
+    assert p.url.endswith('/preteky/index.html?v=vlna4-b2'),p.url
     ready="document.body.dataset.k5Ready==='true'"
     p.wait_for_function(ready,timeout=45000)
     p.tap('#start')

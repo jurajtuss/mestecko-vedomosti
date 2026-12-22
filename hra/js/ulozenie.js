@@ -441,6 +441,7 @@ function vytvoritUlozenieHry({
           navrh.priebeh.postaveneDomy = [];
         }
         navrh.nastavenia = nove;
+        if(typeof MestoMix!=="undefined")MestoMix.translateFeedback(navrh);
         return { uspech: "ulozene" };
       });
     },

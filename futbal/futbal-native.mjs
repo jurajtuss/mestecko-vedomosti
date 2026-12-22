@@ -1,7 +1,7 @@
-import '../hra/js/pravidla/historia.js?v=vlna1-m4-20261221';
+import '../hra/js/pravidla/historia.js?v=vlna4-b2';
 import {CATALOG} from './katalog-hracov.mjs';
 import {roster,validPlan} from './hraci-v3.mjs';
-import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=futbal-spolocny-2';
+import {isLegacy,matchesPack} from './otazky/kos-format.mjs?v=vlna4-b2';
 export const FIELD='futbal3dV1';
 export const FIREWORKS_COST=2500;
 // Working intermediate awards and daily interpretation; release policy still to be confirmed.

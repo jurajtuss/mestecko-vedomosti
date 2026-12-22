@@ -17,14 +17,16 @@ function icon(doc,key){
 }
 
 /** Explicit host entry. Importing this page does not choose a profile or start a match. */
+import '../hra/js/sport-zvuk.js?v=vlna4-b2';
+import {explanations} from '../hra/js/sport-riesenia.mjs?v=vlna4-b2';
 async function savedFeedBuilder(input){
  const pack=input.questionPack;
  if(pack?.version===2){
-  const {feedFromPack}=await import('./otazky/kos-format.mjs?v=futbal-spolocny-2');
+  const {feedFromPack}=await import('./otazky/kos-format.mjs?v=vlna4-b2');
   return prepare=>feedFromPack(pack,prepare);
  }
  if(pack?.version===1){
-  const {makeFeed}=await import('./otazky/kos-obnova.mjs?v=futbal-spolocny-2');
+  const {makeFeed}=await import('./otazky/kos-obnova.mjs?v=vlna4-b2');
   return prepare=>makeFeed(pack,prepare);
  }
  if(!pack&&typeof input.savedRound==='string'){
@@ -47,7 +49,8 @@ export async function mountFootball(input,root=document.getElementById('football
   nodes.pitch.setAttribute('aria-label',t.pitch);nodes['pause-text'].textContent=t.pause;
   const words=coach(validLocale?input.locale:'sk');
   const playerName=id=>CATALOG.find(p=>p.id===id)?.name??id;
-  let core, scene=null, state=null, feed=null, active=true, raf=0, lastFrame=null, budget=0, lastCommand=-Infinity, lastPanel='';
+  const sound=globalThis.MestoSportZvuk(input?.soundEnabled??(()=>false));
+  let why,core, scene=null, state=null, feed=null, active=true, raf=0, lastFrame=null, budget=0, lastCommand=-Infinity, lastPanel='';
   let failedReturn=false;
   let lastCheckpointMs=-1,lastCheckpointRevision=-1,writing=false,settlement=null,freshWin=false,celebrateFireworks=false;
   let victoryCelebrated=false,fireworksTimer=0;
@@ -69,6 +72,7 @@ export async function mountFootball(input,root=document.getElementById('football
     fireworksTimer=w.setTimeout(clearFireworks,1500);
   }
   function stop(message, returnOnFault=false){
+    sound.dispose();
     if(!active&&!failedReturn)return;
     active=false;resetClock();clearFireworks();if(raf)w.cancelAnimationFrame(raf);
     doc.removeEventListener('visibilitychange',onVisible);
@@ -174,7 +178,7 @@ export async function mountFootball(input,root=document.getElementById('football
       buttons=p.question.options.map((label,index)=>button(label,cmd('answer',{index}),{badge:'ABCD'[index]}));
     }else if(v.phase==='feedback'){
       headline=p.feedback.correct?t.correct:t.incorrect;
-      if(!p.feedback.correct)hint=t.rightAnswer+' '+p.question.options[p.feedback.correctIndex];
+      if(!p.feedback.correct)hint=t.rightAnswer+' '+p.question.options[p.feedback.correctIndex]+'\n'+why[p.question.id];
       else if(p.kind==='substitution')hint=playerName(p.outgoing)+' → '+playerName(p.choice);
       buttons=[button(t.next,cmd('continue'),{primary:true})];
     }else if(v.phase==='finished'){
@@ -206,6 +210,7 @@ export async function mountFootball(input,root=document.getElementById('football
       const durable=cmd.type!=='advance'||update.events.length||update.state.phase!==state.phase||update.state.elapsedMs-lastCheckpointMs>=1000;
       if(durable&&!await checkpoint(update.state)){fault();return false;}
       state=update.state;
+      if(active&&cmd.type==="answer")sound.answer(state.pending.answer.correct);
       if(!active||doc.hidden)return true;
       const v=core.viewMatch(state);scene.paint(v,update.events);if(!active)return false;render(v);
       if(newlyFinished&&durable&&freshWin&&celebrateFireworks&&v.result==='win'&&settlement?.result==='win'&&
@@ -246,6 +251,9 @@ export async function mountFootball(input,root=document.getElementById('football
     core=logic;feed=buildFeed(logic.prepareFeed);
     if(input.orderedQuestions===true)feed=Object.freeze({...feed,ordered:true});
     if(feed.grade!==input.grade||feed.locale!==input.locale)throw new TypeError('The question scope changed');
+    why=await explanations([...feed.items,...(feed.reserveItems||[])],input.questionPack?.explanations,'banka');
+    if(!active)return api;
+    if(!why)throw new Error('Missing football explanation');
     if(input.savedRound!==undefined){
       state=logic.restoreMatch(input.savedRound,feed);
       if(!state||state.roundId!==input.roundId||state.seed!==input.seed||state.stadiumLevel!==input.level

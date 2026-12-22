@@ -365,8 +365,14 @@ const MestoPredmety = (() => {
     const translated=MestoUcivo.translatedFeedback(subject,f,id,lang);
     if (translated) return {...f,...translated};
     // Keep the correct answer to the question that was actually submitted.
-    const why=lang==='en' ? 'Switch back to Slovak to read the explanation for this question.'
-                          : 'Vysvetlenie tejto otázky si môžeš prečítať po prepnutí späť na angličtinu.';
+    const why={
+      sk:"Vysvetlenie tejto otázky nájdeš po prepnutí na pôvodný jazyk.",
+      en:"Switch back to the original language to read the explanation.",
+      de:"Wechsle zur ursprünglichen Sprache, um die Erklärung zu lesen.",
+      ru:"Вернись к исходному языку, чтобы прочитать объяснение.",
+      "zh-Hans":"请切换回原来的语言查看解析。",ja:"元の言語に戻すと解説が読めます。",
+      hi:"समझने के लिए मूल भाषा में वापस जाएँ।"
+    }[displayLang];
     return {...f,why};
   }
   function decide(state,subject,id,yes) {

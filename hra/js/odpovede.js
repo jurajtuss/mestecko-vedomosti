@@ -310,7 +310,7 @@ const MestoOdpovede = (() => {
         const score=grade(q,value);
         if(score===null)return;
         answered=true;
-        document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede({spravna:score===1,ciastocna:score===0.5})}));
+        sound(score);
         area.textContent=(score===1?"✓ ":score===0.5?"½ ":"× ")+q.answers.map(display).join(" · ");
         if(score!==1 && q.why){
           const explanation=document.createElement("p");
@@ -321,5 +321,201 @@ const MestoOdpovede = (() => {
     };
     host.append(start,area);
   }
-  return {seed,question,math,grade,render,practice};
+  // Authored inflected forms. The marked token remains the grading key.
+  const corrections={
+    "sk": {
+      "dlhí": "dlhý",
+      "malí": "malý",
+      "čýžik": "čížik",
+      "motíľa": "motýľa",
+      "mlinár": "mlynár",
+      "vipil": "vypil",
+      "riby": "ryby",
+      "píchou": "pýchou",
+      "vlasi": "vlasy",
+      "husy": "husi",
+      "dynosauroch": "dinosauroch",
+      "hraly": "hrali",
+      "zo": "so",
+      "spišský": "Spišský",
+      "koňov": "koní",
+      "bratislave": "Bratislave",
+      "celí": "celý",
+      "hier": "hrách",
+      "európskej": "Európskej",
+      "všetkich": "všetkých",
+      "známi": "známy",
+      "turystov": "turistov",
+      "predpokladaly": "predpokladali",
+      "Gerlachovsky": "Gerlachovský"
+    },
+    "en": {
+      "is": "are",
+      "has": "have",
+      "frend": "friend",
+      "beautifull": "beautiful",
+      "runned": "ran",
+      "was": "were",
+      "Febuary": "February",
+      "recieved": "received",
+      "untill": "until",
+      "of": "have",
+      "tommorow": "tomorrow",
+      "went": "gone",
+      "parliment": "parliament",
+      "good": "well",
+      "london": "London",
+      "have": "has",
+      "enviroment": "environment",
+      "european": "European",
+      "goverment": "government",
+      "I": "me",
+      "buisness": "business",
+      "were": "was",
+      "memerable": "memorable"
+    },
+    "de": {
+      "blumen": "Blumen",
+      "spilen": "spielen",
+      "Fahrad": "Fahrrad",
+      "Grosseltern": "Großeltern",
+      "brot": "Brot",
+      "Stifel": "Stiefel",
+      "zurük": "zurück",
+      "pünktlig": "pünktlich",
+      "schwimmen": "Schwimmen",
+      "Schwimbad": "Schwimmbad",
+      "das": "dass",
+      "gefeirt": "gefeiert",
+      "eröfnet": "eröffnet",
+      "berreit": "bereit",
+      "Geschir": "Geschirr",
+      "diskutirten": "diskutierten",
+      "dokumentiren": "dokumentieren",
+      "Seid": "Seit",
+      "Ausstelung": "Ausstellung",
+      "Ergebniss": "Ergebnis",
+      "Nachmitag": "Nachmittag",
+      "erhöen": "erhöhen",
+      "Trockenheid": "Trockenheit",
+      "Argumentazion": "Argumentation"
+    },
+    "ru": {
+      "снек": "снег",
+      "грыбы": "грибы",
+      "шышки": "шишки",
+      "гляняном": "глиняном",
+      "карзине": "корзине",
+      "хлеп": "хлеб",
+      "испугалса": "испугался",
+      "купатся": "купаться",
+      "матиматике": "математике",
+      "водопат": "водопад",
+      "востогом": "восторгом",
+      "разбираеться": "разбирается",
+      "раставив": "расставив",
+      "предвесница": "предвестница",
+      "площатку": "площадку",
+      "выстовку": "выставку",
+      "выброшеных": "выброшенных",
+      "нитерпением": "нетерпением",
+      "экспиремент": "эксперимент",
+      "отчаевались": "отчаивались",
+      "обичаи": "обычаи",
+      "произростает": "произрастает",
+      "несоответсвие": "несоответствие",
+      "аккомпонемент": "аккомпанемент"
+    },
+    "ja": {
+      "わたしわ": "わたしは",
+      "こうえんえ": "こうえんで",
+      "ぴよんぴよん": "ぴょんぴょん",
+      "うれしいかった": "うれしかった",
+      "とうい": "とおい",
+      "二羽": "二本",
+      "ケキを": "ケーキを",
+      "今日わ": "今日は",
+      "新らしい": "新しい",
+      "以外に": "意外に",
+      "うかがった": "いらっしゃった",
+      "たづねた": "たずねた",
+      "おっしゃられた": "おっしゃった",
+      "異義が": "意義が",
+      "コミニュケーションを": "コミュニケーションを",
+      "熱くて": "暑くて",
+      "有頂点に": "有頂天に",
+      "けして": "けっして",
+      "お見えになられました": "お見えになりました",
+      "危機一発で": "危機一髪で",
+      "対称して": "対照して",
+      "革心が": "革新が",
+      "拝見されました": "ご覧になりました",
+      "自身を": "自信を"
+    },
+    "zh-Hans": {
+      "平果": "苹果",
+      "沿笔": "铅笔",
+      "木": "本",
+      "爱户": "爱护",
+      "艳子": "燕子",
+      "教是": "教室",
+      "成积": "成绩",
+      "仪事": "仪式",
+      "彩红": "彩虹",
+      "不狗": "不苟",
+      "的": "地",
+      "奇放": "齐放",
+      "而费": "而废",
+      "有位": "有味",
+      "灌注": "贯注",
+      "鹜远": "骛远",
+      "渡假": "度假",
+      "一匮": "一篑",
+      "按步": "按部",
+      "再励": "再厉",
+      "叫觉": "叫绝",
+      "中地": "中的",
+      "不决": "不绝",
+      "失错": "失措"
+    },
+    "hi": {
+      "स्कुल": "स्कूल",
+      "मे": "में",
+      "उड": "उड़",
+      "विद्यार्थि": "विद्यार्थी",
+      "पोधों": "पौधों",
+      "मनातें": "मनाते",
+      "राजधानि": "राजधानी",
+      "चाहीए": "चाहिए",
+      "खिलाडी": "खिलाड़ी",
+      "प्रदुषण": "प्रदूषण",
+      "पर्यावरन": "पर्यावरण",
+      "शांती": "शांति",
+      "जाएगें": "जाएँगे",
+      "खनीज": "खनिज",
+      "छुटीयों": "छुट्टियों",
+      "बढती": "बढ़ती",
+      "प्रशन्सा": "प्रशंसा",
+      "मुसकिल": "मुश्किल",
+      "विद्यार्थीयों": "विद्यार्थियों",
+      "द्रिढ़": "दृढ़",
+      "दूशित": "दूषित",
+      "उक्ती": "उक्ति",
+      "सांसकृतिक": "सांस्कृतिक",
+      "परस्तुत": "प्रस्तुत"
+    }
+  };
+  const labels={sk:["Slovo s chybou","Opravený tvar"],en:["Word with the mistake","Correct form"],
+    de:["Wort mit Fehler","Richtige Form"],ru:["Слово с ошибкой","Правильная форма"],
+    "zh-Hans":["有误的词","正确写法"],ja:["まちがいのある言葉","正しい書き方"],hi:["गलत शब्द","सही रूप"]};
+  function solution(q,code){
+    const answer=q.answers.join(" · ");
+    if(q.kind!=="chyba")return answer;
+    const [wrong,right]=labels[code],fixed=corrections[code]?.[answer];
+    return wrong+" · "+answer+(fixed?"\n"+right+" · "+fixed:"");
+  }
+  function sound(credit){
+    document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede({spravna:credit===1,ciastocna:credit===0.5})}));
+  }
+  return {seed,question,math,grade,render,practice,solution,sound};
 })();

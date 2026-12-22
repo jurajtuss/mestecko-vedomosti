@@ -1,7 +1,7 @@
 import {prepareUpgradeCatalogue,revision} from '../hra/js/garaz-kos.mjs?v=vlna1-go-20261221';
-import '../hra/js/pravidla/historia.js?v=vlna1-m4-20261221';
-import '../hra/js/pravidla/prah-predmetov.js?v=vlna1-m4-20261221';
-import {MATH} from './matematika-kos.mjs?v=vlna1-a1-20261221';
+import '../hra/js/pravidla/historia.js?v=vlna4-b2';
+import '../hra/js/pravidla/prah-predmetov.js?v=vlna4-b2';
+import {MATH} from './matematika-kos.mjs?v=vlna4-b2';
 const P=globalThis.K5QuestionSnapshot;
 export const snapshotRevision=P.revision;
 export const validateQuestions=P.good;
@@ -59,7 +59,7 @@ export function freezeQuestions(bank,seed,scope){
     const answer=q.options[q.correctIndex],options=shuffle(q.options,rand);
     return {...q,options,correctIndex:options.indexOf(answer)};
   });
-  const questionSnapshot={catalogue:bank.revision,items,seal:P.seal(seed,bank.revision,items)};
+  const questionSnapshot={explained:true,catalogue:bank.revision,items,seal:P.seal(seed,bank.revision,items)};
   const pack={qrev:snapshotRevision,questionIds:items.map(x=>x.id),questionSnapshot};
   return P.good({...pack,seed,lang:bank.locale,grade:bank.grade})?pack:null;
 }

@@ -15,6 +15,7 @@ globalThis.MestoPrahPredmetov=(()=>{
   }
   function allowed(row,practice,conf){
     const {id,grade,subject,levels}=row;
+    if(grade===1&&row.locale!=="sk"&&row.locale!=="en"&&/^logika\/l1\/3[4-9]$/.test(id))return false;
     if(subject==="anglictina"&&grade<3)return false;
     if(!Array.isArray(levels)||!levels.includes(level(practice)))return false;
     if(!Object.hasOwn(defaults,subject))return true;

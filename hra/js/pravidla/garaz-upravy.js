@@ -47,6 +47,8 @@ const MestoGarazUpravy = (() => {
     const localized={...q,prompt:exactMathText(id,q.prompt,locale),why:exactMathText(id,q.why,locale),
       options:q.options.map(x=>exactMathText(id,x,locale)),answers:q.answers.map(x=>exactMathText(id,x,locale))};
     if(![localized.prompt,localized.why,...localized.options,...localized.answers].every(nonempty)||!distinct(localized.options)||!distinct(localized.answers))return null;
+    const worked=postupPrikladu(task,locale,q,conf.rocnik);
+    if(worked!==q.why)localized.why=worked;
     return exactSnapshot(localized,id,locale);
   }
   function questions(s,subject,key,bank,conf,locale){
@@ -70,7 +72,7 @@ const MestoGarazUpravy = (() => {
     if(!Number.isSafeInteger(expectedRevision)||s.revizia!==expectedRevision||!Number.isSafeInteger(lot)||lot<0||!ready(s,model,lot))return null;
     const r=reading(s.priebeh,model),cfg=config(s),conf=settings(s);
     const lang=conf.jazykRozhrania===undefined?conf.jazyk:conf.jazykRozhrania;
-    if(r.stupen>=max||(cataloguePending(r.pending)&&r.pending.cfg===cfg)||conf.zvolenyJazyk!==true||!locales.includes(lang)||conf.jazyk!==(lang==='sk'?'sk':'en')||
+    if(r.stupen>=max||(cataloguePending(r.pending)&&stillAllowed(s,r.pending))||conf.zvolenyJazyk!==true||!locales.includes(lang)||conf.jazyk!==(lang==='sk'?'sk':'en')||
       !Number.isInteger(conf.rocnik)||conf.rocnik<1||conf.rocnik>9||bank?.revision!==catalogueRevision||bank.locale!==lang||bank.grade!==conf.rocnik||!Array.isArray(bank.items))return null;
     const pending=pickQuestion(s,bank,r.lastSubject,r.recent);
     if(!pending)return null;
@@ -91,7 +93,11 @@ const MestoGarazUpravy = (() => {
     if(bank?.revision!==catalogueRevision || bank.locale!==lang || bank.grade!==conf.rocnik)return null;
     const token=vytvoritIdPokusu();
     const journal=MestoHistoria.history(s.priebeh);
-    const groups=order || randomSubjects(conf,lastSubject);
+    const last=journal.tail.at(-1)?.subject??lastSubject;
+    const subjects=offered(conf),round={key:cfg,subjects};
+    const remaining=journal.mini?.key===cfg?journal.mini.remaining:[];
+    const groups=order||randomSubjects(conf,last).sort((a,b)=>
+      Number(a===last)-Number(b===last)||Number(remaining.includes(b))-Number(remaining.includes(a)));
     const fallback=[],older=[];
     for(const subject of groups) {
       if(!offered(conf).includes(subject))continue;
@@ -100,7 +106,8 @@ const MestoGarazUpravy = (() => {
       for(const row of MestoHistoria.order(pool,journal)){
         const q=row.make();
         if(!usable(q))continue;
-        const id=row.id, entry={token,cfg,subject,id,q:JSON.parse(JSON.stringify(q)),lang,family:MestoHistoria.family(row)};
+        const id=row.id, entry={token,cfg,subject,id,...(!order?{round}:{}),q:JSON.parse(JSON.stringify(q)),lang,family:MestoHistoria.family(row)};
+        if(!order&&MestoHistoria.usage(row,journal).age>2&&(!recent.includes(id)||journal.n))return entry;
         if(!MestoHistoria.usage(row,journal).count && !recent.includes(id))return entry;
         if(!s.priebeh.historiaOtazok && recent.includes(id)){older.push(entry);continue;}
         fallback.push(entry);
@@ -109,31 +116,38 @@ const MestoGarazUpravy = (() => {
     }
     return MestoHistoria.order(fallback.length?fallback:older,journal)[0] || null;
   }
+  function stillAllowed(s,item){
+    if(!item||item.cfg!==config(s))return false;
+    if(!["fyzika","chemia"].includes(item.subject))return true;
+    const conf=settings(s),level=MestoPredmety.stateFor(s.priebeh,item.subject).uroven;
+    return MestoPrahPredmetov.allowed({...item,grade:conf.rocnik,levels:[level]},level,conf);
+  }
   function resumeOrPick(s,bank,mode){
     const held=s.priebeh.otvoreneMini?.[mode], h=s.priebeh.tovarneOtazky || {};
-    if(held?.cfg===config(s)&&cataloguePending(held)&&usable(held.q))return held;
+    if(stillAllowed(s,held)&&cataloguePending(held)&&usable(held.q))return held;
     return pickQuestion(s,bank,h.lastSubject,h.recent);
   }
   function submit(s,token,value,model=roadster,lot){
     if(!ready(s,model,lot))return null;
     const r=reading(s.priebeh,model), item=r.pending;
-    if(!cataloguePending(item)||item.token!==token||item.cfg!==config(s)||r.stupen>=max)return null;
+    if(!cataloguePending(item)||item.token!==token||!stillAllowed(s,item)||r.stupen>=max)return null;
     const credit=MestoOdpovede.grade(item.q,value);
     if(credit===null)return null;
     const step=MestoGarazSeria.odpoved(r,credit===1,max,credit===0.5);
     const p={...s.priebeh};
     MestoHistoria.record(p,item,item.token,"garaz");
     HouseRules.record(p,item.subject,credit===1,MestoCas.day(new Date(),s.priebeh.rodic?.miesto||null),credit===0.5);
+    if(credit===1)MestoStavba.subjectTask(p,item.subject);
     const recent={...r.recent,[item.subject]:[item.id,...(r.recent[item.subject]||[]).filter(id=>id!==item.id)].slice(0,8)};
     return store(p,model,{...r,stupen:step.stupen,seria:step.seria,
-      recent,pending:null,feedback:{correct:credit===1,...(credit===0.5?{partial:true,practice:item.q}:{}),added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),
+      recent,pending:null,feedback:{token,kind:item.q.kind||null,correct:credit===1,...(credit===0.5?{partial:true,practice:item.q}:{}),added:step.pridana,id:item.id,lang:item.lang,solution:item.q.answers.join(" · "),
         ...(credit<1?{why:item.q.why}:{}),...(item.q.catalogueExact===true?{exact:true}:{})}});
   }
   function view(s,model=roadster){
     const r=reading(s.priebeh,model), cfg=config(s);
-    const pending=cataloguePending(r.pending)&&r.pending.cfg===cfg?r.pending:null;
+    const pending=cataloguePending(r.pending)&&stillAllowed(s,r.pending)?r.pending:null;
     return {stupen:r.stupen,seria:r.seria,max,available:ready(s,model),pending,
       feedback:!pending&&r.feedback?.lang===kodRozhrania(settings(s))?r.feedback:null,conf:settings(s)};
   }
-  return {open,submit,view,offered,catalogueRevision,pickQuestion,resumeOrPick};
+  return {stillAllowed,open,submit,view,offered,catalogueRevision,pickQuestion,resumeOrPick};
 })();

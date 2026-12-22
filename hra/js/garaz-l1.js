@@ -285,6 +285,10 @@ const MestoGarazL1 = (() => {
       busy=false;
       if(ui?.dialog.open){
         update(true);
+        if(ok&&isAnswer){
+          const fb=modelState()?.progress?.feedback;
+          if(fb?.token===isAnswer)MestoOdpovede.sound(fb.correct?1:fb.partial?0.5:0);
+        }
         if(ok)ui.detail.scrollTop=0;
         if(!ok){ui.message.hidden=false;ui.message.textContent=failure||(stages[ui.dialog.lang]||stages.sk)[10];}
         clearTimeout(gateTimer);
@@ -320,7 +324,7 @@ const MestoGarazL1 = (() => {
         const answers=document.createElement("div");
         ui.task.append(subject,title,answers);
         MestoOdpovede.render(answers,q.q,u.conf.jazyk,q.token,
-          value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),true,model),q.lang,u.conf.rocnik);
+          value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),q.token,model),q.lang,u.conf.rocnik);
         const hint=answers.querySelector(".vyber-pokyn");
         if(hint&&q.q.required===2)hint.textContent=pairHint[q.lang]||pairHint.sk;
       }
@@ -333,6 +337,10 @@ const MestoGarazL1 = (() => {
       const sol=fb.exact===true?fb.solution:MestoPrekladUloh.display(fb.id,fb.solution,fb.lang,u.conf.rocnik);
       ui.message.textContent=fb.added?"✓ "+t[6]+(model==="roadster"?": "+t[11][u.stupen-1]:""):
         fb.correct?"✓ "+t[4]:(fb.partial?"½":t[5])+" "+t[8]+": "+sol;
+      if(!fb.correct&&fb.kind==="chyba"){
+        ui.message.textContent=t[5]+" "+MestoOdpovede.solution({kind:fb.kind,answers:[sol]},fb.lang);
+        ui.message.style.whiteSpace="pre-line";
+      }
       if(fb.partial)MestoOdpovede.practice(ui.message,fb.practice,fb.lang,u.conf.rocnik);
       if(!fb.correct&&fb.why&&fb.why!==sol){
         const reason=document.createElement("span");
