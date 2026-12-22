@@ -140,8 +140,8 @@ function vytvoritIdPokusu() {
   return Array.from(bajty, (bajt) => bajt.toString(16).padStart(2, "0")).join("");
 }
 
-// Retire old 2D rounds in one revision, preserving coins and learning history.
-function bezStarychMinihier(stav) {
+// Retire old purchases and rounds together in a single save revision.
+function upravitStareNakupyAHry(stav) {
   const p=stav.priebeh,n={...p};
   let changed=false;
   if(p.minihra?.kind==="zapas" || p.minihra?.kind==="vystava"){delete n.minihra;changed=true;}
@@ -150,6 +150,16 @@ function bezStarychMinihier(stav) {
     n.vystavba={...p.vystavba};delete n.vystavba.players;changed=true;
   }
   if(jeZaznamUlozenia(p.ozdoby)){
+    // Ownership is recorded by key, independently of the active season.
+    // Keep the receipt for badges and for older clients that still list summer.
+    const refund=5000;
+    if(Object.hasOwn(p.ozdoby,"leto") && typeof p.ozdoby.leto==="boolean" &&
+       p.vrateneZaLeto!==true && Number.isFinite(p.mince) &&
+       p.mince>=0 && p.mince<=Number.MAX_SAFE_INTEGER-refund){
+      n.mince=p.mince+refund;
+      n.vrateneZaLeto=true;
+      changed=true;
+    }
     const keys=["dres","tribuny","ohnostroj","maskot"].filter(k=>Object.hasOwn(p.ozdoby,k));
     if(keys.length){n.ozdoby={...p.ozdoby};for(const k of keys)delete n.ozdoby[k];changed=true;}
   }
@@ -194,7 +204,7 @@ function vytvoritUlozenieHry({
 
   // Called only inside the existing exclusive native-profile Web Lock.
   function ulozitMigracie(povinne=false,jeMigraciaV6=false) {
-    const vycisteny=bezStarychMinihier(stav);
+    const vycisteny=upravitStareNakupyAHry(stav);
     if(!vycisteny && !povinne)return "bezZmeny";
     const novy=vycisteny||jeMigraciaV6?{...(vycisteny??stav),revizia:stav.revizia+1}:stav;
     if(!platnyHernyStav(novy)){stavUlozenia="odmietnute";return null;}
@@ -350,7 +360,7 @@ function vytvoritUlozenieHry({
     if (!vysledok) return prehlad("bezZmeny");
     if (typeof vysledok === "string") return prehlad(vysledok);
     // Old cached rules can run beside the new saver; reject retired writes and debits together.
-    if (bezStarychMinihier(navrh)) return prehlad("neulozene");
+    if (upravitStareNakupyAHry(navrh)) return prehlad("neulozene");
 
     // After changing school year, keep the town and the practice levels.
     // Evidence for the next promotion must come from the new curriculum.

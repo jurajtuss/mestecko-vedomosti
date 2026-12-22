@@ -82,10 +82,12 @@ const MestoCas = (() => {
     refresh();
   }
   function theme(items,season) {
-    return Object.hasOwn(items || {},season)?season:null;
+    return season!=="leto" && Object.hasOwn(items || {},season)?season:null;
   }
   function appearance(items,season) {
     const out={...items};
+    // Older profiles retain the summer purchase for badge credit only.
+    delete out.leto;
     for(const id of seasons)if(Object.hasOwn(out,id))out[id]=id===season;
     return out;
   }

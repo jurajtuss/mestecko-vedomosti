@@ -10,14 +10,14 @@ const MestoTovar = (() => {
     ["Auto","Car",[]],
     ["Mesto","Town",[
       ["noc","Nočné osvetlenie","Decorative night lights",4000,-1],
-      ["jar","Jarná téma","Spring theme",5000,-1],["leto","Letná téma","Summer theme",5000,-1],
+      ["jar","Jarná téma","Spring theme",5000,-1],
       ["jesen","Jesenná téma","Autumn theme",5000,-1],["zima","Zimná téma","Winter theme",5000,-1],
       ["balon","Teplovzdušný balón","Hot-air balloon",6000,6],["plaz","Pláž s majákom","Lighthouse beach",8000,7],
       ["lanovka","Lanovka","Cable car",10000,8],["raketa","Raketa","Rocket",15000,9]]]
   ];
   const items=groups.flatMap(([sk,en,entries],group)=>entries.map(([id,skName,enName,price,sprite])=>({id,group,name:[skName,enName],price,sprite})));
   const colors=["#dfb68a","#e0a196","#edca87","#c1cc94","#97c8b6","#99bddb","#afa4ce","#d3ccc0"];
-  const seasons=["jar","leto","jesen","zima"];
+  const seasons=["jar","jesen","zima"];
   function selectedSeason(items){
     return seasons.find(id=>items?.[id]) || null;
   }

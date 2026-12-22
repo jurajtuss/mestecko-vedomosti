@@ -43,7 +43,8 @@ const MestoOdznaky = (() => {
     { id: "prerabka", cat: "dom", goals: [2, 3, 5], rewards: [80, 160, 300],
       value: (p) => HouseRules.home(p).level || 1 },
     { id: "ozdoby", cat: "dom", goals: [1, 4, 8], rewards: [40, 100, 200],
-      value: (p) => Object.keys(p.ozdoby || {}).filter(k => MestoTovar.items.some(i => i.id === k)).length },
+      // Retired summer purchases still count toward earned and pending tiers.
+      value: (p) => Object.keys(p.ozdoby || {}).filter(k => k === "leto" || MestoTovar.items.some(i => i.id === k)).length },
 
     // 4. Minigame champion
     { id: "preteky", cat: "sport", goals: [1, 3, 10], rewards: [60, 150, 300],

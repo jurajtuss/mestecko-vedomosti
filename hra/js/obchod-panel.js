@@ -31,7 +31,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     if(!dialog.open)dialog.showModal();
     sync();
   }
-  const shopHelp=["Kúpené sezónne témy sa striedajú podľa dátumu. Ostatné ozdoby môžeš zapínať a vypínať.","Purchased season themes follow the date. You can turn other decorations on or off."];
+  const shopHelp=["Leto máš zadarmo. Kúpené témy sa zapnú automaticky, keď príde jar, jeseň alebo zima. Ostatné ozdoby môžeš zapínať a vypínať.","Summer is free. Spring, autumn and winter themes turn on automatically in their season if you own them. You can turn other decorations on or off."];
   function wallet(){
     if(!dialog.open)return;
     const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
