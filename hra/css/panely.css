@@ -256,5 +256,72 @@
 #napoveda #instalacia-navod{margin:0 0 .55rem;padding:.5rem .7rem;border-radius:.7rem;background:#fff4dc;border:1px solid #d9bf8c;font-size:.9rem;line-height:1.35}
 #rodic-dialog .zaloha-nahlad{margin:.65rem 0;display:grid;gap:.45rem}
 #rodic-dialog .zaloha-nahlad p{margin:0;padding:.5rem .7rem;border-radius:.7rem;background:#fff4dc;border:1px solid #d9bf8c}
+.hlavicka .profil-znak{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;min-width:44px;padding:.2rem .65rem .2rem .35rem;border-radius:2rem;background:#fff8eaf2;border:1px solid #fdf9e7;color:#173c39;font:700 .86rem/1.1 system-ui,-apple-system,sans-serif;box-shadow:0 4px 14px #163e4a21;cursor:pointer;flex:none}
+.hlavicka .profil-znak:hover{filter:brightness(1.03)}
+.hlavicka .profil-znak #profil-avatar{display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border-radius:999px;background:#fff0c8;border:1.5px solid #d49a3a;font-size:1.05rem;line-height:1;flex:none}
+.hlavicka .profil-znak #profil-meno{max-width:6.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:540px){
+  .hlavicka .profil-znak{padding:.15rem;justify-content:center;width:44px;height:44px}
+  .hlavicka .profil-znak #profil-meno{display:none}
+}
+@media(min-width:320px) and (max-width:450px){
+  [data-pohlad="hra"] .hlavicka{grid-template-columns:auto minmax(0,1fr) auto}
+}
+@media(max-width:620px),(max-height:540px){
+  [data-pohlad="profily"] .svet{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:start}
+  [data-pohlad="profily"] .uvod-cas{position:static;grid-area:1/1;justify-self:start;margin:max(.4rem,env(safe-area-inset-top)) 0 0 max(.4rem,env(safe-area-inset-left))}
+  [data-pohlad="profily"] .nastroje{position:static;grid-area:1/2;justify-self:end;margin:max(.4rem,env(safe-area-inset-top)) max(.4rem,env(safe-area-inset-right)) 0 0}
+}
+[data-obrazovka="profily"]{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}
+@media(max-width:620px),(max-height:540px){
+  [data-obrazovka="profily"]{padding-top:.75rem}
+}
+.uvod-profil-karta{background:#fff8eaf5;border:2px solid #c5a36d;border-radius:1.25rem;padding:1.15rem 1.25rem;box-shadow:0 12px 32px #102b3033;color:#173c39;max-height:calc(100dvh - 5.2rem);overflow:auto;overscroll-behavior:contain;text-align:center}
+.uvod-profil-karta h1{margin:0 0 .3rem;font-size:clamp(1.35rem,3.6vw,1.9rem);color:#17493e}
+.uvod-profil-karta h1[tabindex="-1"]:focus{outline:none}
+.uvod-profil-karta .profily-podnadpis{margin:0 0 .9rem;font-size:.95rem;color:#3d5c55}
+.profily-mriezka{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13.5rem,100%),1fr));gap:.65rem;margin-bottom:.85rem}
+.profil-karta{display:flex;align-items:center;gap:.75rem;width:100%;min-height:64px;padding:.65rem .85rem;border-radius:1rem;border:2px solid #d5bc8f;background:#fffdf6;color:#173c39;text-align:left;cursor:pointer;box-shadow:0 3px 10px #173c3914}
+.profil-karta:hover{border-color:#1f6f5b;background:#fff9e8}
+.profil-karta.aktivny{border-color:#1f6f5b;background:#eef8f2}
+.profil-karta-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:999px;background:#fff0c8;border:2px solid #d49a3a;font-size:1.5rem;flex:none}
+.profil-karta-info{display:grid;gap:.15rem;min-width:0;flex:1}
+.profil-karta-hlava{display:flex;align-items:center;gap:.4rem;min-width:0}
+.profil-karta-meno{font-weight:700;font-size:1.02rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profil-karta-stitok{font-size:.72rem;font-weight:700;padding:.12rem .45rem;border-radius:999px;background:#1f6f5b;color:#fff;flex:none}
+.profil-karta-detaily{font-size:.82rem;color:#4a635e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profily-akcie{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center;margin-top:.35rem}
+.profily-akcie button{min-height:44px;flex:1 1 10rem}
+.profily-stav{margin:.5rem 0;padding:.5rem .7rem;border-radius:.7rem;background:#fff0d4;border:1px solid #d9bf8c;font-size:.9rem;line-height:1.35}
+.profily-stav[hidden]{display:none}
+.profily-form{display:grid;gap:.65rem;text-align:left;margin-top:.5rem}
+.profily-form label{display:grid;gap:.25rem;font-weight:600;font-size:.92rem;color:#173c39}
+.profily-form input,.profily-form select{font:inherit;min-height:44px;padding:.45rem .65rem;border-radius:.65rem;border:1.5px solid #c5a36d;background:#fff;color:#173c39;width:100%;min-width:0}
+.profily-form-dvojica{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.avatar-volba{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:.4rem;margin-top:.15rem}
+.avatar-volba button{min-height:44px;min-width:44px;padding:.25rem;font-size:1.35rem;border-radius:.75rem;border:2px solid #d9bf8c;background:#fffdf6;cursor:pointer;line-height:1}
+.avatar-volba button[aria-pressed="true"]{border-color:#1f6f5b;background:#dff4e8;box-shadow:0 0 0 2px #1f6f5b33}
+.vek-form .vek-profil-riadok{grid-column:1/-1;display:grid;gap:.35rem}
+.vek-form .vek-profil-riadok .avatar-volba{grid-template-columns:repeat(8,minmax(36px,1fr));gap:.25rem}
+.vek-form .vek-profil-riadok .avatar-volba button{min-height:44px;min-width:0;font-size:1.15rem;padding:.15rem}
+@media(max-width:420px){
+  .vek-form .vek-profil-riadok .avatar-volba{grid-template-columns:repeat(4,minmax(44px,1fr))}
+}
+@media(orientation:landscape) and (max-height:450px){
+  .uvod-profil-karta{padding:.75rem .95rem;max-height:calc(100dvh - 3.6rem)}
+  .profily-mriezka{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-bottom:.55rem}
+  .profil-karta{min-height:54px;padding:.45rem .6rem}
+  .profil-karta-avatar{width:2.2rem;height:2.2rem;font-size:1.25rem}
+  .avatar-volba{grid-template-columns:repeat(8,minmax(38px,1fr));gap:.3rem}
+}
+#rodic-dialog .rodic-profily-zoznam{display:grid;gap:.65rem;margin:.65rem 0}
+#rodic-dialog .rodic-profil-riadok{padding:.65rem .75rem;border-radius:.85rem;border:1.5px solid #d5bc8f;background:#fffdf6;display:grid;gap:.45rem}
+#rodic-dialog .rodic-profil-riadok.aktivny{border-color:#1f6f5b;background:#eef8f2}
+#rodic-dialog .rodic-profil-hlava{display:flex;align-items:center;gap:.6rem}
+#rodic-dialog .rodic-profil-akcie{display:flex;flex-wrap:wrap;gap:.4rem}
+#rodic-dialog .rodic-profil-akcie button{min-height:44px;flex:1 1 auto;margin:0}
+#rodic-dialog .rodic-profil-zmazat{background:#fbe4e4;border-color:#c96c6c;color:#7a1c1c}
+#rodic-dialog .rodic-profil-nebezpecie{padding:.7rem .8rem;border-radius:.8rem;background:#fff0f0;border:1.5px solid #c96c6c;color:#6c1818;margin:.5rem 0}
+
 
 

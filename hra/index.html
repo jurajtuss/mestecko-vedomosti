@@ -96,6 +96,8 @@
   <script defer src="js/pravidla/matematika.js?v=vlna4-b2"></script>
   <script defer src="js/pravidla/spolocny-kos.js?v=vlna4-b2"></script>
   <script defer src="js/ulozenie.js?v=vylepsenia-20261223-1"></script>
+  <script defer src="lang/profily.js?v=profily-20261223-1"></script>
+  <script defer src="js/profily.js?v=profily-20261223-1"></script>
   <script defer src="../preteky/k7-i18n.js?v=sk-20261211"></script>
   <script defer src="../preteky/k8-pohar.js?v=track-levels-1"></script>
   <script defer src="../preteky/vylepsenie.js?v=draha-69f4ed798659"></script>
@@ -122,7 +124,7 @@
   <script defer src="data/zvieratka.js?v=3"></script>
   <script defer src="js/zvieratka.js?v=3"></script>
   <script defer src="js/dom.js?v=vlna1-20261221"></script>
-  <script defer src="js/rodic.js?v=vylepsenia-20261223-2"></script>
+  <script defer src="js/rodic.js?v=profily-20261223-1"></script>
   <script defer src="js/pravidla/prah-predmetov.js?v=vlna4-b2"></script>
   <script defer src="js/pravidla/garaz-seria.js?v=vlna1-20261221"></script>
   <script defer src="js/pravidla/garaz-obchod-auta.js?v=garaz-l1-l5-v1"></script>
@@ -141,7 +143,7 @@
   <script defer src="pristav/texty.js?v=pristav-1"></script>
   <script defer src="pristav/most.js?v=vlna4-b2"></script>
   <script defer src="js/ostrov-ulohy.js?v=h07-ulohy-1"></script>
-  <script defer src="js/scena.js?v=h07-ulohy-1"></script>
+  <script defer src="js/scena.js?v=profily-20261223-1"></script>
   <script defer src="data/obchod.js?v=leto-zaklad-20261222"></script>
   <script defer src="js/pravidla/obchod.js?v=mesto-20d645b149e5"></script>
   <script defer src="js/futbal-most.js?v=vlna4-b2"></script>
@@ -149,8 +151,8 @@
   <script defer src="lang/odznaky.js?v=sk-20261211"></script>
   <script defer src="js/pravidla/odznaky.js?v=leto-zaklad-20261222"></script>
   <script defer src="js/obchod-panel.js?v=vlna4-b2"></script>
-  <script defer src="js/ui.js?v=vylepsenia-20261223-2"></script>
-  <link rel="stylesheet" href="css/panely.css?v=vylepsenia-20261223-2">
+  <script defer src="js/ui.js?v=profily-20261223-1"></script>
+  <link rel="stylesheet" href="css/panely.css?v=profily-20261223-1">
 </head>
 <body>
   <main class="svet">
@@ -183,6 +185,12 @@
       <div class="uvod-obsah">
         <h1 data-uvod="vek" tabindex="-1">Koľko máš rokov?</h1>
         <form id="vek-form" class="volby vek-form">
+          <label for="meno-hraca" id="uvod-meno-label">Meno hráča</label>
+          <input id="meno-hraca" type="text" maxlength="24" autocomplete="off" placeholder="Napr. Miško">
+          <div class="vek-profil-riadok">
+            <span id="uvod-avatar-label">Vyber si obrázok</span>
+            <div id="uvod-avatary" class="avatar-volba" role="group" aria-labelledby="uvod-avatar-label"></div>
+          </div>
           <label for="vek" data-uvod="roky">Tvoj vek v rokoch</label>
           <input id="vek" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off">
           <label for="rocnik" data-uvod="rocnik">Školský ročník</label>
@@ -194,8 +202,41 @@
         </form>
       </div>
     </section>
+    <section class="uvod" data-obrazovka="profily" hidden>
+      <div class="uvod-obsah uvod-profil-karta">
+        <div id="profily-vyber">
+          <h1 id="profily-nadpis" tabindex="-1">Kto dnes hrá?</h1>
+          <p id="profily-podnadpis" class="profily-podnadpis"></p>
+          <div id="profily-zoznam" class="profily-mriezka" role="group" aria-labelledby="profily-nadpis"></div>
+          <p id="profily-stav" class="profily-stav" role="status" hidden></p>
+          <div class="profily-akcie">
+            <button type="button" id="profily-novy" class="hlavne"></button>
+            <button type="button" id="profily-spat-mesto" class="svetle" hidden></button>
+          </div>
+        </div>
+        <form id="profily-novy-form" class="profily-form" hidden>
+          <h1 id="novy-profil-nadpis" tabindex="-1">Nový profil</h1>
+          <label for="novy-profil-meno"><span id="novy-profil-meno-label">Meno hráča</span><input id="novy-profil-meno" type="text" maxlength="24" autocomplete="off"></label>
+          <div>
+            <span id="novy-profil-avatar-label" style="font-weight:600;font-size:.92rem">Vyber si obrázok</span>
+            <div id="novy-profil-avatary" class="avatar-volba" role="group" aria-labelledby="novy-profil-avatar-label"></div>
+          </div>
+          <label for="novy-profil-jazyk"><span id="novy-profil-jazyk-label">Jazyk hry</span><select id="novy-profil-jazyk"></select></label>
+          <div class="profily-form-dvojica">
+            <label for="novy-profil-vek"><span id="novy-profil-vek-label">Tvoj vek v rokoch</span><input id="novy-profil-vek" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off"></label>
+            <label for="novy-profil-rocnik"><span id="novy-profil-rocnik-label">Školský ročník</span><select id="novy-profil-rocnik"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
+          </div>
+          <p id="novy-profil-stav" class="profily-stav" role="status" hidden></p>
+          <div class="profily-akcie">
+            <button type="submit" id="novy-profil-ulozit" class="hlavne"></button>
+            <button type="button" id="novy-profil-spat" class="svetle"></button>
+          </div>
+        </form>
+      </div>
+    </section>
     <section data-obrazovka="hra" hidden>
       <header class="hlavicka">
+        <button type="button" id="otvor-profily" class="profil-znak"><span id="profil-avatar" aria-hidden="true">🦊</span><span id="profil-meno"></span></button>
         <time class="miestny-cas"><strong></strong><span></span><small></small></time>
         <div class="znak"><span class="erb" aria-hidden="true">✦</span><h1 id="nazov">Mestečko</h1></div>
         <div class="penazenka"><span class="minca" aria-hidden="true">✦</span><span class="sr-only" data-sk="Mince" data-en="Coins">Mince</span><strong id="mince">0</strong></div>

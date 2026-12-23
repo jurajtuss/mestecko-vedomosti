@@ -1,5 +1,5 @@
 "use strict";
-function prepareParent({read,update,restore,install}) {
+function prepareParent({read,update,restore,install,profiles}) {
   const dialog=document.getElementById("rodic-dialog"),{element,button,panel}=K16UI;
   function tr(sk,en) {
     const settings=read().nastavenia;
@@ -518,6 +518,156 @@ function prepareParent({read,update,restore,install}) {
 
     dialog.append(button(tr("Späť","Back"),()=>overview()));
   }
+  function profileSettings(message="") {
+    if(!valid(read()))return authentication();
+    refresh=profileSettings;
+    const pt=MestoProfilyText.get(lang());
+    start(pt.rodicNadpis,pt.rodicPomoc);
+    if(typeof MestoProfily==="undefined" || !profiles?.canManage?.()){
+      dialog.append(element("p",pt.bezUlozenia),button(tr("Späť","Back"),()=>overview()));
+      return;
+    }
+    const idx=MestoProfily.list();
+    if(!idx || !idx.profily.length){
+      dialog.append(button(tr("Späť","Back"),()=>overview()));
+      return;
+    }
+    const listWrap=element("div");
+    listWrap.className="rodic-profily-zoznam";
+    const statusArea=element("div");
+    dialog.append(listWrap,statusArea);
+
+    function renderEditForm(p) {
+      statusArea.replaceChildren();
+      let chosenAvatar=p.avatar;
+      const box=element("div");
+      box.className="rodic-profil-riadok";
+      const [f,submit]=form(box,pt.ulozit,async()=>{
+        const res=await MestoProfily.renameProfile(p.id,nameInp.value,chosenAvatar);
+        if(!dialog.open || !valid(read()))return;
+        if(res.ok){
+          profiles?.onChange?.();
+          profileSettings(pt.ulozene);
+        }else{
+          notice(res.reason==="empty"?pt.zadajMeno:pt.chybaZapisu);
+        }
+      });
+      const nameInp=field(f,pt.menoLabel,input("text"));
+      nameInp.maxLength=24;nameInp.value=p.meno;
+      const avWrap=element("div");
+      avWrap.className="avatar-volba";
+      for(const av of MestoProfily.AVATARY){
+        const b=element("button",av);
+        b.type="button";
+        b.setAttribute("aria-pressed",String(av===chosenAvatar));
+        b.onclick=()=>{
+          chosenAvatar=av;
+          for(const x of avWrap.querySelectorAll("button"))x.setAttribute("aria-pressed",String(x===b));
+        };
+        avWrap.append(b);
+      }
+      f.append(element("span",pt.avatarLabel),avWrap,submit,button(pt.zrusit,()=>statusArea.replaceChildren()));
+      statusArea.append(box);
+      nameInp.focus();
+    }
+
+    function renderDeleteConfirm(p) {
+      statusArea.replaceChildren();
+      const box=element("div");
+      box.className="rodic-profil-nebezpecie";
+      box.append(element("p",pt.potvrditZmazanie.replace("{meno}",p.meno)));
+      const actions=element("div");
+      actions.className="rodic-profil-akcie";
+      const delBtn=button(pt.anoZmazat,async()=>{
+        delBtn.disabled=true;
+        const res=await MestoProfily.deleteProfile(p.id);
+        if(!res.ok){
+          delBtn.disabled=false;
+          notice(res.reason==="last"?pt.poslednyNemozno:pt.chybaZapisu);
+          return;
+        }
+        if(res.switched){
+          location.reload();
+          return;
+        }
+        profiles?.onChange?.();
+        profileSettings(pt.zmazane.replace("{meno}",res.deletedName || p.meno));
+      });
+      delBtn.className="rodic-profil-zmazat";
+      delBtn.dataset.profilPotvrditZmazat=p.id;
+      actions.append(delBtn,button(pt.zrusit,()=>statusArea.replaceChildren()));
+      box.append(actions);
+      statusArea.append(box);
+    }
+
+    for(const p of idx.profily){
+      const isAkt=p.id===idx.aktivnyId;
+      const row=element("div");
+      row.className="rodic-profil-riadok"+(isAkt?" aktivny":"");
+      row.dataset.profilRiadok=p.id;
+      const head=element("div");
+      head.className="rodic-profil-hlava";
+      const av=element("span",p.avatar);
+      av.className="profil-karta-avatar";av.setAttribute("aria-hidden","true");
+      const info=element("div");
+      info.className="profil-karta-info";
+      const titleRow=element("div");
+      titleRow.className="profil-karta-hlava";
+      const nm=element("span",p.meno);
+      nm.className="profil-karta-meno";
+      titleRow.append(nm);
+      if(isAkt){
+        const badge=element("span",pt.aktivnyStitok);
+        badge.className="profil-karta-stitok";
+        titleRow.append(badge);
+      }
+      const det=element("span",
+        pt.rocnikSkratka.replace("{n}",String(p.rocnik))+" · "+
+        number(p.mince)+" ✦ · "+
+        pt.domySkratka.replace("{n}",String(p.domy)));
+      det.className="profil-karta-detaily";
+      info.append(titleRow,det);
+      head.append(av,info);
+
+      const actions=element("div");
+      actions.className="rodic-profil-akcie";
+      if(!isAkt){
+        const playBtn=button(pt.prepinat,async()=>{
+          playBtn.disabled=true;
+          const res=await MestoProfily.selectProfile(p.id);
+          if(res.ok){location.reload();return;}
+          playBtn.disabled=false;
+          notice(pt.chybaZapisu);
+        });
+        playBtn.className="hlavne";
+        playBtn.dataset.profilHrat=p.id;
+        actions.append(playBtn);
+      }
+      const editBtn=button(pt.upravit,()=>renderEditForm(p));
+      editBtn.dataset.profilUpravit=p.id;
+      actions.append(editBtn);
+      if(idx.profily.length>1){
+        const rmBtn=button(pt.zmazat,()=>renderDeleteConfirm(p));
+        rmBtn.className="rodic-profil-zmazat";
+        rmBtn.dataset.profilZmazat=p.id;
+        actions.append(rmBtn);
+      }
+      row.append(head,actions);
+      listWrap.append(row);
+    }
+
+    if(idx.profily.length<MestoProfily.MAX_PROFILOV){
+      const addBtn=button(pt.novy,()=>{dialog.close();profiles?.openNew?.();});
+      addBtn.className="hlavne";
+      addBtn.dataset.profilNovy="rodic";
+      dialog.append(addBtn);
+    }else{
+      dialog.append(element("p",pt.limitDosiahnuty.replace("{max}",String(MestoProfily.MAX_PROFILOV))));
+    }
+    if(idx.profily.length<=1)dialog.append(element("p",pt.poslednyNemozno));
+    dialog.append(button(tr("Späť","Back"),()=>overview()));
+    if(message)notice(message);
+  }
   function overview(message="") {
     if(!valid(read()))return authentication();
     refresh=overview;
@@ -528,8 +678,13 @@ function prepareParent({read,update,restore,install}) {
     dialog.append(element("p",tr(
       "Hra zbiera len anonymné štatistiky návštevnosti, bez súborov cookie a bez osobných údajov.",
       "The game collects only anonymous visit statistics, with no cookies and no personal data.")));
+    const profBtn=typeof MestoProfilyText!=="undefined"
+      ? button(MestoProfilyText.get(lang()).rodicTlacidlo,()=>profileSettings())
+      : null;
+    if(profBtn)profBtn.dataset.profilyRodic="1";
     dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
+      ...(profBtn?[profBtn]:[]),
       button(tr("Záloha mesta","Town backup"),backupSettings));
     if(install && !install.isInstalled()){
       const copy=MestoJazyky[lang()] || MestoJazyky.en;

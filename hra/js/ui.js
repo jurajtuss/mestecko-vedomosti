@@ -186,12 +186,28 @@
     restore:async raw=>{
       const snap=await ulozenie.obnovitZalohu(raw);
       if(snap.vysledok==="ulozene" || snap.vysledok==="docasne"){
+        if(snap.vysledok==="ulozene" && typeof MestoProfily!=="undefined"){
+          await MestoProfily.syncActive(snap.stav,{saveSnapshot:true});
+        }
         vykreslit(snap);
         return true;
       }
       return false;
     },
-    install:pwaInstall
+    install:pwaInstall,
+    profiles:{
+      canManage:()=>stavUlozenia==="dostupne",
+      onChange:()=>vykreslit(),
+      openNew:()=>{
+        if(!stav)return;
+        profilySpusteneRucne=true;
+        profilyNovyRezim=true;
+        miesto="profily";
+        pripravitNovyFormular();
+        vykreslit();
+        prvok("novy-profil-meno")?.focus();
+      }
+    }
   });
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
@@ -211,6 +227,176 @@
   let zvukSkusany = false;
   let menenyZvuk = null;
   let menenaHudba = null;
+  let profilySpusteneRucne = false;
+  let profilyNovyRezim = false;
+  let prepinaProfil = false;
+  let zvolenyUvodAvatar = typeof MestoProfily !== "undefined" ? MestoProfily.AVATARY[0] : "🦊";
+  let zvolenyNovyAvatar = zvolenyUvodAvatar;
+
+  function naplnitAvatary(kontajner, ziskat, nastavit) {
+    if (!kontajner || typeof MestoProfily === "undefined") return;
+    kontajner.replaceChildren();
+    for (const av of MestoProfily.AVATARY) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = av;
+      b.dataset.avatar = av;
+      b.setAttribute("aria-pressed", String(av === ziskat()));
+      b.addEventListener("click", () => {
+        nastavit(av);
+        for (const x of kontajner.querySelectorAll("button")) {
+          x.setAttribute("aria-pressed", String(x.dataset.avatar === av));
+        }
+      });
+      kontajner.append(b);
+    }
+  }
+
+  function pripravitNovyFormular() {
+    const kod = stav ? kodRozhrania(stav.nastavenia) : "sk";
+    const jSel = prvok("novy-profil-jazyk");
+    const mInp = prvok("novy-profil-meno");
+    const vInp = prvok("novy-profil-vek");
+    const rSel = prvok("novy-profil-rocnik");
+    const stEl = prvok("novy-profil-stav");
+    if (jSel && Object.hasOwn(MestoJazyky, kod)) jSel.value = kod;
+    if (mInp) mInp.value = "";
+    if (vInp) { vInp.value = ""; vInp.setCustomValidity(""); }
+    if (rSel) rSel.value = "1";
+    if (stEl) { stEl.hidden = true; stEl.textContent = ""; }
+    const idx = typeof MestoProfily !== "undefined" ? MestoProfily.list() : null;
+    const pouzite = new Set((idx?.profily || []).map((p) => p.avatar));
+    const volny = (typeof MestoProfily !== "undefined" ? MestoProfily.AVATARY : ["🦊"]).find((a) => !pouzite.has(a));
+    zvolenyNovyAvatar = volny || (typeof MestoProfily !== "undefined" ? MestoProfily.AVATARY[0] : "🦊");
+    naplnitAvatary(prvok("novy-profil-avatary"), () => zvolenyNovyAvatar, (v) => { zvolenyNovyAvatar = v; });
+  }
+
+  function aktualizovatHlavickuProfilu(kod) {
+    const btn = prvok("otvor-profily");
+    if (!btn || typeof MestoProfily === "undefined") return;
+    const pt = MestoProfilyText.get(kod);
+    const akt = MestoProfily.active();
+    const meno = akt?.meno || stav?.priebeh?.mesto?.meno || pt.predvoleneMeno.replace("{n}", "1");
+    const av = akt?.avatar || MestoProfily.AVATARY[0];
+    const avEl = prvok("profil-avatar");
+    const mEl = prvok("profil-meno");
+    if (avEl) avEl.textContent = av;
+    if (mEl) mEl.textContent = meno;
+    const aria = pt.tlacidloAria.replace("{meno}", meno);
+    btn.setAttribute("aria-label", aria);
+    btn.title = aria;
+  }
+
+  function vykreslitObrazovkuProfilov(kod) {
+    if (typeof MestoProfily === "undefined" || typeof MestoProfilyText === "undefined") return;
+    const pt = MestoProfilyText.get(kod);
+    const vyber = prvok("profily-vyber");
+    const formEl = prvok("profily-novy-form");
+    if (vyber) vyber.hidden = profilyNovyRezim;
+    if (formEl) formEl.hidden = !profilyNovyRezim;
+
+    prvok("profily-nadpis").textContent = pt.nadpis;
+    prvok("profily-podnadpis").textContent = pt.podnadpis;
+    prvok("profily-novy").textContent = pt.novy;
+    const spatMesto = prvok("profily-spat-mesto");
+    spatMesto.textContent = pt.spatDoMesta;
+    spatMesto.hidden = !profilySpusteneRucne || stav?.nastavenia.vek === null;
+
+    prvok("novy-profil-nadpis").textContent = pt.vytvoritNadpis;
+    prvok("novy-profil-meno-label").textContent = pt.menoLabel;
+    prvok("novy-profil-meno").placeholder = pt.menoPlaceholder;
+    prvok("novy-profil-avatar-label").textContent = pt.avatarLabel;
+    prvok("novy-profil-jazyk-label").textContent = pt.jazykLabel;
+    prvok("novy-profil-vek-label").textContent = pt.vekLabel;
+    prvok("novy-profil-rocnik-label").textContent = pt.rocnikLabel;
+    prvok("novy-profil-ulozit").textContent = pt.vytvoritAkcia;
+    prvok("novy-profil-spat").textContent = pt.spat;
+
+    if (profilyNovyRezim) return;
+
+    const zoznam = prvok("profily-zoznam");
+    const stavEl = prvok("profily-stav");
+    const novyBtn = prvok("profily-novy");
+    zoznam.replaceChildren();
+    stavEl.hidden = true;
+    stavEl.textContent = "";
+
+    const idx = MestoProfily.list();
+    const polozky = idx?.profily || [];
+    const mozeUkladat = stavUlozenia === "dostupne";
+    const mozePridat = mozeUkladat && polozky.length < MestoProfily.MAX_PROFILOV;
+    novyBtn.disabled = !mozePridat;
+    if (!mozeUkladat) {
+      stavEl.textContent = pt.bezUlozenia;
+      stavEl.hidden = false;
+    } else if (polozky.length >= MestoProfily.MAX_PROFILOV) {
+      stavEl.textContent = pt.limitDosiahnuty.replace("{max}", String(MestoProfily.MAX_PROFILOV));
+      stavEl.hidden = false;
+    }
+
+    for (const p of polozky) {
+      const isAkt = p.id === idx.aktivnyId;
+      const karta = document.createElement("button");
+      karta.type = "button";
+      karta.className = "profil-karta" + (isAkt ? " aktivny" : "");
+      karta.dataset.profilId = p.id;
+      const av = document.createElement("span");
+      av.className = "profil-karta-avatar";
+      av.setAttribute("aria-hidden", "true");
+      av.textContent = p.avatar;
+      const info = document.createElement("span");
+      info.className = "profil-karta-info";
+      const hlava = document.createElement("span");
+      hlava.className = "profil-karta-hlava";
+      const meno = document.createElement("span");
+      meno.className = "profil-karta-meno";
+      meno.textContent = p.meno;
+      hlava.append(meno);
+      if (isAkt) {
+        const stitok = document.createElement("span");
+        stitok.className = "profil-karta-stitok";
+        stitok.textContent = pt.aktivnyStitok;
+        hlava.append(stitok);
+      }
+      const detaily = document.createElement("span");
+      detaily.className = "profil-karta-detaily";
+      detaily.textContent =
+        pt.rocnikSkratka.replace("{n}", String(p.rocnik)) + " · " +
+        p.mince.toLocaleString(kod) + " ✦ · " +
+        pt.domySkratka.replace("{n}", String(p.domy));
+      info.append(hlava, detaily);
+      karta.append(av, info);
+      karta.addEventListener("click", async () => {
+        if (prepinaProfil) return;
+        if (!mozeUkladat && !isAkt) {
+          stavEl.textContent = pt.bezUlozenia;
+          stavEl.hidden = false;
+          return;
+        }
+        prepinaProfil = true;
+        try {
+          const res = await MestoProfily.selectProfile(p.id);
+          if (!res.ok) {
+            stavEl.textContent = pt.chybaZapisu;
+            stavEl.hidden = false;
+            return;
+          }
+          if (res.reloaded) {
+            location.reload();
+            return;
+          }
+          miesto = "hra";
+          profilySpusteneRucne = false;
+          profilyNovyRezim = false;
+          vykreslit();
+          if (!document.hidden) await income("enter");
+        } finally {
+          prepinaProfil = false;
+        }
+      });
+      zoznam.append(karta);
+    }
+  }
 
   function vykreslit(prehlad = { stav, stavUlozenia }) {
     if (stav && prehlad.stav.revizia < stav.revizia && prehlad.stavUlozenia === stavUlozenia) return;
@@ -224,7 +410,9 @@
     const uvod = MestoJazyky[kod];
     MestoCas.setPlace(stav.priebeh.rodic?.miesto);
     const texty = Object.hasOwn(jazykovyStlpec,kod) ? prekladyMatematiky(kod) : jazyk==="en" ? textyEn : textySk;
-    const obrazovka = !zvolenyJazyk || (ulozenyVek === null && meniUvodnyJazyk) ? "jazyk" : ulozenyVek === null ? "vek" : miesto;
+    const obrazovka = miesto === "profily"
+      ? "profily"
+      : (!zvolenyJazyk || (ulozenyVek === null && meniUvodnyJazyk) ? "jazyk" : ulozenyVek === null ? "vek" : miesto);
     document.documentElement.lang = kod;
     document.title = lokalizovat(kod, texty.nazov);
     for (const panel of document.querySelectorAll("[data-obrazovka]")) {
@@ -237,7 +425,21 @@
     if (obrazovka === "vek") {
       for (const el of document.querySelectorAll("[data-uvod]")) el.textContent = uvod[el.dataset.uvod] || "";
       document.querySelector('[data-uvod="ukazka"]').hidden = !uvod.ukazka;
+      if (typeof MestoProfilyText !== "undefined") {
+        const pt = MestoProfilyText.get(kod);
+        const ml = prvok("uvod-meno-label");
+        const mi = prvok("meno-hraca");
+        const al = prvok("uvod-avatar-label");
+        if (ml) ml.textContent = pt.menoLabel;
+        if (mi) mi.placeholder = pt.menoPlaceholder;
+        if (al) al.textContent = pt.avatarLabel;
+      }
     }
+    if (obrazovka === "profily") vykreslitObrazovkuProfilov(kod);
+    if (ulozenyVek !== null && stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") {
+      MestoProfily.syncActive(stav);
+    }
+    aktualizovatHlavickuProfilu(kod);
     prepinac.textContent = zapnuty ? uvod.zvukAno : uvod.zvukNie;
     prepinac.setAttribute("aria-label", prepinac.textContent);
     prepinac.title = prepinac.textContent;
@@ -354,7 +556,11 @@
     prvok("uvod-jazyky").append(volba);
     const opt = new Option(kod === "zh-Hans" ? "ZH" : kod.toUpperCase(), kod);
     opt.title = texty.meno; opt.lang = kod; volbaJazyka.add(opt);
+    const novyOpt = new Option(texty.meno, kod);
+    novyOpt.lang = kod;
+    prvok("novy-profil-jazyk")?.add(novyOpt);
   }
+  naplnitAvatary(prvok("uvod-avatary"), () => zvolenyUvodAvatar, (v) => { zvolenyUvodAvatar = v; });
   document.querySelector('[data-uvod="spat"]').onclick = () => {
     if (potvrdzujeVek) return;
     meniUvodnyJazyk = true;
@@ -379,6 +585,9 @@
     potvrdzujeVek = true;
     try {
       const prehlad = await povolitDocasnuZmenu(() => ulozenie.nastavit({vek:cislo,...selectedGrade()}, {zachovatUlozenyVek:true}));
+      if (prehlad.vysledok === "ulozene" && typeof MestoProfily !== "undefined") {
+        await MestoProfily.registerInitialProfile(prehlad.stav, prvok("meno-hraca")?.value, zvolenyUvodAvatar);
+      }
       miesto = "hra"; vykreslit(prehlad);
       const zvoleny = selectedGrade();
       MestoPocet.rocnik(zvoleny.rocnik ?? prehlad.stav.nastavenia.rocnik);
@@ -386,6 +595,87 @@
       await income("enter");
     } finally { potvrdzujeVek = false; }
   });
+
+  const novyVekEl = prvok("novy-profil-vek");
+  const novyRocnikEl = prvok("novy-profil-rocnik");
+  const selectedNewGrade = novyVekEl && novyRocnikEl ? MestoUcivo.bindGrade(novyVekEl, novyRocnikEl) : null;
+  const neplatnyNovyVek = () => novyVekEl?.setCustomValidity(MestoJazyky[kodRozhrania(stav.nastavenia)].platnyVek);
+  novyVekEl?.addEventListener("invalid", neplatnyNovyVek);
+  novyVekEl?.addEventListener("input", () => novyVekEl.setCustomValidity(""));
+
+  prvok("otvor-profily")?.addEventListener("click", async () => {
+    if (!stav || stav.nastavenia.vek === null || prepinaProfil) return;
+    if (stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") {
+      await MestoProfily.syncActive(stav, { saveSnapshot: true });
+    }
+    profilySpusteneRucne = true;
+    profilyNovyRezim = false;
+    miesto = "profily";
+    vykreslit();
+    prvok("profily-nadpis")?.focus();
+  });
+
+  prvok("profily-novy")?.addEventListener("click", () => {
+    if (!stav || stavUlozenia !== "dostupne") return;
+    profilyNovyRezim = true;
+    pripravitNovyFormular();
+    vykreslit();
+    prvok("novy-profil-meno")?.focus();
+  });
+
+  prvok("profily-spat-mesto")?.addEventListener("click", async () => {
+    if (!stav || stav.nastavenia.vek === null) return;
+    miesto = "hra";
+    profilySpusteneRucne = false;
+    profilyNovyRezim = false;
+    vykreslit();
+    if (!document.hidden) await income("enter");
+  });
+
+  prvok("novy-profil-spat")?.addEventListener("click", () => {
+    profilyNovyRezim = false;
+    vykreslit();
+    prvok("profily-nadpis")?.focus();
+  });
+
+  prvok("profily-novy-form")?.addEventListener("submit", async (udalost) => {
+    udalost.preventDefault();
+    if (!stav || prepinaProfil || stavUlozenia !== "dostupne" || typeof MestoProfily === "undefined") return;
+    const cislo = novyVekEl.valueAsNumber;
+    if (!Number.isSafeInteger(cislo) || cislo <= 0) {
+      neplatnyNovyVek();
+      novyVekEl.reportValidity();
+      return;
+    }
+    const kod = kodRozhrania(stav.nastavenia);
+    const pt = MestoProfilyText.get(kod);
+    const stavEl = prvok("novy-profil-stav");
+    prepinaProfil = true;
+    try {
+      const gr = selectedNewGrade ? selectedNewGrade() : { rocnik: MestoUcivo.grade(cislo), vlastnyRocnik: false };
+      const res = await MestoProfily.createProfile({
+        meno: prvok("novy-profil-meno")?.value,
+        avatar: zvolenyNovyAvatar,
+        jazykRozhrania: prvok("novy-profil-jazyk")?.value || kod,
+        vek: cislo,
+        rocnik: gr.rocnik,
+        vlastnyRocnik: gr.vlastnyRocnik,
+      });
+      if (!res.ok) {
+        if (stavEl) {
+          stavEl.textContent = res.reason === "limit"
+            ? pt.limitDosiahnuty.replace("{max}", String(MestoProfily.MAX_PROFILOV))
+            : pt.chybaZapisu;
+          stavEl.hidden = false;
+        }
+        return;
+      }
+      location.reload();
+    } finally {
+      prepinaProfil = false;
+    }
+  });
+
   nastavitAkciu("mesto", () => ukazatMiesto("hra"));
   nastavitAkciu("moj-dom", () => ukazatMiesto("dom"));
   nastavitAkciu("schranka", () => ukazatMiesto("dom"));
@@ -472,10 +762,16 @@
     FactoryWorkshop.refreshMap();
     stavebnyPanel.wallet();extra.wallet();
     MestoGarazL1.refreshPaintWallet(priebeh.mince??0,stavUlozenia==="dostupne");
+    if (stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") MestoProfily.syncActive(stav);
   }
 
   const priprava = ulozenie.inicializovat();
   window.addEventListener("storage", async (udalost) => {
+    if (udalost.key === "mestecko-vedomosti-profily") {
+      await priprava;
+      if (stav) vykreslit();
+      return;
+    }
     if (udalost.key === KLUC_ULOZENIA_HRY || udalost.key === null) {
       await priprava;
       const snapshot=await ulozenie.nacitat();
@@ -491,14 +787,24 @@
       vykreslit(snapshot);
     }
   });
-  vykreslit(await priprava);
+  const uvodnyPrehlad = await priprava;
+  const bootProfilov = typeof MestoProfily !== "undefined"
+    ? await MestoProfily.bootstrapOnStart(uvodnyPrehlad.stav, uvodnyPrehlad.stavUlozenia)
+    : { showPicker: false };
+  if (bootProfilov.showPicker) {
+    miesto = "profily";
+    profilySpusteneRucne = false;
+    profilyNovyRezim = false;
+  }
+  vykreslit(uvodnyPrehlad);
+  if (bootProfilov.showPicker) prvok("profily-nadpis")?.focus();
   if (!startOdoslany && stav?.nastavenia.vek !== null) {
     startOdoslany = true;
     MestoPocet.start(kodRozhrania(stav.nastavenia));
   }
   const incomeTab=vytvoritIdPokusu();
   async function income(event) {
-    if(!stav || stav.nastavenia.vek===null || (event==="tick" && document.hidden))return;
+    if(!stav || stav.nastavenia.vek===null || miesto==="profily" || (event==="tick" && document.hidden))return;
     const snapshot=await ulozenie.upravitPriebeh(current=>{
       const p=current.priebeh;
       const now=Date.now();
@@ -514,7 +820,7 @@
       obnovitPenazenky();
     }
   }
-  if(!document.hidden) await income("enter");
+  if(!document.hidden && miesto!=="profily") await income("enter");
   if(new URLSearchParams(location.search).get("draha")==="preteky")stavebnyPanel.openTrack();
   setInterval(()=>income("tick"),20000);
   document.addEventListener("visibilitychange",()=>income(document.hidden?"leave":"enter"));

@@ -176,6 +176,7 @@
         ?"Vyber si izbu. Uvidíš v nej veci, ktoré si získal za správne bonusové odpovede."
         :"Choose a room to see the items you have earned by answering bonus questions correctly.");
     }else if(screen==="otazka")detail.textContent=document.getElementById("otazka-tip").textContent;
+    else if(screen==="profily" && typeof MestoProfilyText!=="undefined")detail.textContent=MestoProfilyText.get(code).pomoc;
     else detail.textContent=screen==="jazyk"?t.vyber:t.pokyn;
     const ageButton=document.getElementById("zmenit-vek");
     ageButton.textContent=lokalizovat(code,ageButton.dataset[current.jazyk]);
