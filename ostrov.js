@@ -991,6 +991,8 @@
     const crowd = fit === "cover" && typeof MestoObyvatelia !== "undefined" ? MestoObyvatelia.create() : null;
     const animals = fit === "cover" && typeof MestoZvieratka !== "undefined" ? MestoZvieratka.create() : null;
     const cars = fit === "cover" && typeof MestoAuta !== "undefined" ? MestoAuta.create() : null;
+    const doors = fit === "cover" && typeof MestoDvere !== "undefined" ? MestoDvere.create() : null;
+    let wasUiBusy = false;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
     let zoom = 1, x = w / 2, y = h / 2, moved = false, pinch = null, initial = null, drag = null;
@@ -1129,8 +1131,11 @@
         clock += dt; previous = now;
         const pose = walker?.pose();
         const uiBusy = document.body.classList.contains("math-open") || Boolean(document.querySelector("dialog[open]"));
+        if (wasUiBusy && !uiBusy && screen === "hra") doors?.onReturn(motion.matches);
+        wasUiBusy = uiBusy;
         if (screen === "hra" && !uiBusy) {
           if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
+          if (doors && active) doors.advance(dt, walker?.pose());
           if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
           if (animals && active?.streets) animals.advance(dt, Boolean(active.night));
           if (cars && active?.streets) {
@@ -1149,14 +1154,16 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
 
     document.addEventListener("visibilitychange", resume);
     document.addEventListener("mestecko:stav", event => {
+      const prev = screen;
       screen = event.detail.obrazovka;
+      if (prev && prev !== "hra" && screen === "hra") doors?.onReturn(motion.matches);
       resume();
     });
     function finishWave() { clearTimeout(waveTimer); walker?.finishWave(); }
@@ -1309,7 +1316,7 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses());
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses());
           ctx.restore();
         }
       } else {
@@ -1868,6 +1875,9 @@
             }
             cars.setRoads(revealed.segments, levels, model.night, motion.matches, hasSmallFountain);
           }
+          if (doors) {
+            doors.setContext(levels, parts, objects, motion.matches);
+          }
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {
@@ -1942,6 +1952,25 @@
       }
     }
 
+    function isEnterable(id) {
+      if (!id || id.startsWith("stavba/") || id.startsWith("ozdoba/")) return false;
+      if (id === "06" || id === "GAR" || id === "TR" || id === "STD" || id === "pristav") return true;
+      if (["F1", "F2", "F3", "F4"].includes(id) && active?.options?.stages?.[id] === 3) return true;
+      return false;
+    }
+
+    function selectOrEnter(wx, wy, id) {
+      if (doors && isEnterable(id)) {
+        if (doors.isLocked()) return;
+        walkTo(wx, wy, id);
+        doors.requestEntry(id, motion.matches, () => notifySelection(id));
+        paint();
+        return;
+      }
+      walkTo(wx, wy, id);
+      notifySelection(id);
+    }
+
     function selectObject(id) {
       const pt = objectTargets().get(id);
       if (!pt) return;
@@ -1949,8 +1978,7 @@
       if (Math.abs(pt[0] - x) * s > cw * 0.45 || Math.abs(pt[1] - y) * s > ch * 0.45) {
         automaticView = false; [x, y] = pt; paint();
       }
-      walkTo(...pt, id);
-      notifySelection(id);
+      selectOrEnter(...pt, id);
     }
 
     function objectName(id) { return objects[id]?.name || publicNames[id]; }
@@ -1974,6 +2002,7 @@
       // back street under the tree crown or behind the pedestal.
       const canStop = id ? (px, py) => (!square || ((px - f.cx) / f.outerRx) ** 2 + ((py - f.cy) / f.outerRy) ** 2 <= 1)
         && MestoKresba.visibleStop(active, px, py) : null;
+      doors?.aimAt(id);
       if (walker.go(anchor?.[0] ?? wx, anchor?.[1] ?? wy, reach, canStop)) {
         finishWave();
         if (motion.matches) walker.settle();
@@ -2022,8 +2051,7 @@
         notifySelection("stavba/" + site.id);
         return;
       }
-      walkTo(wx, wy, id);
-      notifySelection(id);
+      selectOrEnter(wx, wy, id);
     }
 
     function pair() {
@@ -2120,6 +2148,8 @@
         crowdPoses: crowd?.poses() || [],
         animalPoses: animals?.poses() || [],
         carPoses: cars?.poses() || [],
+        doorPoses: doors?.poses() || [],
+        doorsLocked: Boolean(doors?.isLocked()),
       };
     }
 
@@ -2137,6 +2167,7 @@
       isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
       animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       carOnRoad: (px, py) => Boolean(cars?.onRoad(px, py)),
+      doorSpec: id => doors?.specFor(id) || null,
       siteLabelFor: id => {
         const site = active?.options?.staveniska?.find(s => s.id === id);
         if (!site) return null;

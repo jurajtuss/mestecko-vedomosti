@@ -1480,10 +1480,13 @@ const MestoKresba = (() => {
     const {x,y,w,h}=window.MESTO_DATA.parts["STD/"+level+"/body"];
     active.pitch=[x+w*.5,y+h*(level===5?.405:.52)];
   }
+  const roofClipCaches=new WeakMap();
   function clipBehindRoofs(c,active,x,y,width,height,below,skipId){
+    if(!active?.facades?.size)return;
     const left=Math.floor(x-width),right=Math.ceil(x+width);
     const top=Math.floor(y-height-2),bottom=Math.ceil(y+below);
-    const cache=active._roofClips || (active._roofClips=new Map());
+    let cache=roofClipCaches.get(active.facades);
+    if(!cache){cache=new Map();roofClipCaches.set(active.facades,cache);}
     const key=(skipId||"")+":"+Math.round(y)+":"+left+":"+right+":"+top+":"+bottom;
     if(cache.has(key)){
       const cached=cache.get(key);
@@ -1816,6 +1819,138 @@ const MestoKresba = (() => {
       const bx=-car.dx*rx*0.62, by=-car.dy*ry*0.7-2.2;
       c.fillStyle=car.yielding?"rgba(255,72,56,.78)":"rgba(255,86,66,.46)";
       c.beginPath();c.arc(bx,by,car.yielding?1.7:1.2,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
+  function drawDoor(c,d,active,view){
+    if(!d || !active?.scene || !(d.open>0.004))return;
+    const {wx,wy,w,h,kind,skewY,open}=d;
+    if(view && (wx+w+18<view.left || wx-18>view.right || wy+h+24<view.top || wy-8>view.bottom))return;
+    const night=Boolean(active.night);
+    const arch=kind==="a" || kind==="ad";
+    const dbl=kind==="d" || kind==="ad";
+    const slide=kind==="sl";
+
+    c.save();
+    if(active.facades){
+      clipBehindRoofs(c,active,wx+w/2,wy+h,w/2+6,h+6,6,d.id);
+    }
+
+    // 1. Strict doorway opening clip -> 0 px facade shift outside jamb!
+    c.save();
+    c.beginPath();
+    if(arch){
+      const archH=Math.min(h*0.36,w*0.46);
+      c.moveTo(wx,wy+h);
+      c.lineTo(wx,wy+archH);
+      c.ellipse(wx+w/2,wy+archH,w/2,archH,0,Math.PI,0,false);
+      c.lineTo(wx+w,wy+h);
+      c.closePath();
+    }else if(Math.abs(skewY||0)>0.01){
+      const dy=skewY*w, tl=Math.max(0,-dy), tr=Math.max(0,dy);
+      c.moveTo(wx,wy+tl);
+      c.lineTo(wx+w,wy+tr);
+      c.lineTo(wx+w,wy+h-tl);
+      c.lineTo(wx,wy+h-tr);
+      c.closePath();
+    }else{
+      c.rect(wx,wy,w,h);
+    }
+    c.clip();
+
+    // 2. Recessed interior foyer (deep warm shade by day, soft warm lantern glow at night)
+    if(night){
+      const rg=c.createRadialGradient(wx+w*0.5,wy+h*0.42,1,wx+w*0.5,wy+h*0.46,Math.max(w,h)*0.72);
+      rg.addColorStop(0,"#ffe08c");
+      rg.addColorStop(0.55,"#d28d3e");
+      rg.addColorStop(1,"#6c3f1d");
+      c.fillStyle=rg;
+      c.fillRect(wx,wy,w,h);
+    }else{
+      const lg=c.createLinearGradient(wx,wy,wx,wy+h);
+      lg.addColorStop(0,"#21150e");
+      lg.addColorStop(0.52,"#342217");
+      lg.addColorStop(1,"#4d3422");
+      c.fillStyle=lg;
+      c.fillRect(wx,wy,w,h);
+    }
+    // Soft lintel depth shadow along top of jamb
+    const lintelH=Math.max(2,h*0.16);
+    const sg=c.createLinearGradient(wx,wy,wx,wy+lintelH);
+    sg.addColorStop(0,night?"rgba(16,10,6,.36)":"rgba(14,9,6,.52)");
+    sg.addColorStop(1,"rgba(14,9,6,0)");
+    c.fillStyle=sg;
+    c.fillRect(wx,wy,w,lintelH);
+
+    // 3. Draw real painted door leaf(ves) sampled live from active.scene (0.00 MiB RAM!)
+    const src=active.scene;
+    const drawLeaf=(sx,sw,hingeLeft)=>{
+      const fw=Math.max(1.2,sw*Math.cos(open*1.10));
+      const slices=4;
+      const sliceSrcW=sw/slices;
+      const sliceDstW=fw/slices;
+      const baseX=hingeLeft ? wx : (wx+w-fw);
+      c.imageSmoothingEnabled=true;
+      c.imageSmoothingQuality="medium";
+      for(let i=0;i<slices;i++){
+        const u=(i+0.5)/slices;
+        const depth=hingeLeft ? u : (1-u);
+        const topIn=h*0.095*open*depth;
+        const botIn=h*0.045*open*depth;
+        const dx=baseX+i*sliceDstW;
+        const dy=wy+topIn;
+        const dh=Math.max(2,h-topIn-botIn);
+        const srcX=sx+i*sliceSrcW;
+        c.drawImage(src,srcX,wy,sliceSrcW,h,dx,dy,sliceDstW+0.25,dh);
+        // Subtle inward angle darkening
+        const shadeA=(night?0.12:0.26)*(0.45+0.55*depth)*open;
+        if(shadeA>0.01){
+          c.fillStyle=`rgba(18,11,7,${shadeA.toFixed(3)})`;
+          c.fillRect(dx,dy,sliceDstW+0.25,dh);
+        }
+      }
+      // Subtle bevel edge highlight along swinging free edge
+      const ex=hingeLeft ? (wx+fw) : (wx+w-fw);
+      const y0e=wy+h*0.085*open, y1e=wy+h*(1-0.042*open);
+      c.strokeStyle=night?"rgba(255,224,152,.78)":"rgba(154,118,84,.68)";
+      c.lineWidth=0.85;
+      c.beginPath();c.moveTo(ex,y0e);c.lineTo(ex,y1e);c.stroke();
+    };
+
+    if(slide){
+      const half=w/2, shift=half*open*0.76;
+      c.drawImage(src,wx,wy,half,h,wx-shift,wy,half,h);
+      c.drawImage(src,wx+half,wy,half,h,wx+half+shift,wy,half,h);
+      c.strokeStyle=night?"rgba(255,232,175,.72)":"rgba(230,245,255,.65)";
+      c.lineWidth=0.8;
+      c.beginPath();
+      c.moveTo(wx+half-shift,wy);c.lineTo(wx+half-shift,wy+h);
+      c.moveTo(wx+half+shift,wy);c.lineTo(wx+half+shift,wy+h);
+      c.stroke();
+    }else if(dbl){
+      const half=w/2;
+      drawLeaf(wx,half,true);
+      drawLeaf(wx+half,half,false);
+    }else{
+      drawLeaf(wx,w,true);
+    }
+    c.restore();
+
+    // 4. Soft feathered golden doorstep light spill at night (never shifts facade)
+    if(night && open>0.05){
+      const cx=wx+w/2, by=wy+h;
+      const rx=w*0.85, ry=Math.max(5,w*0.44);
+      c.save();
+      c.globalCompositeOperation="screen";
+      const sg2=c.createRadialGradient(cx,by+ry*0.25,1,cx,by+ry*0.35,rx);
+      sg2.addColorStop(0,`rgba(255,216,126,${(0.36*open).toFixed(3)})`);
+      sg2.addColorStop(0.55,`rgba(255,196,96,${(0.16*open).toFixed(3)})`);
+      sg2.addColorStop(1,"rgba(255,180,80,0)");
+      c.fillStyle=sg2;
+      c.beginPath();
+      c.ellipse(cx,by+ry*0.35,rx,ry,0,0,Math.PI*2);
+      c.fill();
+      c.restore();
     }
     c.restore();
   }
@@ -2165,7 +2300,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors){
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
@@ -2240,6 +2375,11 @@ const MestoKresba = (() => {
           c.strokeStyle=night?"rgba(160,190,220,.7)":"#ffffff";c.lineWidth=1.8;c.stroke();
           c.restore();
         }
+      }
+
+      // 2b. Z04 · Dvere — Live 3D perspective swinging/sliding doors strictly clipped to jamb (0.00 MiB RAM!)
+      if(doors && doors.length && active.scene){
+        for(const dr of doors)drawDoor(c,dr,active,view);
       }
 
       // 3. Unified Y-sorted actors: player walker + Z01 residents + Z02 animals + Z03 vehicles!
