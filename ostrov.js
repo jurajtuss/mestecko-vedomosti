@@ -1574,11 +1574,16 @@
       const PAD = 16;
       const MASK_SCALE = 0.5;
 
-      // Pre-sample Catmull curves once for all strips
-      const sampledSegs = revealed.segments.map(seg => ({
-        width: (seg.width || 18) + 22,
-        pts: MestoChodza.catmullPoints(seg.pts, 14),
-      }));
+      // Pre-sample Catmull curves once for all strips (gar_spur uses its own
+      // west cobblestone driveway join below instead of revealing the old SW V1 grass).
+      const hasWestRoundabout = revealed.plazas.some(p => p.id === "west_roundabout");
+      const hasGarSpur = revealed.segments.some(s => s.id === "gar_spur");
+      const sampledSegs = revealed.segments
+        .filter(seg => seg.id !== "gar_spur")
+        .map(seg => ({
+          width: (seg.width || 18) + 22,
+          pts: MestoChodza.catmullPoints(seg.pts, 14),
+        }));
 
       for (let sy0 = vy; sy0 < vy + vh; sy0 += STRIP_H) {
         const sh = Math.min(STRIP_H, vy + vh - sy0);
@@ -1627,6 +1632,18 @@
         roadMaskStripCtx.beginPath();
         roadMaskStripCtx.ellipse(1360, 826, 90, 56, 0, 0, Math.PI * 2);
         roadMaskStripCtx.fill();
+        // Hide the obsolete SW dead-end stub of west_roundabout (GAR now sits to the west)
+        if (hasWestRoundabout) {
+          roadMaskStripCtx.filter = "blur(2px)";
+          roadMaskStripCtx.beginPath();
+          roadMaskStripCtx.moveTo(582, 956);
+          roadMaskStripCtx.lineTo(620, 962);
+          roadMaskStripCtx.lineTo(644, 976);
+          roadMaskStripCtx.lineTo(638, 1018);
+          roadMaskStripCtx.lineTo(576, 1004);
+          roadMaskStripCtx.closePath();
+          roadMaskStripCtx.fill();
+        }
         roadMaskStripCtx.restore();
 
         // 2. Mask cropped V1_roads_delta slice and blit ONLY the seamless inner core [padTop .. padTop+sh]
@@ -1679,10 +1696,40 @@
         }
         roadStrip.width = 1; roadStrip.height = 1;
       }
-      if (levels.TR) {
+      if (hasWestRoundabout) {
+        // Restore smooth SW outer curb arc of west_roundabout from its clean seasonal NW rim
+        roadStrip.width = 30; roadStrip.height = 20;
+        roadStripCtx.clearRect(0, 0, 30, 20);
+        roadStripCtx.save();
+        roadStripCtx.translate(0, 20);
+        roadStripCtx.scale(1, -1);
+        roadStripCtx.drawImage(v1Img, 615 - vx, 913 - vy, 30, 20, 0, 0, 30, 20);
+        roadStripCtx.restore();
+        roadStripCtx.globalCompositeOperation = "destination-in";
+        const g = roadStripCtx.createRadialGradient(15, 10, 5, 15, 10, 14);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.68, "rgba(255,255,255,1)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        roadStripCtx.fillStyle = g;
+        roadStripCtx.fillRect(0, 0, 30, 20);
+        roadStripCtx.globalCompositeOperation = "source-over";
+        sceneCtx.drawImage(roadStrip, 615, 960);
+        roadStrip.width = 1; roadStrip.height = 1;
+      }
+      if (levels.TR || hasGarSpur) {
         roadStrip.width = 76; roadStrip.height = 24;
         roadStripCtx.drawImage(v1Img, 899 - vx, 971 - vy, 76, 24, 0, 0, 76, 24);
-        joinPaving(692, 746, 0.55, 73, 52);
+        if (levels.TR) joinPaving(692, 746, 0.55, 73, 52);
+        if (hasGarSpur) {
+          // Natural cobblestone west driveway from moved GAR forecourt cleanly into west_roundabout
+          joinPaving(564, 949, -0.05, 62, 48);
+          sceneCtx.save();
+          sceneCtx.translate(564, 949);
+          sceneCtx.rotate(-0.05);
+          sceneCtx.globalAlpha = 0.55;
+          sceneCtx.drawImage(roadStrip, 56, 6, 8, 16, 60, -10, 8, 20);
+          sceneCtx.restore();
+        }
         roadStrip.width = 1; roadStrip.height = 1;
       }
     }
@@ -2209,7 +2256,7 @@
       let anchor = id === "fontana" ? null : objects[cleanId]?.anchor || extensions[cleanId]?.anchor || shopItems[cleanId]?.anchor;
       // Both lamps share a sprite. Approach the one that was tapped.
       if (square && cleanId === "lampa" && wx < f.cx) anchor = [2 * f.cx - anchor[0], anchor[1]];
-      const reach = cleanId === "trening" ? 210 : cleanId ? 95 : Math.min(34, Math.max(10, 14 / geometry().s));
+      const reach = cleanId === "trening" ? 210 : cleanId === "GAR" ? 120 : cleanId ? 95 : Math.min(34, Math.max(10, 14 / geometry().s));
       // Approach plaza decorations from the plaza, never across town on the
       // back street under the tree crown or behind the pedestal.
       const canStop = id ? (px, py) => (!square || ((px - f.cx) / f.outerRx) ** 2 + ((py - f.cy) / f.outerRy) ** 2 <= 1)
