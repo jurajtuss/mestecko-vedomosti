@@ -1024,7 +1024,7 @@
     function syncAmbient(model = active) {
       if (fit !== "cover" || typeof MestoMiestneZvuky === "undefined") return;
       const onMapNow = (screen || document.body.dataset.pohlad) === "hra";
-      const qOpen = Boolean(question?.open);
+      const qOpen = Boolean(question?.open || document.querySelector("dialog.obyvatel-uloha[open]"));
       const night = Boolean(model?.night);
       const hasHarbour = Boolean((model?.harbourProgress || 0) > 0 || model?.growth?.land?.some(p => p?.id === "pristav"));
       const hasBeach = Boolean(model?.options?.items?.plaz);
@@ -1296,6 +1296,103 @@
       return badge;
     }
 
+    function residentTaskTargets() {
+      const out = new Map();
+      if (screen !== "hra" || !active?.options || document.body.dataset.prvyDom || typeof MestoUlohyObyvatelov === "undefined") {
+        return out;
+      }
+      const roles = MestoUlohyObyvatelov.availableRoles();
+      for (const role of roles) {
+        if (role === "pekar") {
+          const p = crowd?.poses?.().find(r => r.id === "pekar" && !r.goingHome);
+          if (!p) continue;
+          const sc = typeof MestoChodza !== "undefined" && MestoChodza.scaleAt ? MestoChodza.scaleAt(p.y) : 1;
+          out.set("uloha/pekar", [p.x, p.y - 288 * sc]);
+        } else if (role === "kapitan" && (active.harbourProgress || 0) >= 12) {
+          out.set("uloha/kapitan", [...MestoUlohyObyvatelov.CAPTAIN_WORLD]);
+        }
+      }
+      return out;
+    }
+
+    function residentTaskBadges(cw, ch, s, cx = x, cy = y) {
+      const list = [];
+      const r = 13;
+      for (const [id, pt] of residentTaskTargets()) {
+        const bx = cw / 2 + (pt[0] - cx) * s;
+        // Lift bubble center strictly above the head/crates in screen pixels so the sprite stays 100% visible at any zoom.
+        const by = ch / 2 + (pt[1] - cy) * s - (r + 9);
+        if (bx < -24 || bx > cw + 24 || by < -24 || by > ch + 24) continue;
+        list.push({ role: id.slice(6), id, wx: pt[0], wy: pt[1], x: bx, y: by, r });
+      }
+      return list;
+    }
+
+    function drawResidentTaskBadge(b, idx, dpr) {
+      const bob = motion.matches ? 0 : Math.sin(clock * 2.6 + idx * 1.9) * 2.0;
+      const r = b.r;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(b.x, b.y + bob);
+      // Soft drop shadow
+      ctx.fillStyle = "rgba(18, 36, 34, 0.20)";
+      ctx.beginPath();
+      ctx.ellipse(0, r + 4, 7.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Cream bubble circle + downward pointer tip
+      ctx.fillStyle = "#fff9eb";
+      ctx.strokeStyle = active?.night ? "#e8b85c" : "#d49a3a";
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-4.5, r - 2);
+      ctx.lineTo(0, r + 4.5);
+      ctx.lineTo(4.5, r - 2);
+      ctx.closePath();
+      ctx.fill();
+      if (b.role === "pekar") {
+        // Warm painted bakery loaf + tiny maths plus sign
+        ctx.fillStyle = "#d98b34";
+        ctx.strokeStyle = "#8a4b14";
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.ellipse(-0.8, 1.3, 6.4, 4.0, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#f7cf86";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(-3.8, 0); ctx.lineTo(-2.1, 2.6);
+        ctx.moveTo(-0.8, -0.9); ctx.lineTo(0.8, 1.9);
+        ctx.moveTo(2.1, -1.4); ctx.lineTo(3.6, 1.0);
+        ctx.stroke();
+        ctx.strokeStyle = "#17594b";
+        ctx.lineWidth = 1.65;
+        ctx.beginPath();
+        ctx.moveTo(4.0, -6.3); ctx.lineTo(4.0, -2.3);
+        ctx.moveTo(2.0, -4.3); ctx.lineTo(6.0, -4.3);
+        ctx.stroke();
+      } else {
+        // Crisp maritime anchor icon for the harbour captain
+        ctx.strokeStyle = "#1c4e6b";
+        ctx.lineWidth = 1.65;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.arc(0, -5.4, 1.9, 0, Math.PI * 2);
+        ctx.moveTo(0, -3.5); ctx.lineTo(0, 5.4);
+        ctx.moveTo(-4.0, -1.4); ctx.lineTo(4.0, -1.4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 1.2, 4.7, 0.25 * Math.PI, 0.75 * Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function paint(at) {
       // The visible canvas already holds the last complete frame. Never copy a
       // half-baked terrain, even on a resize, a manual paint or a late load.
@@ -1381,6 +1478,11 @@
         ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - x * s), dpr * (ch / 2 - y * s));
         MestoUvodnyDom.celebrate(ctx, clock - houseFinishedAt, ...objects["06"].anchor);
         ctx.restore();
+      }
+
+      const taskBadges = residentTaskBadges(cw, ch, s, cx, cy);
+      for (let bi = 0; bi < taskBadges.length; bi++) {
+        drawResidentTaskBadge(taskBadges[bi], bi, dpr);
       }
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
@@ -2085,6 +2187,16 @@
     }
 
     function selectObject(id) {
+      if (id?.startsWith("uloha/")) {
+        const pt = residentTaskTargets().get(id);
+        if (!pt) return;
+        const { cw, ch, s } = geometry();
+        if (Math.abs(pt[0] - x) * s > cw * 0.45 || Math.abs(pt[1] - y) * s > ch * 0.45) {
+          automaticView = false; [x, y] = pt; paint();
+        }
+        notifySelection(id);
+        return;
+      }
       const pt = objectTargets().get(id);
       if (!pt) return;
       const { cw, ch, s } = geometry();
@@ -2163,6 +2275,16 @@
         walkTo(...siteAnchor(site), "stavba/" + site.id);
         notifySelection("stavba/" + site.id);
         return;
+      }
+      const blocksTask = Boolean(id && (id.startsWith("stavba/") || (isEnterable(id) && id !== "pristav")));
+      if (!blocksTask) {
+        for (const b of residentTaskBadges(cw, ch, s).reverse()) {
+          if (Math.hypot(cx - rect.left - b.x, cy - rect.top - b.y) <= b.r + 6) {
+            if (b.role === "pekar" && id === "pristav") continue;
+            notifySelection(b.id);
+            return;
+          }
+        }
       }
       if (cars && (!id || (!id.startsWith("stavba/") && !isEnterable(id)))) {
         const hitCar = cars.tapAt(wx, wy, clamp(22 / s, 18, 34), motion.matches);
@@ -2273,12 +2395,19 @@
         playgroundPoses: playground?.poses() || [],
         reactionState: reactions?.state() || null,
         ambientAudio: typeof MestoMiestneZvuky !== "undefined" ? MestoMiestneZvuky.state() : null,
+        residentTaskBadges: (() => {
+          const { cw, ch, s } = geometry();
+          return residentTaskBadges(cw, ch, s);
+        })(),
       };
     }
 
     return {
       compose, pick, world, reset, paint, focusSite,
-      selectableObjects: () => Array.from(objectTargets().keys(), id => ({ id, name: objectName(id) })),
+      selectableObjects: () => [
+        ...Array.from(objectTargets().keys(), id => ({ id, name: objectName(id) })),
+        ...Array.from(residentTaskTargets().keys(), id => ({ id, name: id })),
+      ],
       selectObject,
       changeZoom: f => setZoom(zoom * f),
       panBy: (dxWorld, dyWorld) => { automaticView = false; x += dxWorld; y += dyWorld; clampView(); schedulePaint(); },

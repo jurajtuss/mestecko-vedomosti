@@ -229,3 +229,25 @@
 .predmet-trening::backdrop{background:#102b3080}
 .predmet-trening .ucebna-uloha{margin-block:1rem;overflow-wrap:anywhere}
 .predmet-trening .stavba-akcia{min-height:44px}
+.obyvatel-uloha .obyvatel-hlava{display:flex;align-items:center;gap:.55rem;padding-bottom:.55rem;border-bottom:1px solid #e7d7b8}
+.obyvatel-uloha .obyvatel-hlava h2{margin:0;flex:1;font-size:1.1rem;line-height:1.25;color:#173c39;overflow-wrap:anywhere}
+.obyvatel-uloha .obyvatel-znak{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:999px;background:#fff1cf;border:1.5px solid #d49a3a;font-size:1.05rem;flex:none}
+.obyvatel-uloha .obyvatel-hlava .zavri{min-width:44px;min-height:44px;border-radius:.75rem;border:1px solid #c5a36d;background:#fff4dc;color:#173c39;font-size:1.35rem;line-height:1;cursor:pointer}
+.obyvatel-uloha .obyvatel-uvod{margin:0 0 .5rem;font-size:1rem;line-height:1.4}
+.obyvatel-uloha .obyvatel-poznamka{margin:0 0 .9rem;font-size:.88rem;line-height:1.35;color:#4a635e}
+.obyvatel-uloha .obyvatel-volby{display:flex;flex-wrap:wrap;gap:.55rem}
+.obyvatel-uloha .obyvatel-volby .stavba-akcia{flex:1 1 8.5rem;min-height:44px}
+.obyvatel-uloha .stavba-akcia.hlavne{background:#1f6f5b;color:#fff;border-color:#17594b;font-weight:700}
+.obyvatel-uloha .obyvatel-neskor{background:#fff4dc;color:#173c39;border:1.5px solid #c5a36d}
+.obyvatel-uloha .obyvatel-vysledok{margin:0 0 .55rem;padding:.55rem .75rem;border-radius:.7rem;background:#f7edd6;font-weight:700;color:#173c39}
+.obyvatel-uloha .obyvatel-vysledok.dobre{background:#dff4e8;color:#144d39}
+.obyvatel-uloha .obyvatel-riesenie{margin:0 0 .45rem;font-weight:600}
+.obyvatel-uloha .obyvatel-vysvetlenie{margin:0 0 .85rem;font-size:.93rem;line-height:1.4;color:#2c4d49}
+.obyvatel-uloha .ucebna-uloha > .obyvatel-neskor{margin-top:.75rem}
+@media (orientation:landscape) and (max-height:420px){
+  .obyvatel-uloha{padding:.65rem .85rem}
+  .obyvatel-uloha .ucebna-uloha{margin-block:.55rem}
+  .obyvatel-uloha .obyvatel-uvod{margin-bottom:.35rem;font-size:.94rem}
+  .obyvatel-uloha .obyvatel-poznamka{margin-bottom:.55rem;font-size:.82rem}
+}
+

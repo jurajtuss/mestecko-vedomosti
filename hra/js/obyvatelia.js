@@ -8,11 +8,11 @@
 const MestoObyvatelia = (() => {
   const ROSTER = [
     { id: "dievca",  speed: 0.92, pauseMin: 2.0, pauseMax: 4.2 },
+    { id: "pekar",   speed: 0.86, pauseMin: 2.4, pauseMax: 4.6 },
     { id: "pan",     speed: 0.84, pauseMin: 2.4, pauseMax: 4.8 },
     { id: "pani",    speed: 0.81, pauseMin: 2.6, pauseMax: 5.0 },
     { id: "chlapec", speed: 0.94, pauseMin: 1.8, pauseMax: 3.8 },
     { id: "babka",   speed: 0.75, pauseMin: 3.0, pauseMax: 5.6 },
-    { id: "pekar",   speed: 0.86, pauseMin: 2.4, pauseMax: 4.6 },
   ];
 
   // Organic daytime-only crowd density: Day 1 (06 unbuilt) and Night keep 0 residents outside.

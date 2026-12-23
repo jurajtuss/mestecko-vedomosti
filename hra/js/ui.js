@@ -74,6 +74,9 @@
   };
   FactoryWorkshop.bind(() => stav, ulozitMinihru);
   PortGame.bind(() => stav, ulozitMinihru);
+  if (typeof MestoUlohyObyvatelov !== "undefined") {
+    MestoUlohyObyvatelov.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
+  }
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
       const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):

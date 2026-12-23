@@ -15,6 +15,7 @@
     const select=document.getElementById("mapa-objekt");
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
+      if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined")return MestoUlohyObyvatelov.titleFor(id.slice(6),kod());
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
       if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
         return FactoryWorkshop.mapTitle(id);
@@ -49,6 +50,7 @@
       if(current.obrazovka!=="hra")return;
       label.hidden=!id;
       if(!id)return;
+      if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined"){label.hidden=true;MestoUlohyObyvatelov.open(id.slice(6));return;}
       if(id==="pristav"&&PortGame.available()){label.hidden=true;PortGame.open();return;}
       if(id==="GAR"&&MestoGarazL1.open(current)){label.hidden=true;return;}
       if(id.startsWith("stavba/")) {
@@ -201,5 +203,6 @@
   document.getElementById("pomoc").addEventListener("click",showHelp);
   document.getElementById("zmenit-vek").addEventListener("click",()=>info.close());
   document.addEventListener("mesto:cas",()=>{if(current.obrazovka!=="dom")renderTown(true);});
+  document.addEventListener("mesto:ulohy",()=>{if(current.obrazovka==="hra"){refreshPicker();camera();}});
   window.addEventListener("resize",camera);
 })();
