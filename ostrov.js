@@ -1008,6 +1008,19 @@
       const anchor = objects[id]?.anchor || data.parks?.[id]?.anchor;
       return anchor ? { x: anchor[0], y: anchor[1], w: 120, h: 110 } : null;
     }
+    let lastAmbientKey = "";
+    function syncAmbient(model = active) {
+      if (fit !== "cover" || typeof MestoMiestneZvuky === "undefined") return;
+      const onMapNow = (screen || document.body.dataset.pohlad) === "hra";
+      const qOpen = Boolean(question?.open);
+      const night = Boolean(model?.night);
+      const hasHarbour = Boolean((model?.harbourProgress || 0) > 0 || model?.growth?.land?.some(p => p?.id === "pristav"));
+      const hasBeach = Boolean(model?.options?.items?.plaz);
+      const key = `${Math.round(x / 6)}|${Math.round(y / 6)}|${Math.round(zoom * 20)}|${night ? 1 : 0}|${hasHarbour ? 1 : 0}|${hasBeach ? 1 : 0}|${onMapNow ? 1 : 0}|${qOpen ? 1 : 0}`;
+      if (key === lastAmbientKey) return;
+      lastAmbientKey = key;
+      MestoMiestneZvuky.updateLocation({ x, y, zoom, width: w, height: h, night, hasHarbour, hasBeach, onMap: onMapNow, questionOpen: qOpen });
+    }
     let wasUiBusy = false;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
@@ -1151,6 +1164,7 @@
         if (reactions && (uiBusy !== wasUiBusy || (!uiBusy && screen === "hra" && reactions.hasPending()))) {
           reactions.onMapVisibility({ onMap: screen === "hra", uiBusy, reducedMotion: motion.matches, crowd, playground });
         }
+        if (uiBusy !== wasUiBusy) syncAmbient();
         wasUiBusy = uiBusy;
         if (screen === "hra" && !uiBusy) {
           if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
@@ -1186,6 +1200,7 @@
       screen = event.detail.obrazovka;
       if (prev && prev !== "hra" && screen === "hra") doors?.onReturn(motion.matches);
       reactions?.onMapVisibility({ onMap: screen === "hra", uiBusy: isUiBusy(), reducedMotion: motion.matches, crowd, playground });
+      syncAmbient();
       resume();
     });
     function finishWave() { clearTimeout(waveTimer); walker?.finishWave(); }
@@ -1310,6 +1325,7 @@
       if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
       const halfX = Math.min(w / 2, cw / (2 * s)), halfY = Math.min(h / 2, ch / (2 * s));
       if (!modal) { x = clamp(x, halfX, w - halfX); y = clamp(y, halfY, h - halfY); }
+      syncAmbient();
       const cx = modal && focus ? focus.ax + (cw / 2 - focus.midX) / s : x;
       const cy = modal && focus ? focus.ay + (ch / 2 - focus.midY) / s : y;
       if (typeof FactoryWorkshop !== "undefined") FactoryWorkshop.placeCrate({ cw, ch, s, x, y });
@@ -1933,6 +1949,7 @@
         }
 
         active = model;
+        syncAmbient(model);
         if (!needBalon && shopItems.balon) release2k(shopItems.balon.file);
         baking = false;
         finishCompose();
@@ -2197,6 +2214,7 @@
         doorsLocked: Boolean(doors?.isLocked()),
         playgroundPoses: playground?.poses() || [],
         reactionState: reactions?.state() || null,
+        ambientAudio: typeof MestoMiestneZvuky !== "undefined" ? MestoMiestneZvuky.state() : null,
       };
     }
 
