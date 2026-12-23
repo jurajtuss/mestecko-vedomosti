@@ -984,12 +984,6 @@
       }
       return s;
     });
-    // At the site the original spur is open. Once the garage stands there,
-    // lead the walker round its east wall to the forecourt, away from the roof.
-    const spur = segments.findIndex(s => s.id === "gar_spur");
-    if (garageBuilt && spur >= 0) {
-      segments[spur] = { ...segments[spur], pts: [[672,945], [683,985], [692,1025], [680,1038], [645,1044]] };
-    }
     const plazas = (data.roads?.plazas || []).filter(p =>
       owned(p) || (p.id === "west_roundabout" && visible.has("west_roundabout_to_north"))
     );
@@ -1685,16 +1679,10 @@
         }
         roadStrip.width = 1; roadStrip.height = 1;
       }
-      if (levels.GAR || levels.TR) {
+      if (levels.TR) {
         roadStrip.width = 76; roadStrip.height = 24;
         roadStripCtx.drawImage(v1Img, 899 - vx, 971 - vy, 76, 24, 0, 0, 76, 24);
-        if (levels.TR) joinPaving(692, 746, 0.55, 73, 52);
-        if (levels.GAR) {
-          joinPaving(684, 989, 1.34, 41, 0);
-          if (revealed.segments.some(s => s.id === "sw_promenade")) {
-            joinPaving(707, 1060, -1.97, 26, 0);
-          }
-        }
+        joinPaving(692, 746, 0.55, 73, 52);
         roadStrip.width = 1; roadStrip.height = 1;
       }
     }
@@ -1957,7 +1945,6 @@
               if (spr instanceof HTMLCanvasElement) tintedTmp = spr;
             }
             drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it, it.buildStep ? imgByFile.get(BUILD_KIT) : null);
-            if (it.id === "GAR" && !it.isSite) joinPaving(655, 1043, -0.16, 43, 26);
             if (tintedTmp) { tintedTmp.width = 1; tintedTmp.height = 1; }
             if (it.homeFrame) drawHomeConstruction(sceneCtx, it, imgByFile, season);
           }
