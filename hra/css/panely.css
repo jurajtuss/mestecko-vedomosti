@@ -272,13 +272,16 @@
   [data-pohlad="profily"] .uvod-cas{position:static;grid-area:1/1;justify-self:start;margin:max(.4rem,env(safe-area-inset-top)) 0 0 max(.4rem,env(safe-area-inset-left))}
   [data-pohlad="profily"] .nastroje{position:static;grid-area:1/2;justify-self:end;margin:max(.4rem,env(safe-area-inset-top)) max(.4rem,env(safe-area-inset-right)) 0 0}
 }
-[data-obrazovka="profily"]{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}
+[data-obrazovka="profily"],[data-obrazovka="vek"]{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}
 @media(max-width:620px),(max-height:540px){
-  [data-obrazovka="profily"]{padding-top:.75rem}
+  [data-obrazovka="profily"],[data-obrazovka="vek"]{padding-top:.75rem}
 }
 .uvod-profil-karta{background:#fff8eaf5;border:2px solid #c5a36d;border-radius:1.25rem;padding:1.15rem 1.25rem;box-shadow:0 12px 32px #102b3033;color:#173c39;max-height:calc(100dvh - 5.2rem);overflow:auto;overscroll-behavior:contain;text-align:center}
 .uvod-profil-karta h1{margin:0 0 .3rem;font-size:clamp(1.35rem,3.6vw,1.9rem);color:#17493e}
 .uvod-profil-karta h1[tabindex="-1"]:focus{outline:none}
+.uvod-profil-karta .vek-form{margin-top:.75rem}
+.uvod-profil-karta .vek-form input,.uvod-profil-karta .vek-form select{min-height:44px;border:1.5px solid #c5a36d;background:#fff;color:#173c39;padding:.4rem .6rem;box-sizing:border-box}
+.uvod-profil-karta .vek-form label,.uvod-profil-karta .vek-form .vek-profil-riadok>span{font-weight:600;font-size:.92rem;color:#173c39}
 .uvod-profil-karta .profily-podnadpis{margin:0 0 .9rem;font-size:.95rem;color:#3d5c55}
 .profily-mriezka{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13.5rem,100%),1fr));gap:.65rem;margin-bottom:.85rem}
 .profil-karta{display:flex;align-items:center;gap:.75rem;width:100%;min-height:64px;padding:.65rem .85rem;border-radius:1rem;border:2px solid #d5bc8f;background:#fffdf6;color:#173c39;text-align:left;cursor:pointer;box-shadow:0 3px 10px #173c3914}

@@ -101,6 +101,9 @@ def run_browser(browser, name, base):
     p.wait_for_selector('[data-obrazovka="jazyk"]:not([hidden])')
     p.locator('[data-akcia="jazyk-sk"]').click()
     p.wait_for_selector('[data-obrazovka="vek"]:not([hidden])')
+    assert p.locator('[data-uvod="vek"]').text_content() == 'Nový profil'
+    name_box = p.locator('#meno-hraca').bounding_box()
+    assert name_box and name_box['width'] >= 220 and name_box['height'] >= 44, name_box
     p.fill('#meno-hraca', 'Miško')
     p.locator('#uvod-avatary button[data-avatar="🦁"]').click()
     p.fill('#vek', '8')
@@ -188,7 +191,7 @@ def run_browser(browser, name, base):
     p.select_option('#jazyk', 'sk')
     p.wait_for_function("document.getElementById('profily-nadpis').textContent === 'Kto dnes hrá?'")
     clearance = p.evaluate("""() => {
-      const card = document.querySelector('.uvod-profil-karta').getBoundingClientRect();
+      const card = document.querySelector('[data-obrazovka="profily"] .uvod-profil-karta').getBoundingClientRect();
       const clk = document.querySelector('.uvod-cas').getBoundingClientRect();
       const tls = document.querySelector('.nastroje').getBoundingClientRect();
       return { cardTop: card.top, clkBottom: clk.bottom, tlsBottom: tls.bottom };
@@ -201,7 +204,7 @@ def run_browser(browser, name, base):
     p.set_viewport_size({'width': 568, 'height': 320})
     p.wait_for_timeout(120)
     land = p.evaluate("""() => {
-      const card = document.querySelector('.uvod-profil-karta').getBoundingClientRect();
+      const card = document.querySelector('[data-obrazovka="profily"] .uvod-profil-karta').getBoundingClientRect();
       const tls = document.querySelector('.nastroje').getBoundingClientRect();
       const cards = [...document.querySelectorAll('#profily-zoznam .profil-karta')].map(c => c.getBoundingClientRect().height);
       return {

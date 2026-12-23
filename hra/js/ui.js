@@ -427,9 +427,11 @@
       document.querySelector('[data-uvod="ukazka"]').hidden = !uvod.ukazka;
       if (typeof MestoProfilyText !== "undefined") {
         const pt = MestoProfilyText.get(kod);
+        const h = document.querySelector('[data-uvod="vek"]');
         const ml = prvok("uvod-meno-label");
         const mi = prvok("meno-hraca");
         const al = prvok("uvod-avatar-label");
+        if (h) h.textContent = pt.vytvoritNadpis;
         if (ml) ml.textContent = pt.menoLabel;
         if (mi) mi.placeholder = pt.menoPlaceholder;
         if (al) al.textContent = pt.avatarLabel;
