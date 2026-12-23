@@ -1,5 +1,5 @@
 "use strict";
-function prepareParent({read,update,restore}) {
+function prepareParent({read,update,restore,install}) {
   const dialog=document.getElementById("rodic-dialog"),{element,button,panel}=K16UI;
   function tr(sk,en) {
     const settings=read().nastavenia;
@@ -530,8 +530,23 @@ function prepareParent({read,update,restore}) {
       "The game collects only anonymous visit statistics, with no cookies and no personal data.")));
     dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
-      button(tr("Záloha mesta","Town backup"),backupSettings),
-      button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
+      button(tr("Záloha mesta","Town backup"),backupSettings));
+    if(install && !install.isInstalled()){
+      const copy=MestoJazyky[lang()] || MestoJazyky.en;
+      const installBtn=button(copy.instalovat,async()=>{
+        const res=await install.trigger();
+        const t=MestoJazyky[lang()] || MestoJazyky.en;
+        if(res.status==="accepted" || res.status==="installed"){
+          installBtn.hidden=true;
+          notice(t.nainstalovane);
+        }else if(res.status==="guide"){
+          notice(res.ios?t.instalovatIos:t.instalovatMenu);
+        }
+      });
+      installBtn.dataset.instalacia="rodic";
+      dialog.append(installBtn);
+    }
+    dialog.append(button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
     const support=element("div");
     support.className="kofi-podpora";
     const link=element("a",tr("Podporiť hru na Ko-fi","Support the game on Ko-fi"));

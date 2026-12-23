@@ -34,8 +34,70 @@
   );
   const prepinac = prvok("zvuk");
   const prepinacHudby = prvok("prepinac-hudby");
+  const instalovatTlacidlo = prvok("nainstalovat-hru");
+  const instalaciaNavod = prvok("instalacia-navod");
+  const napovedaDialog = prvok("napoveda");
   const volbaJazyka = prvok("jazyk");
   const vek = prvok("vek");
+  const pwaInstall = (() => {
+    let deferredPrompt = null;
+    const standaloneQuery = window.matchMedia?.("(display-mode: standalone)");
+    let installed = Boolean(standaloneQuery?.matches || window.navigator.standalone === true);
+    const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const syncUi = () => {
+      if (instalovatTlacidlo) instalovatTlacidlo.hidden = installed;
+      if (installed && instalaciaNavod && instalaciaNavod.dataset.stav !== "nainstalovane") {
+        instalaciaNavod.hidden = true;
+        instalaciaNavod.textContent = "";
+        delete instalaciaNavod.dataset.stav;
+      }
+      const parentBtn = document.querySelector('#rodic-dialog [data-instalacia="rodic"]');
+      if (parentBtn && installed) parentBtn.hidden = true;
+    };
+    window.addEventListener("beforeinstallprompt", (udalost) => {
+      udalost.preventDefault();
+      deferredPrompt = udalost;
+      syncUi();
+    });
+    window.addEventListener("appinstalled", () => {
+      installed = true;
+      deferredPrompt = null;
+      syncUi();
+    });
+    standaloneQuery?.addEventListener?.("change", (udalost) => {
+      if (udalost.matches) {
+        installed = true;
+        deferredPrompt = null;
+        syncUi();
+      }
+    });
+    return {
+      isInstalled: () => installed,
+      isIos,
+      syncUi,
+      async trigger() {
+        if (installed) return { status: "installed" };
+        if (deferredPrompt) {
+          const promptEvent = deferredPrompt;
+          deferredPrompt = null;
+          try {
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice?.outcome === "accepted") {
+              installed = true;
+              syncUi();
+              return { status: "accepted" };
+            }
+            return { status: "dismissed" };
+          } catch {
+            // Prehliadač odmietol priamy prompt – zobrazíme stručný návod.
+          }
+        }
+        return { status: "guide", ios: isIos() };
+      },
+    };
+  })();
   let stav;
   let stavUlozenia;
   let miesto = "hra";
@@ -128,7 +190,8 @@
         return true;
       }
       return false;
-    }
+    },
+    install:pwaInstall
   });
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
@@ -183,6 +246,13 @@
       prepinacHudby.textContent = hudbaZapnuta ? uvod.hudbaAno : uvod.hudbaNie;
       prepinacHudby.setAttribute("aria-pressed", String(hudbaZapnuta));
       prepinacHudby.disabled = !zapnuty;
+    }
+    if (instalovatTlacidlo) {
+      instalovatTlacidlo.textContent = uvod.instalovat;
+      instalovatTlacidlo.hidden = pwaInstall.isInstalled();
+    }
+    if (instalaciaNavod && !instalaciaNavod.hidden && instalaciaNavod.dataset.stav) {
+      instalaciaNavod.textContent = uvod[instalaciaNavod.dataset.stav] || "";
     }
     const varovanie = prvok("ulozenie-varovanie");
     varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
@@ -366,6 +436,30 @@
     const prehlad = await nastavit({ hudba: menenaHudba });
     menenaHudba = null;
     vykreslit(prehlad);
+  });
+
+  instalovatTlacidlo?.addEventListener("click", async () => {
+    if (!stav) return;
+    const res = await pwaInstall.trigger();
+    const uvod = MestoJazyky[kodRozhrania(stav.nastavenia)] || MestoJazyky.en;
+    if (!instalaciaNavod) return;
+    if (res.status === "accepted" || res.status === "installed") {
+      instalaciaNavod.dataset.stav = "nainstalovane";
+      instalaciaNavod.textContent = uvod.nainstalovane;
+      instalaciaNavod.hidden = false;
+    } else if (res.status === "guide") {
+      const kluc = res.ios ? "instalovatIos" : "instalovatMenu";
+      instalaciaNavod.dataset.stav = kluc;
+      instalaciaNavod.textContent = uvod[kluc];
+      instalaciaNavod.hidden = false;
+    }
+  });
+
+  napovedaDialog?.addEventListener("close", () => {
+    if (!instalaciaNavod) return;
+    instalaciaNavod.hidden = true;
+    instalaciaNavod.textContent = "";
+    delete instalaciaNavod.dataset.stav;
   });
 
   document.addEventListener("visibilitychange", () => {

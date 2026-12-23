@@ -250,8 +250,10 @@
   .obyvatel-uloha .obyvatel-uvod{margin-bottom:.35rem;font-size:.94rem}
   .obyvatel-uloha .obyvatel-poznamka{margin-bottom:.55rem;font-size:.82rem}
 }
-#napoveda #prepinac-hudby{display:block;width:100%;min-height:44px;margin:.6rem 0 .45rem}
+#napoveda #prepinac-hudby,#napoveda #nainstalovat-hru:not([hidden]){display:block;width:100%;min-height:44px;margin:.5rem 0 .45rem}
+#napoveda #nainstalovat-hru[hidden],#napoveda #instalacia-navod[hidden],#rodic-dialog [data-instalacia="rodic"][hidden]{display:none}
 #napoveda #prepinac-hudby:disabled{opacity:.55}
+#napoveda #instalacia-navod{margin:0 0 .55rem;padding:.5rem .7rem;border-radius:.7rem;background:#fff4dc;border:1px solid #d9bf8c;font-size:.9rem;line-height:1.35}
 #rodic-dialog .zaloha-nahlad{margin:.65rem 0;display:grid;gap:.45rem}
 #rodic-dialog .zaloha-nahlad p{margin:0;padding:.5rem .7rem;border-radius:.7rem;background:#fff4dc;border:1px solid #d9bf8c}
 

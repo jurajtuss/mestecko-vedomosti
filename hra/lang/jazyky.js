@@ -17,7 +17,11 @@ const MestoJazyky = {
     "zvukAno": "Zvuk zapnutý",
     "zvukNie": "Zvuk vypnutý",
     "hudbaAno": "Hudba v pozadí: zapnutá",
-    "hudbaNie": "Hudba v pozadí: vypnutá"
+    "hudbaNie": "Hudba v pozadí: vypnutá",
+    "instalovat": "Nainštalovať do mobilu",
+    "instalovatIos": "Na iPhone/iPade: 1. Ťukni dole na Zdieľať (□↑) v Safari · 2. Zvoľ Pridať na plochu.",
+    "instalovatMenu": "Otvor ponuku prehliadača (⋮ alebo Zdieľať) a zvoľ Nainštalovať aplikáciu / Pridať na plochu.",
+    "nainstalovane": "Hra bola pridaná na plochu zariadenia!"
   },
   "en": {
     "meno": "English",
@@ -36,7 +40,11 @@ const MestoJazyky = {
     "zvukAno": "Sound on",
     "zvukNie": "Sound off",
     "hudbaAno": "Background music: on",
-    "hudbaNie": "Background music: off"
+    "hudbaNie": "Background music: off",
+    "instalovat": "Install on phone",
+    "instalovatIos": "On iPhone/iPad: 1. Tap Share (□↑) in Safari · 2. Choose Add to Home Screen.",
+    "instalovatMenu": "Open the browser menu (⋮ or Share) and choose Install app / Add to Home Screen.",
+    "nainstalovane": "The game has been added to your home screen!"
   },
   "de": {
     "meno": "Deutsch",
@@ -55,7 +63,11 @@ const MestoJazyky = {
     "zvukAno": "Ton an",
     "zvukNie": "Ton aus",
     "hudbaAno": "Hintergrundmusik: an",
-    "hudbaNie": "Hintergrundmusik: aus"
+    "hudbaNie": "Hintergrundmusik: aus",
+    "instalovat": "Auf dem Handy installieren",
+    "instalovatIos": "Auf iPhone/iPad: 1. In Safari auf Teilen (□↑) tippen · 2. „Zum Home-Bildschirm“ wählen.",
+    "instalovatMenu": "Öffne das Browser-Menü (⋮ oder Teilen) und wähle „App installieren“ / „Zum Startbildschirm hinzufügen“.",
+    "nainstalovane": "Das Spiel wurde zum Startbildschirm hinzugefügt!"
   },
   "ru": {
     "meno": "Русский",
@@ -74,7 +86,11 @@ const MestoJazyky = {
     "zvukAno": "Звук включён",
     "zvukNie": "Звук выключен",
     "hudbaAno": "Фоновая музыка: вкл.",
-    "hudbaNie": "Фоновая музыка: выкл."
+    "hudbaNie": "Фоновая музыка: выкл.",
+    "instalovat": "Установить на телефон",
+    "instalovatIos": "На iPhone/iPad: 1. Нажми «Поделиться» (□↑) в Safari · 2. Выбери «На экран „Домой“».",
+    "instalovatMenu": "Открой меню браузера (⋮ или «Поделиться») и выбери «Установить приложение» / «На главный экран».",
+    "nainstalovane": "Игра добавлена на главный экран!"
   },
   "zh-Hans": {
     "meno": "简体中文",
@@ -93,7 +109,11 @@ const MestoJazyky = {
     "zvukAno": "声音已开启",
     "zvukNie": "声音已关闭",
     "hudbaAno": "背景音乐：开",
-    "hudbaNie": "背景音乐：关"
+    "hudbaNie": "背景音乐：关",
+    "instalovat": "安装到手机",
+    "instalovatIos": "iPhone/iPad：1. 点击 Safari 的分享按钮 (□↑) · 2. 选择“添加到主屏幕”。",
+    "instalovatMenu": "打开浏览器菜单（⋮ 或分享），选择“安装应用”或“添加到主屏幕”。",
+    "nainstalovane": "游戏已添加到主屏幕！"
   },
   "ja": {
     "meno": "日本語",
@@ -112,7 +132,11 @@ const MestoJazyky = {
     "zvukAno": "音声オン",
     "zvukNie": "音声オフ",
     "hudbaAno": "BGM：オン",
-    "hudbaNie": "BGM：オフ"
+    "hudbaNie": "BGM：オフ",
+    "instalovat": "スマホに追加",
+    "instalovatIos": "iPhone/iPad：1. Safari の共有ボタン (□↑) をタップ · 2.「ホーム画面に追加」を選択。",
+    "instalovatMenu": "ブラウザのメニュー（⋮ または共有）から「アプリをインストール」／「ホーム画面に追加」を選んでください。",
+    "nainstalovane": "ホーム画面に追加されました！"
   },
   "hi": {
     "meno": "हिन्दी",
@@ -131,7 +155,11 @@ const MestoJazyky = {
     "zvukAno": "आवाज़ चालू",
     "zvukNie": "आवाज़ बंद",
     "hudbaAno": "पृष्ठभूमि संगीत: चालू",
-    "hudbaNie": "पृष्ठभूमि संगीत: बंद"
+    "hudbaNie": "पृष्ठभूमि संगीत: बंद",
+    "instalovat": "फ़ोन में इंस्टॉल करें",
+    "instalovatIos": "iPhone/iPad पर: 1. Safari में Share (□↑) दबाएँ · 2. ‘Add to Home Screen’ चुनें।",
+    "instalovatMenu": "ब्राउज़र मेन्यू (⋮ या Share) खोलें और ‘Install app’ / ‘Add to Home Screen’ चुनें।",
+    "nainstalovane": "गेम आपकी होम स्क्रीन पर जुड़ गया है!"
   }
 };
 function nastavenieJazyka(kod) {

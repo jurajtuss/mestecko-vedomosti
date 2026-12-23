@@ -211,6 +211,65 @@ def run_browser(browser, name, base):
     else:
         print(f'  [{name}] Krok 3 PASS: PWA manifest + 3 PNG icons + sw.js verified (HTTP 200)', flush=True)
 
+    # 3b. Install button ONLY in Nápoveda (#napoveda) & Pre rodičov (#rodic-dialog) — nowhere on HUD/map
+    outside_install = p.evaluate("""() => {
+      return [...document.querySelectorAll('button')].filter(b => {
+        if (b.closest('#napoveda, #rodic-dialog')) return false;
+        const txt = (b.textContent || '').toLowerCase();
+        return txt.includes('inštal') || txt.includes('install');
+      }).length;
+    }""")
+    assert outside_install == 0, f'Found install button outside #napoveda/#rodic-dialog: {outside_install}'
+
+    l7_inst = p.evaluate("""() => Object.entries(MestoJazyky).every(([k, v]) =>
+      ['instalovat', 'instalovatIos', 'instalovatMenu', 'nainstalovane'].every(
+        key => typeof v[key] === 'string' && v[key].length >= 4 && (k === 'en' || v[key] !== MestoJazyky.en[key])
+      )
+    )""")
+    assert l7_inst, 'Missing 7-language install strings in MestoJazyky'
+
+    # In Nápoveda without beforeinstallprompt: visible >= 44 px, shows guide on click, resets on close
+    p.locator('#pomoc').click()
+    p.wait_for_selector('#napoveda[open] #nainstalovat-hru')
+    inst_btn = p.locator('#nainstalovat-hru')
+    assert inst_btn.is_visible() and inst_btn.text_content() == 'Nainštalovať do mobilu'
+    box = inst_btn.bounding_box()
+    assert box and box['height'] >= 44, f'Install button in Nápoveda too small: {box}'
+    inst_btn.click()
+    p.wait_for_selector('#instalacia-navod:not([hidden])')
+    guide_txt = p.locator('#instalacia-navod').text_content()
+    assert ('ponuku prehliadača' in guide_txt) or ('Safari' in guide_txt), guide_txt
+    p.locator('#napoveda form button').click()
+    p.wait_for_function("!document.getElementById('napoveda').open && document.getElementById('instalacia-navod').hidden")
+
+    # In Pre rodičov with mocked beforeinstallprompt: calls prompt(), hides button in BOTH dialogs & shows confirmation
+    p.evaluate("""() => {
+      window.__promptCalled = 0;
+      const ev = new Event('beforeinstallprompt', { cancelable: true });
+      ev.prompt = () => { window.__promptCalled += 1; return Promise.resolve(); };
+      ev.userChoice = Promise.resolve({ outcome: 'accepted' });
+      window.dispatchEvent(ev);
+    }""")
+    solve_parent_gate(p)
+    parent_inst = p.locator('#rodic-dialog [data-instalacia="rodic"]')
+    assert parent_inst.is_visible() and parent_inst.text_content() == 'Nainštalovať do mobilu'
+    pbox = parent_inst.bounding_box()
+    assert pbox and pbox['height'] >= 44, f'Install button in Pre rodičov too small: {pbox}'
+    parent_inst.click()
+    p.wait_for_function("window.__promptCalled === 1")
+    p.wait_for_selector('#rodic-dialog [role="status"]')
+    assert 'pridaná na plochu' in p.locator('#rodic-dialog [role="status"]').text_content()
+    assert not parent_inst.is_visible(), 'Parent install button should hide after accepted install'
+    p.locator('#rodic-dialog header button', has_text='Zavrieť').click()
+    p.wait_for_function("!document.getElementById('rodic-dialog').open")
+
+    # Verify Nápoveda install button also auto-hid once installed!
+    p.locator('#pomoc').click()
+    p.wait_for_selector('#napoveda[open]')
+    assert not p.locator('#nainstalovat-hru').is_visible(), '#nainstalovat-hru should be hidden after install'
+    p.locator('#napoveda form button').click()
+    print(f'  [{name}] Krok 3b PASS: Install btn ONLY in Nápoveda & Pre rodičov, 7-lang, >=44px, guide + prompt + auto-hide OK', flush=True)
+
     assert not errs, errs
     ctx.close()
 
