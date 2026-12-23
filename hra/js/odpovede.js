@@ -161,6 +161,15 @@ const MestoOdpovede = (() => {
     group.className = "volba-otazky tap-otazka";
     const rule = document.createElement("p");
     rule.className = "vyber-pokyn";
+    const setRule = (icon, text) => {
+      const ico = document.createElement("span");
+      ico.className = "pokyn-ikona";
+      ico.setAttribute("aria-hidden", "true");
+      ico.textContent = icon;
+      const txt = document.createElement("span");
+      txt.textContent = text;
+      rule.replaceChildren(ico, txt);
+    };
     const tokenLang = q.sourceLang || lang;
     const make = (text,cls,onclick) => {
       const b = document.createElement("button");
@@ -168,14 +177,14 @@ const MestoOdpovede = (() => {
       return b;
     };
     if (q.kind === "chyba") {
-      rule.textContent = instruction("Ťukni na slovo s chybou.","Tap the word with the mistake.");
+      setRule("👆", instruction("Ťukni na slovo s chybou.","Tap the word with the mistake."));
       const line = document.createElement("div");
       line.className = "tap-veta"; line.setAttribute("role","group");
       line.setAttribute("aria-label",instruction("Slová vety","Words of the sentence"));
       for (const token of q.tokens) line.append(make(token,"tap-slovo",()=>submit(MestoTypyOtazok.strip(token))));
       group.append(rule,line);
     } else if (q.kind === "poskladaj") {
-      rule.textContent = instruction("Ťukaj na slová v správnom poradí.","Tap the words in the correct order.");
+      setRule("🧩", instruction("Ťukaj na slová v správnom poradí.","Tap the words in the correct order."));
       const chosen = drafts.get(signature) || [];
       const mine = document.createElement("div");
       mine.className = "tap-veta tap-moja"; mine.setAttribute("role","group");
@@ -187,6 +196,9 @@ const MestoOdpovede = (() => {
       const confirm = make(instruction("Potvrdiť výber","Confirm selection"),"volba-potvrdit",()=>{
         if (chosen.length === q.bank.length) submit(chosen.map(i=>q.bank[i]));
       });
+      const actions = document.createElement("div");
+      actions.className = "tap-akcie";
+      actions.append(clear, confirm);
       const words = q.bank.map((token,index)=>make(token,"tap-slovo",()=>{
         if (chosen.includes(index)) return;
         chosen.push(index);
@@ -195,6 +207,8 @@ const MestoOdpovede = (() => {
         paint();
       }));
       function paint() {
+        const dlg = host.closest("dialog");
+        const st = dlg ? dlg.scrollTop : 0;
         words.forEach((b,i)=>{ b.disabled = chosen.includes(i); });
         mine.replaceChildren();
         if (!chosen.length) {
@@ -205,12 +219,13 @@ const MestoOdpovede = (() => {
         chosen.forEach((index,place)=>mine.append(make(q.bank[index],"tap-slovo tap-vybrane",()=>{chosen.splice(place,1);paint();})));
         clear.disabled = !chosen.length;
         confirm.disabled = chosen.length !== q.bank.length;
+        if (dlg) dlg.scrollTop = st;
       }
       bank.append(...words);
-      group.append(rule,mine,bank,clear,confirm);
+      group.append(rule,mine,bank,actions);
       paint();
     } else {
-      rule.textContent = instruction("Ťukni medzi písmená a rozdeľ slovo.","Tap between the letters to split the word.");
+      setRule("✂️", instruction("Ťukni medzi písmená a rozdeľ slovo.","Tap between the letters to split the word."));
       const gaps = new Set(drafts.get(signature) || []);
       const word = document.createElement("div");
       word.className = "tap-slabiky"; word.setAttribute("role","group");
@@ -256,7 +271,10 @@ const MestoOdpovede = (() => {
     const instruction=text=>citanieSpolocneJa(lokalizovat(displayLang,text),displayLang,MestoPrekladUloh.common(id)?rocnik:null);
     if(multiple && !String(key).startsWith("practice/")) {
       const rule=document.createElement("p");rule.className="vyber-pokyn";
-      rule.textContent=en?instruction("Choose two answers. One correct choice earns half the reward."):"Vyber dve odpovede. Za jednu správnu získaš polovicu odmeny.";
+      const ico=document.createElement("span");ico.className="pokyn-ikona";ico.setAttribute("aria-hidden","true");ico.textContent="☑";
+      const txt=document.createElement("span");
+      txt.textContent=en?instruction("Choose two answers. One correct choice earns half the reward."):"Vyber dve odpovede. Za jednu správnu získaš polovicu odmeny.";
+      rule.append(ico,txt);
       group.append(rule);
     }
     const list=document.createElement("div");list.className="stavba-odpovede volba-mriezka";

@@ -22,6 +22,11 @@ function prepareParent({read,update,restore,install,profiles}) {
   function field(target,title,input) {
     const label=element("label");label.append(element("span",title),input);target.append(label);return input;
   }
+  function iconBtn(icon,text,fn) {
+    const b=button(text,fn);
+    b.dataset.ikona=icon;
+    return b;
+  }
   function input(type="text"){
     const el=element("input");el.type=type;el.autocomplete="off";el.required=true;return el;
   }
@@ -212,8 +217,7 @@ function prepareParent({read,update,restore,install,profiles}) {
     const why=tr(
       "Vyberte obec, kde sa dieťa nachádza. Podľa nej hra nastaví hodiny, dátum, svitanie, súmrak aj ročné obdobie. VPN môže ukazovať inú krajinu. Hra preto používa váš výber. Nezisťuje adresu IP ani polohu cez GPS.",
       "Choose the town where your child is. It sets the clock, date, dawn, dusk and season. A VPN can show a different country, so the game uses your choice. It does not look up your IP address or use GPS.");
-    start(heading,tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
-    dialog.append(element("p",why));
+    start(heading,why+" "+tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
     const previous=parent(read()).miesto;
     function zoneLabel(zone) {
       const supported = MestoCas.supportedZone(zone);
@@ -221,8 +225,10 @@ function prepareParent({read,update,restore,install,profiles}) {
       const formatter = new Intl.DateTimeFormat(lang(), {timeZone:supported,timeZoneName:"long"});
       return formatter.formatToParts(new Date()).find(part => part.type==="timeZoneName")?.value || "";
     }
-    dialog.append(element("p",previous?tr("Používané miesto","Current place")+" · "+previous.name+" · "+zoneLabel(previous.zone):
-      tr("Zatiaľ sa používa čas a dátum zariadenia.","Currently using the device's time and date.")));
+    const currentPlace=element("p",previous?tr("Používané miesto","Current place")+" · "+previous.name+" · "+zoneLabel(previous.zone):
+      tr("Zatiaľ sa používa čas a dátum zariadenia.","Currently using the device's time and date."));
+    currentPlace.className="rodic-stav-karta";
+    dialog.append(currentPlace);
     let rows=[],byId=new Map();
     const [f,apply]=form(dialog,tr("Uložiť miesto","Save place"),async()=>{
       const place=byId.get(results.value);if(!place || !MestoCas.supportedZone(place.zone))return;
@@ -243,7 +249,7 @@ function prepareParent({read,update,restore,install,profiles}) {
     const hint=element("small");
     hint.textContent=tr("Ak svoju obec nenájdete, vyberte najbližšie mesto v rovnakom časovom pásme. Stačí názov obce, adresu nezadávajte.",
       "If your town is missing, choose a nearby town in the same time zone. Only the town is needed, so leave out your street address.");
-    const detail=element("output");f.append(hint,detail,apply);
+    const detail=element("output");detail.className="miesto-detail";f.append(hint,detail,apply);
     const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
     function selected(){
       const place=byId.get(results.value);
@@ -395,7 +401,8 @@ function prepareParent({read,update,restore,install,profiles}) {
       chart.append(svgNode("path",{d:path,class:"graf-ciara"}),...dots);
       const explanation=element("p",tr("Každý bod ukazuje podiel chybných bežných odpovedí za deň. Medzera znamená deň bez zaznamenaných odpovedí.",
         "Each dot shows the share of regular answers that were incorrect that day. A gap means no answers were recorded."));
-      const details=element("details"),table=element("table");
+      const details=element("details"),wrap=element("div"),table=element("table");
+      wrap.className="rodic-tabulka-obal";table.className="rodic-tabulka";
       const head=table.createTHead().insertRow();
       for(const label of [tr("Dátum","Date"),tr("Chyby","Errors"),tr("Odpovede","Answers"),tr("Chybovosť","Error rate")]){
         const cell=element("th",label);cell.scope="col";head.append(cell);
@@ -406,7 +413,8 @@ function prepareParent({read,update,restore,install,profiles}) {
         for(const value of [day.label,number(day.wrong),number(day.answered),percent.format(day.wrong/day.answered)])
           row.insertCell().textContent=value;
       }
-      details.append(element("summary",tr("Denné výsledky v číslach","Daily results in numbers")),table);
+      wrap.append(table);
+      details.append(element("summary",tr("Denné výsledky v číslach","Daily results in numbers")),wrap);
       result.append(chart,explanation,details);
     }
     period.onchange=subject.onchange=draw;
@@ -425,14 +433,25 @@ function prepareParent({read,update,restore,install,profiles}) {
       const rows=HouseRules.week(p);
       if(!Object.keys(rows).length)dialog.append(element("p",tr("Za toto obdobie ešte nie sú zaznamenané bežné odpovede.","No regular answers have been recorded for this period yet.")));
       else{
-        const table=element("table");const head=element("tr");[tr("Školský predmet","Subject"),tr("Správne","Correct"),"½",tr("Odpovede","Answers")].forEach(v=>head.append(element("th",v)));table.append(head);
-        for(const [id,row] of Object.entries(rows)){const r=element("tr");r.append(element("td",tr(...subjectNames[id])),element("td",number(row.correct)),element("td",number(row.partial)),element("td",number(row.answered)));table.append(r);}dialog.append(table);
+        const wrap=element("div"),table=element("table");
+        wrap.className="rodic-tabulka-obal";table.className="rodic-tabulka";
+        const head=element("tr");[tr("Školský predmet","Subject"),tr("Správne","Correct"),"½",tr("Odpovede","Answers")].forEach(v=>head.append(element("th",v)));table.append(head);
+        for(const [id,row] of Object.entries(rows)){const r=element("tr");r.append(element("td",tr(...subjectNames[id])),element("td",number(row.correct)),element("td",number(row.partial)),element("td",number(row.answered)));table.append(r);}
+        wrap.append(table);dialog.append(wrap);
       }
     } else {
-      dialog.append(element("p",tr("Správne bežné odpovede spolu","Total correct regular answers")+" · "+number(p.hviezdy || 0)),
-        element("p",tr("Úroveň domu","House level")+" · L"+HouseRules.home(p).level),
-        element("p",tr("Veci na tejto úrovni","Items on this level")+" · "+HouseRules.collection(p).length+"/44"),
-        errorTrend(),button(tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
+      const metrics=element("div");metrics.className="rodic-metriky";
+      for(const [ico,val,label] of [
+        ["★",number(p.hviezdy || 0),tr("Správne bežné odpovede spolu","Total correct regular answers")],
+        ["🏠","L"+HouseRules.home(p).level,tr("Úroveň domu","House level")],
+        ["🛋",HouseRules.collection(p).length+"/44",tr("Veci na tejto úrovni","Items on this level")]
+      ]){
+        const card=element("div");card.className="rodic-metrika";
+        const icon=element("span",ico);icon.className="rodic-metrika-ikona";icon.setAttribute("aria-hidden","true");
+        card.append(icon,element("strong",val),element("span",label));
+        metrics.append(card);
+      }
+      dialog.append(metrics,errorTrend(),iconBtn("📅",tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
     }
     dialog.append(button(tr("Späť","Back"),()=>overview()));
   }
@@ -444,9 +463,8 @@ function prepareParent({read,update,restore,install,profiles}) {
       "Uložte si kópiu mesta dieťaťa do súboru, aby ste ho mohli preniesť na iné zariadenie alebo neskôr obnoviť. Obnovenie nahradí terajšie mesto na tomto zariadení.",
       "Save a copy of your child's town to a file so you can move it to another device or restore it later. Restoring replaces the current town on this device.");
     start(heading,desc);
-    dialog.append(element("p",desc));
 
-    const downloadBtn=button(tr("Stiahnuť zálohu","Download backup"),()=>{
+    const downloadBtn=iconBtn("⬇",tr("Stiahnuť zálohu","Download backup"),()=>{
       const st=read();
       const day=typeof miestnyDatum==="function"?miestnyDatum():new Date().toISOString().slice(0,10);
       const blob=new Blob([JSON.stringify(st,null,2)],{type:"application/json"});
@@ -457,11 +475,13 @@ function prepareParent({read,update,restore,install,profiles}) {
       setTimeout(()=>URL.revokeObjectURL(url),1500);
       notice(tr("Záloha bola stiahnutá.","Backup downloaded."));
     });
-    downloadBtn.className="hlavne";
+    downloadBtn.className="svetle hlavne";
     downloadBtn.dataset.zaloha="export";
-    dialog.append(downloadBtn);
+    const backupCard=element("div");backupCard.className="rodic-zaloha-karta";
+    backupCard.append(downloadBtn);
+    dialog.append(backupCard);
 
-    const importHead=element("h3",tr("Obnoviť zo zálohy","Restore from backup"));
+    const importHead=element("h3","⬆ "+tr("Obnoviť zo zálohy","Restore from backup"));
     const fileLabel=element("label");
     fileLabel.append(element("span",tr("Vyberte súbor zálohy (.json)","Choose a backup file (.json)")));
     const fileInput=element("input");
@@ -675,20 +695,21 @@ function prepareParent({read,update,restore,install,profiles}) {
     start(tr("Pre rodičov","For parents"),
       tr("V Nastaveniach učenia upravíte učivo dieťaťa. V Miestnych štatistikách nájdete jeho výsledky aj týždenný prehľad. Tu môžete spravovať aj PIN pre vstup.",
          "Open Learning settings to adjust what your child practises. Local statistics shows their results and weekly report. You can also manage the PIN for the parent zone here."));
-    dialog.append(element("p",tr(
-      "Hra zbiera len anonymné štatistiky návštevnosti, bez súborov cookie a bez osobných údajov.",
-      "The game collects only anonymous visit statistics, with no cookies and no personal data.")));
+    const grid=element("div");grid.className="rodic-mriezka";
     const profBtn=typeof MestoProfilyText!=="undefined"
-      ? button(MestoProfilyText.get(lang()).rodicTlacidlo,()=>profileSettings())
+      ? iconBtn("👥",MestoProfilyText.get(lang()).rodicTlacidlo,()=>profileSettings())
       : null;
     if(profBtn)profBtn.dataset.profilyRodic="1";
-    dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
-      button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
+    grid.append(
+      iconBtn("🕒",tr("Miesto a čas","Place and time"),placeSettings),
+      iconBtn("🎓",tr("Nastavenia učenia","Learning settings"),settings),
+      iconBtn("📊",tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
       ...(profBtn?[profBtn]:[]),
-      button(tr("Záloha mesta","Town backup"),backupSettings));
+      iconBtn("💾",tr("Záloha mesta","Town backup"),backupSettings)
+    );
     if(install && !install.isInstalled()){
       const copy=MestoJazyky[lang()] || MestoJazyky.en;
-      const installBtn=button(copy.instalovat,async()=>{
+      const installBtn=iconBtn("📲",copy.instalovat,async()=>{
         const res=await install.trigger();
         const t=MestoJazyky[lang()] || MestoJazyky.en;
         if(res.status==="accepted" || res.status==="installed"){
@@ -699,9 +720,10 @@ function prepareParent({read,update,restore,install,profiles}) {
         }
       });
       installBtn.dataset.instalacia="rodic";
-      dialog.append(installBtn);
+      grid.append(installBtn);
     }
-    dialog.append(button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
+    grid.append(iconBtn("🔐",hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
+    dialog.append(grid);
     const support=element("div");
     support.className="kofi-podpora";
     const link=element("a",tr("Podporiť hru na Ko-fi","Support the game on Ko-fi"));
@@ -733,6 +755,11 @@ function prepareParent({read,update,restore,install,profiles}) {
         const code=field(f,tr("Kód z poďakovania Ko-fi","Code from your Ko-fi thank-you message"),input());f.append(submit);
       }
     }
+    const privacy=element("p",tr(
+      "Hra zbiera len anonymné štatistiky návštevnosti, bez súborov cookie a bez osobných údajov.",
+      "The game collects only anonymous visit statistics, with no cookies and no personal data."));
+    privacy.className="rodic-poznamka";
+    dialog.append(privacy);
     if(message)notice(message);
   }
   dialog.addEventListener("invalid",event=>{
