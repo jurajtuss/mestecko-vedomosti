@@ -482,3 +482,23 @@
 @media(orientation:landscape) and (max-height:450px){
   #island-subjects .ciel-dalsia{font-size:.72rem;padding:.12rem .5rem;margin-top:.1rem;}
 }
+
+/* Oslavná kartička pri odomknutí novej stavby/kapitoly */
+.odznak-toast.kapitola-toast{
+  border-color:#d49a3a;
+  background:linear-gradient(135deg,#fffaf0 0%,#eef9f2 100%);
+  box-shadow:0 10px 26px #123e3940, inset 0 0 0 1.5px #fffef5;
+  gap:.55rem;
+}
+.kapitola-toast-obr{
+  display:grid;place-items:center;flex:none;width:48px;height:36px;
+  border-radius:.6rem;background:#f4e6c6;border:1.5px solid #d5bc8f;overflow:hidden;
+}
+.kapitola-toast-obr canvas{width:44px;height:29px;object-fit:contain;display:block;}
+.odznak-toast.kapitola-toast .odznak-toast-text small{color:#8c5a11;}
+.odznak-toast.kapitola-toast .odznak-toast-text strong{color:#154a3f;font-size:.98rem;}
+.odznak-toast.kapitola-toast em{
+  background:var(--smaragd);color:#fffef5;padding:.28rem .58rem;border-radius:999px;
+  font-style:normal;font-size:.74rem;font-weight:700;white-space:nowrap;flex:none;
+}
+

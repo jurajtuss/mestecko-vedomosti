@@ -4,7 +4,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
   let tab="pokrok", progressTab="badges", openBadgeId=null, selection=null, saving=false, timer, lastSchoolKey="";
-  let knownUnlocked=null, badgeQueue=[], toast=null;
+  let knownUnlocked=null, knownChapters=null, badgeQueue=[], toast=null;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
     if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -271,6 +271,33 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     button.append(MestoOdznaky.medalElement(entry.id,entry.tier,36),copy,node("em","+"+pocetMinci(entry.reward,code)));
     return button;
   }
+  function makeChapterToast(entry,code){
+    const conf=read().nastavenia;
+    const t=odomknutieText[code]||odomknutieText.sk;
+    const title=nazovStavby(entry.id,conf);
+    const button=node("button",undefined,"odznak-toast kapitola-toast");
+    button.type="button";
+    button.lang=code;
+    button.dataset.kapitolaOdomknuta=entry.id;
+    button.setAttribute("aria-live","polite");
+    button.setAttribute("aria-atomic","true");
+    button.onfocus=button.onblur=()=>queueMicrotask(layoutToast);
+    button.onclick=()=>{
+      if(toast?.button!==button)return;
+      badgeQueue.shift();
+      layoutToast();
+      if(panel.mode==="school"){panel.hide();selection=null;lastSchoolKey="";}
+      else if(dialog.open)dialog.close();
+      window.aktivnyOstrov?.focusSite(entry.id);
+    };
+    const imgWrap=node("span",undefined,"kapitola-toast-obr");
+    imgWrap.setAttribute("aria-hidden","true");
+    imgWrap.append(goalPreview(entry.id));
+    const copy=node("span",undefined,"odznak-toast-text");
+    copy.append(node("small","🎉 "+t.unlocked),node("strong",title));
+    button.append(imgWrap,copy,node("em",t.showMap));
+    return button;
+  }
   // The island's grid cell already excludes the header and bottom controls.
   // Keep the interactive toast in the active modal's focus and hit-test layer.
   function placeToast(button){
@@ -316,13 +343,14 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       return;
     }
     const code=kodRozhrania(read().nastavenia);
+    const make=e=>e.kind==="chapter"?makeChapterToast(e,code):makeToast(e,code);
     if(!toast){
-      toast={entry,button:makeToast(entry,code),remaining:4400};
+      toast={entry,button:make(entry),remaining:entry.kind==="chapter"?5600:4400};
       for(const el of [island,dock,question,welcome])toastSize.observe(el);
       toastDialogs.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-pohlad"]});
     }else if(toast.button.lang!==code){
       toast.button.remove();
-      toast.button=makeToast(entry,code);
+      toast.button=make(entry);
     }
     const visible=placeToast(toast.button);
     toast.button.hidden=!visible;
@@ -361,18 +389,29 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         unlockedNow.add(item.id+":"+tier);
       }
     }
+    const city=MestoStavba.city(state.priebeh);
+    const chaptersNow=new Set(Object.keys(MestoStavba.KAPITOLY).filter(id=>MestoStavba.odomknutaStavba(city,id)));
+    if(knownChapters===null)knownChapters=chaptersNow;
     if(knownUnlocked===null){
       knownUnlocked=unlockedNow;
       return summary;
     }
-    badgeQueue=badgeQueue.filter(entry=>summary.unclaimed.some(u=>u.key===entry.key));
+    badgeQueue=badgeQueue.filter(entry=>entry.kind==="chapter" || summary.unclaimed.some(u=>u.key===entry.key));
     if(state.nastavenia?.zvolenyJazyk && state.nastavenia?.vek!==null){
       for(const u of summary.unclaimed){
         if(!knownUnlocked.has(u.key))badgeQueue.push(u);
       }
+      if(state.priebeh.prvyDom==null){
+        for(const id of chaptersNow){
+          if(!knownChapters.has(id) && !badgeQueue.some(e=>e.key==="chapter:"+id)){
+            badgeQueue.push({kind:"chapter",key:"chapter:"+id,id});
+          }
+        }
+      }
     }
     if(badgeQueue.length || toast)queueMicrotask(layoutToast);
     knownUnlocked=unlockedNow;
+    knownChapters=chaptersNow;
     return summary;
   }
   function progressBar(ratio,cls=""){
@@ -662,13 +701,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
   }
   const odomknutieText={
-    sk:{next:"Ďalej",houses:"domy",startGar:"začni Garáž"},
-    en:{next:"Next",houses:"houses",startGar:"start Garage"},
-    de:{next:"Weiter",houses:"Häuser",startGar:"Garage starten"},
-    ru:{next:"Далее",houses:"дома",startGar:"начни Гараж"},
-    "zh-Hans":{next:"下一个",houses:"房屋",startGar:"开始车库"},
-    ja:{next:"次",houses:"家",startGar:"ガレージ開始"},
-    hi:{next:"अगला",houses:"घर",startGar:"गैराज शुरू करें"},
+    sk:{next:"Ďalej",houses:"domy",startGar:"začni Garáž",unlocked:"Nová stavba odomknutá!",showMap:"Ukáž na mape →"},
+    en:{next:"Next",houses:"houses",startGar:"start Garage",unlocked:"New building unlocked!",showMap:"Show on map →"},
+    de:{next:"Weiter",houses:"Häuser",startGar:"Garage starten",unlocked:"Neues Gebäude freigeschaltet!",showMap:"Auf Karte zeigen →"},
+    ru:{next:"Далее",houses:"дома",startGar:"начни Гараж",unlocked:"Открыто новое здание!",showMap:"На карте →"},
+    "zh-Hans":{next:"下一个",houses:"房屋",startGar:"开始车库",unlocked:"新建筑已解锁！",showMap:"在地图查看 →"},
+    ja:{next:"次",houses:"家",startGar:"ガレージ開始",unlocked:"新しい建物が解放されました！",showMap:"地図で見る →"},
+    hi:{next:"अगला",houses:"घर",startGar:"गैराज शुरू करें",unlocked:"नई इमारत खुल गई!",showMap:"नक्शे पर देखें →"},
   };
   function lockHint(info,conf){
     const t=odomknutieText[kodRozhrania(conf)]||odomknutieText.sk;

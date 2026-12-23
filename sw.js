@@ -7,13 +7,28 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v1";
+const CACHE_NAME = "mestecko-pwa-v2";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
 ];
 const MEDIA_EXT = /\.(?:webp|png|jpe?g|svg|mp3|wav|woff2?|json|webmanifest)$/i;
+
+async function putFresh(cache, req, res) {
+  await cache.put(req, res);
+  const url = new URL(req.url);
+  if (!url.search) return;
+  const keys = await cache.keys();
+  await Promise.all(
+    keys
+      .filter((k) => {
+        const ku = new URL(k.url);
+        return ku.origin === url.origin && ku.pathname === url.pathname && ku.search !== url.search;
+      })
+      .map((k) => cache.delete(k))
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -54,7 +69,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(req);
         if (cached) return cached;
         const res = await fetch(req);
-        if (isCacheableResponse(res)) cache.put(req, res.clone()).catch(() => {});
+        if (isCacheableResponse(res)) putFresh(cache, req, res.clone()).catch(() => {});
         return res;
       })
     );
@@ -66,11 +81,13 @@ self.addEventListener("fetch", (event) => {
     caches.open(CACHE_NAME).then(async (cache) => {
       try {
         const res = await fetch(req);
-        if (isCacheableResponse(res)) cache.put(req, res.clone()).catch(() => {});
+        if (isCacheableResponse(res)) putFresh(cache, req, res.clone()).catch(() => {});
         return res;
       } catch {
-        const cached = await cache.match(req, { ignoreSearch: req.mode === "navigate" });
-        if (cached) return cached;
+        const exact = await cache.match(req);
+        if (exact) return exact;
+        const fallbackQuery = await cache.match(req, { ignoreSearch: true });
+        if (fallbackQuery) return fallbackQuery;
         if (req.mode === "navigate") {
           const fallback = await cache.match("./hra/index.html");
           if (fallback) return fallback;
