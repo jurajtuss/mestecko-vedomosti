@@ -160,6 +160,10 @@ const MestoObyvatelia = (() => {
           index: 0,
           goal: null,
           wait: reducedMotion ? 99 : (residents.length * 0.45 + rand() * 1.4),
+          cheer: 0,
+          cheerDur: 2.2,
+          cheerPhase: 0,
+          cheerTarget: null,
         };
         if (!reducedMotion && residents.length % 2 === 0) pickDestination(r);
         residents.push(r);
@@ -168,10 +172,38 @@ const MestoObyvatelia = (() => {
       if (reducedMotion) settle();
     }
 
+    function cheerAt(tx, ty, duration = 2.2, radius = 440) {
+      if (!residents.length) return 0;
+      const ranked = residents
+        .map(r => ({ r, dist: Math.hypot(r.x - tx, r.y - ty) }))
+        .sort((a, b) => a.dist - b.dist);
+      const nearby = ranked.filter(o => o.dist <= radius).slice(0, 3);
+      const chosen = nearby.length >= 2 ? nearby : ranked.slice(0, Math.min(2, ranked.length));
+      for (const { r } of chosen) {
+        r.path = []; r.index = 0; r.goal = null;
+        r.heading = Math.atan2(tx - r.x, (ty - r.y) / depth);
+        const dur = duration * (0.92 + rand() * 0.14);
+        r.cheer = dur;
+        r.cheerDur = dur;
+        r.cheerPhase = rand() * 1.1;
+        r.cheerTarget = [tx, ty];
+        r.wait = 0.5 + rand() * 0.9;
+      }
+      return chosen.length;
+    }
+
+    function clearCheer() {
+      for (const r of residents) {
+        r.cheer = 0;
+        r.cheerTarget = null;
+      }
+    }
+
     function settle() {
       for (const r of residents) {
         r.path = []; r.index = 0; r.goal = null;
         r.stride = 0;
+        r.cheer = 0; r.cheerTarget = null;
         r.wait = Math.max(r.wait, 1.5);
         if (grid && (!MestoChodza.isWalkable(grid, r.x, r.y) || (canStopFn && !canStopFn(r.x, r.y)))) {
           const safe = MestoChodza.nearestPoint(grid, r.x, r.y, 120, canStopFn);
@@ -186,6 +218,12 @@ const MestoObyvatelia = (() => {
       const stepDt = Math.min(0.05, dt);
 
       for (const r of residents) {
+        if (r.cheer > 0) {
+          r.cheer = Math.max(0, r.cheer - stepDt);
+          r.cheerPhase = (r.cheerPhase + stepDt * 9.6) % (Math.PI * 2);
+          if (r.cheer === 0) r.cheerTarget = null;
+          continue;
+        }
         if (!r.path.length) {
           r.wait -= stepDt;
           if (r.wait <= 0) {
@@ -257,8 +295,16 @@ const MestoObyvatelia = (() => {
 
     function poses() {
       return residents.map(r => {
-        const moving = r.path.length > 0;
-        const { view, facing } = moving ? viewFromHeading(r.heading) : { view: "front", facing: 1 };
+        const cheering = r.cheer > 0;
+        const moving = !cheering && r.path.length > 0;
+        let view = "front", facing = 1;
+        if (cheering) {
+          const dx = (r.cheerTarget ? r.cheerTarget[0] : r.x) - r.x;
+          view = Math.abs(dx) > 55 ? "side" : "front";
+          facing = dx < -6 ? -1 : 1;
+        } else if (moving) {
+          ({ view, facing } = viewFromHeading(r.heading));
+        }
         return {
           id: r.id,
           x: r.x,
@@ -268,11 +314,15 @@ const MestoObyvatelia = (() => {
           moving,
           phase: r.phase,
           stride: r.stride,
+          cheering,
+          cheerProgress: cheering ? Math.min(1, 1 - r.cheer / Math.max(0.01, r.cheerDur)) : 0,
+          cheerHop: cheering ? Math.abs(Math.sin(r.cheerPhase)) : 0,
+          cheerPhase: cheering ? r.cheerPhase : 0,
         };
       });
     }
 
-    return { setStreets, advance, settle, poses };
+    return { setStreets, advance, settle, poses, cheerAt, clearCheer };
   }
 
   return { create, targetCount, ROSTER };

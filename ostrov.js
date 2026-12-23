@@ -993,6 +993,21 @@
     const cars = fit === "cover" && typeof MestoAuta !== "undefined" ? MestoAuta.create() : null;
     const doors = fit === "cover" && typeof MestoDvere !== "undefined" ? MestoDvere.create() : null;
     const playground = fit === "cover" && typeof MestoIhrisko !== "undefined" ? MestoIhrisko.create() : null;
+    const reactions = fit === "cover" && typeof MestoReakcie !== "undefined" ? MestoReakcie.create() : null;
+    const isUiBusy = () => document.body.classList.contains("math-open") || Boolean(document.querySelector("dialog[open]"));
+    function resolveReactionTarget(id, model) {
+      if (id.startsWith("ext:")) {
+        const ext = extensions[id.slice(4)];
+        const s3 = ext?.stages?.s3;
+        if (s3) return { x: s3.x + s3.w * 0.5, y: s3.y + s3.h * 0.58, w: s3.w, h: s3.h };
+        if (ext?.anchor) return { x: ext.anchor[0], y: ext.anchor[1], w: 150, h: 120 };
+        return null;
+      }
+      const fac = model?.facades?.get(id);
+      if (fac) return { x: fac.x + fac.w * 0.5, y: fac.y + fac.h * 0.62, w: fac.w, h: fac.h };
+      const anchor = objects[id]?.anchor || data.parks?.[id]?.anchor;
+      return anchor ? { x: anchor[0], y: anchor[1], w: 120, h: 110 } : null;
+    }
     let wasUiBusy = false;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
@@ -1131,8 +1146,11 @@
         }
         clock += dt; previous = now;
         const pose = walker?.pose();
-        const uiBusy = document.body.classList.contains("math-open") || Boolean(document.querySelector("dialog[open]"));
+        const uiBusy = isUiBusy();
         if (wasUiBusy && !uiBusy && screen === "hra") doors?.onReturn(motion.matches);
+        if (reactions && (uiBusy !== wasUiBusy || (!uiBusy && screen === "hra" && reactions.hasPending()))) {
+          reactions.onMapVisibility({ onMap: screen === "hra", uiBusy, reducedMotion: motion.matches, crowd, playground });
+        }
         wasUiBusy = uiBusy;
         if (screen === "hra" && !uiBusy) {
           if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
@@ -1140,6 +1158,7 @@
           if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
           if (animals && active?.streets) animals.advance(dt, Boolean(active.night));
           if (playground && active) playground.advance(dt);
+          if (reactions && active) reactions.advance(dt, crowd, playground);
           if (cars && active?.streets) {
             const peds = [];
             if (pose) peds.push(pose);
@@ -1156,7 +1175,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1166,6 +1185,7 @@
       const prev = screen;
       screen = event.detail.obrazovka;
       if (prev && prev !== "hra" && screen === "hra") doors?.onReturn(motion.matches);
+      reactions?.onMapVisibility({ onMap: screen === "hra", uiBusy: isUiBusy(), reducedMotion: motion.matches, crowd, playground });
       resume();
     });
     function finishWave() { clearTimeout(waveTimer); walker?.finishWave(); }
@@ -1318,7 +1338,7 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses());
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses());
           ctx.restore();
         }
       } else {
@@ -1896,6 +1916,22 @@
           houseFinishedAt = null;
         }
 
+        if (reactions) {
+          const uiBusyNow = isUiBusy();
+          const onMapNow = (screen || document.body.dataset.pohlad) === "hra";
+          const skipBurstIds = houseFinishedAt !== null ? new Set(["06:1"]) : null;
+          reactions.observe(levels, parks, growth, {
+            reducedMotion: motion.matches,
+            uiBusy: uiBusyNow,
+            onMap: onMapNow,
+            skipBurstIds,
+            resolveTarget: id => resolveReactionTarget(id, model),
+            crowd,
+            playground,
+          });
+          if (uiBusyNow) wasUiBusy = true;
+        }
+
         active = model;
         if (!needBalon && shopItems.balon) release2k(shopItems.balon.file);
         baking = false;
@@ -2160,6 +2196,7 @@
         doorPoses: doors?.poses() || [],
         doorsLocked: Boolean(doors?.isLocked()),
         playgroundPoses: playground?.poses() || [],
+        reactionState: reactions?.state() || null,
       };
     }
 

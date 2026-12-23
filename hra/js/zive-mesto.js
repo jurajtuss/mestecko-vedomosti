@@ -1699,6 +1699,46 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  function drawCheerSparkle(c,x,y,progress,phase,scale=1){
+    const env=Math.min(1,progress*8,(1-progress)*3.8);
+    if(env<=0.02)return;
+    const pulse=0.82+0.18*Math.sin((phase||0)*1.3);
+    const lift=progress*7*scale;
+    c.save();
+    c.translate(x,y-lift);
+    // Warm sunlit halo
+    c.globalAlpha=env*0.58;
+    const rg=c.createRadialGradient(0,0,0.5,0,0,9.5*scale*pulse);
+    rg.addColorStop(0,"rgba(255,232,126,.95)");
+    rg.addColorStop(0.55,"rgba(255,184,78,.42)");
+    rg.addColorStop(1,"rgba(255,168,68,0)");
+    c.fillStyle=rg;
+    c.beginPath();c.arc(0,0,9.5*scale*pulse,0,Math.PI*2);c.fill();
+    // Crisp 4-point storybook golden star
+    c.globalAlpha=env*0.95;
+    const rOuter=4.8*scale*pulse, rInner=1.75*scale*pulse;
+    c.fillStyle="#ffe162";
+    c.strokeStyle="#fffbe2";
+    c.lineWidth=0.7*scale;
+    c.beginPath();
+    for(let i=0;i<8;i++){
+      const ang=(i*Math.PI)/4-Math.PI/2;
+      const rad=i%2===0?rOuter:rInner;
+      if(i===0)c.moveTo(Math.cos(ang)*rad,Math.sin(ang)*rad);
+      else c.lineTo(Math.cos(ang)*rad,Math.sin(ang)*rad);
+    }
+    c.closePath();c.fill();c.stroke();
+    // Two tiny drifting coral & turquoise cheer motes
+    const cols=["#f06d4d","#2ca794"];
+    for(let i=0;i<2;i++){
+      const side=i===0?-1:1;
+      const mx=side*(5.2+progress*4.5)*scale;
+      const my=(-2.2-progress*4.2+Math.sin((phase||0)+i*2.1)*1.4)*scale;
+      c.fillStyle=cols[i];
+      c.beginPath();c.arc(mx,my,1.25*scale,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
   function drawResident(c,r,active){
     if(!residentsImg || !residentsMeta || !r)return;
     const rec=residentsMeta.residents?.[r.id];
@@ -1707,20 +1747,35 @@ const MestoKresba = (() => {
     const [sx,sy,sw,sh,fcx,fy]=rect;
     const baseScale=residentsMeta.atlas?.scale || 2;
     const sc=MestoChodza.scaleAt(r.y)*(4/baseScale);
+    const cheerHop=r.cheering ? (r.cheerHop || 0) : 0;
+    const hopPx=cheerHop*7.2;
     c.save();
     if(active.facades){
       const extent=Math.max(fcx,sw-fcx,26)*sc+2;
       const below=Math.max(5,(sh-fy)*sc+3,8*sc);
-      clipBehindRoofs(c,active,r.x,r.y,extent,fy*sc+4,below);
+      clipBehindRoofs(c,active,r.x,r.y,extent,fy*sc+6+hopPx,below);
     }
     c.translate(r.x,r.y);
     // Lightweight zero-allocation soft contact shadow matching the player walker
-    const stretch=r.moving?(1+0.14*Math.abs(Math.sin(r.phase))):1;
-    const rx=sc*18*stretch, ry=sc*6.0;
+    const stretch=r.moving?(1+0.14*Math.abs(Math.sin(r.phase))):(1-0.22*cheerHop);
+    const rx=sc*18*stretch, ry=sc*6.0*(1-0.14*cheerHop);
     c.fillStyle=active.night?"rgba(23,18,34,.22)":"rgba(67,36,19,.18)";
     c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
     c.fillStyle=active.night?"rgba(23,18,34,.28)":"rgba(67,36,19,.24)";
     c.beginPath();c.ellipse(0,0,rx*.62,ry*.62,0,0,Math.PI*2);c.fill();
+
+    if(r.cheering){
+      c.save();
+      c.translate(0,-hopPx);
+      const sxMul=1+0.05*(1-cheerHop), syMul=1+0.07*cheerHop;
+      c.scale((r.facing||1)*sc*sxMul,sc*syMul);
+      c.rotate(Math.sin(r.cheerPhase||0)*0.065);
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
+      c.drawImage(residentsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+      c.restore();
+      drawCheerSparkle(c,0,-fy*sc-hopPx-6,r.cheerProgress||0,r.cheerPhase||0,Math.max(0.85,sc*3.6));
+      c.restore();return;
+    }
 
     c.scale((r.facing||1)*sc,sc);
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
@@ -2033,6 +2088,74 @@ const MestoKresba = (() => {
     }
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
     c.drawImage(playImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+    c.restore();
+    if(k.cheering){
+      drawCheerSparkle(c,k.x,k.y-fy*sc+(k.lift||0)-5,k.cheerProgress||0,k.phase||0,0.78);
+    }
+  }
+  function drawBuildReactions(c,reactions,active,view){
+    if(!reactions || !reactions.length)return;
+    const night=Boolean(active?.night);
+    const colors=["#f3a229","#2ca794","#f06d4d","#ffdf60","#fff7dc"];
+    c.save();
+    for(const b of reactions){
+      if(!b || !b.showBurst)continue;
+      const u=b.progress;
+      if(u<0 || u>=1)continue;
+      if(view && (b.x+160<view.left || b.x-160>view.right || b.y+120<view.top || b.y-220>view.bottom))continue;
+      const env=Math.min(1,u*7.5,(1-u)*3.4);
+      const scale=Math.max(0.95,Math.min(1.5,Math.hypot(b.w||120,b.h||110)/165));
+      const ox=b.x, oy=b.y-(b.h||100)*0.45;
+      c.save();
+      c.translate(ox,oy);
+      // Warm painterly sunlit glow over newly built/upgraded roof
+      c.save();
+      c.globalCompositeOperation="screen";
+      const glowR=(58+u*30)*scale;
+      const rg=c.createRadialGradient(0,-8*scale,4,0,-8*scale,glowR);
+      rg.addColorStop(0,`rgba(255,238,158,${((night?0.44:0.34)*env).toFixed(3)})`);
+      rg.addColorStop(0.55,`rgba(255,196,98,${((night?0.22:0.17)*env).toFixed(3)})`);
+      rg.addColorStop(1,"rgba(255,180,80,0)");
+      c.fillStyle=rg;
+      c.beginPath();c.arc(0,-8*scale,glowR,0,Math.PI*2);c.fill();
+      c.restore();
+
+      // 28 festive warm ribbons & 4-point stars rising cleanly in an arc (+0.00 MiB RAM)
+      for(let i=0;i<28;i++){
+        const a=i*2.39996;
+        const speed=(26+(i%6)*7.0)*scale;
+        const dt=u-(i%5)*0.024;
+        if(dt<=0)continue;
+        const alpha=Math.min(1,dt*10,(1-u)*3.6);
+        if(alpha<=0.02)continue;
+        const px=Math.sin(a)*(18*scale+speed*dt);
+        const py=-(22+54*scale+speed*0.95)*dt+80*scale*dt*dt+Math.cos(a)*6*scale;
+        c.save();
+        c.globalAlpha=alpha;
+        c.translate(px,py);
+        c.rotate(a+dt*(5.5+(i%7)));
+        c.scale(0.68+0.32*Math.cos(a+dt*11),1);
+        const col=colors[i%colors.length];
+        if(i%3){
+          c.fillStyle=col;
+          c.fillRect(-1.6*scale,-3.2*scale,3.2*scale,6.4*scale);
+        }else{
+          c.fillStyle=col;
+          c.strokeStyle="#fffbe0";
+          c.lineWidth=0.75*scale;
+          c.beginPath();
+          for(let j=0;j<8;j++){
+            const rad=(j%2?2.0:4.8)*scale;
+            const ang=j*Math.PI/4;
+            if(j===0)c.moveTo(rad*Math.cos(ang),rad*Math.sin(ang));
+            else c.lineTo(rad*Math.cos(ang),rad*Math.sin(ang));
+          }
+          c.closePath();c.fill();c.stroke();
+        }
+        c.restore();
+      }
+      c.restore();
+    }
     c.restore();
   }
   // Night stars placed strictly on clear open sky (clear of mountains, L5 skyscrapers and the moon).
@@ -2381,7 +2504,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors,playground){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors,playground,reactions){
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
@@ -2463,7 +2586,7 @@ const MestoKresba = (() => {
         for(const dr of doors)drawDoor(c,dr,active,view);
       }
 
-      // 3. Unified Y-sorted actors: player walker + Z01 residents + Z02 animals + Z03 vehicles!
+      // 3. Unified Y-sorted actors: player walker + Z01 residents + Z02 animals + Z03 vehicles + Z05 kids!
       const actors=[];
       if(walker && (dressed(m) || sheet))actors.push({y:walker.y,kind:0,pose:walker});
       if(crowd && crowd.length && residentsImg && residentsMeta){
@@ -2497,6 +2620,11 @@ const MestoKresba = (() => {
         else if(a.kind===2)drawAnimal(c,a.pose,active);
         else if(a.kind===3)drawCar(c,a.pose,active);
         else drawPlayItem(c,a.pose,active);
+      }
+
+      // 3b. Z06 · Reakcie na stavbu — Brief joyful sparkle/confetti shimmer over newly built/upgraded structures
+      if(!reducedMotion && reactions && reactions.length){
+        drawBuildReactions(c,reactions,active,view);
       }
 
       // 4. Phase 5: Live 2K animated cable car cabin along NW mountain track (lanovka)

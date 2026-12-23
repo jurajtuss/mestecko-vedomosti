@@ -208,6 +208,18 @@ const MestoIhrisko = (() => {
       if (reducedMotion) settle();
     }
 
+    function cheer(duration = 2.0) {
+      for (const k of kids) {
+        k.cheer = duration * (0.9 + rand() * 0.15);
+        k.cheerDur = k.cheer;
+        k.state = "play";
+      }
+    }
+
+    function clearCheer() {
+      for (const k of kids) k.cheer = 0;
+    }
+
     function settle() {
       const cfg = LEVEL_CFG[level];
       if (!cfg) return;
@@ -218,6 +230,7 @@ const MestoIhrisko = (() => {
         k.ty = k.y;
         k.lift = 0;
         k.phase = 0;
+        k.cheer = 0;
       }
       if (ball && kids.length >= 2) {
         const a = kids[0], b = kids[1];
@@ -243,6 +256,13 @@ const MestoIhrisko = (() => {
       const step = Math.min(0.05, dt);
 
       for (const k of kids) {
+        if (k.cheer > 0) {
+          k.cheer = Math.max(0, k.cheer - step);
+          k.phase = (k.phase + step * 10.5) % (Math.PI * 2);
+          k.lift = -Math.abs(Math.sin(k.phase)) * 5.2;
+          setState(k, "play");
+          continue;
+        }
         if (k.state === "run") {
           const dx = k.tx - k.x, dy = k.ty - k.y;
           const dist = Math.hypot(dx, dy);
@@ -338,6 +358,8 @@ const MestoIhrisko = (() => {
         lift: k.lift,
         phase: k.phase,
         poseSwitches: k.poseSwitches,
+        cheering: (k.cheer || 0) > 0,
+        cheerProgress: (k.cheer || 0) > 0 ? Math.min(1, 1 - k.cheer / Math.max(0.01, k.cheerDur || 2)) : 0,
       }));
       if (ball) {
         out.push({
@@ -363,7 +385,7 @@ const MestoIhrisko = (() => {
       return pointInPoly(x, y, YARD_POLY);
     }
 
-    return { setContext, advance, settle, poses, inBounds, inYard };
+    return { setContext, advance, settle, poses, inBounds, inYard, cheer, clearCheer };
   }
 
   return { create, hasAny, inBoundsForLevel, pointInPoly, YARD_POLY, LEVEL_CFG };
