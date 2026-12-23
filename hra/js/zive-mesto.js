@@ -1741,6 +1741,8 @@ const MestoKresba = (() => {
   }
   function drawResident(c,r,active){
     if(!residentsImg || !residentsMeta || !r)return;
+    const alpha=r.alpha==null ? 1 : Math.max(0,Math.min(1,r.alpha));
+    if(alpha<=0.01)return;
     const rec=residentsMeta.residents?.[r.id];
     const rect=rec?.views?.[r.view] || rec?.views?.front;
     if(!rect)return;
@@ -1750,6 +1752,7 @@ const MestoKresba = (() => {
     const cheerHop=r.cheering ? (r.cheerHop || 0) : 0;
     const hopPx=cheerHop*7.2;
     c.save();
+    if(alpha<1)c.globalAlpha*=alpha;
     if(active.facades){
       const extent=Math.max(fcx,sw-fcx,26)*sc+2;
       const below=Math.max(5,(sh-fy)*sc+3,8*sc);
@@ -1902,6 +1905,17 @@ const MestoKresba = (() => {
       const bx=-car.dx*rx*0.62, by=-car.dy*ry*0.7-2.2;
       c.fillStyle=car.yielding?"rgba(255,72,56,.78)":"rgba(255,86,66,.46)";
       c.beginPath();c.arc(bx,by,car.yielding?1.7:1.2,0,Math.PI*2);c.fill();
+    }
+    // Brief playful tap-to-turn horn ripple when player flips a car
+    if(car.nudge>0){
+      const u=1-car.nudge, al=Math.sin(car.nudge*Math.PI)*0.85;
+      c.save();
+      c.strokeStyle=`rgba(255,244,186,${al.toFixed(3)})`;
+      c.lineWidth=1.5;
+      c.beginPath();
+      c.arc(0,-fy*sc-4-u*4,4+u*7,-Math.PI*0.85,-Math.PI*0.15);
+      c.stroke();
+      c.restore();
     }
     c.restore();
   }

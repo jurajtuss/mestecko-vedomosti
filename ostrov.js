@@ -971,7 +971,19 @@
     if (visible.has("north_skyline_03")) visible.add("north_skyline_04");
     if (visible.has("north_link_07") || visible.has("north_cross_ne")) visible.add("north_front_east");
 
-    const segments = roads.filter(s => visible.has(s.id));
+    const segments = roads.filter(s => visible.has(s.id)).map(s => {
+      if (s.id === "north_front_west") {
+        const pts = s.pts.map(p => [...p]);
+        pts[pts.length - 1] = [1360, 744];
+        return { ...s, pts };
+      }
+      if (s.id === "north_front_east") {
+        const pts = s.pts.map(p => [...p]);
+        pts[0] = [1360, 744];
+        return { ...s, pts };
+      }
+      return s;
+    });
     // At the site the original spur is open. Once the garage stands there,
     // lead the walker round its east wall to the forecourt, away from the roof.
     const spur = segments.findIndex(s => s.id === "gar_spur");
@@ -1541,6 +1553,36 @@
       // the current season's south lane, including its kerb, for the joins.
       roadStrip.width = 1; roadStrip.height = 1;
       roadMaskStrip.width = 1; roadMaskStrip.height = 1;
+      const hasNW = revealed.segments.some(s => s.id === "north_front_west");
+      const hasNE = revealed.segments.some(s => s.id === "north_front_east");
+      if (hasNW || hasNE) {
+        roadStrip.width = 56; roadStrip.height = 24;
+        if (hasNW) {
+          roadStripCtx.clearRect(0, 0, 56, 24);
+          roadStripCtx.drawImage(v1Img, 1248 - vx, 735 - vy, 56, 23, 0, 0, 56, 23);
+          // Bridge west kerb + street across the green notch into the central plaza tongue
+          sceneCtx.drawImage(roadStrip, 6, 0, 34, 23, 1298, 735, 34, 23);
+          // Smooth inner stone merge across the plaza vertical kerb (y = 736..752)
+          sceneCtx.drawImage(roadStrip, 10, 1, 16, 16, 1324, 736, 16, 16);
+          sceneCtx.save();
+          sceneCtx.globalAlpha = 0.55;
+          sceneCtx.drawImage(roadStrip, 24, 1, 8, 16, 1338, 736, 8, 16);
+          sceneCtx.restore();
+        }
+        if (hasNE) {
+          roadStripCtx.clearRect(0, 0, 56, 24);
+          roadStripCtx.drawImage(v1Img, 1418 - vx, 735 - vy, 56, 23, 0, 0, 56, 23);
+          // Bridge east kerb + street across the green notch into the central plaza tongue
+          sceneCtx.drawImage(roadStrip, 14, 0, 34, 23, 1388, 735, 34, 23);
+          // Smooth inner stone merge across the plaza vertical kerb (y = 736..752)
+          sceneCtx.drawImage(roadStrip, 18, 1, 16, 16, 1380, 736, 16, 16);
+          sceneCtx.save();
+          sceneCtx.globalAlpha = 0.55;
+          sceneCtx.drawImage(roadStrip, 12, 1, 8, 16, 1374, 736, 8, 16);
+          sceneCtx.restore();
+        }
+        roadStrip.width = 1; roadStrip.height = 1;
+      }
       if (levels.GAR || levels.TR) {
         roadStrip.width = 76; roadStrip.height = 24;
         roadStripCtx.drawImage(v1Img, 899 - vx, 971 - vy, 76, 24, 0, 0, 76, 24);
@@ -1551,6 +1593,7 @@
             joinPaving(707, 1060, -1.97, 26, 0);
           }
         }
+        roadStrip.width = 1; roadStrip.height = 1;
       }
     }
 
@@ -1885,13 +1928,24 @@
           if (tick !== version) return;
           if (!ready && active?.options) throw new Error("Nepodarilo sa načítať oblečenie postavičky.");
           walker.setStreets(model.streets, (px, py) => MestoKresba.visibleStop(model, px, py));
+          if (doors) {
+            doors.setContext(levels, parts, objects, motion.matches);
+          }
           if (crowd) {
-            const want = MestoObyvatelia.targetCount(levels, model.night);
+            const isDusk = phase === "sumrak" && effectiveNight >= 0.35;
+            const curfew = Boolean(model.night || isDusk);
+            const want = MestoObyvatelia.targetCount(levels, curfew);
+            const walkHome = Boolean(curfew && active && crowd.count() > 0 && !motion.matches);
             if (want > 0 && MestoKresba.loadResidents) {
               await MestoKresba.loadResidents();
               if (tick !== version) return;
             }
-            crowd.setStreets(model.streets, want, (px, py) => MestoKresba.visibleStop(model, px, py), model.night, motion.matches);
+            if (walkHome) {
+              crowd.setStreets(model.streets, 0, (px, py) => MestoKresba.visibleStop(model, px, py), true, motion.matches, true);
+              crowd.sendHome(doors?.homeDoors?.() || [], id => doors?.openDoor(id, "resident", false));
+            } else {
+              crowd.setStreets(model.streets, want, (px, py) => MestoKresba.visibleStop(model, px, py), curfew, motion.matches, false);
+            }
           }
           if (animals) {
             const parkLevels = {
@@ -1912,9 +1966,6 @@
               if (tick !== version) return;
             }
             cars.setRoads(revealed.segments, levels, model.night, motion.matches, hasSmallFountain);
-          }
-          if (doors) {
-            doors.setContext(levels, parts, objects, motion.matches);
           }
           if (playground) {
             if (MestoIhrisko.hasAny(levels, model.night) && MestoKresba.loadPlayground) {
@@ -2113,6 +2164,13 @@
         notifySelection("stavba/" + site.id);
         return;
       }
+      if (cars && (!id || (!id.startsWith("stavba/") && !isEnterable(id)))) {
+        const hitCar = cars.tapAt(wx, wy, clamp(22 / s, 18, 34), motion.matches);
+        if (hitCar) {
+          paint();
+          return;
+        }
+      }
       selectOrEnter(wx, wy, id);
     }
 
@@ -2232,6 +2290,7 @@
       isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
       animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       carOnRoad: (px, py) => Boolean(cars?.onRoad(px, py)),
+      tapCar: (px, py, pad = 26) => { const h = cars?.tapAt(px, py, pad, motion.matches) || null; if (h) paint(); return h; },
       doorSpec: id => doors?.specFor(id) || null,
       playgroundInBounds: (px, py) => Boolean(playground?.inBounds(px, py)),
       playgroundInYard: (px, py) => Boolean(playground?.inYard(px, py)),

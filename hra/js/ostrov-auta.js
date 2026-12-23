@@ -124,7 +124,12 @@ const MestoAuta = (() => {
       addEdge("south_avenue_link", [[1325, 1106], [1360, 1106], [1395, 1106]]);
     }
     if (segMap.has("north_front_west") && segMap.has("north_front_east")) {
-      addEdge("north_avenue_link", [[1292, 742], [1360, 742], [1428, 742]]);
+      const nw = segMap.get("north_front_west").pts;
+      const ne = segMap.get("north_front_east").pts;
+      const nwEnd = nw[nw.length - 1], neStart = ne[0];
+      if (Math.hypot(nwEnd[0] - neStart[0], nwEnd[1] - neStart[1]) > 24) {
+        addEdge("north_avenue_link", [nwEnd, [1360, 744], neStart]);
+      }
     }
     // Link NW corner [812, 718] -> north_mid_west [788, 636] when both are revealed (same path as mountain road start)
     if (segMap.has("north_mid_west") && (segMap.has("west_roundabout_to_north") || segMap.has("north_front_west"))) {
@@ -218,7 +223,11 @@ const MestoAuta = (() => {
       const pt = pointOnCurve(e.curve, curveDist);
       const dx = car.dir > 0 ? pt.dx : -pt.dx;
       const dy = car.dir > 0 ? pt.dy : -pt.dy;
-      return { x: pt.x, y: pt.y, dx, dy };
+      // Subtle 2.6 px right-hand lane bias (tapers to 0 near junctions) so oncoming cars pass cleanly while staying < 4 px on-road
+      const endMargin = Math.min(s, e.curve.len - s);
+      const laneWeight = Math.min(1, Math.max(0, (endMargin - 14) / 26));
+      const lane = 2.6 * laneWeight;
+      return { x: pt.x - dy * lane, y: pt.y + dx * lane, dx, dy };
     }
 
     function targetNode(car) {
@@ -233,14 +242,60 @@ const MestoAuta = (() => {
       return false;
     }
 
+    function edgeEntryClear(opt, self, minDist = 48) {
+      const probe = posOf({ edge: opt.edge, dir: opt.dir, s: Math.min(26, opt.edge.curve.len * 0.45) });
+      for (const o of cars) {
+        if (o === self) continue;
+        if (Math.hypot(o.x - probe.x, o.y - probe.y) < minDist) return false;
+      }
+      return true;
+    }
+
     function pickNextEdge(car, node) {
       const options = node.edges.filter(opt => opt.edge !== car.edge);
+      const clearSafe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car) && edgeEntryClear(opt, car, 46));
+      if (clearSafe.length) return clearSafe[Math.floor(rand() * clearSafe.length)];
       const safe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car));
       if (safe.length) return safe[Math.floor(rand() * safe.length)];
+      const clearAny = options.filter(opt => edgeEntryClear(opt, car, 40));
+      if (clearAny.length) return clearAny[Math.floor(rand() * clearAny.length)];
       if (options.length) return options[Math.floor(rand() * options.length)];
-      // Dead end on a partial mid-game road: cleanly reverse only if no other car blocks behind
+      // Dead end on a partial mid-game road: cleanly reverse
       const rev = node.edges.find(opt => opt.edge === car.edge);
-      return rev && !hasOncoming(rev.edge, rev.dir, car) ? rev : null;
+      return rev || null;
+    }
+
+    function reverseCar(car, allowJunctionEscape = true) {
+      car.lockedNode = null;
+      car.stuckTime = 0;
+      car.yielding = false;
+      car.escapeGrace = 0.95;
+      car.turns = (car.turns || 0) + 1;
+
+      // If sitting right at a multi-arm junction, prefer escaping down an open alternative arm
+      if (allowJunctionEscape) {
+        const dest = targetNode(car);
+        if (dest && dest.edges.length >= 2 && (car.edge.curve.len - car.s) <= 28) {
+          const freeArms = dest.edges.filter(opt => opt.edge !== car.edge && edgeEntryClear(opt, car, 44));
+          if (freeArms.length) {
+            const pick = freeArms[Math.floor(rand() * freeArms.length)];
+            car.edge = pick.edge;
+            car.dir = pick.dir;
+            car.s = Math.min(12, car.edge.curve.len * 0.25);
+            car.curSpeed = Math.max(car.curSpeed, car.maxSpeed * 0.45);
+            const p = posOf(car);
+            car.x = p.x; car.y = p.y; car.dx = p.dx; car.dy = p.dy;
+            return;
+          }
+        }
+      }
+
+      // Clean U-turn along current road
+      car.dir = -car.dir;
+      car.s = Math.max(0, Math.min(car.edge.curve.len, car.edge.curve.len - car.s));
+      car.curSpeed = Math.max(car.curSpeed, car.maxSpeed * 0.48);
+      const p = posOf(car);
+      car.x = p.x; car.y = p.y; car.dx = p.dx; car.dy = p.dy;
     }
 
     function setRoads(revealedSegments, levels, night = false, reducedMotion = false, hasSmallFountain = false) {
@@ -311,6 +366,10 @@ const MestoAuta = (() => {
           yielding: false,
           bobPhase: rand() * Math.PI * 2,
           lockedNode: null,
+          stuckTime: 0,
+          escapeGrace: 0,
+          nudge: 0,
+          turns: 0,
         });
       }
 
@@ -322,6 +381,9 @@ const MestoAuta = (() => {
         c.curSpeed = 0;
         c.yielding = false;
         c.bobPhase = 0;
+        c.stuckTime = 0;
+        c.escapeGrace = 0;
+        c.nudge = 0;
       }
     }
 
@@ -342,24 +404,37 @@ const MestoAuta = (() => {
     }
 
     function carBlocking(car, nx, ny, nextNode) {
+      const escaping = car.escapeGrace > 0;
       for (const o of cars) {
         if (o === car) continue;
         const rx = o.x - car.x, ry = o.y - car.y;
         const dist = Math.hypot(rx, ry);
         const nextDist = Math.hypot(o.x - nx, o.y - ny);
-        // 1. Hard minimum separation if moving closer to another car
-        if (nextDist < CAR_CLEARANCE && nextDist < dist) return true;
-        // 2. Following car ahead on same or intersecting path
         const ahead = rx * car.dx + ry * car.dy;
         const lateral = Math.abs(rx * (-car.dy) + ry * car.dx);
-        if (ahead > 0 && ahead < FOLLOW_GAP && lateral < 22) return true;
-        // 3. Strict single-car junction reservation
+
+        // During escape grace (just reversed / tapped), only stop for a car directly in front of our new bumper
+        if (escaping) {
+          if (ahead > 2 && ahead < CAR_CLEARANCE + 4 && lateral < 15 && nextDist < dist - 0.05) return true;
+          continue;
+        }
+
+        // 1. Hard minimum separation if moving closer to another car
+        if (nextDist < CAR_CLEARANCE && nextDist < dist - 0.05) return true;
+
+        // 2. Following car ahead on same or crossing path (narrower lateral envelope for oncoming passing)
+        const dirDot = car.dx * o.dx + car.dy * o.dy;
+        const latLimit = dirDot < -0.55 ? 14 : 20;
+        if (ahead > 0 && ahead < FOLLOW_GAP && lateral < latLimit) return true;
+
+        // 3. Single-car junction reservation (never mutually yield to a car that is itself yielding outside the lock!)
         if (nextNode && nextNode.edges.length >= 2) {
           const myD = Math.hypot(nextNode.x - nx, nextNode.y - ny);
           if (myD < JUNCTION_RADIUS) {
-            const otherD = Math.hypot(nextNode.x - o.x, nextNode.y - o.y);
             if (o.lockedNode === nextNode) return true;
-            if (otherD < JUNCTION_RADIUS + 6 && (otherD < myD - 2 || (Math.abs(otherD - myD) <= 2 && o.idx < car.idx))) {
+            const otherD = Math.hypot(nextNode.x - o.x, nextNode.y - o.y);
+            if (!o.yielding && otherD < JUNCTION_RADIUS + 4 &&
+                (otherD < myD - 2 || (Math.abs(otherD - myD) <= 2 && o.idx < car.idx))) {
               return true;
             }
           }
@@ -368,13 +443,32 @@ const MestoAuta = (() => {
       return false;
     }
 
+    function tapAt(wx, wy, pad = 26, reducedMotion = false) {
+      if (!cars.length) return null;
+      let best = null, bestD = pad;
+      for (const c of cars) {
+        const d = Math.hypot(c.x - wx, c.y - wy);
+        if (d <= bestD) {
+          bestD = d;
+          best = c;
+        }
+      }
+      if (!best) return null;
+      reverseCar(best, false);
+      best.nudge = reducedMotion ? 0 : 0.45;
+      if (reducedMotion) best.curSpeed = 0;
+      return { idx: best.idx, id: best.id, x: best.x, y: best.y, dx: best.dx, dy: best.dy, turns: best.turns };
+    }
+
     function advance(dt, night = isNight, pedestrians = null) {
       if (!graph || !cars.length || !(dt > 0)) return;
       isNight = Boolean(night);
       const stepDt = Math.min(0.05, dt);
 
-      // Update junction ownership locks first
+      // Update timers and junction ownership locks first
       for (const c of cars) {
+        if (c.escapeGrace > 0) c.escapeGrace = Math.max(0, c.escapeGrace - stepDt);
+        if (c.nudge > 0) c.nudge = Math.max(0, c.nudge - stepDt);
         if (c.lockedNode) {
           const d = Math.hypot(c.lockedNode.x - c.x, c.lockedNode.y - c.y);
           if (d > JUNCTION_RADIUS + 6) c.lockedNode = null;
@@ -391,25 +485,41 @@ const MestoAuta = (() => {
         const probePos = posOf(c, c.s + probeMove);
         const trafficBlocked = carBlocking(c, probePos.x, probePos.y, destNode);
 
-        if (pedBlocked || trafficBlocked) {
+        if (pedBlocked) {
           c.yielding = true;
           c.curSpeed = Math.max(0, c.curSpeed - 180 * stepDt);
           continue;
         }
 
+        if (trafficBlocked) {
+          c.yielding = true;
+          c.curSpeed = Math.max(0, c.curSpeed - 180 * stepDt);
+          c.stuckTime += stepDt;
+          // Automatic staggered deadlock breaker: untangles any 2/3/4-car jam smoothly without manual intervention
+          const breakAfter = 1.6 + (c.idx % 4) * 0.45;
+          if (c.stuckTime >= breakAfter) {
+            reverseCar(c, true);
+          }
+          continue;
+        }
+
         c.yielding = false;
-        c.curSpeed = Math.min(targetSpd, c.curSpeed + 75 * stepDt);
+        c.stuckTime = Math.max(0, c.stuckTime - stepDt * 2.5);
+        c.curSpeed = Math.min(targetSpd, c.curSpeed + 85 * stepDt);
         const move = c.curSpeed * stepDt;
         if (move <= 1e-4) continue;
 
         // Claim junction lock once entering its reservation circle
         const distToDest = c.edge.curve.len - c.s;
-        if (destNode.edges.length >= 2 && distToDest - move < JUNCTION_RADIUS) {
+        if (c.escapeGrace <= 0 && destNode.edges.length >= 2 && distToDest - move < JUNCTION_RADIUS) {
           if (!cars.some(o => o !== c && o.lockedNode === destNode)) {
             c.lockedNode = destNode;
           } else {
             c.yielding = true;
             c.curSpeed = 0;
+            c.stuckTime += stepDt;
+            const breakAfter = 1.6 + (c.idx % 4) * 0.45;
+            if (c.stuckTime >= breakAfter) reverseCar(c, true);
             continue;
           }
         }
@@ -419,10 +529,11 @@ const MestoAuta = (() => {
           const overshoot = nextS - c.edge.curve.len;
           const nextChoice = pickNextEdge(c, destNode);
           if (!nextChoice) {
-            // Wait cleanly just before node until an outgoing edge opens
             c.s = Math.max(0, c.edge.curve.len - 2);
             c.curSpeed = 0;
             c.yielding = true;
+            c.stuckTime += stepDt;
+            if (c.stuckTime >= 1.2) reverseCar(c, false);
           } else {
             c.edge = nextChoice.edge;
             c.dir = nextChoice.dir;
@@ -444,6 +555,7 @@ const MestoAuta = (() => {
     function poses() {
       return cars.map(c => {
         const { view, flip } = viewForHeading(c.dx, c.dy);
+        const nudgeHop = c.nudge > 0 ? Math.sin((c.nudge / 0.45) * Math.PI) * 3.2 : 0;
         return {
           idx: c.idx,
           id: c.id,
@@ -457,7 +569,10 @@ const MestoAuta = (() => {
           speed: c.curSpeed,
           moving: c.curSpeed > 1.5,
           yielding: c.yielding,
-          bob: c.curSpeed > 1.5 ? Math.sin(c.bobPhase) * 0.45 : 0,
+          stuckTime: Math.round(c.stuckTime * 100) / 100,
+          nudge: c.nudge > 0 ? Math.round((c.nudge / 0.45) * 100) / 100 : 0,
+          turns: c.turns || 0,
+          bob: (c.curSpeed > 1.5 ? Math.sin(c.bobPhase) * 0.45 : 0) - nudgeHop,
         };
       });
     }
@@ -478,7 +593,7 @@ const MestoAuta = (() => {
       return false;
     }
 
-    return { setRoads, advance, settle, poses, onRoad };
+    return { setRoads, advance, settle, poses, onRoad, tapAt };
   }
 
   return { create, targetCount, buildGraph, DRIVING_IDS, CAR_CLEARANCE, JUNCTION_RADIUS };

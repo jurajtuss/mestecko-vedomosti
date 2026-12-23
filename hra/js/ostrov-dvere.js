@@ -363,6 +363,20 @@ const MestoDvere = (() => {
       return Boolean(entryLock && (!entryLock.committed || performance.now() < entryLock.until));
     }
 
+    function homeDoors() {
+      const out = [];
+      for (const [id, lv] of Object.entries(levels || {})) {
+        if (!(lv > 0) || !/^\d{2}$/.test(id)) continue;
+        const sp = specFor(id, levels, parts);
+        if (!sp) continue;
+        const dx = sp.wx + sp.w * 0.5;
+        const dy = sp.wy + sp.h;
+        const anc = objects[id]?.anchor;
+        out.push({ id, x: dx, y: dy, stopX: anc ? anc[0] : dx, stopY: anc ? anc[1] : (dy + 10) });
+      }
+      return out;
+    }
+
     return {
       setContext,
       specFor: id => specFor(id, levels, parts),
@@ -376,6 +390,7 @@ const MestoDvere = (() => {
       settle,
       poses,
       isLocked,
+      homeDoors,
     };
   }
 

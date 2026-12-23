@@ -15,13 +15,12 @@ const MestoObyvatelia = (() => {
     { id: "pekar",   speed: 0.86, pauseMin: 2.4, pauseMax: 4.6 },
   ];
 
-  // Organic crowd density: Day 1 (06 unbuilt) keeps 0 NPCs to preserve first-house focus.
+  // Organic daytime-only crowd density: Day 1 (06 unbuilt) and Night keep 0 residents outside.
   function targetCount(levels, night) {
-    if (!levels || !levels["06"]) return 0;
+    if (!levels || !levels["06"] || night) return 0;
     let built = 0;
     for (const v of Object.values(levels)) if (v > 0) built++;
-    const dayCount = built <= 4 ? 2 : built <= 15 ? 4 : 6;
-    return night ? Math.max(1, Math.floor(dayCount / 2)) : dayCount;
+    return built <= 4 ? 2 : built <= 15 ? 4 : 6;
   }
 
   function makeRng(seed) {
@@ -49,6 +48,7 @@ const MestoObyvatelia = (() => {
     let stops = [];
     let residents = [];
     let isNight = false;
+    let doorEnterCb = null;
 
     const cycle = MestoChodza.cycle || 175.8173081863607;
     const depth = MestoChodza.depth || (25 / 59);
@@ -96,15 +96,69 @@ const MestoObyvatelia = (() => {
       for (let i = Math.max(0, r.index - 1); i < r.path.length; i++) {
         if (!MestoChodza.isWalkable(grid, r.path[i][0], r.path[i][1])) return false;
       }
-      if (canStopFn && r.goal && !canStopFn(r.goal[0], r.goal[1])) return false;
+      if (canStopFn && r.goal && !r.goingHome && !canStopFn(r.goal[0], r.goal[1])) return false;
       return true;
     }
 
-    function setStreets(nextGrid, count, canStop, night = false, reducedMotion = false) {
+    function assignHomePath(r, doors) {
+      if (!grid || !doors || !doors.length) return false;
+      const ranked = doors
+        .map(d => ({ d, dist: Math.hypot(d.stopX - r.x, d.stopY - r.y) }))
+        .sort((a, b) => a.dist - b.dist);
+      for (let i = 0; i < Math.min(5, ranked.length); i++) {
+        const door = ranked[i].d;
+        const near = MestoChodza.nearestPoint(grid, door.stopX, door.stopY, 95, null) ||
+          MestoChodza.nearestPoint(grid, door.x, door.y + 8, 95, null);
+        if (!near) continue;
+        if (Math.hypot(near[0] - r.x, near[1] - r.y) <= 18) {
+          r.homeDoor = door;
+          r.path = []; r.index = 0; r.goal = near;
+          return true;
+        }
+        const pts = MestoChodza.findPath(grid, r.x, r.y, near[0], near[1], 36, null);
+        if (pts && pts.length >= 2) {
+          r.homeDoor = door;
+          r.path = pts; r.index = 1; r.goal = pts[pts.length - 1];
+          return true;
+        }
+      }
+      r.homeDoor = ranked[0].d;
+      return false;
+    }
+
+    function sendHome(doorTargets, onEnterDoor) {
+      doorEnterCb = onEnterDoor || doorEnterCb;
+      if (!residents.length) return 0;
+      const doors = Array.isArray(doorTargets) ? doorTargets : [];
+      if (!doors.length) {
+        residents = [];
+        return 0;
+      }
+      let count = 0;
+      for (let i = 0; i < residents.length; i++) {
+        const r = residents[i];
+        if (r.goingHome) { count++; continue; }
+        r.cheer = 0;
+        r.cheerTarget = null;
+        r.goingHome = "walk";
+        r.homeDelay = i * 0.45 + rand() * 0.35;
+        r.homeClock = 0;
+        r.enterT = 0;
+        r.enterFrom = null;
+        r.alpha = 1;
+        if (!assignHomePath(r, doors)) {
+          r.path = []; r.index = 0; r.goal = null;
+        }
+        count++;
+      }
+      return count;
+    }
+
+    function setStreets(nextGrid, count, canStop, night = false, reducedMotion = false, keepGoingHome = false) {
       isNight = Boolean(night);
       canStopFn = canStop || null;
       const want = Math.max(0, Math.min(ROSTER.length, count | 0));
-      if (!nextGrid || want === 0) {
+      if (!nextGrid || (want === 0 && (!keepGoingHome || !residents.length || reducedMotion))) {
         grid = nextGrid || null;
         stops = [];
         residents = [];
@@ -116,12 +170,28 @@ const MestoObyvatelia = (() => {
         stops = MestoChodza.sampleStops(grid, canStopFn, 6);
         if (!stops.length) stops = MestoChodza.sampleStops(grid, null, 6);
       }
+      if (want === 0 && keepGoingHome) {
+        // Keep current residents alive so sendHome() can dispatch them into house doors
+        return;
+      }
       if (!stops.length) {
         residents = [];
         return;
       }
 
-      // Trim excess residents cleanly when night/layout reduces count
+      // Daytime restored: cancel any in-progress dusk walk home
+      for (const r of residents) {
+        if (r.goingHome) {
+          r.goingHome = null;
+          r.homeDoor = null;
+          r.alpha = 1;
+          r.enterT = 0;
+          r.path = []; r.index = 0; r.goal = null;
+          r.wait = 0.4 + rand() * 0.8;
+        }
+      }
+
+      // Trim excess residents cleanly when layout reduces count
       if (residents.length > want) residents.length = want;
 
       // Validate existing residents against updated streets / newly placed decorations
@@ -164,6 +234,13 @@ const MestoObyvatelia = (() => {
           cheerDur: 2.2,
           cheerPhase: 0,
           cheerTarget: null,
+          goingHome: null,
+          homeDoor: null,
+          homeDelay: 0,
+          homeClock: 0,
+          enterT: 0,
+          enterFrom: null,
+          alpha: 1,
         };
         if (!reducedMotion && residents.length % 2 === 0) pickDestination(r);
         residents.push(r);
@@ -173,8 +250,9 @@ const MestoObyvatelia = (() => {
     }
 
     function cheerAt(tx, ty, duration = 2.2, radius = 440) {
-      if (!residents.length) return 0;
-      const ranked = residents
+      const avail = residents.filter(r => !r.goingHome);
+      if (!avail.length) return 0;
+      const ranked = avail
         .map(r => ({ r, dist: Math.hypot(r.x - tx, r.y - ty) }))
         .sort((a, b) => a.dist - b.dist);
       const nearby = ranked.filter(o => o.dist <= radius).slice(0, 3);
@@ -200,10 +278,16 @@ const MestoObyvatelia = (() => {
     }
 
     function settle() {
+      if (isNight) {
+        residents = [];
+        return;
+      }
+      residents = residents.filter(r => !r.goingHome);
       for (const r of residents) {
         r.path = []; r.index = 0; r.goal = null;
         r.stride = 0;
         r.cheer = 0; r.cheerTarget = null;
+        r.alpha = 1;
         r.wait = Math.max(r.wait, 1.5);
         if (grid && (!MestoChodza.isWalkable(grid, r.x, r.y) || (canStopFn && !canStopFn(r.x, r.y)))) {
           const safe = MestoChodza.nearestPoint(grid, r.x, r.y, 120, canStopFn);
@@ -212,12 +296,52 @@ const MestoObyvatelia = (() => {
       }
     }
 
+    function beginDoorEntry(r) {
+      r.goingHome = "entering";
+      r.path = []; r.index = 0; r.goal = null;
+      r.enterT = 0;
+      r.enterFrom = [r.x, r.y];
+      if (r.homeDoor && Math.hypot(r.homeDoor.x - r.x, r.homeDoor.y - r.y) <= 140) {
+        r.heading = Math.atan2(r.homeDoor.x - r.x, (r.homeDoor.y - r.y) / depth);
+        if (doorEnterCb) doorEnterCb(r.homeDoor.id);
+      } else {
+        r.homeDoor = null;
+      }
+    }
+
     function advance(dt, night = isNight) {
       if (!grid || !residents.length || !(dt > 0)) return;
       isNight = Boolean(night);
       const stepDt = Math.min(0.05, dt);
 
-      for (const r of residents) {
+      for (let idx = residents.length - 1; idx >= 0; idx--) {
+        const r = residents[idx];
+        if (r.goingHome === "entering") {
+          r.enterT = Math.min(1, r.enterT + stepDt / 0.65);
+          const u = r.enterT;
+          if (r.homeDoor && r.enterFrom) {
+            const ease = u * u * (3 - 2 * u);
+            r.x = r.enterFrom[0] + (r.homeDoor.x - r.enterFrom[0]) * ease * 0.72;
+            r.y = r.enterFrom[1] + (r.homeDoor.y - r.enterFrom[1]) * ease * 0.72;
+          }
+          r.alpha = Math.max(0, 1 - u * 1.15);
+          r.phase = (r.phase + (Math.PI * 2 * 1.6) * stepDt) % (Math.PI * 2);
+          if (r.enterT >= 1) residents.splice(idx, 1);
+          continue;
+        }
+
+        if (r.goingHome === "walk") {
+          if (r.homeDelay > 0) {
+            r.homeDelay = Math.max(0, r.homeDelay - stepDt);
+            continue;
+          }
+          r.homeClock += stepDt;
+          if (r.homeClock > 18 || (!r.path.length)) {
+            beginDoorEntry(r);
+            continue;
+          }
+        }
+
         if (r.cheer > 0) {
           r.cheer = Math.max(0, r.cheer - stepDt);
           r.cheerPhase = (r.cheerPhase + stepDt * 9.6) % (Math.PI * 2);
@@ -241,6 +365,7 @@ const MestoObyvatelia = (() => {
             r.x = wp[0]; r.y = wp[1];
             r.index++;
             if (r.index >= r.path.length) {
+              if (r.goingHome === "walk") { beginDoorEntry(r); break; }
               r.path = []; r.index = 0; r.goal = null;
               r.wait = r.pauseMin + rand() * (r.pauseMax - r.pauseMin);
             }
@@ -248,14 +373,16 @@ const MestoObyvatelia = (() => {
           }
 
           // Gentle personal-space courtesy slow-down when passing another resident ahead
-          let slow = isNight ? 0.84 : 1.0;
-          for (const other of residents) {
-            if (other === r) continue;
-            const ox = other.x - r.x, oy = other.y - r.y;
-            const d = Math.hypot(ox, oy);
-            if (d > 0.1 && d < 22 && (ox * vx + oy * vy) > 0) {
-              slow *= 0.68;
-              break;
+          let slow = r.goingHome ? 1.18 : 1.0;
+          if (!r.goingHome) {
+            for (const other of residents) {
+              if (other === r) continue;
+              const ox = other.x - r.x, oy = other.y - r.y;
+              const d = Math.hypot(ox, oy);
+              if (d > 0.1 && d < 22 && (ox * vx + oy * vy) > 0) {
+                slow *= 0.68;
+                break;
+              }
             }
           }
 
@@ -265,8 +392,9 @@ const MestoObyvatelia = (() => {
           const nx = r.x + (travel * vx) / length;
           const ny = r.y + (travel * vy) / length;
 
-          // Hard invariant: never step off the walkable sidewalk grid
+          // Hard invariant: never step off the walkable sidewalk grid while walking
           if (!MestoChodza.isWalkable(grid, nx, ny)) {
+            if (r.goingHome === "walk") { beginDoorEntry(r); break; }
             r.path = []; r.index = 0; r.goal = null;
             r.wait = 0.8 + rand() * 1.2;
             break;
@@ -285,6 +413,7 @@ const MestoObyvatelia = (() => {
             r.x = wp[0]; r.y = wp[1];
             r.index++;
             if (r.index >= r.path.length) {
+              if (r.goingHome === "walk") { beginDoorEntry(r); break; }
               r.path = []; r.index = 0; r.goal = null;
               r.wait = r.pauseMin + rand() * (r.pauseMax - r.pauseMin);
             }
@@ -295,8 +424,8 @@ const MestoObyvatelia = (() => {
 
     function poses() {
       return residents.map(r => {
-        const cheering = r.cheer > 0;
-        const moving = !cheering && r.path.length > 0;
+        const cheering = !r.goingHome && r.cheer > 0;
+        const moving = !cheering && (r.path.length > 0 || r.goingHome === "entering");
         let view = "front", facing = 1;
         if (cheering) {
           const dx = (r.cheerTarget ? r.cheerTarget[0] : r.x) - r.x;
@@ -314,6 +443,9 @@ const MestoObyvatelia = (() => {
           moving,
           phase: r.phase,
           stride: r.stride,
+          alpha: r.alpha == null ? 1 : r.alpha,
+          goingHome: Boolean(r.goingHome),
+          enteringDoor: r.goingHome === "entering" ? (r.homeDoor?.id || null) : null,
           cheering,
           cheerProgress: cheering ? Math.min(1, 1 - r.cheer / Math.max(0.01, r.cheerDur)) : 0,
           cheerHop: cheering ? Math.abs(Math.sin(r.cheerPhase)) : 0,
@@ -322,7 +454,7 @@ const MestoObyvatelia = (() => {
       });
     }
 
-    return { setStreets, advance, settle, poses, cheerAt, clearCheer };
+    return { setStreets, advance, settle, poses, cheerAt, clearCheer, sendHome, count: () => residents.length };
   }
 
   return { create, targetCount, ROSTER };

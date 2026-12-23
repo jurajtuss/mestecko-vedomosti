@@ -247,13 +247,13 @@ def run_browser(browser, name, base):
         p.locator('#ostrov canvas').screenshot(path=str(Path(os.environ['Z01_SHOTS']) / 'Z01_live_day.png'))
     p.close()
 
-    # 4. Winter Night (full71): 3 residents, all walkable, Z08 open-Shop FPS >= 30 & peak < 65 MiB!
+    # 4. Winter Night (full71): 0 residents (Hotfix 3: day-only residents, atlas NOT loaded at night!), Z08 open-Shop FPS >= 30 & peak < 65 MiB!
     s_night = common['make_save']('full71', ['zima'], True)
     s_night['priebeh']['ozdoby'].update(ciapka=True, okuliare=True, tricko=True)
     p = open_scene(browser, base, s_night, (390, 844), winter=True, errors=errors)
     mn = p.evaluate('aktivnyOstrov.metrics()')
-    assert len(mn['crowdPoses']) == 3, mn['crowdPoses']
-    assert all(p.evaluate('([x,y])=>aktivnyOstrov.isWalkable(x,y)', [r['x'], r['y']]) for r in mn['crowdPoses'])
+    assert len(mn['crowdPoses']) == 0, mn['crowdPoses']
+    assert not any(it['name'] == 'atlas:obyvatelia-2k' for it in mn['currentBreakdown']), mn['currentBreakdown']
     if os.getenv('Z01_SHOTS') and name == 'chromium':
         p.evaluate("""()=>{
           const g = aktivnyOstrov;
@@ -273,7 +273,7 @@ def run_browser(browser, name, base):
     p.tap('#extra-close')
     assert z08['frames'] > 10 and z08['fps'] >= 30, z08
     assert z08['peakMiB'] < 65.0, z08
-    print(f'  [{name}] Winter Night + Z08 Shop PASS: crowd=3, fps={z08["fps"]}, peakMiB={z08["peakMiB"]}, maxGap={z08["maxFrameGapMs"]}ms', flush=True)
+    print(f'  [{name}] Winter Night + Z08 Shop PASS: crowd=0 (day-only), fps={z08["fps"]}, peakMiB={z08["peakMiB"]}, maxGap={z08["maxFrameGapMs"]}ms', flush=True)
     p.close()
 
     # 5. Reduced motion: 0 px movement over 1.2s on valid walkable stops
