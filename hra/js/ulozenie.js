@@ -49,6 +49,7 @@ function platneNastaveniaHry(nastavenia) {
   return platneNastaveniaUlozenia(nastavenia) &&
     (nastavenia.jazykRozhrania === undefined || (Object.hasOwn(MestoJazyky, nastavenia.jazykRozhrania) &&
       nastavenieJazyka(nastavenia.jazykRozhrania).jazyk === nastavenia.jazyk)) &&
+    (nastavenia.hudba === undefined || typeof nastavenia.hudba === "boolean") &&
     (nastavenia.vlastnyRocnik === undefined || typeof nastavenia.vlastnyRocnik === "boolean") &&
     (nastavenia.rocnik === undefined || (Number.isInteger(nastavenia.rocnik) && nastavenia.rocnik>=1 && nastavenia.rocnik<=9)) &&
     [nastavenia.fyzikaOd,nastavenia.chemiaOd].every(v=>v===undefined || v===6 || v===7) &&
@@ -423,7 +424,7 @@ function vytvoritUlozenieHry({
     nacitat: () => vykonat(),
 
     nastavit(zmeny, {zachovatUlozenyVek = false} = {}) {
-      const kluce = ["jazyk", "jazykRozhrania", "zvuk", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
+      const kluce = ["jazyk", "jazykRozhrania", "zvuk", "hudba", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
       const zadane = Object.entries(zmeny).filter(([, hodnota]) => hodnota !== undefined);
       if (zadane.some(([kluc]) => !kluce.includes(kluc))) throw new TypeError("Neznáme nastavenie hry.");
       return vykonat((navrh) => {
@@ -449,6 +450,25 @@ function vytvoritUlozenieHry({
     // Keep settings, parent credentials and affected lesson attempts in one revision.
     zmenitDom(uprava) {
       return vykonat(navrh => uprava(navrh) ? {uspech: "ulozene"} : null);
+    },
+
+    // Validate and restore a full v7 backup file atomically under the profile Web Lock.
+    obnovitZalohu(surovy) {
+      return vykonat((navrh) => {
+        if (!jeZaznamUlozenia(surovy)) return "neplatny";
+        let kopia;
+        try { kopia = skopirovatJson(surovy); } catch { return "neplatny"; }
+        if (!platnyHernyStav(kopia, VERZIA_ULOZENIA_HRY)) return "neplatny";
+        const upraveny = upravitStareNakupyAHry(kopia) || kopia;
+        if (!platnyHernyStav(upraveny, VERZIA_ULOZENIA_HRY)) return "neplatny";
+        navrh.nastavenia = upraveny.nastavenia;
+        navrh.odpovedK02 = upraveny.odpovedK02;
+        navrh.cakajuce = upraveny.cakajuce;
+        navrh.posledne = upraveny.posledne;
+        navrh.priebeh = upraveny.priebeh;
+        navrh.revizia = Math.max(navrh.revizia, upraveny.revizia);
+        return { uspech: "ulozene" };
+      });
     },
 
     // A question and its reward must change the pending slot and progress together.

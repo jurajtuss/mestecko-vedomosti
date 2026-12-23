@@ -92,7 +92,26 @@ const textyRodica = {
   "English vocabulary (SK)": ["Englischer Wortschatz (slowakische Version)", "Английская лексика (словацкая версия)", "英语词汇（斯洛伐克语版）", "英単語（スロバキア語版）", "अंग्रेज़ी शब्दावली (केवल स्लोवाक संस्करण में)"],
   "Enter four digits from 0 to 9.": ["Geben Sie vier Ziffern von 0 bis 9 ein.", "Введите четыре цифры от 0 до 9.", "请输入四位 0 至 9 的数字。", "0～9の数字を4桁入力してください。", "0 से 9 तक चार अंक दर्ज करो।"],
   "Enter a whole number.": ["Geben Sie eine ganze Zahl ein.", "Введите целое число.", "请输入整数。", "整数を入力してください。", "एक पूर्ण संख्या दर्ज करो।"],
-  "Enter the code from your Ko-fi message.": ["Geben Sie den Code aus Ihrer Ko-fi-Nachricht ein.", "Введите код из сообщения на Ko-fi.", "请输入 Ko-fi 消息中的宠物码。", "Ko-fiのメッセージにあるコードを入力してください。", "अपने Ko-fi संदेश का कोड दर्ज करो।"]
+  "Enter the code from your Ko-fi message.": ["Geben Sie den Code aus Ihrer Ko-fi-Nachricht ein.", "Введите код из сообщения на Ko-fi.", "请输入 Ko-fi 消息中的宠物码。", "Ko-fiのメッセージにあるコードを入力してください。", "अपने Ko-fi संदेश का कोड दर्ज करो।"],
+  "Loading the list of towns and cities…": ["Ortsliste wird geladen…", "Загрузка списка населённых пунктов…", "正在加载城镇列表…", "市区町村の一覧を読み込んでいます…", "शहरों और कस्बों की सूची लोड हो रही है…"],
+  "Could not load the list of places. Please try again with an internet connection.": ["Die Ortsliste konnte nicht geladen werden. Bitte versuchen Sie es mit einer Internetverbindung erneut.", "Не удалось загрузить список мест. Попробуйте снова при подключении к интернету.", "无法加载地点列表，请在联网后重试。", "場所の一覧を読み込めませんでした。インターネットに接続してもう一度お試しください。", "स्थानों की सूची लोड नहीं हो सकी। कृपया इंटरनेट कनेक्शन के साथ फिर प्रयास करें।"],
+  "Background music": ["Hintergrundmusik", "Фоновая музыка", "背景音乐", "BGM（背景音楽）", "पृष्ठभूमि संगीत"],
+  "On (with sound effects)": ["Ein (mit Soundeffekten)", "Вкл. (со звуками)", "开启（含音效）", "オン（効果音あり）", "चालू (ध्वनि प्रभाव के साथ)"],
+  "Off (sound effects and town ambience only)": ["Aus (nur Effekte und Stadtklänge)", "Выкл. (только эффекты и звуки города)", "关闭（仅保留音效和环境音）", "オフ（効果音と町の環境音のみ）", "बंद (केवल प्रभाव और शहर की ध्वनियाँ)"],
+  "Town backup": ["Stadtsicherung", "Резервная копия города", "小镇备份", "町のバックアップ", "शहर का बैकअप"],
+  "Save a copy of your child's town to a file so you can move it to another device or restore it later. Restoring replaces the current town on this device.": ["Speichern Sie eine Kopie der Stadt als Datei, um sie auf ein anderes Gerät zu übertragen oder später wiederherzustellen. Beim Wiederherstellen wird die aktuelle Stadt auf diesem Gerät ersetzt.", "Сохраните копию города в файл, чтобы перенести его на другое устройство или восстановить позже. Восстановление заменит текущий город на этом устройстве.", "将小镇保存为备份文件，方便迁移到其他设备或日后恢复。恢复备份会替换当前设备上的小镇。", "お子さんの町のデータをファイルに保存すると、別の端末へ移したり後で復元したりできます。復元すると現在の端末のデータが置き換わります。", "बच्चे के शहर की कॉपी फ़ाइल में सहेजें ताकि आप इसे दूसरे डिवाइस पर ले जा सकें या बाद में वापस ला सकें। पुनर्स्थापित करने से इस डिवाइस का वर्तमान शहर बदल जाएगा।"],
+  "Download backup": ["Sicherung herunterladen", "Скачать копию", "下载备份", "バックアップをダウンロード", "बैकअप डाउनलोड करें"],
+  "Backup downloaded.": ["Sicherung wurde heruntergeladen.", "Резервная копия скачана.", "备份已下载。", "バックアップをダウンロードしました。", "बैकअप डाउनलोड हो गया।"],
+  "Restore from backup": ["Aus Sicherung wiederherstellen", "Восстановить из копии", "从备份恢复", "バックアップから復元", "बैकअप से पुनर्स्थापित करें"],
+  "Choose a backup file (.json)": ["Sicherungsdatei wählen (.json)", "Выберите файл копии (.json)", "选择备份文件 (.json)", "バックアップファイルを選択 (.json)", "बैकअप फ़ाइल चुनें (.json)"],
+  "This file is not a valid Town of Knowledge backup.": ["Diese Datei ist keine gültige Sicherung von „Mestečko vedomostí“.", "Этот файл не является корректной резервной копией игры.", "该文件不是有效的小镇备份文件。", "このファイルは有効なバックアップではありません。", "यह फ़ाइल मान्य बैकअप नहीं है।"],
+  "Found backup": ["Gefundene Sicherung", "Найдена копия", "已找到备份", "見つかったバックアップ", "बैकअप मिला"],
+  "Coins": ["Münzen", "Монеты", "金币", "コイン", "सिक्के"],
+  "Houses": ["Häuser", "Дома", "房屋", "家", "घर"],
+  "Replace the current town on this device with this backup?": ["Möchten Sie die aktuelle Stadt auf diesem Gerät durch diese Sicherung ersetzen?", "Заменить текущий город на этом устройстве этой копией?", "要用此备份替换当前设备上的小镇吗？", "この端末の現在の町をこのバックアップで置き換えますか？", "क्या इस डिवाइस के वर्तमान शहर को इस बैकअप से बदलें?"],
+  "Confirm restore": ["Wiederherstellung bestätigen", "Подтвердить восстановление", "确认恢复", "復元を確定", "पुनर्स्थापना की पुष्टि करें"],
+  "Cancel": ["Abbrechen", "Отмена", "取消", "キャンセル", "रद्द करें"],
+  "Town restored from backup.": ["Stadt wurde aus der Sicherung wiederhergestellt.", "Город восстановлен из резервной копии.", "已从备份恢复小镇。", "バックアップから町を復元しました。", "बैकअप से शहर पुनर्स्थापित हो गया।"]
 };
 
 // Region names from Unicode CLDR, bundled for offline play.

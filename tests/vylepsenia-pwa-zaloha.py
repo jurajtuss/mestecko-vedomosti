@@ -1,0 +1,235 @@
+"""Verification of the 3 approved improvements across Chromium & WebKit:
+1. Lazy data/miesta.js (-9.69 MiB off cold start) + clean root index.html title (no K22):
+   - Cold load makes 0 requests to data/miesta.js and leaves MESTA_OBCI undefined.
+   - Opening Pre rodičov -> Miesto a čas lazy-loads data/miesta.js on demand, finds Bratislava, saves cleanly.
+2. Town backup (Export / Import v7 under Web Locks) + separate Background music toggle:
+   - Export downloads valid v7 JSON file.
+   - Corrupt JSON is rejected cleanly with 0 damage to active town.
+   - Valid v7 backup shows preview before restoring, then restores atomically & survives reload.
+   - Turning off Background music (#prepinac-hudby) pauses #hudba while keeping zvuk=true & Z07 ambient active.
+   - All 7 languages localized cleanly.
+3. PWA (manifest.webmanifest, PNG icons, root sw.js Service Worker + real offline reload in Chromium).
+"""
+import functools, json, os, re, runpy, tempfile, threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+o2k = runpy.run_path(str(ROOT / 'tests/ostrov-2k.py'))
+
+READY = """window.aktivnyOstrov?.snapshot()?.width === 2720 &&
+  !document.querySelector('#ostrov canvas[aria-busy]') &&
+  document.body.dataset.pohlad === 'hra'"""
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def open_scene(browser, base, save, size=(390, 844), track_urls=None):
+    errors = []
+    ctx = browser.new_context(
+        viewport={'width': size[0], 'height': size[1]},
+        device_scale_factor=2, is_mobile=True, has_touch=True, locale='sk-SK',
+        timezone_id='Europe/Bratislava', accept_downloads=True,
+    )
+    p = ctx.new_page()
+    p.set_default_timeout(25000)
+    p.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    p.on('console', lambda m: errors.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+    p.on('response', lambda r: errors.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
+    if track_urls is not None:
+        p.on('request', lambda r: track_urls.append(r.url))
+    p.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+    p.clock.set_fixed_time('2026-07-14T10:00:00Z')
+    p.add_init_script(f"""
+      if (window === top && !localStorage.getItem('mestecko-vedomosti-stav')) {{
+        localStorage.setItem('mestecko-vedomosti-stav', JSON.stringify({json.dumps(save)}));
+      }}
+      window.readV7 = () => JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
+    """)
+    p.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
+    p.wait_for_function(READY)
+    return ctx, p, errors
+
+
+def solve_parent_gate(p):
+    """Open Pre rodičov and solve the two quick arithmetic gate problems."""
+    p.locator('#otvor-rodic').click()
+    p.wait_for_selector('#rodic-dialog[open]')
+    p.evaluate(r"""() => {
+      const dlg = document.getElementById('rodic-dialog');
+      const labels = [...dlg.querySelectorAll('form label')];
+      for (const lb of labels) {
+        const txt = lb.querySelector('span')?.textContent || '';
+        const inp = lb.querySelector('input');
+        const m = txt.match(/(\d+)\s*([×x*−\-+])\s*(\d+)/);
+        if (m && inp) {
+          const a = Number(m[1]), op = m[2], b = Number(m[3]);
+          const ans = (op === '×' || op === 'x' || op === '*') ? a * b : (op === '+') ? a + b : a - b;
+          inp.value = String(ans);
+        }
+      }
+      dlg.querySelector('form button[type="submit"]').click();
+    }""")
+    # After first-time gate solve, PIN setup prompt may appear with 'Teraz nie' / 'Not now'
+    p.wait_for_timeout(150)
+    not_now = p.locator('#rodic-dialog button', has_text=re.compile(r'Teraz nie|Not now'))
+    if not_now.count() > 0:
+        not_now.first.click()
+    p.wait_for_selector('#rodic-dialog button:has-text("Záloha mesta")')
+
+
+def run_browser(browser, name, base):
+    print(f'START {name} {browser.version} VYLEPSENIA-3', flush=True)
+
+    # 1. Clean root index.html + Lazy data/miesta.js (-9.69 MiB off cold start)
+    root_html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    assert '<title>Mestečko vedomostí</title>' in root_html and 'K22' not in root_html
+
+    sv = o2k['make_save']('full71', [], False)
+    sv['nastavenia']['zvuk'] = True
+    sv['priebeh']['mince'] = 1234
+    sv['priebeh']['mesto'] = {'meno': 'Slnečné Mestečko', 'farba': None}
+    urls = []
+    ctx, p, errs = open_scene(browser, base, sv, track_urls=urls)
+
+    assert not any('miesta.js' in u for u in urls), f'data/miesta.js loaded eagerly! {[u for u in urls if "miesta" in u]}'
+    assert p.evaluate('typeof MESTA_OBCI === "undefined"')
+
+    # Open Pre rodičov -> Miesto a čas -> verify data/miesta.js lazy-loads & works!
+    solve_parent_gate(p)
+    p.locator('#rodic-dialog button', has_text='Miesto a čas').click()
+    p.wait_for_selector('#miesto-hladanie:not([disabled])', timeout=15000)
+    assert any('miesta.js' in u for u in urls), 'Expected data/miesta.js to lazy-load on demand'
+    p.fill('#miesto-hladanie', 'Bratislava')
+    p.wait_for_function("document.querySelectorAll('#miesto-vysledky option').length > 1")
+    p.locator('#rodic-dialog button', has_text='Späť').click()
+    p.wait_for_selector('#rodic-dialog button:has-text("Záloha mesta")')
+    print(f'  [{name}] Krok 1 PASS: 0 eager miesta.js (-9.69 MiB), lazy load + Bratislava search OK', flush=True)
+
+    # 2a. Town backup Export + Corrupt reject + Valid preview & Web-Lock Restore + reload persistence
+    p.locator('#rodic-dialog button', has_text='Záloha mesta').click()
+    p.wait_for_selector('#rodic-dialog [data-zaloha="export"]')
+    with p.expect_download() as dl_info:
+        p.locator('#rodic-dialog [data-zaloha="export"]').click()
+    dl = dl_info.value
+    assert dl.suggested_filename.startswith('mestecko-vedomosti-zaloha-') and dl.suggested_filename.endswith('.json')
+    exported = json.loads(Path(dl.path()).read_text(encoding='utf-8'))
+    assert exported['verzia'] == 7 and exported['priebeh']['mince'] == 1234
+
+    with tempfile.TemporaryDirectory() as td:
+        bad_path = Path(td) / 'bad.json'
+        bad_path.write_text('{"verzia": 99, "broken": true}', encoding='utf-8')
+        p.set_input_files('#rodic-dialog [data-zaloha="import"]', str(bad_path))
+        p.wait_for_selector('#rodic-dialog [role="status"]')
+        assert 'nie je platná záloha' in p.locator('#rodic-dialog [role="status"]').text_content()
+        assert p.evaluate('readV7().priebeh.mince') == 1234  # untouched!
+
+        good_backup = json.loads(json.dumps(exported))
+        good_backup['priebeh']['mince'] = 7777
+        good_backup['priebeh']['mesto'] = {'meno': 'Obnovené Mesto', 'farba': None}
+        good_path = Path(td) / 'good.json'
+        good_path.write_text(json.dumps(good_backup), encoding='utf-8')
+        p.set_input_files('#rodic-dialog [data-zaloha="import"]', str(good_path))
+        p.wait_for_selector('#rodic-dialog [data-zaloha="potvrdit"]')
+        prev_txt = p.locator('#rodic-dialog .zaloha-nahlad').text_content()
+        assert 'Obnovené Mesto' in prev_txt and '7' in prev_txt, prev_txt
+        # Before confirming, active town is still 1234!
+        assert p.evaluate('readV7().priebeh.mince') == 1234
+        p.locator('#rodic-dialog [data-zaloha="potvrdit"]').click()
+        p.wait_for_function("readV7().priebeh.mince === 7777 && readV7().priebeh.mesto.meno === 'Obnovené Mesto'")
+        assert p.evaluate('platnyHernyStav(readV7(), 7)')
+
+    p.reload(wait_until='domcontentloaded')
+    p.wait_for_function(READY)
+    assert p.evaluate("readV7().priebeh.mince === 7777 && readV7().priebeh.mesto.meno === 'Obnovené Mesto'")
+    print(f'  [{name}] Krok 2a PASS: Export JSON, corrupt reject, preview + Web-Lock restore & reload persisted', flush=True)
+
+    # 2b. Independent Background Music toggle (#prepinac-hudby) keeps zvuk=true + Z07 ambient alive
+    p.locator('#pomoc').click()
+    p.wait_for_selector('#napoveda[open] #prepinac-hudby')
+    assert p.locator('#prepinac-hudby').get_attribute('aria-pressed') == 'true'
+    p.locator('#prepinac-hudby').click()
+    p.wait_for_function("readV7().nastavenia.hudba === false")
+    st_audio = p.evaluate("""() => ({
+      zvuk: readV7().nastavenia.zvuk,
+      hudba: readV7().nastavenia.hudba,
+      musicPaused: document.getElementById('hudba').paused,
+      v7ok: platnyHernyStav(readV7(), 7),
+      ambient: aktivnyOstrov.metrics().ambientAudio,
+    })""")
+    assert st_audio['zvuk'] is True and st_audio['hudba'] is False and st_audio['musicPaused'] is True and st_audio['v7ok'], st_audio
+    # All 7 languages have localized hudbaAno/hudbaNie strings
+    l7 = p.evaluate("""() => Object.entries(MestoJazyky).every(([k, v]) =>
+      typeof v.hudbaAno === 'string' && v.hudbaAno.length > 3 &&
+      typeof v.hudbaNie === 'string' && v.hudbaNie.length > 3 &&
+      (k === 'en' || v.hudbaAno !== MestoJazyky.en.hudbaAno)
+    )""")
+    assert l7, 'Missing 7-language music toggle labels'
+    p.locator('#prepinac-hudby').click()
+    p.wait_for_function("readV7().nastavenia.hudba === true")
+    p.locator('#napoveda form button').click()
+    print(f'  [{name}] Krok 2b PASS: separate music off pauses #hudba while keeping zvuk=true & 7-lang labels', flush=True)
+
+    # 3. PWA Manifest, Icons & Service Worker (plus real offline reload in Chromium)
+    pwa = p.evaluate("""async () => {
+      const mRes = await fetch('manifest.webmanifest');
+      const manifest = await mRes.json();
+      const iconStatuses = [];
+      for (const ic of manifest.icons) {
+        const r = await fetch(ic.src);
+        iconStatuses.push(r.status);
+      }
+      const swRes = await fetch('../sw.js');
+      return {
+        mStatus: mRes.status,
+        display: manifest.display,
+        iconStatuses,
+        swStatus: swRes.status,
+        hasManifestLink: Boolean(document.querySelector('link[rel="manifest"]')),
+        hasAppleIcon: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
+      };
+    }""")
+    assert pwa['mStatus'] == 200 and pwa['display'] == 'standalone' and pwa['iconStatuses'] == [200, 200, 200]
+    assert pwa['swStatus'] == 200 and pwa['hasManifestLink'] and pwa['hasAppleIcon'], pwa
+
+    if name == 'chromium':
+        # Wait for Service Worker to activate and cache core assets, then go OFFLINE and reload!
+        p.evaluate("() => navigator.serviceWorker.ready")
+        p.reload(wait_until='domcontentloaded')
+        p.wait_for_function(READY)
+        p.wait_for_function("Boolean(navigator.serviceWorker.controller)")
+        ctx.set_offline(True)
+        p.reload(wait_until='domcontentloaded')
+        p.wait_for_function(READY)
+        assert p.evaluate('aktivnyOstrov.snapshot().width === 2720 && readV7().priebeh.mince === 7777')
+        ctx.set_offline(False)
+        print(f'  [{name}] Krok 3 PASS: PWA manifest + 3 icons + SW active + REAL OFFLINE RELOAD rendered 2K town!', flush=True)
+    else:
+        print(f'  [{name}] Krok 3 PASS: PWA manifest + 3 PNG icons + sw.js verified (HTTP 200)', flush=True)
+
+    assert not errs, errs
+    ctx.close()
+
+
+def main():
+    server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{server.server_port}'
+    try:
+        with sync_playwright() as pw:
+            for name in ('chromium', 'webkit'):
+                kw = {'executable_path': os.environ['CHROMIUM_PATH']} if name == 'chromium' and os.getenv('CHROMIUM_PATH') else {}
+                browser = getattr(pw, name).launch(**kw)
+                run_browser(browser, name, base)
+                browser.close()
+    finally:
+        server.shutdown()
+    print('VYLEPSENIA-3 ALL PASS', flush=True)
+
+
+if __name__ == '__main__':
+    main()

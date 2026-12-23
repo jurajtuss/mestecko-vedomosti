@@ -1,5 +1,5 @@
 "use strict";
-function pripravitZvuk(music,enabled){
+function pripravitZvuk(music,enabled,musicEnabled=enabled){
   const src=file=>window.MESTO_AUDIO?.[file] || "assets/zvuk/"+file;
   const effects=new Map();let permitted=false;
   const ambient=typeof MestoMiestneZvuky!=="undefined" ? MestoMiestneZvuky.create(enabled) : null;
@@ -12,10 +12,18 @@ function pripravitZvuk(music,enabled){
     }
     ambient?.stop();
   }
+  function syncMusic(){
+    if(!document.hidden && permitted && enabled() && musicEnabled()){
+      if(music.paused)music.play().catch(()=>{});
+    }else{
+      music.pause();
+    }
+  }
   function play(){
     permitted=true;
-    if(!document.hidden && music.paused)music.play().catch(()=>{});
+    syncMusic();
     if(!document.hidden && enabled())ambient?.start();
+    else ambient?.stop();
   }
   function effect(id){
     if(!permitted || !enabled() || document.hidden || !["spravne","chyba","ciastocna","stavba","vec","vyhra"].includes(id))return;
@@ -33,6 +41,6 @@ function pripravitZvuk(music,enabled){
   }
   document.addEventListener("mesto:zvuk",e=>effect(e.detail));
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(permitted && enabled())play();});
-  return {prehrat:play,zastavit:stop,effect,ambient};
+  return {prehrat:play,zastavit:stop,syncMusic,effect,ambient};
 }
 function zvukOdpovede(f){return f.vec||f.zvieratko?"vec":f.krok?"stavba":f.ciastocna?"ciastocna":f.spravna?"spravne":"chyba";}

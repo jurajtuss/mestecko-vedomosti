@@ -1,5 +1,5 @@
 "use strict";
-function prepareParent({read,update}) {
+function prepareParent({read,update,restore}) {
   const dialog=document.getElementById("rodic-dialog"),{element,button,panel}=K16UI;
   function tr(sk,en) {
     const settings=read().nastavenia;
@@ -130,7 +130,7 @@ function prepareParent({read,update}) {
       tr("Po zmene veku skontrolujte navrhnutý ročník. Ročník určuje, aké učivo dieťa dostane. Stupeň precvičovania 1 až 9 mení náročnosť v jeho rámci. Postup o jeden stupeň si dieťa môže vybrať po 100 bežných odpovediach na aktuálnom stupni v predmete, ak z posledných 30 zvládne aspoň 26. Zmeny potvrďte tlačidlom Uložiť.",
          "After changing the age, check the suggested school grade. The school grade sets the scope of the lessons. Practice levels 1 to 9 adjust difficulty within that scope. After 100 regular answers at the current level in a subject, a child can move up one level with at least 26 correct in the last 30. Choose Save to apply your changes."));
     const fields={};const [f,save]=form(dialog,tr("Uložiť","Save"),async()=>{
-      const changes={jazykRozhrania:language.value,vek:Number(age.value),...selectedGrade(),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value)};
+      const changes={jazykRozhrania:language.value,vek:Number(age.value),...selectedGrade(),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value),hudba:musicField.value==="1"};
       if(!Number.isSafeInteger(changes.vek) || changes.vek<1)return;
       const levels=Object.entries(fields).filter(([,v])=>v.input.value!==v.initial);
       // Merge only fields changed by this parent with the latest locked state.
@@ -139,6 +139,7 @@ function prepareParent({read,update}) {
           Object.assign(s.nastavenia,{vek:changes.vek,rocnik:changes.rocnik,vlastnyRocnik:changes.vlastnyRocnik});
         }
         if (changes.jazykRozhrania !== initial.jazykRozhrania) Object.assign(s.nastavenia, nastavenieJazyka(changes.jazykRozhrania));
+        if (changes.hudba !== initial.hudba) s.nastavenia.hudba = changes.hudba;
         for(const k of ["fyzikaOd","chemiaOd"])if(changes[k]!==initial[k])s.nastavenia[k]=changes[k];
         for(const [id,v] of levels)manual(s,id,Number(v.input.value));
         return true;
@@ -155,9 +156,14 @@ function prepareParent({read,update}) {
     const grade=field(f,tr("Školský ročník","School grade"),selectNumber(1,9,n.rocnik));
     const custom=n.vlastnyRocnik ?? n.rocnik!==MestoUcivo.grade(n.vek);
     const selectedGrade=MestoUcivo.bindGrade(age,grade,custom);
+    const musicOn=n.hudba!==false;
+    const musicField=field(f,tr("Hudba v pozadí","Background music"),select([
+      ["1",tr("Zapnutá (spolu so zvukmi)","On (with sound effects)")],
+      ["0",tr("Vypnutá (iba efekty a zvuky mesta)","Off (sound effects and town ambience only)")],
+    ],musicOn?"1":"0"));
     const phy=field(f,tr("Fyzika od ročníka a úrovne","Physics from grade and level"),selectNumber(6,7,n.fyzikaOd || 6));
     const chem=field(f,tr("Chémia od ročníka a úrovne","Chemistry from grade and level"),selectNumber(6,7,n.chemiaOd || 7));
-    const initial={jazykRozhrania:kodRozhrania(n),vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
+    const initial={jazykRozhrania:kodRozhrania(n),vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,hudba:musicOn,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
     f.append(element("h3",tr("Stupeň precvičovania podľa predmetu","Practice level by subject")));
     for(const [id,pair] of Object.entries(subjectNames)){
       if(id==="anglictina" && lang()==="hi")continue;
@@ -166,10 +172,43 @@ function prepareParent({read,update}) {
     }
     f.append(save);
   }
+  let placesLoader=null;
+  function loadPlaces(){
+    if(typeof MESTA_KRAJINY!=="undefined" && typeof MESTA_OBCI!=="undefined" && typeof MESTA_PASMA!=="undefined")
+      return Promise.resolve(true);
+    if(placesLoader)return placesLoader;
+    placesLoader=new Promise((resolve,reject)=>{
+      const s=document.createElement("script");
+      s.src="data/miesta.js";
+      s.async=true;
+      s.onload=()=>{
+        if(typeof MESTA_KRAJINY!=="undefined" && typeof MESTA_OBCI!=="undefined")resolve(true);
+        else {placesLoader=null;reject(new Error("missing places"));}
+      };
+      s.onerror=()=>{placesLoader=null;s.remove();reject(new Error("failed places"));};
+      document.head.append(s);
+    });
+    return placesLoader;
+  }
   function placeSettings(){
     if(!valid(read()))return authentication();
     refresh=placeSettings;
     const heading=tr("Miesto a čas","Place and time");
+    if(typeof MESTA_KRAJINY==="undefined" || typeof MESTA_OBCI==="undefined" || typeof MESTA_PASMA==="undefined"){
+      const stamp=epoch;
+      start(heading,tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
+      const status=element("p",tr("Načítavam zoznam obcí a miest…","Loading the list of towns and cities…"));
+      status.setAttribute("role","status");
+      dialog.append(status,button(tr("Späť","Back"),()=>overview()));
+      loadPlaces().then(()=>{
+        if(stamp===epoch && valid(read()) && refresh===placeSettings)placeSettings();
+      }).catch(()=>{
+        if(stamp===epoch && valid(read()) && refresh===placeSettings){
+          status.textContent=tr("Zoznam miest sa nepodarilo načítať. Skúste to znova s pripojením na internet.","Could not load the list of places. Please try again with an internet connection.");
+        }
+      });
+      return;
+    }
     const why=tr(
       "Vyberte obec, kde sa dieťa nachádza. Podľa nej hra nastaví hodiny, dátum, svitanie, súmrak aj ročné obdobie. VPN môže ukazovať inú krajinu. Hra preto používa váš výber. Nezisťuje adresu IP ani polohu cez GPS.",
       "Choose the town where your child is. It sets the clock, date, dawn, dusk and season. A VPN can show a different country, so the game uses your choice. It does not look up your IP address or use GPS.");
@@ -397,6 +436,88 @@ function prepareParent({read,update}) {
     }
     dialog.append(button(tr("Späť","Back"),()=>overview()));
   }
+  function backupSettings() {
+    if(!valid(read()))return authentication();
+    refresh=backupSettings;
+    const heading=tr("Záloha mesta","Town backup");
+    const desc=tr(
+      "Uložte si kópiu mesta dieťaťa do súboru, aby ste ho mohli preniesť na iné zariadenie alebo neskôr obnoviť. Obnovenie nahradí terajšie mesto na tomto zariadení.",
+      "Save a copy of your child's town to a file so you can move it to another device or restore it later. Restoring replaces the current town on this device.");
+    start(heading,desc);
+    dialog.append(element("p",desc));
+
+    const downloadBtn=button(tr("Stiahnuť zálohu","Download backup"),()=>{
+      const st=read();
+      const day=typeof miestnyDatum==="function"?miestnyDatum():new Date().toISOString().slice(0,10);
+      const blob=new Blob([JSON.stringify(st,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;a.download=`mestecko-vedomosti-zaloha-${day}.json`;
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      notice(tr("Záloha bola stiahnutá.","Backup downloaded."));
+    });
+    downloadBtn.className="hlavne";
+    downloadBtn.dataset.zaloha="export";
+    dialog.append(downloadBtn);
+
+    const importHead=element("h3",tr("Obnoviť zo zálohy","Restore from backup"));
+    const fileLabel=element("label");
+    fileLabel.append(element("span",tr("Vyberte súbor zálohy (.json)","Choose a backup file (.json)")));
+    const fileInput=element("input");
+    fileInput.type="file";
+    fileInput.accept="application/json,.json";
+    fileInput.dataset.zaloha="import";
+    fileLabel.append(fileInput);
+    const preview=element("div");
+    preview.className="zaloha-nahlad";
+    dialog.append(importHead,fileLabel,preview);
+
+    fileInput.addEventListener("change",async()=>{
+      preview.replaceChildren();
+      const file=fileInput.files?.[0];
+      if(!file)return;
+      let parsed;
+      try{
+        parsed=JSON.parse(await file.text());
+      }catch{
+        notice(tr("Tento súbor nie je platná záloha Mestečka vedomostí.","This file is not a valid Town of Knowledge backup."));
+        return;
+      }
+      if(typeof platnyHernyStav!=="function" || !platnyHernyStav(parsed,7)){
+        notice(tr("Tento súbor nie je platná záloha Mestečka vedomostí.","This file is not a valid Town of Knowledge backup."));
+        return;
+      }
+      const p=parsed.priebeh || {};
+      const townName=p.mesto?.meno || MestoObchodText.get(lang()).defaultName;
+      const lvl=HouseRules.home(p).level;
+      const houses=Array.isArray(p.postaveneDomy)?p.postaveneDomy.length:0;
+      const coins=number(p.mince || 0);
+      preview.append(
+        element("p",`${tr("Nájdená záloha","Found backup")}: ${townName} · L${lvl} · ${tr("Domy","Houses")}: ${number(houses)} · ${tr("Mince","Coins")}: ${coins}`),
+        element("p",tr("Nahradiť terajšie mesto na tomto zariadení touto zálohou?","Replace the current town on this device with this backup?"))
+      );
+      const confirmBtn=button(tr("Potvrdiť obnovenie","Confirm restore"),async()=>{
+        if(!restore || saving)return;
+        saving=true;confirmBtn.disabled=true;
+        try{
+          const ok=await restore(parsed);
+          if(ok){
+            grant={fingerprint:fingerprint(read())};
+            overview(tr("Mesto bolo obnovené zo zálohy.","Town restored from backup."));
+          }else{
+            notice(tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));
+          }
+        }finally{saving=false;confirmBtn.disabled=false;}
+      });
+      confirmBtn.className="hlavne";
+      confirmBtn.dataset.zaloha="potvrdit";
+      const cancelBtn=button(tr("Zrušiť","Cancel"),()=>{fileInput.value="";preview.replaceChildren();});
+      preview.append(confirmBtn,cancelBtn);
+    });
+
+    dialog.append(button(tr("Späť","Back"),()=>overview()));
+  }
   function overview(message="") {
     if(!valid(read()))return authentication();
     refresh=overview;
@@ -409,6 +530,7 @@ function prepareParent({read,update}) {
       "The game collects only anonymous visit statistics, with no cookies and no personal data.")));
     dialog.append(button(tr("Miesto a čas","Place and time"),placeSettings),button(tr("Nastavenia učenia","Learning settings"),settings),
       button(tr("Miestne štatistiky","Local statistics"),()=>stats(false)),
+      button(tr("Záloha mesta","Town backup"),backupSettings),
       button(hasPin?tr("Spravovať PIN","Manage PIN"):tr("Nastaviť PIN","Set PIN"),()=>pinSettings()));
     const support=element("div");
     support.className="kofi-podpora";

@@ -27,8 +27,13 @@
   const prvok = (id) => document.getElementById(id);
   const sAkciou = (akcia) => document.querySelectorAll('[data-akcia="' + akcia + '"]');
   const ulozenie = vytvoritUlozenieHry({ docasnaUkazka: true });
-  const zvuk = pripravitZvuk(prvok("hudba"),()=>menenyZvuk ?? stav?.nastavenia.zvuk);
+  const zvuk = pripravitZvuk(
+    prvok("hudba"),
+    ()=>menenyZvuk ?? stav?.nastavenia.zvuk,
+    ()=>menenaHudba ?? (stav?.nastavenia.hudba !== false)
+  );
   const prepinac = prvok("zvuk");
+  const prepinacHudby = prvok("prepinac-hudby");
   const volbaJazyka = prvok("jazyk");
   const vek = prvok("vek");
   let stav;
@@ -110,10 +115,21 @@
     const snap=await ulozenie.upravitPriebeh(change);
     vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
   }
-  const parentZone=prepareParent({read:()=>stav,update:async change=>{
-    const snap=await ulozenie.zmenitDom(change);vykreslit(snap);
-    return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
-  }});
+  const parentZone=prepareParent({
+    read:()=>stav,
+    update:async change=>{
+      const snap=await ulozenie.zmenitDom(change);vykreslit(snap);
+      return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
+    },
+    restore:async raw=>{
+      const snap=await ulozenie.obnovitZalohu(raw);
+      if(snap.vysledok==="ulozene" || snap.vysledok==="docasne"){
+        vykreslit(snap);
+        return true;
+      }
+      return false;
+    }
+  });
   prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
     renderCatalogue:stavebnyPanel.catalogue,
@@ -131,12 +147,15 @@
   });
   let zvukSkusany = false;
   let menenyZvuk = null;
+  let menenaHudba = null;
 
   function vykreslit(prehlad = { stav, stavUlozenia }) {
     if (stav && prehlad.stav.revizia < stav.revizia && prehlad.stavUlozenia === stavUlozenia) return;
     const zvukBolZapnuty = stav?.nastavenia.zvuk;
+    const hudbaBolaZapnuta = stav?.nastavenia.hudba !== false;
     ({ stav, stavUlozenia } = prehlad);
     const { zvuk: zapnuty, zvolenyJazyk, vek: ulozenyVek } = stav.nastavenia;
+    const hudbaZapnuta = stav.nastavenia.hudba !== false;
     const kod = kodRozhrania(stav.nastavenia);
     const jazyk = kod === "sk" ? "sk" : "en";
     const uvod = MestoJazyky[kod];
@@ -160,10 +179,16 @@
     prepinac.setAttribute("aria-label", prepinac.textContent);
     prepinac.title = prepinac.textContent;
     prepinac.setAttribute("aria-pressed", String(zapnuty));
+    if (prepinacHudby) {
+      prepinacHudby.textContent = hudbaZapnuta ? uvod.hudbaAno : uvod.hudbaNie;
+      prepinacHudby.setAttribute("aria-pressed", String(hudbaZapnuta));
+      prepinacHudby.disabled = !zapnuty;
+    }
     const varovanie = prvok("ulozenie-varovanie");
     varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
     varovanie.hidden = stavUlozenia === "dostupne";
     if (zvukBolZapnuty && !zapnuty && menenyZvuk !== true) zvuk.zastavit();
+    else if (hudbaBolaZapnuta !== hudbaZapnuta && menenaHudba === null) zvuk.syncMusic();
 
     const { priebeh } = stav;
     const mat = stavMatematiky(priebeh);
@@ -308,16 +333,17 @@
   }
 
   function prehratPriGeste(udalost, ovladaZvuk) {
-    if (udalost.isTrusted && !ovladaZvuk && (!zvukSkusany || prvok("hudba").paused) &&
+    const hudbaMaHrat = menenaHudba ?? (stav?.nastavenia.hudba !== false);
+    if (udalost.isTrusted && !ovladaZvuk && (!zvukSkusany || (hudbaMaHrat && prvok("hudba").paused)) &&
         (menenyZvuk ?? stav?.nastavenia.zvuk)) skusitZvuk();
   }
 
   document.addEventListener("click", (udalost) => {
-    prehratPriGeste(udalost, prepinac.contains(udalost.target));
+    prehratPriGeste(udalost, prepinac.contains(udalost.target) || Boolean(prepinacHudby?.contains(udalost.target)));
   });
 
   document.addEventListener("keydown", (udalost) => {
-    const ovladaZvuk = prepinac.contains(udalost.target) &&
+    const ovladaZvuk = (prepinac.contains(udalost.target) || Boolean(prepinacHudby?.contains(udalost.target))) &&
       (udalost.key === "Enter" || udalost.key === " ");
     prehratPriGeste(udalost, ovladaZvuk);
   });
@@ -329,6 +355,16 @@
     else if (udalost.isTrusted) skusitZvuk();
     const prehlad = await nastavit({ zvuk: menenyZvuk });
     menenyZvuk = null;
+    vykreslit(prehlad);
+  });
+
+  prepinacHudby?.addEventListener("click", async (udalost) => {
+    if (!stav || menenaHudba !== null || !stav.nastavenia.zvuk) return;
+    menenaHudba = stav.nastavenia.hudba === false;
+    if (udalost.isTrusted) skusitZvuk();
+    else zvuk.syncMusic();
+    const prehlad = await nastavit({ hudba: menenaHudba });
+    menenaHudba = null;
     vykreslit(prehlad);
   });
 
@@ -471,3 +507,11 @@
   if (window.ResizeObserver) new ResizeObserver(later).observe(strip);
   later();
 })();
+
+/* PWA: register root Service Worker for fullscreen install & offline play. */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+  }, { once: true });
+}
+

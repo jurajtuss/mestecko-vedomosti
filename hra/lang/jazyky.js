@@ -15,7 +15,9 @@ const MestoJazyky = {
     "pomoc": "Nápoveda",
     "zavriet": "Rozumiem",
     "zvukAno": "Zvuk zapnutý",
-    "zvukNie": "Zvuk vypnutý"
+    "zvukNie": "Zvuk vypnutý",
+    "hudbaAno": "Hudba v pozadí: zapnutá",
+    "hudbaNie": "Hudba v pozadí: vypnutá"
   },
   "en": {
     "meno": "English",
@@ -32,7 +34,9 @@ const MestoJazyky = {
     "pomoc": "Help",
     "zavriet": "Got it",
     "zvukAno": "Sound on",
-    "zvukNie": "Sound off"
+    "zvukNie": "Sound off",
+    "hudbaAno": "Background music: on",
+    "hudbaNie": "Background music: off"
   },
   "de": {
     "meno": "Deutsch",
@@ -49,7 +53,9 @@ const MestoJazyky = {
     "pomoc": "Hilfe",
     "zavriet": "Verstanden",
     "zvukAno": "Ton an",
-    "zvukNie": "Ton aus"
+    "zvukNie": "Ton aus",
+    "hudbaAno": "Hintergrundmusik: an",
+    "hudbaNie": "Hintergrundmusik: aus"
   },
   "ru": {
     "meno": "Русский",
@@ -66,7 +72,9 @@ const MestoJazyky = {
     "pomoc": "Подсказка",
     "zavriet": "Понятно",
     "zvukAno": "Звук включён",
-    "zvukNie": "Звук выключен"
+    "zvukNie": "Звук выключен",
+    "hudbaAno": "Фоновая музыка: вкл.",
+    "hudbaNie": "Фоновая музыка: выкл."
   },
   "zh-Hans": {
     "meno": "简体中文",
@@ -83,7 +91,9 @@ const MestoJazyky = {
     "pomoc": "帮助",
     "zavriet": "知道了",
     "zvukAno": "声音已开启",
-    "zvukNie": "声音已关闭"
+    "zvukNie": "声音已关闭",
+    "hudbaAno": "背景音乐：开",
+    "hudbaNie": "背景音乐：关"
   },
   "ja": {
     "meno": "日本語",
@@ -100,7 +110,9 @@ const MestoJazyky = {
     "pomoc": "ヘルプ",
     "zavriet": "わかった",
     "zvukAno": "音声オン",
-    "zvukNie": "音声オフ"
+    "zvukNie": "音声オフ",
+    "hudbaAno": "BGM：オン",
+    "hudbaNie": "BGM：オフ"
   },
   "hi": {
     "meno": "हिन्दी",
@@ -117,7 +129,9 @@ const MestoJazyky = {
     "pomoc": "मदद",
     "zavriet": "ठीक है",
     "zvukAno": "आवाज़ चालू",
-    "zvukNie": "आवाज़ बंद"
+    "zvukNie": "आवाज़ बंद",
+    "hudbaAno": "पृष्ठभूमि संगीत: चालू",
+    "hudbaNie": "पृष्ठभूमि संगीत: बंद"
   }
 };
 function nastavenieJazyka(kod) {
