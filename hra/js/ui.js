@@ -205,7 +205,9 @@
         miesto="profily";
         pripravitNovyFormular();
         vykreslit();
-        prvok("novy-profil-meno")?.focus();
+        const karta=document.querySelector('[data-obrazovka="profily"] .uvod-profil-karta');
+        if(karta)karta.scrollTop=0;
+        prvok("novy-profil-nadpis")?.focus();
       }
     }
   });
@@ -622,7 +624,9 @@
     profilyNovyRezim = true;
     pripravitNovyFormular();
     vykreslit();
-    prvok("novy-profil-meno")?.focus();
+    const karta = document.querySelector('[data-obrazovka="profily"] .uvod-profil-karta');
+    if (karta) karta.scrollTop = 0;
+    prvok("novy-profil-nadpis")?.focus();
   });
 
   prvok("profily-spat-mesto")?.addEventListener("click", async () => {
@@ -637,6 +641,8 @@
   prvok("novy-profil-spat")?.addEventListener("click", () => {
     profilyNovyRezim = false;
     vykreslit();
+    const karta = document.querySelector('[data-obrazovka="profily"] .uvod-profil-karta');
+    if (karta) karta.scrollTop = 0;
     prvok("profily-nadpis")?.focus();
   });
 
