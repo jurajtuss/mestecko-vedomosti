@@ -103,10 +103,36 @@ const MestoStavba = (() => {
   function branches(subject,conf) {
     return branchOrder.filter(vetva=>subjectFor(vetva,conf)===subject);
   }
+  const KAPITOLY = Object.freeze({
+    F1:  { domy: 1,  gar: false },
+    STD: { domy: 3,  gar: false },
+    GAR: { domy: 5,  gar: false },
+    TR:  { domy: 6,  gar: true  },
+    F2:  { domy: 7,  gar: false },
+    F3:  { domy: 14, gar: false },
+    F4:  { domy: 21, gar: false },
+  });
+  const PORADIE_KAPITOL = Object.freeze(["F1", "STD", "GAR", "TR", "F2", "F3", "F4"]);
+  function odomknutaStavba(s,id) {
+    if(!Object.hasOwn(KAPITOLY,id))return true;
+    // Keep already-started or built targets unlocked for existing v7 saves.
+    if(progress(s,id)>0 || (id==="GAR" && built(s,"GAR")))return true;
+    const req=KAPITOLY[id];
+    return s.steps.domy>=req.domy && (!req.gar || built(s,"GAR"));
+  }
+  function dalsieOdomknutie(s) {
+    const id=PORADIE_KAPITOL.find(key=>!odomknutaStavba(s,key));
+    if(!id)return null;
+    const req=KAPITOLY[id];
+    return {id,domy:req.domy,celkomDomy:req.domy+1,
+      hotovoDomy:1+Math.min(houses.length,s.steps.domy),gar:req.gar,maGar:built(s,"GAR")};
+  }
   function route(state,subject,vetva) {
     const conf=MestoPredmety.settings(state);
     if(conf.vek==null || state.priebeh.prvyDom!=null || !vetva || subjectFor(vetva,conf)!==subject)return null;
-    return {vetva,ciel:cielVetvy(city(state.priebeh),vetva)??null,
+    const s=city(state.priebeh);
+    if(zamknutaVetva(s,vetva))return null;
+    return {vetva,ciel:cielVetvy(s,vetva)??null,
       jazyk:kodRozhrania(conf),rocnik:conf.rocnik};
   }
   const sameRoute=(a,b)=>!!a&&!!b&&a.vetva===b.vetva&&a.ciel===b.ciel&&a.jazyk===b.jazyk&&a.rocnik===b.rocnik;
@@ -116,7 +142,7 @@ const MestoStavba = (() => {
   // Resolve the physical target before and after awarding a step from the same catalogue.
   const casti={auto:CASTI_AUTA,draha:CASTI_DRAHY,stadion:CASTI_STADIONA};
   const zariadenia={auto:"GAR",draha:"TR",stadion:"STD"};
-  function cielVetvy(s,b){
+  function rawCielVetvy(s,b){
     const n=s.steps[b];
     if(b==="domy"){
       if(n<houses.length)return houses[n];
@@ -126,6 +152,14 @@ const MestoStavba = (() => {
     if(casti[b])return n<casti[b].length ? zariadenia[b] : null;
     if(b==="tovarne")return factoryCount(s)<4 ? "F"+(factoryCount(s)+1) : null;
     return null;
+  }
+  function cielVetvy(s,b){
+    const id=rawCielVetvy(s,b);
+    return id && odomknutaStavba(s,id) ? id : null;
+  }
+  function zamknutaVetva(s,b){
+    const id=rawCielVetvy(s,b);
+    return id && !odomknutaStavba(s,id) ? id : null;
   }
   function hranica(b){return casti[b]?.length || (b==="tovarne"?3:1);}
   // Called only once for a confirmed regular answer; bonus, exams and purchases never enter here.
@@ -210,9 +244,9 @@ const MestoStavba = (() => {
 
   function treningy(state,goals=ciele(state)){
     if(state.nastavenia.vek==null || state.priebeh.prvyDom!=null)return [];
-    const conf=MestoPredmety.settings(state);
+    const conf=MestoPredmety.settings(state), s=city(state.priebeh);
     return branchOrder.map(vetva=>({predmet:subjectFor(vetva,conf),vetva}))
-      .filter(x=>x.predmet&&!goals.some(goal=>goal.vetva===x.vetva));
+      .filter(x=>x.predmet&&!goals.some(goal=>goal.vetva===x.vetva)&&!zamknutaVetva(s,x.vetva));
   }
 
   function view(p) {
@@ -227,5 +261,5 @@ const MestoStavba = (() => {
       rozvoj:{land,ship:p.pristav3d?.ship||0,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {subjectTask,ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
+  return {KAPITOLY,odomknutaStavba,zamknutaVetva,dalsieOdomknutie,subjectTask,ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
 })();

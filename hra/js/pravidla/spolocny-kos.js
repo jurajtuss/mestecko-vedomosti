@@ -54,6 +54,7 @@ const MestoMix = (() => {
     if(c.vek==null || !["domy","auto","draha","stadion","tovarne"].includes(vetva))return null;
     const first=s.priebeh.prvyDom!=null;
     if(first && vetva!=="domy")return null;
+    if(!first && MestoStavba.zamknutaVetva(MestoStavba.city(s.priebeh),vetva))return null;
     const goal=MestoStavba.ciele(s).find(g=>g.vetva===vetva);
     return {vetva,ciel:first?"06":goal?.id??null,jazyk:kodRozhrania(c),rocnik:c.rocnik};
   }
@@ -154,6 +155,7 @@ const MestoMix = (() => {
   }
   function makeBonus(s,target){
     if(s.cakajuce.bonus)return true;
+    if(!target){s.priebeh.spolocnyBonus.due=true;return false;}
     const p=s.priebeh;
     const ids=subjects(MestoPredmety.settings(s));
     const remaining=p.mix.cycle.filter(id=>ids.includes(id));
@@ -330,7 +332,7 @@ const MestoMix = (() => {
       put(p,id,rec);
       if(f.spravna && ++p.spolocnyBonus.pocet===SPRAVNE_NA_BONUS){
         p.spolocnyBonus.pocet=0;
-        makeBonus(s,route(s,branch));
+        makeBonus(s,route(s,branch) || route(s,"domy"));
       }
       // A beta profile can have a partly built house but no inherited bonus credit.
       if(f.nastahovanie && counter(s)!==10)delete p.prvyDom;
