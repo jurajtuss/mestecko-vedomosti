@@ -1,0 +1,485 @@
+"use strict";
+
+/**
+ * Z03 · Autá — Ambient painted 2K Mediterranean vehicles driving strictly along
+ * revealed arterial island roads (`roads.segments`), reserving junctions so cars
+ * never overlap each other or buildings, smoothly yielding to the player and Z01
+ * pedestrians, pausing on reduced motion, and never blocking map taps.
+ */
+const MestoAuta = (() => {
+  const FLEET = [
+    { id: "kabrio",  speed: 62 },
+    { id: "hatch",   speed: 55 },
+    { id: "bus",     speed: 46 },
+    { id: "dodavka", speed: 50 },
+  ];
+
+  // Wide arterial driving segments (excludes narrow 12px house alleys, dead-end spurs, and pedestrian fountain ring).
+  const DRIVING_IDS = new Set([
+    "west_roundabout_to_north",
+    "north_front_west",
+    "north_front_east",
+    "ne_harbor_drop",
+    "sw_promenade",
+    "se_promenade",
+    "east_boulevard",
+    "ne_factory_connector",
+    "ne_factory_spine",
+    "ne_factory_lower_loop",
+    "north_mid_west",
+    "north_mid_05",
+    "north_mid_08",
+    "north_mid_east",
+  ]);
+
+  const JUNCTION_RADIUS = 38;
+  const FOLLOW_GAP = 48;
+  const CAR_CLEARANCE = 34;
+  const PED_AHEAD = 54;
+  const PED_LATERAL = 24;
+  const PED_NEAR = 32;
+
+  function makeRng(seed) {
+    let s = (seed >>> 0) || 0x5a03ca75;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function viewForHeading(dx, dy) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ay > ax * 1.45) return { view: dy > 0 ? "front" : "back", flip: false };
+    if (dy >= -0.25 * ax) return { view: "diag_se", flip: dx < 0 };
+    return { view: "diag_ne", flip: dx < 0 };
+  }
+
+  function sampleCurve(pts, stepsPerSeg = 14) {
+    const raw = (typeof MestoChodza !== "undefined" && MestoChodza.catmullPoints)
+      ? MestoChodza.catmullPoints(pts, stepsPerSeg)
+      : pts;
+    const cum = [0];
+    for (let i = 1; i < raw.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+    }
+    return { pts: raw, cum, len: cum[cum.length - 1] };
+  }
+
+  function pointOnCurve(curve, dist) {
+    const d = Math.max(0, Math.min(curve.len, dist));
+    const { pts, cum } = curve;
+    let lo = 0, hi = cum.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid] <= d) lo = mid;
+      else hi = mid;
+    }
+    const segLen = Math.max(1e-6, cum[hi] - cum[lo]);
+    const u = (d - cum[lo]) / segLen;
+    const x = pts[lo][0] + (pts[hi][0] - pts[lo][0]) * u;
+    const y = pts[lo][1] + (pts[hi][1] - pts[lo][1]) * u;
+    const dx = (pts[hi][0] - pts[lo][0]) / segLen;
+    const dy = (pts[hi][1] - pts[lo][1]) / segLen;
+    return { x, y, dx, dy };
+  }
+
+  // Build connected road graph strictly from currently revealed arterial segments.
+  function buildGraph(revealedSegments, hasSmallFountain) {
+    const segMap = new Map();
+    for (const s of revealedSegments || []) {
+      if (DRIVING_IDS.has(s.id) && s.pts?.length >= 2) segMap.set(s.id, s);
+    }
+    if (!segMap.size) return null;
+
+    const rawEdges = [];
+    const addEdge = (id, pts) => {
+      if (!pts || pts.length < 2) return;
+      const curve = sampleCurve(pts, 12);
+      if (curve.len >= 35) rawEdges.push({ id, curve });
+    };
+
+    for (const [id, s] of segMap.entries()) {
+      if (id === "east_boulevard") {
+        // Keep only the eastern harbor-to-stadium leg so cars never enter the pedestrian fountain plaza;
+        // terminate cleanly west of the stadium small fountain (2085, 956) when that decoration is active.
+        const endPt = hasSmallFountain ? [2048, 956] : [2062, 956];
+        addEdge("east_bvd_e", [[1954, 888], [2010, 916], endPt]);
+      } else if (id === "se_promenade") {
+        const pts = s.pts.map(p => [...p]);
+        if (hasSmallFountain) pts[pts.length - 1] = [2048, 960];
+        addEdge(id, pts);
+      } else if (id === "ne_factory_connector") {
+        // Split cleanly at the lower-loop fork [1945, 616]
+        addEdge("ne_fact_s", [[1905, 676], [1945, 616]]);
+        addEdge("ne_fact_n", [[1945, 616], [1958, 554]]);
+      } else {
+        addEdge(id, s.pts);
+      }
+    }
+
+    // Add short paved boulevard links across central south & north avenues when BOTH sides are revealed!
+    if (segMap.has("sw_promenade") && segMap.has("se_promenade")) {
+      addEdge("south_avenue_link", [[1325, 1106], [1360, 1106], [1395, 1106]]);
+    }
+    if (segMap.has("north_front_west") && segMap.has("north_front_east")) {
+      addEdge("north_avenue_link", [[1292, 742], [1360, 742], [1428, 742]]);
+    }
+    // Link NW corner [812, 718] -> north_mid_west [788, 636] when both are revealed (same path as mountain road start)
+    if (segMap.has("north_mid_west") && (segMap.has("west_roundabout_to_north") || segMap.has("north_front_west"))) {
+      addEdge("nw_mid_link", [[812, 718], [788, 636]]);
+    }
+
+    if (!rawEdges.length) return null;
+
+    // Cluster endpoints within 22 px into shared junction nodes
+    const nodes = [];
+    function getNode(pt) {
+      for (const n of nodes) {
+        if (Math.hypot(n.x - pt[0], n.y - pt[1]) <= 22) return n;
+      }
+      const n = { id: nodes.length, x: pt[0], y: pt[1], edges: [] };
+      nodes.push(n);
+      return n;
+    }
+
+    const edges = [];
+    for (const re of rawEdges) {
+      const p0 = re.curve.pts[0];
+      const p1 = re.curve.pts[re.curve.pts.length - 1];
+      const a = getNode(p0);
+      const b = getNode(p1);
+      if (a === b) continue;
+      // Snap curve endpoints smoothly onto exact node centers so turns never jump
+      const snapped = re.curve.pts.map(p => [p[0], p[1]]);
+      snapped[0] = [a.x, a.y];
+      snapped[snapped.length - 1] = [b.x, b.y];
+      const cum = [0];
+      for (let i = 1; i < snapped.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(snapped[i][0] - snapped[i - 1][0], snapped[i][1] - snapped[i - 1][1]));
+      }
+      const edge = { idx: edges.length, id: re.id, a, b, curve: { pts: snapped, cum, len: cum[cum.length - 1] } };
+      edges.push(edge);
+      a.edges.push({ edge, dir: 1, to: b });
+      b.edges.push({ edge, dir: -1, to: a });
+    }
+
+    const totalLen = edges.reduce((s, e) => s + e.curve.len, 0);
+    if (totalLen < 420) return null;
+
+    // Prefer largest connected component so cars roam a rich continuous network
+    const visited = new Set();
+    let bestComp = [];
+    for (const start of nodes) {
+      if (visited.has(start)) continue;
+      const comp = [];
+      const stack = [start];
+      visited.add(start);
+      while (stack.length) {
+        const cur = stack.pop();
+        comp.push(cur);
+        for (const adj of cur.edges) {
+          if (!visited.has(adj.to)) { visited.add(adj.to); stack.push(adj.to); }
+        }
+      }
+      if (comp.length > bestComp.length) bestComp = comp;
+    }
+    const keepNodes = new Set(bestComp);
+    const keepEdges = edges.filter(e => keepNodes.has(e.a) && keepNodes.has(e.b));
+    const keepLen = keepEdges.reduce((s, e) => s + e.curve.len, 0);
+    if (keepLen < 420) return null;
+
+    const junctions = bestComp.filter(n => n.edges.length >= 2);
+    return { nodes: bestComp, edges: keepEdges, junctions, totalLen: keepLen };
+  }
+
+  function targetCount(revealedSegments, levels, night, hasSmallFountain) {
+    if (!levels || !levels["06"]) return 0;
+    const built = Object.values(levels).filter(v => v > 0).length;
+    if (built < 3 && !(levels.GAR > 0)) return 0;
+    const g = buildGraph(revealedSegments, hasSmallFountain);
+    if (!g) return 0;
+    // Scale organically with revealed arterial road length
+    const dayCount = g.totalLen >= 2600 ? 4 : g.totalLen >= 1300 ? 3 : 2;
+    return night ? Math.max(1, Math.floor(dayCount / 2)) : dayCount;
+  }
+
+  function create(seed = 20261223) {
+    const rand = makeRng(seed);
+    let graph = null;
+    let cars = [];
+    let isNight = false;
+
+    function posOf(car, distOverride) {
+      const e = car.edge;
+      const s = distOverride != null ? distOverride : car.s;
+      const curveDist = car.dir > 0 ? s : (e.curve.len - s);
+      const pt = pointOnCurve(e.curve, curveDist);
+      const dx = car.dir > 0 ? pt.dx : -pt.dx;
+      const dy = car.dir > 0 ? pt.dy : -pt.dy;
+      return { x: pt.x, y: pt.y, dx, dy };
+    }
+
+    function targetNode(car) {
+      return car.dir > 0 ? car.edge.b : car.edge.a;
+    }
+
+    function hasOncoming(edge, dir, self) {
+      for (const o of cars) {
+        if (o === self) continue;
+        if (o.edge === edge && o.dir === -dir) return true;
+      }
+      return false;
+    }
+
+    function pickNextEdge(car, node) {
+      const options = node.edges.filter(opt => opt.edge !== car.edge);
+      const safe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car));
+      if (safe.length) return safe[Math.floor(rand() * safe.length)];
+      if (options.length) return options[Math.floor(rand() * options.length)];
+      // Dead end on a partial mid-game road: cleanly reverse only if no other car blocks behind
+      const rev = node.edges.find(opt => opt.edge === car.edge);
+      return rev && !hasOncoming(rev.edge, rev.dir, car) ? rev : null;
+    }
+
+    function setRoads(revealedSegments, levels, night = false, reducedMotion = false, hasSmallFountain = false) {
+      isNight = Boolean(night);
+      const want = targetCount(revealedSegments, levels, isNight, hasSmallFountain);
+      if (want === 0) {
+        graph = null;
+        cars = [];
+        return;
+      }
+      const nextGraph = buildGraph(revealedSegments, hasSmallFountain);
+      if (!nextGraph) {
+        graph = null;
+        cars = [];
+        return;
+      }
+
+      // Preserve existing cars if the graph topology is unchanged; otherwise respawn well-spaced
+      const sameTopo = graph &&
+        graph.edges.length === nextGraph.edges.length &&
+        graph.edges.every((e, i) => e.id === nextGraph.edges[i].id && Math.abs(e.curve.len - nextGraph.edges[i].curve.len) < 2);
+      if (sameTopo && cars.length === want) {
+        if (reducedMotion) settle();
+        return;
+      }
+
+      graph = nextGraph;
+      cars = [];
+
+      // Choose long well-separated edges so spawned cars never start near each other or inside junctions
+      const longEdges = [...graph.edges].sort((a, b) => b.curve.len - a.curve.len);
+      for (let i = 0; i < want; i++) {
+        const spec = FLEET[i % FLEET.length];
+        let chosen = null;
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const edge = longEdges[(i * 2 + attempt) % longEdges.length];
+          const dir = attempt % 2 === 0 ? 1 : -1;
+          if (cars.some(c => c.edge === edge && c.dir === -dir)) continue;
+          const margin = Math.min(44, edge.curve.len * 0.25);
+          const s = margin + (edge.curve.len - 2 * margin) * (0.2 + rand() * 0.6);
+          const tmp = { edge, dir, s };
+          const p = posOf(tmp);
+          const clearCars = cars.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= 90);
+          const clearJunctions = graph.junctions.every(j => Math.hypot(j.x - p.x, j.y - p.y) >= JUNCTION_RADIUS + 4);
+          if (clearCars && (clearJunctions || attempt > 14)) {
+            chosen = { edge, dir, s, p };
+            break;
+          }
+        }
+        if (!chosen) {
+          const edge = longEdges[i % longEdges.length];
+          const dir = 1;
+          const s = edge.curve.len * 0.5;
+          chosen = { edge, dir, s, p: posOf({ edge, dir, s }) };
+        }
+        cars.push({
+          idx: i,
+          id: spec.id,
+          maxSpeed: spec.speed,
+          curSpeed: reducedMotion ? 0 : spec.speed * 0.6,
+          edge: chosen.edge,
+          dir: chosen.dir,
+          s: chosen.s,
+          x: chosen.p.x,
+          y: chosen.p.y,
+          dx: chosen.p.dx,
+          dy: chosen.p.dy,
+          yielding: false,
+          bobPhase: rand() * Math.PI * 2,
+          lockedNode: null,
+        });
+      }
+
+      if (reducedMotion) settle();
+    }
+
+    function settle() {
+      for (const c of cars) {
+        c.curSpeed = 0;
+        c.yielding = false;
+        c.bobPhase = 0;
+      }
+    }
+
+    function pedestrianBlocking(car, peds) {
+      if (!peds || !peds.length) return false;
+      for (const p of peds) {
+        if (!p || p.x == null || p.y == null) continue;
+        const rx = p.x - car.x, ry = p.y - car.y;
+        const dist = Math.hypot(rx, ry);
+        if (dist > PED_AHEAD + 8) continue;
+        const ahead = rx * car.dx + ry * car.dy;
+        const lateral = Math.abs(rx * (-car.dy) + ry * car.dx);
+        if ((ahead > -4 && ahead < PED_AHEAD && lateral < PED_LATERAL) || (dist < PED_NEAR && ahead > -10)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function carBlocking(car, nx, ny, nextNode) {
+      for (const o of cars) {
+        if (o === car) continue;
+        const rx = o.x - car.x, ry = o.y - car.y;
+        const dist = Math.hypot(rx, ry);
+        const nextDist = Math.hypot(o.x - nx, o.y - ny);
+        // 1. Hard minimum separation if moving closer to another car
+        if (nextDist < CAR_CLEARANCE && nextDist < dist) return true;
+        // 2. Following car ahead on same or intersecting path
+        const ahead = rx * car.dx + ry * car.dy;
+        const lateral = Math.abs(rx * (-car.dy) + ry * car.dx);
+        if (ahead > 0 && ahead < FOLLOW_GAP && lateral < 22) return true;
+        // 3. Strict single-car junction reservation
+        if (nextNode && nextNode.edges.length >= 2) {
+          const myD = Math.hypot(nextNode.x - nx, nextNode.y - ny);
+          if (myD < JUNCTION_RADIUS) {
+            const otherD = Math.hypot(nextNode.x - o.x, nextNode.y - o.y);
+            if (o.lockedNode === nextNode) return true;
+            if (otherD < JUNCTION_RADIUS + 6 && (otherD < myD - 2 || (Math.abs(otherD - myD) <= 2 && o.idx < car.idx))) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function advance(dt, night = isNight, pedestrians = null) {
+      if (!graph || !cars.length || !(dt > 0)) return;
+      isNight = Boolean(night);
+      const stepDt = Math.min(0.05, dt);
+
+      // Update junction ownership locks first
+      for (const c of cars) {
+        if (c.lockedNode) {
+          const d = Math.hypot(c.lockedNode.x - c.x, c.lockedNode.y - c.y);
+          if (d > JUNCTION_RADIUS + 6) c.lockedNode = null;
+        }
+      }
+
+      for (const c of cars) {
+        const destNode = targetNode(c);
+        const targetSpd = c.maxSpeed * (isNight ? 0.85 : 1.0);
+        const pedBlocked = pedestrianBlocking(c, pedestrians);
+
+        // Preview step to check junction & car clearance
+        const probeMove = Math.max(4, Math.min(c.edge.curve.len - c.s, Math.max(c.curSpeed, targetSpd * 0.5) * stepDt));
+        const probePos = posOf(c, c.s + probeMove);
+        const trafficBlocked = carBlocking(c, probePos.x, probePos.y, destNode);
+
+        if (pedBlocked || trafficBlocked) {
+          c.yielding = true;
+          c.curSpeed = Math.max(0, c.curSpeed - 180 * stepDt);
+          continue;
+        }
+
+        c.yielding = false;
+        c.curSpeed = Math.min(targetSpd, c.curSpeed + 75 * stepDt);
+        const move = c.curSpeed * stepDt;
+        if (move <= 1e-4) continue;
+
+        // Claim junction lock once entering its reservation circle
+        const distToDest = c.edge.curve.len - c.s;
+        if (destNode.edges.length >= 2 && distToDest - move < JUNCTION_RADIUS) {
+          if (!cars.some(o => o !== c && o.lockedNode === destNode)) {
+            c.lockedNode = destNode;
+          } else {
+            c.yielding = true;
+            c.curSpeed = 0;
+            continue;
+          }
+        }
+
+        let nextS = c.s + move;
+        if (nextS >= c.edge.curve.len) {
+          const overshoot = nextS - c.edge.curve.len;
+          const nextChoice = pickNextEdge(c, destNode);
+          if (!nextChoice) {
+            // Wait cleanly just before node until an outgoing edge opens
+            c.s = Math.max(0, c.edge.curve.len - 2);
+            c.curSpeed = 0;
+            c.yielding = true;
+          } else {
+            c.edge = nextChoice.edge;
+            c.dir = nextChoice.dir;
+            c.s = Math.min(c.edge.curve.len * 0.5, overshoot);
+          }
+        } else {
+          c.s = nextS;
+        }
+
+        const p = posOf(c);
+        c.x = p.x;
+        c.y = p.y;
+        c.dx = p.dx;
+        c.dy = p.dy;
+        c.bobPhase = (c.bobPhase + stepDt * 18) % (Math.PI * 2);
+      }
+    }
+
+    function poses() {
+      return cars.map(c => {
+        const { view, flip } = viewForHeading(c.dx, c.dy);
+        return {
+          idx: c.idx,
+          id: c.id,
+          edgeId: c.edge.id,
+          x: c.x,
+          y: c.y,
+          dx: c.dx,
+          dy: c.dy,
+          view,
+          flip,
+          speed: c.curSpeed,
+          moving: c.curSpeed > 1.5,
+          yielding: c.yielding,
+          bob: c.curSpeed > 1.5 ? Math.sin(c.bobPhase) * 0.45 : 0,
+        };
+      });
+    }
+
+    function onRoad(x, y, maxErr = 4) {
+      if (!graph) return false;
+      for (const e of graph.edges) {
+        const pts = e.curve.pts;
+        for (let i = 1; i < pts.length; i++) {
+          const ax = pts[i - 1][0], ay = pts[i - 1][1];
+          const bx = pts[i][0], by = pts[i][1];
+          const vx = bx - ax, vy = by - ay;
+          const len2 = vx * vx + vy * vy || 1e-9;
+          const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / len2));
+          if (Math.hypot(x - (ax + vx * t), y - (ay + vy * t)) <= maxErr) return true;
+        }
+      }
+      return false;
+    }
+
+    return { setRoads, advance, settle, poses, onRoad };
+  }
+
+  return { create, targetCount, buildGraph, DRIVING_IDS, CAR_CLEARANCE, JUNCTION_RADIUS };
+})();

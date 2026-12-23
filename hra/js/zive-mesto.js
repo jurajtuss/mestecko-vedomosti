@@ -205,6 +205,29 @@ const MestoKresba = (() => {
     }
     return animalsPromise;
   }
+  let carsImg=null,carsMeta=null,carsPromise=null;
+  function loadCars(){
+    if(carsImg && carsMeta)return Promise.resolve(true);
+    if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
+    if(!carsPromise){
+      carsPromise=Promise.all([
+        fetch(art2k("auta-2k.json?v=z03-auta-1")).then(r=>{
+          if(!r.ok)throw Error("Chýba auta-2k.json");
+          return r.json();
+        }),
+        new Promise((resolve,reject)=>{
+          const im=new Image();
+          im.decoding="async";
+          im.onload=()=>resolve(im);
+          im.onerror=()=>reject(Error("Chýba auta-2k.webp"));
+          im.src=art2k("auta-2k.webp?v=z03-auta-1");
+        })
+      ]).then(([meta,im])=>{
+        carsMeta=meta;carsImg=im;return true;
+      }).catch(()=>{carsPromise=null;return false;});
+    }
+    return carsPromise;
+  }
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
@@ -231,6 +254,11 @@ const MestoKresba = (() => {
       const iw=animalsImg.naturalWidth||animalsImg.width, ih=animalsImg.naturalHeight||animalsImg.height;
       const b=iw*ih*4; bytes+=b;
       list.push({name:"atlas:zvieratka-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
+    }
+    if(carsImg){
+      const iw=carsImg.naturalWidth||carsImg.width, ih=carsImg.naturalHeight||carsImg.height;
+      const b=iw*ih*4; bytes+=b;
+      list.push({name:"atlas:auta-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
     }
     let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
@@ -1742,6 +1770,55 @@ const MestoKresba = (() => {
     c.drawImage(animalsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
     c.restore();
   }
+  function drawCar(c,car,active){
+    if(!carsImg || !carsMeta || !car)return;
+    const sp=carsMeta.cars?.[car.id];
+    const rect=sp?.[car.view] || sp?.diag_se;
+    if(!rect)return;
+    const [sx,sy,sw,sh,fcx,fy]=rect;
+    const baseScale=carsMeta.atlas?.scale || 2;
+    const sc=MestoChodza.scaleAt(car.y)*(4/baseScale);
+    c.save();
+    if(active.facades){
+      const extent=Math.max(fcx,sw-fcx,32)*sc+4;
+      const below=Math.max(6,(sh-fy)*sc+4,8*sc);
+      clipBehindRoofs(c,active,car.x,car.y,extent,fy*sc+4,below);
+    }
+    c.translate(car.x,car.y);
+    // Zero-allocation soft contact shadow
+    const rx=Math.max(5,sw*sc*0.44), ry=Math.max(2.5,sh*sc*0.24);
+    c.fillStyle=active.night?"rgba(16,14,26,.34)":"rgba(48,32,18,.28)";
+    c.beginPath();c.ellipse(0,1.5,rx,ry,0,0,Math.PI*2);c.fill();
+    // Soft warm headlight cones at night (zero gradient allocation!)
+    if(active.night && (car.dx || car.dy)){
+      const hx=car.dx*rx*0.72, hy=car.dy*ry*0.9;
+      const px=-car.dy, py=car.dx;
+      c.save();
+      c.globalCompositeOperation="screen";
+      c.fillStyle="rgba(255,232,150,.22)";
+      c.beginPath();
+      c.moveTo(hx-px*2.6,hy-py*2.6);
+      c.lineTo(hx+px*2.6,hy+py*2.6);
+      c.lineTo(hx+car.dx*34+px*10,hy+car.dy*24+py*10);
+      c.lineTo(hx+car.dx*34-px*10,hy+car.dy*24-py*10);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+    c.translate(0,car.bob||0);
+    c.save();
+    c.scale((car.flip?-1:1)*sc,sc);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
+    c.drawImage(carsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+    c.restore();
+    // Subtle warm taillight / brake glow when yielding or at night
+    if((active.night || car.yielding) && (car.dx || car.dy)){
+      const bx=-car.dx*rx*0.62, by=-car.dy*ry*0.7-2.2;
+      c.fillStyle=car.yielding?"rgba(255,72,56,.78)":"rgba(255,86,66,.46)";
+      c.beginPath();c.arc(bx,by,car.yielding?1.7:1.2,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
   // Night stars placed strictly on clear open sky (clear of mountains, L5 skyscrapers and the moon).
   const nightStars=[
     [28,24,1.1,.9],[64,52,.9,2.1],[96,18,1.25,3.4],[118,86,.85,1.5],[148,42,1.0,4.2],
@@ -2088,7 +2165,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars){
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
@@ -2165,7 +2242,7 @@ const MestoKresba = (() => {
         }
       }
 
-      // 3. Unified Y-sorted actors: player walker + visible Z01 residents + visible Z02 animals!
+      // 3. Unified Y-sorted actors: player walker + Z01 residents + Z02 animals + Z03 vehicles!
       const actors=[];
       if(walker && (dressed(m) || sheet))actors.push({y:walker.y,kind:0,pose:walker});
       if(crowd && crowd.length && residentsImg && residentsMeta){
@@ -2180,11 +2257,18 @@ const MestoKresba = (() => {
           actors.push({y:an.y,kind:2,pose:an});
         }
       }
+      if(cars && cars.length && carsImg && carsMeta){
+        for(const cr of cars){
+          if(view && (cr.x+56<view.left || cr.x-56>view.right || cr.y+28<view.top || cr.y-46>view.bottom))continue;
+          actors.push({y:cr.y,kind:3,pose:cr});
+        }
+      }
       actors.sort((a,b)=>a.y-b.y);
       for(const a of actors){
         if(a.kind===0)pedestrian(c,a.pose,m,active,view?.scale);
         else if(a.kind===1)drawResident(c,a.pose,active);
-        else drawAnimal(c,a.pose,active);
+        else if(a.kind===2)drawAnimal(c,a.pose,active);
+        else drawCar(c,a.pose,active);
       }
 
       // 4. Phase 5: Live 2K animated cable car cabin along NW mountain track (lanovka)
@@ -2504,5 +2588,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,loadResidents,loadAnimals,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
 })();
