@@ -992,6 +992,7 @@
     const animals = fit === "cover" && typeof MestoZvieratka !== "undefined" ? MestoZvieratka.create() : null;
     const cars = fit === "cover" && typeof MestoAuta !== "undefined" ? MestoAuta.create() : null;
     const doors = fit === "cover" && typeof MestoDvere !== "undefined" ? MestoDvere.create() : null;
+    const playground = fit === "cover" && typeof MestoIhrisko !== "undefined" ? MestoIhrisko.create() : null;
     let wasUiBusy = false;
     let streetCache = null, pressedCharacter = false, waveTimer;
     let version = 0, active = null, savedKey = "", pending;
@@ -1138,6 +1139,7 @@
           if (doors && active) doors.advance(dt, walker?.pose());
           if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
           if (animals && active?.streets) animals.advance(dt, Boolean(active.night));
+          if (playground && active) playground.advance(dt);
           if (cars && active?.streets) {
             const peds = [];
             if (pose) peds.push(pose);
@@ -1154,7 +1156,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1316,7 +1318,7 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses());
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses());
           ctx.restore();
         }
       } else {
@@ -1878,6 +1880,13 @@
           if (doors) {
             doors.setContext(levels, parts, objects, motion.matches);
           }
+          if (playground) {
+            if (MestoIhrisko.hasAny(levels, model.night) && MestoKresba.loadPlayground) {
+              await MestoKresba.loadPlayground();
+              if (tick !== version) return;
+            }
+            playground.setContext(levels, model.night, motion.matches);
+          }
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {
@@ -2150,6 +2159,7 @@
         carPoses: cars?.poses() || [],
         doorPoses: doors?.poses() || [],
         doorsLocked: Boolean(doors?.isLocked()),
+        playgroundPoses: playground?.poses() || [],
       };
     }
 
@@ -2168,6 +2178,8 @@
       animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       carOnRoad: (px, py) => Boolean(cars?.onRoad(px, py)),
       doorSpec: id => doors?.specFor(id) || null,
+      playgroundInBounds: (px, py) => Boolean(playground?.inBounds(px, py)),
+      playgroundInYard: (px, py) => Boolean(playground?.inYard(px, py)),
       siteLabelFor: id => {
         const site = active?.options?.staveniska?.find(s => s.id === id);
         if (!site) return null;

@@ -228,6 +228,29 @@ const MestoKresba = (() => {
     }
     return carsPromise;
   }
+  let playImg=null,playMeta=null,playPromise=null;
+  function loadPlayground(){
+    if(playImg && playMeta)return Promise.resolve(true);
+    if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
+    if(!playPromise){
+      playPromise=Promise.all([
+        fetch(art2k("ihrisko-2k.json?v=z05-ihrisko-1")).then(r=>{
+          if(!r.ok)throw Error("Chýba ihrisko-2k.json");
+          return r.json();
+        }),
+        new Promise((resolve,reject)=>{
+          const im=new Image();
+          im.decoding="async";
+          im.onload=()=>resolve(im);
+          im.onerror=()=>reject(Error("Chýba ihrisko-2k.webp"));
+          im.src=art2k("ihrisko-2k.webp?v=z05-ihrisko-1");
+        })
+      ]).then(([meta,im])=>{
+        playMeta=meta;playImg=im;return true;
+      }).catch(()=>{playPromise=null;return false;});
+    }
+    return playPromise;
+  }
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
@@ -259,6 +282,11 @@ const MestoKresba = (() => {
       const iw=carsImg.naturalWidth||carsImg.width, ih=carsImg.naturalHeight||carsImg.height;
       const b=iw*ih*4; bytes+=b;
       list.push({name:"atlas:auta-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
+    }
+    if(playImg){
+      const iw=playImg.naturalWidth||playImg.width, ih=playImg.naturalHeight||playImg.height;
+      const b=iw*ih*4; bytes+=b;
+      list.push({name:"atlas:ihrisko-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
     }
     let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
@@ -1954,6 +1982,59 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  function drawPlayItem(c,k,active){
+    if(!playImg || !playMeta || !k)return;
+    const baseScale=playMeta.atlas?.scale || 2;
+    const scBase=MestoChodza.scaleAt(k.y);
+    if(k.kind==="ball"){
+      const rect=playMeta.ball;
+      if(!rect)return;
+      const [sx,sy,sw,sh,fcx,fy]=rect;
+      const sc=scBase*(4/baseScale);
+      const r=Math.max(2,sw*sc*0.44);
+      c.save();
+      if(active.facades){
+        clipBehindRoofs(c,active,k.x,k.y,r+4,r*2+(k.z||0)+6,6,k.hostId);
+      }
+      c.translate(k.x,k.y);
+      // Ground shadow shrinks softly as ball arcs into the air
+      const shScale=Math.max(0.5,1-(k.z||0)*0.032);
+      c.fillStyle="rgba(48,32,18,.26)";
+      c.beginPath();c.ellipse(0,0.8,r*shScale,r*0.36*shScale,0,0,Math.PI*2);c.fill();
+      c.translate(0,-(k.z||0)-r*0.7);
+      if(k.spin)c.rotate(k.spin);
+      c.scale(sc,sc);
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
+      c.drawImage(playImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+      c.restore();
+      return;
+    }
+    const kid=playMeta.kids?.[k.id];
+    const rect=kid?.[k.pose] || kid?.front;
+    if(!rect)return;
+    const [sx,sy,sw,sh,fcx,fy]=rect;
+    // Matches approved 17.2 world-px child proportion on parcel 14 (y ~ 945)
+    const sc=scBase*(4.5/baseScale);
+    c.save();
+    if(active.facades){
+      const extent=Math.max(fcx,sw-fcx,16)*sc+2;
+      const below=Math.max(4,(sh-fy)*sc+3,6*sc);
+      clipBehindRoofs(c,active,k.x,k.y,extent,fy*sc+6-(k.lift||0),below,k.hostId);
+    }
+    c.translate(k.x,k.y);
+    const shScale=Math.max(0.65,1-Math.abs(k.lift||0)*0.07);
+    const rx=Math.max(2.6,sw*sc*0.34)*shScale, ry=Math.max(1.2,sw*sc*0.13)*shScale;
+    c.fillStyle="rgba(56,34,18,.24)";
+    c.beginPath();c.ellipse(0,0.5,rx,ry,0,0,Math.PI*2);c.fill();
+    c.translate(0,k.lift||0);
+    c.scale((k.facing||1)*sc,sc);
+    if(k.moving){
+      c.rotate(Math.sin(k.phase||0)*0.055);
+    }
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
+    c.drawImage(playImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+    c.restore();
+  }
   // Night stars placed strictly on clear open sky (clear of mountains, L5 skyscrapers and the moon).
   const nightStars=[
     [28,24,1.1,.9],[64,52,.9,2.1],[96,18,1.25,3.4],[118,86,.85,1.5],[148,42,1.0,4.2],
@@ -2300,7 +2381,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors,playground){
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
@@ -2403,12 +2484,19 @@ const MestoKresba = (() => {
           actors.push({y:cr.y,kind:3,pose:cr});
         }
       }
+      if(playground && playground.length && playImg && playMeta){
+        for(const pk of playground){
+          if(view && (pk.x+24<view.left || pk.x-24>view.right || pk.y+12<view.top || pk.y-34>view.bottom))continue;
+          actors.push({y:pk.y,kind:4,pose:pk});
+        }
+      }
       actors.sort((a,b)=>a.y-b.y);
       for(const a of actors){
         if(a.kind===0)pedestrian(c,a.pose,m,active,view?.scale);
         else if(a.kind===1)drawResident(c,a.pose,active);
         else if(a.kind===2)drawAnimal(c,a.pose,active);
-        else drawCar(c,a.pose,active);
+        else if(a.kind===3)drawCar(c,a.pose,active);
+        else drawPlayItem(c,a.pose,active);
       }
 
       // 4. Phase 5: Live 2K animated cable car cabin along NW mountain track (lanovka)
@@ -2728,5 +2816,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,loadResidents,loadAnimals,loadCars,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
 })();
