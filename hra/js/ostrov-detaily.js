@@ -66,7 +66,7 @@ const MestoDetaily = (() => {
       [1855, 1408, "#f0b634", "#ffe070"],
     ];
     if ((active.harbourProgress || 0) >= 7) {
-      buoys.push([2415, 815, "#2f9c68", "#74f2b0"]);
+      buoys.push([2505, 765, "#2f9c68", "#74f2b0"]);
     }
     c.save();
     for (let i = 0; i < buoys.length; i++) {

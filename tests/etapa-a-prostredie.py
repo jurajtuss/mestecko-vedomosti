@@ -125,6 +125,7 @@ def run_browser(browser, name, base):
 
     # 2. Summer Day full71: env loaded, fountain animation + zero bleed, surf + boat + dolphin + clouds + tap safety
     ctx, p = open_page(browser, base, "2026-07-15T12:00:00Z", make_save("full71"), errors, vp=(1280, 720), dpr=1)
+    p.wait_for_function("() => aktivnyOstrov.metrics().currentBreakdown.some(i => i.name === 'atlas:prostredie-2k')", timeout=10000)
     m_day = p.evaluate("() => aktivnyOstrov.metrics()")
     names = [i["name"] for i in m_day["currentBreakdown"]]
     assert "atlas:prostredie-2k" in names, f"Missing atlas:prostredie-2k: {names}"
@@ -304,6 +305,54 @@ def run_browser(browser, name, base):
     assert 140 < night_chk["pathCenterX"] < 172, f"Moonlight path centroid off: {night_chk}"
     assert abs(night_chk["moonCenterX"] - night_chk["pathCenterX"]) <= 12, f"Moon & path misaligned: {night_chk}"
     assert night_chk["brightBlowout"] < 20, f"Night cloud white blowout detected: {night_chk}"
+
+    sea_chk = p_n.evaluate("""() => {
+      const snap = aktivnyOstrov.snapshot();
+      const cv = document.createElement('canvas');
+      cv.width = 2720; cv.height = 1530;
+      const g = cv.getContext('2d');
+      const view = { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 };
+      const model = {
+        scene: snap, night: true, nightFraction: 1, season: 'leto', phase: 'noc',
+        options: { items: { balon: false, raketa: false, plaz: false, lanovka: false, fontana: false, noc: false }, stages: {} },
+        parks: {}, levels: {}, harbourProgress: 12, drawnItems: [], facades: new Map(),
+      };
+      const grab = (x, y, w, h) => new Uint8ClampedArray(g.getImageData(x, y, w, h).data);
+      const diffBuf = (a, b) => {
+        let m = 0;
+        for (let i = 0; i < a.length; i += 4) {
+          const d = Math.max(Math.abs(a[i]-b[i]), Math.abs(a[i+1]-b[i+1]), Math.abs(a[i+2]-b[i+2]));
+          if (d > m) m = d;
+        }
+        return m;
+      };
+      g.clearRect(0, 0, 2720, 1530); g.drawImage(snap, 0, 0);
+      const baseSky = grab(700, 260, 1280, 200);
+      const baseCape = grab(2550, 520, 75, 105);
+      const baseNE = grab(2100, 270, 470, 105);
+      const baseEast = grab(2585, 650, 125, 270);
+      let skylineLeak = 0, capeLeak = 0, neBoatDiff = 0, eastBoatDiff = 0;
+      const prevOverride = typeof MestoPocasie !== 'undefined';
+      if (prevOverride) MestoPocasie.setOverride('slnecno');
+      try {
+        for (const t of [0, 6, 12, 18, 24, 30, 36, 42]) {
+          g.clearRect(0, 0, 2720, 1530); g.drawImage(snap, 0, 0);
+          MestoKresba.draw(g, model, t, false, null, 1, null, view, [], [], [], [], [], []);
+          skylineLeak = Math.max(skylineLeak, diffBuf(baseSky, grab(700, 260, 1280, 200)));
+          capeLeak = Math.max(capeLeak, diffBuf(baseCape, grab(2550, 520, 75, 105)));
+          neBoatDiff = Math.max(neBoatDiff, diffBuf(baseNE, grab(2100, 270, 470, 105)));
+          eastBoatDiff = Math.max(eastBoatDiff, diffBuf(baseEast, grab(2585, 650, 125, 270)));
+        }
+      } finally {
+        if (prevOverride) MestoPocasie.setOverride(null);
+        cv.width = 1; cv.height = 1;
+      }
+      return { skylineLeak, capeLeak, neBoatDiff, eastBoatDiff };
+    }""")
+    assert sea_chk["skylineLeak"] == 0, f"Sea element leaked into northern skyline: {sea_chk}"
+    assert sea_chk["capeLeak"] == 0, f"Sea element leaked onto east cliff cape: {sea_chk}"
+    assert sea_chk["neBoatDiff"] > 30, f"NE sailboat missing: {sea_chk}"
+    assert sea_chk["eastBoatDiff"] > 30, f"East fishing boat missing: {sea_chk}"
     ctx_n.close()
 
     # Open Shop on a CLEAN Winter Night full71 mobile tab (390x844 DPR 2) so pixel reads never trigger GC during FPS measurement
@@ -359,7 +408,7 @@ def run_browser(browser, name, base):
 
     assert not errors, f"{name} errors: {errors}"
     print(
-        f"  [{name}] PASS: fnt={fnt}, env={env_chk}, night={night_chk}, "
+        f"  [{name}] PASS: fnt={fnt}, env={env_chk}, night={night_chk}, sea={sea_chk}, "
         f"Z08={z08['fps']} FPS / cur={z08['curMiB']} / peak={z08['peakMiB']} MiB (<95), "
         f"rmDiff={rm_diff}, houseOpen={house_open}, errors=0",
         flush=True,
