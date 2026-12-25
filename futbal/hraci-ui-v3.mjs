@@ -11,12 +11,24 @@ const STR={
  hi:['खिलाड़ी',null,null,'स्थान','कीमत','सभी कीमतें','गोलकीपर','रक्षक','मध्य खिलाड़ी','हमलावर','सहनशक्ति','पास','शॉट','प्रतिक्रिया','खरीदें','खरीद की पुष्टि','रद्द करें','टीम में',null,null,'वापस','टीम की रचना','रक्षा','संतुलन','आक्रमण','स्थानापन्न','इस रचना के लिए पर्याप्त खिलाड़ी नहीं हैं।','इस फ़िल्टर में कोई खिलाड़ी नहीं है।',null]
 };
 const SHAPE_KEYS=Object.keys(SHAPES);
+const STAT_SHORT={
+ sk:['Výd','Pri','Str','Ref'],
+ en:['Sta','Pas','Sht','Ref'],
+ de:['Aus','Päs','Sch','Ref'],
+ ru:['Вын','Пас','Удр','Реф'],
+ 'zh-Hans':['耐','传','射','反'],
+ ja:['持','パ','シ','反'],
+ hi:['सह','पा','शॉ','प्र']
+};
 export function mountClubUI(locale,club){
- const C=coach(locale), L=STR[locale], $=id=>document.getElementById(id), moneyText=NATIVE_UI[locale];
+ const C=coach(locale), L=STR[locale], S=STAT_SHORT[locale], $=id=>document.getElementById(id), moneyText=NATIVE_UI[locale];
  const button=$('team-players'), dialog=$('players-shop'), deck=$('players-cards'), msg=$('players-status');
  const byRole=$('players-position'), byPrice=$('players-price'), confirmBox=$('players-confirm'), lineup=$('team-lineup');
  const f=$('team-formation'), format=new Intl.NumberFormat(locale);
  const role=key=>L[6+ROLES.indexOf(key)];
+ const optionLabel=p=>p.role==='keeper'
+  ? `${p.name} · ${S[3]} ${p.reflex} · ${S[0]} ${p.stamina} · ${S[1]} ${p.passing} · ${S[2]} ${p.shot}`
+  : `${p.name} · ${S[0]} ${p.stamina} · ${S[1]} ${p.passing} · ${S[2]} ${p.shot}`;
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
  const opt=(value,text)=>{const n=el('option',text);n.value=value;return n;};
  const btn=(text,action)=>{const b=el('button',text);b.type='button';b.onclick=action;return b;};
@@ -51,9 +63,21 @@ export function mountClubUI(locale,club){
   slots(formation).forEach(({role:r,bench},i)=>{
    const label=el('label'),select=el('select');
    const text=el('span',(bench?L[25]+' · ':'')+role(r));
-   select.append(...pool.filter(p=>p.role===r).map(p=>opt(p.id,p.name)));select.value=plan[i];
+   select.append(...pool.filter(p=>p.role===r).map(p=>opt(p.id,optionLabel(p))));select.value=plan[i];
    select.addEventListener('change',()=>{const p=changeSlot(pool,formation,plan,i,select.value);if(p)plan=p;redrawLineup();},{once:true});
-   label.append(text,portrait(document,plan[i],r),select);lineup.append(label);
+   label.append(text,portrait(document,plan[i],r),select);
+   const chosen=pool.find(p=>p.id===plan[i]);
+   if(chosen){
+    const stats=el('dl');stats.className='slot-stats';
+    const order=r==='keeper'?[['reflex',13],['stamina',10],['passing',11],['shot',12]]:[['stamina',10],['passing',11],['shot',12]];
+    for(const [key,labelIdx] of order){
+     const value=el('dd',chosen[key]+' / 5'),bar=el('i');
+     bar.setAttribute('aria-hidden','true');bar.style.setProperty('--value',(100*chosen[key]/5)+'%');
+     value.prepend(bar);stats.append(el('dt',L[labelIdx]),value);
+    }
+    label.append(stats);
+   }
+   lineup.append(label);
   });
  }
  function prefill(prefs=null){

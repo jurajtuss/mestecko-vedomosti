@@ -144,7 +144,7 @@ def run_browser(browser, name, base):
       const bBfly = grab(1435, 800, 65, 50);
       const bBuoy = grab(842, 1396, 38, 34);
       const bGull = grab(2140, 590, 210, 70);
-      const bSmoke = grab(1380, 578, 48, 38);
+      const bSmoke = grab(1345, 560, 48, 40);
       const bFfly = grab(560, 1110, 95, 55);
 
       drawD(baseModel, 2.1, wSun);
@@ -153,20 +153,31 @@ def run_browser(browser, name, base):
       const butterflyDiff = diffBuf(bBfly, grab(1435, 800, 65, 50));
       const buoyDiff = diffBuf(bBuoy, grab(842, 1396, 38, 34));
       const gullDiff = diffBuf(bGull, grab(2140, 590, 210, 70));
-      const summerNoonSmokeDiff = diffBuf(bSmoke, grab(1380, 578, 48, 38));
+      const summerNoonSmokeDiff = diffBuf(bSmoke, grab(1345, 560, 48, 40));
 
       drawD(baseModel, 8.0, wSun);
       const formulaDiff = diffBuf(aForm, grab(415, 675, 285, 125));
 
       const mWin = { ...baseModel, season: 'zima' };
       drawD(mWin, 1.8, { sunny: 0.5, cloudy: 0.5, rain: 0, snow: 0.8, fog: 0, rainbow: 0, windX: 0.24 });
-      const winterSmokeDiff = diffBuf(bSmoke, grab(1380, 578, 48, 38));
+      const winterSmokeDiff = diffBuf(bSmoke, grab(1345, 560, 48, 40));
       const winterButterflyDiff = diffBuf(bBfly, grab(1435, 800, 65, 50));
 
       const mNight = { ...baseModel, night: true, nightFraction: 1, phase: 'noc' };
       drawD(mNight, 1.8, wSun);
       const fireflyDiff = diffBuf(bFfly, grab(560, 1110, 95, 55));
-      const nightSmokeDiff = diffBuf(bSmoke, grab(1380, 578, 48, 38));
+      const nightSmokeDiff = diffBuf(bSmoke, grab(1345, 560, 48, 40));
+
+      // Verify L5 houses without chimneys emit ZERO smoke in Winter
+      g.clearRect(0, 0, 2720, 1530); g.drawImage(snap, 0, 0);
+      const bL5_15 = grab(1190, 825, 140, 90);
+      const bL5_17 = grab(830, 875, 140, 90);
+      const mWinL5 = { ...baseModel, season: 'zima', levels: { STD: 5, TR: 5, '06': 5, '15': 5, '17': 5 } };
+      drawD(mWinL5, 1.8, { sunny: 0.5, cloudy: 0.5, rain: 0, snow: 0.8, fog: 0, rainbow: 0, windX: 0.24 });
+      const l5NoChimneySmokeDiff = Math.max(
+        diffBuf(bL5_15, grab(1190, 825, 140, 90)),
+        diffBuf(bL5_17, grab(830, 875, 140, 90)),
+      );
 
       const mWinNight = { ...baseModel, season: 'zima', night: true, nightFraction: 1, phase: 'noc' };
       drawD(mWinNight, 1.8, { sunny: 0, cloudy: 0.5, rain: 0, snow: 0.8, fog: 0, rainbow: 0, windX: 0.24 });
@@ -184,7 +195,7 @@ def run_browser(browser, name, base):
         windOk: windRain > windSun * 1.6,
         flagDiff, formulaDiff, butterflyDiff, buoyDiff, gullDiff,
         summerNoonSmokeDiff, winterSmokeDiff, winterButterflyDiff,
-        fireflyDiff, winterNightFireflyDiff, nightSmokeDiff, meteorDiff,
+        fireflyDiff, winterNightFireflyDiff, nightSmokeDiff, l5NoChimneySmokeDiff, meteorDiff,
       };
     }""")
     assert chk["windOk"], chk
@@ -199,6 +210,7 @@ def run_browser(browser, name, base):
     assert chk["fireflyDiff"] > 25, chk
     assert chk["winterNightFireflyDiff"] == 0, chk
     assert chk["nightSmokeDiff"] > 15, chk
+    assert chk["l5NoChimneySmokeDiff"] == 0, chk
     assert chk["meteorDiff"] > 35, chk
     ctx.close()
 

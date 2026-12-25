@@ -107,4 +107,36 @@ for(let i=1;i<=200;i++){
   assert.equal(s.elapsedMs,120000);assert.equal(s.half,2);
 }
 assert.ok(Object.values(counts).every(v=>v>0));
-console.log('PASS 200 matches, all restart branches, original questions, substitutes and legacy choices',counts);
+// Track match-level tactical stats cleanly (without counting alternate probe branches in prompt totals)
+const tactics={passes:0,completed:0,defenderOpenPlayShots:0,defenderOppHalfHolds:0,prompts:0,minPrompts:Infinity};
+for(let i=1;i<=200;i++){
+  const seed=Math.imul(i,2654435761)>>>0;
+  const feed=feedFromPack(chooseQuestionPack(bank,seed),prepareFeed);
+  let s=createMatch({roundId:'tactic',seed,grade:7,locale:'sk',stadiumLevel:1+(i-1)%5,home,away},feed);
+  let mp=0;
+  while(s.phase!=='finished'){
+    const cmd=s.phase==='play'?{type:'advance',ms:1000}
+      :s.phase==='choice'?{type:'choose',option:s.pending.options[0].id}
+      :s.phase==='question'?{type:'answer',index:s.pending.question.correctIndex}
+      :{type:'continue'};
+    const u=dispatch(s,{roundId:s.roundId,revision:s.revision,promptId:s.pending?.id,...cmd},feed);
+    assert.equal(u.reason,null);
+    for(const e of u.events){
+      if(e.type==='pass'){tactics.passes++;if(e.completed)tactics.completed++;}
+      if(e.type==='shot'&&e.method==='openPlay'&&e.side==='home'&&u.state.teams.home.on.find(p=>p.id===e.shooter)?.role==='defense')tactics.defenderOpenPlayShots++;
+      if(e.type==='prompt'){tactics.prompts++;mp++;}
+    }
+    if(cmd.type==='advance'&&u.state.phase==='play'&&u.state.ball.side==='home'&&u.state.ball.holder&&u.state.ball.x>0){
+      if(u.state.teams.home.on.find(p=>p.id===u.state.ball.holder)?.role==='defense')tactics.defenderOppHalfHolds++;
+    }
+    s=u.state;
+  }
+  tactics.minPrompts=Math.min(tactics.minPrompts,mp);
+}
+const passPct=tactics.completed/tactics.passes, avgPrompts=tactics.prompts/200;
+assert.equal(tactics.defenderOpenPlayShots,0,`defender shots: ${tactics.defenderOpenPlayShots}`);
+assert.equal(tactics.defenderOppHalfHolds,0,`defender opp half holds: ${tactics.defenderOppHalfHolds}`);
+assert.ok(passPct>=0.72,`pass completion ${passPct}`);
+assert.ok(avgPrompts>=6.5,`avg prompts ${avgPrompts}`);
+assert.ok(tactics.minPrompts>=2,`min prompts ${tactics.minPrompts}`);
+console.log('PASS 200 matches, all restart branches, original questions, substitutes and legacy choices',counts,{passPct:(passPct*100).toFixed(1)+'%',avgPrompts:avgPrompts.toFixed(2),minPrompts:tactics.minPrompts,defenderOpenPlayShots:tactics.defenderOpenPlayShots,defenderOppHalfHolds:tactics.defenderOppHalfHolds});

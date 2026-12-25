@@ -114,10 +114,14 @@ body{background:linear-gradient(135deg,#ebe9d8,#fff9ea 46%,#dce8df)}
 .formation-pitch i{width:4px;height:4px}
 .missing{color:#86422c;font-size:.72rem;line-height:1.12}
 .portrait{width:38px;height:38px;border-radius:50%;flex:none}
-#team-lineup label{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:1px 3px}
+#team-lineup label{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:2px 4px;background:#fffdf6;border:1px solid var(--line);border-radius:8px;padding:5px 6px}
 #team-lineup label>span{grid-column:1/-1;font-size:.82rem;overflow-wrap:anywhere}
 #team-lineup .portrait{width:32px;height:32px}
 #team-lineup select{min-width:0;padding:3px;font-weight:600;min-height:44px}
+.slot-stats{grid-column:1/-1;margin:3px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;font-size:.74rem;line-height:1.15}
+.slot-stats dt{color:#365246;overflow-wrap:anywhere}
+.slot-stats dd{margin:0;display:flex;align-items:center;gap:4px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot-stats dd i{display:block;width:clamp(22px,6vw,44px);height:6px;border-radius:4px;background:linear-gradient(to right,#298565 var(--value),#e3e5d6 var(--value))}
 .team-kits label{flex-wrap:wrap}
 .team-kits label:has(input:checked){background:#e2eedf}
 .team-setup #team-start{box-shadow:0 3px 12px #203c3350;background:#175b49;z-index:2}
@@ -150,6 +154,6 @@ body{background:linear-gradient(135deg,#ebe9d8,#fff9ea 46%,#dce8df)}
 .club-cards dd{display:flex;align-items:center;gap:4px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .club-cards dd i{display:block;width:clamp(22px,7vw,50px);height:7px;border-radius:4px;background:linear-gradient(to right,#298565 var(--value),#e3e5d6 var(--value))}
 .club-cards :is(button,small){margin-top:auto;text-align:center}
-@media(max-width:365px){.club-cards dd i{display:none}.team-sw svg{width:20px}.club-cards article{padding:6px}.card-head .portrait{width:33px;height:33px}}
+@media(max-width:365px){.club-cards dd i,.slot-stats dd i{display:none}.slot-stats{font-size:.7rem}#team-lineup label{padding:4px}.team-sw svg{width:20px}.club-cards article{padding:6px}.card-head .portrait{width:33px;height:33px}}
 @media(min-width:650px){.team-setup form{grid-template-columns:1fr 1fr}.team-setup{max-width:850px}#team-lineup{grid-column:1;grid-row:2/5}#team-start{grid-column:2;align-self:end}.team-setup fieldset:first-child{grid-column:1/-1}}
-@media(orientation:landscape) and (max-height:420px){.team-setup{grid-template-columns:auto 1fr}.team-setup form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#team-lineup{grid-row:1/6;grid-column:1}.team-setup fieldset:first-child{grid-column:2}.team-setup #team-start{grid-row:4}.team-setup form{gap:4px 8px}.team-setup .team-formations button{min-height:60px;padding-block:2px}.team-setup fieldset{padding:1px 3px}.team-setup{gap:3px;padding-block:4px}.team-setup .team-kits label{padding-block:1px;min-height:39px}.team-setup .formation-pitch{height:22px}.team-formations button{font-size:.78rem}}
+@media(orientation:landscape) and (max-height:420px){.team-setup{grid-template-columns:auto 1fr}.team-setup form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#team-lineup{grid-row:1/6;grid-column:1}.team-setup fieldset:first-child{grid-column:2}.team-setup #team-start{grid-row:4}.team-setup form{gap:4px 8px}.team-setup .team-formations button{min-height:60px;padding-block:2px}.team-setup fieldset{padding:1px 3px}.team-setup{gap:3px;padding-block:4px}.team-setup .team-kits label{padding-block:1px;min-height:39px}.team-setup .formation-pitch{height:22px}.team-formations button{font-size:.78rem}#team-lineup label{padding:4px}.slot-stats{font-size:.7rem}.slot-stats dd i{display:none}}

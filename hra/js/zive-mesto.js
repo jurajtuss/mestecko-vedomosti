@@ -120,7 +120,6 @@ const MestoKresba = (() => {
       return false;
     }
   }
-  let rim, rimCell, rimOutfit;
   function walkerFrame(i){
     const half=Boolean(images[0]?.half2k);
     const cw=half?60:120, ch=half?78:156;
@@ -140,24 +139,6 @@ const MestoKresba = (() => {
       frameCache.set(i,canvas);
     }
     return frameCache.get(i);
-  }
-  // A single, reusable silhouette of the equipped frame. Keep the original
-  // alpha intact for touches, including between the arm and body when waving.
-  function walkerRim(image,cell){
-    if(!rim){
-      rim=document.createElement("canvas");
-      rim.width=image.width;rim.height=image.height;
-    }
-    if(rimCell!==cell || rimOutfit!==outfit){
-      const ctx=rim.getContext("2d");
-      ctx.globalCompositeOperation="copy";
-      ctx.drawImage(image,0,0);
-      ctx.globalCompositeOperation="source-in";
-      ctx.fillStyle="#fff6c9";
-      ctx.fillRect(0,0,rim.width,rim.height);
-      rimCell=cell;rimOutfit=outfit;
-    }
-    return rim;
   }
   let residentsImg=null,residentsMeta=null,residentsPromise=null;
   function loadResidents(){
@@ -331,7 +312,7 @@ const MestoKresba = (() => {
       bytes+=dm.bytes;
       for(const entry of dm.list)list.push(entry);
     }
-    let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
+    let fcBytes=grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
     if(fcBytes){
@@ -1713,17 +1694,12 @@ const MestoKresba = (() => {
       if(half){
         if(small>0){
           c.save();
-          c.globalAlpha*=small;
+          c.globalAlpha*=small*(active.night?0.50:0.85);
           c.beginPath();c.ellipse(0,0,rx,rx*.40,0,0,2*Math.PI);
           c.strokeStyle="#153f41";c.lineWidth=2.4/px;c.stroke();
           c.strokeStyle="#ffed9f";c.lineWidth=1.15/px;c.stroke();
           c.restore();
         }
-        const light=walkerRim(image,pose.cell),d=Math.min(7,(.55+.58*small)/px);
-        c.save();c.globalAlpha*=.38+.52*small;
-        c.drawImage(light,-w/2-d,-h);c.drawImage(light,-w/2+d,-h);
-        c.drawImage(light,-w/2,-h-d);c.drawImage(light,-w/2,-h+d);
-        c.restore();
       }
       c.drawImage(image,-w/2,-h);
       if(hasUmbrella){
@@ -2785,33 +2761,39 @@ const MestoKresba = (() => {
 
       // 5. Phase 5: Garden fountain spray is rendered by MestoProstredie.drawUnderActors
 
-      // 5b. Phase 7 + Etapa C: Soft rising chimney & dome steam wisps on built factories (F1-F4) synced to unified wind
+      // 5b. Phase 7 + Etapa C: Soft rising chimney steam wisps on built factories (F1-F4) with exact per-level painted chimneys
       const wind=typeof MestoDetaily!=="undefined" ? MestoDetaily.wind(time,weather) : {x:0.18};
       const windShift=wind.x*42;
       if(!reducedMotion && active.facades){
         const activeSet=new Set(active.options?.factoryActive || []);
-        const stacks=[
-          ["F1",0.87,0.08,"255,246,236"],["F1",0.79,0.11,"255,246,236"],
-          ["F2",0.50,0.08,"250,248,255"],["F3",0.50,0.10,"244,250,255"],
-          ["F4",0.44,0.12,"216,246,255"]
-        ];
+        const FACTORY_CHIMNEYS={
+          F1:{rgb:"255,246,236",levels:{1:[[0.62,0.08]],2:[[0.74,0.10]],3:[[0.33,0.15],[0.79,0.19]],4:[[0.33,0.12],[0.76,0.13]],5:[[0.79,0.12],[0.85,0.17]]}},
+          F2:{rgb:"250,248,255",levels:{1:[[0.14,0.04]],2:[[0.46,0.06],[0.78,0.15]]}},
+          F3:{rgb:"244,250,255",levels:{3:[[0.18,0.15],[0.73,0.09]]}},
+          F4:{rgb:"216,246,255",levels:{1:[[0.62,0.09]],3:[[0.72,0.11]]}},
+        };
         c.save();
-        for(let sIdx=0;sIdx<stacks.length;sIdx++){
-          const [fid,rx,ry,rgb]=stacks[sIdx];
-          if(!active.levels?.[fid])continue;
+        let sIdx=0;
+        for(const [fid,cfg] of Object.entries(FACTORY_CHIMNEYS)){
+          const lv=active.levels?.[fid] || 0;
+          const pts=cfg.levels[lv];
+          if(!pts)continue;
           const it=active.facades.get(fid);
           if(!it)continue;
-          const sx=it.x+it.w*rx, sy=it.y+it.h*ry;
           const busy=activeSet.has(fid);
           const count=busy?4:3;
           const spd=busy?0.46:0.32;
-          for(let i=0;i<count;i++){
-            const ph=(time*spd+i/count+sIdx*0.17)%1;
-            const al=Math.sin(ph*Math.PI)*(busy?(night?0.22:0.38):(night?0.13:0.25));
-            c.fillStyle=`rgba(${rgb},${al.toFixed(3)})`;
-            c.beginPath();
-            c.arc(sx+ph*(10+windShift)+Math.sin(time*1.3+i+sIdx)*3,sy-ph*28,3.2+ph*7.8,0,Math.PI*2);
-            c.fill();
+          for(const [rx,ry] of pts){
+            const sx=it.x+it.w*rx, sy=it.y+it.h*ry;
+            for(let i=0;i<count;i++){
+              const ph=(time*spd+i/count+sIdx*0.17)%1;
+              const al=Math.sin(ph*Math.PI)*(busy?(night?0.22:0.38):(night?0.13:0.25));
+              c.fillStyle=`rgba(${cfg.rgb},${al.toFixed(3)})`;
+              c.beginPath();
+              c.arc(sx+ph*(10+windShift)+Math.sin(time*1.3+i+sIdx)*3,sy-ph*28,3.2+ph*7.8,0,Math.PI*2);
+              c.fill();
+            }
+            sIdx++;
           }
         }
         c.restore();
@@ -2832,7 +2814,7 @@ const MestoKresba = (() => {
         }
         c.restore();
         if(!reducedMotion){
-          const fx=pr.x+pr.w*0.72, fy=pr.y+pr.h*0.33;
+          const fx=pr.x+pr.w*0.888, fy=pr.y+pr.h*0.385;
           c.save();
           for(let i=0;i<3;i++){
             const ph=(time*0.34+i/3)%1;

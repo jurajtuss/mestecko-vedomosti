@@ -30,7 +30,7 @@ function complete(rows,map){
  for(const q of rows)assert.ok(map?.[q.id]?.trim()&&!/NaN|undefined|Infinity/.test(map[q.id]),q.id);
 }
 for(const cell in JSON.parse(read('hra/garaz-kos/index.json')).cells){
- const [locale,g]=cell.split('/'),grade=+g,seed=672933825;
+ const [locale,g]=cell.split('/'),grade=+g,seed=2286268048;
  const cfg=config(locale,grade),bank=await loader.prepare(cfg);
  globalThis.fetch=offline;
  const raw=createFootballFeed({locale,grade},prepareFeed);

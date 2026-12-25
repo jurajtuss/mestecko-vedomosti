@@ -20,14 +20,17 @@ def capture(p, name):
         p.screenshot(path=str(Path(shots) / (name+'.jpg')), type='jpeg', quality=94)
 
 
-def scenario(b, level, w, h, night=False, seed=672933825, reduced=False):
+def scenario(b, level, w, h, night=False, seed=2286268048, reduced=False):
     errors = []
-    p = helpers.page(helpers.ctx(b, w, h, reduced), errors)
+    c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, has_touch=True,
+                      timezone_id="America/New_York", reduced_motion="reduce" if reduced else "no-preference",
+                      service_workers="block")
+    p = helpers.page(c, errors)
     p.route("https://**/*", lambda route: route.fulfill(body="", content_type="application/javascript"))
     p.set_default_timeout(60000)
     assert helpers.profile(p, level=5, grade=7, night=night)['ok']
     p.goto(helpers.BASE+'hra/index.html')
-    p.wait_for_selector('[data-game=STD]')
+    p.wait_for_selector('[data-pata-tab="minihry"]')
     p.evaluate("""l=>{
       const s=K5Save.raw();s.priebeh.mince=1556;
       s.priebeh.vystavba.levels.STD=l;
@@ -56,13 +59,13 @@ def scenario(b, level, w, h, night=False, seed=672933825, reduced=False):
         };
         paint(initialView,[]);''')])
     p.reload()
-    p.wait_for_selector('[data-game=STD]')
+    p.wait_for_selector('[data-pata-tab="minihry"]')
     return p, errors
 
 
 def enter(p, direct=False):
+    p.wait_for_function('window.aktivnyOstrov?.snapshot()?.width>0', polling=40)
     if direct:
-        p.wait_for_function('window.aktivnyOstrov?.snapshot()?.width>0')
         xy = p.evaluate("""()=>{
           const {rect,cw,ch,s,x,y}=aktivnyOstrov.geometry(),l=K5Save.raw().priebeh.vystavba.levels.STD;
           const part=MESTO_DATA.parts['STD/'+l+'/body'];
@@ -70,6 +73,9 @@ def enter(p, direct=False):
         }""")
         p.touchscreen.tap(*xy)
     else:
+        tab = p.locator('[data-pata-tab="minihry"]')
+        if tab.is_visible() and tab.get_attribute('aria-selected') != 'true':
+            tab.tap()
         p.locator('[data-game=STD]').tap()
     f = p.wait_for_selector('iframe[src*="futbal/index"]').content_frame()
     f.wait_for_selector('#team-setup:not([hidden])')
@@ -91,7 +97,7 @@ def at(f, ms):
 
 def start(f, resume=False):
     f.locator('#team-resume' if resume else '#team-start').tap()
-    f.wait_for_function("window.viewAt && document.querySelector('#pitch:not([hidden])')")
+    f.wait_for_function("window.viewAt && document.querySelector('#pitch:not([hidden])')", polling=40)
 
 
 def action(f, index):
@@ -159,7 +165,7 @@ def penalty(b, correct):
     assert state(p)['elapsedMs']==5000
     assert state(p)['phase']=='feedback'
     action(f, 0)
-    f.wait_for_function("document.querySelector('#football').dataset.phase==='play'")
+    f.wait_for_function("document.querySelector('#football').dataset.phase==='play'", polling=40)
     for t in (400,840,1360,1370,1550,1840):
         v = at(f, t)
         expected = correct and abs(v['x']) >= 19.1
@@ -190,11 +196,37 @@ def club(b):
         f.locator('#players-price').select_option(value="300")
         f.locator('#players-cards button').first.tap()
         f.locator('#players-confirm button').first.tap()
-        p.wait_for_function('m=>K5Save.raw().priebeh.mince===m', arg=1556-300*count)
+        p.wait_for_function('m=>K5Save.raw().priebeh.mince===m', arg=1556-300*count, polling=40)
         f.locator('#players-close').tap()
-        f.wait_for_function('i=>!document.querySelectorAll("#team-formation button")[i].disabled', arg=count)
+        f.wait_for_function('i=>!document.querySelectorAll("#team-formation button")[i].disabled', arg=count, polling=40)
         assert option.is_enabled()
     f.locator('[data-formation="1-2-1"]').tap()
+    # Verify all 7 lineup cards render .slot-stats with numeric ratings, options show stats, and changing a select updates .slot-stats
+    lineup_chk = f.evaluate("""()=>{
+      const labels = [...document.querySelectorAll('#team-lineup label')];
+      if (labels.length !== 7) return { ok: false, count: labels.length };
+      for (const lbl of labels) {
+        const dl = lbl.querySelector('.slot-stats');
+        if (!dl || !dl.textContent.includes('/ 5')) return { ok: false, reason: 'missing slot-stats' };
+        const opts = [...lbl.querySelectorAll('select option')];
+        if (!opts.length || !opts.every(o => o.textContent.includes('·'))) return { ok: false, reason: 'missing option stats' };
+      }
+      return { ok: true, count: labels.length, midBefore: labels[2].querySelector('.slot-stats').textContent };
+    }""")
+    assert lineup_chk['ok'], lineup_chk
+    # Swap midfielder slot 2 to another midfielder and verify .slot-stats updates
+    swap_chk = f.evaluate("""()=>{
+      const sel = document.querySelectorAll('#team-lineup label select')[2];
+      const other = [...sel.options].find(o => o.value !== sel.value);
+      if (!other) return { ok: false, reason: 'no alternate mid' };
+      const oldVal = sel.value, oldText = document.querySelectorAll('#team-lineup label .slot-stats')[2].textContent;
+      sel.value = other.value;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const newVal = document.querySelectorAll('#team-lineup label select')[2].value;
+      const newText = document.querySelectorAll('#team-lineup label .slot-stats')[2].textContent;
+      return { ok: newVal === other.value && newVal !== oldVal && newText.includes('/ 5'), changedText: newText !== oldText };
+    }""")
+    assert swap_chk['ok'], swap_chk
     f.locator('[name=kit][value=purple]').check()
     start(f)
     g = at(f, 820)
@@ -211,12 +243,12 @@ def club(b):
     start(f, True)
     assert state(p)==s
     assert not errors, errors
-    print('club, map, night, resume OK', flush=True)
+    print('club, lineup stats, map, night, resume OK', flush=True)
     p.context.close()
 
 
 def subs(b):
-    p, errors = scenario(b, 5, 390, 844, seed=1444344041, reduced=True)
+    p, errors = scenario(b, 5, 390, 844, seed=1386682032, reduced=True)
     f = enter(p)
     start(f)
     assert not at(f, 50)['motion']

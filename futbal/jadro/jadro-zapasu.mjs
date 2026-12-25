@@ -1,7 +1,7 @@
 /* Čistá pracovná logika zápasu, bez časovačov, I/O a väzby na živú hru. */
 export const VERSION=1;
 export const PITCH=Object.freeze({length:38,width:22,goalWidth:3,goalHeight:2});
-const HALF=60_000, STEP=1_000, FULL=2*HALF, TIRED=620;
+const HALF=60_000, STEP=1_000, FULL=2*HALF, TIRED=460;
 const SIDES=['home','away'], ROLES=['keeper','defense','midfield','attack'];
 const SHAPES=new Set(['2-1-1','1-2-1','1-1-2']);
 const LANG=new Set(['sk','en','de','ru','zh-Hans','ja','hi']);
@@ -118,11 +118,13 @@ function substituteProposal(s) {
 }
 function offer(s,feed) {
   const r=s.restart;
+  if(!r)return;
   const homePenalty=r.side==='home'&&r.kind==='penalty';
-  if(!homePenalty&&s.lastPromptMs!==null&&s.elapsedMs-s.lastPromptMs<8_000)return;
+  if(!homePenalty&&s.lastPromptMs!==null&&s.elapsedMs-s.lastPromptMs<5_000)return;
   const local=homePenalty||(r.side==='home'&&r.kind==='freeKick');
-  // No substitution prompt around either team's shots/penalties: use a neutral stoppage.
-  const sub=r.kind==='throwIn'?substituteProposal(s):null;
+  // Allow substitutions on neutral stoppages (throw-ins, kickoffs, or opponent free kicks outside deep defence).
+  const neutralSub=r.kind==='throwIn'||r.kind==='kickoff'||(r.kind==='freeKick'&&r.side==='away'&&r.x>=-10);
+  const sub=!local&&neutralSub?substituteProposal(s):null;
   if(!local&&!sub)return;
   const unused=q=>q.grade===s.grade&&q.locale===s.locale&&!s.usedQuestions.includes(q.id);
   const primary=feed.items.filter(unused);
@@ -154,13 +156,74 @@ function stop(s,feed,kind,side,x,y,challenge=true) {
   event(s,'stoppage',{kind,side,at:[x,y]});
   if(challenge)offer(s,feed);
 }
-function select(s,side,x,exclude) {
+function pickWeighted(s,list,weights){
+  const total=weights.reduce((a,b)=>a+b,0);
+  if(total<=0)return list[0];
+  let draw=random(s)*total;
+  return list.find((_,i)=>(draw-=weights[i])<0)??list.at(-1);
+}
+function selectForZone(s,side,x,mode='control',exclude=null) {
   const t=s.teams[side], net=dir(side)*x;
   const list=t.on.filter(p=>p.role!=='keeper'&&p.id!==exclude);
-  const w=list.map(p=>p.role==='attack'?(net>6?4:2)+(side==='away'&&s.stadiumLevel===3?1:0)
-    :p.role==='defense'?(net>5?1:3):t.shape==='1-2-1'?4:3);
-  let draw=random(s)*w.reduce((a,b)=>a+b,0);
-  return list.find((_,i)=>(draw-=w[i])<0)??list.at(-1);
+  const w=list.map(p=>{
+    if(mode==='penalty'||mode==='attackFK'){
+      if(p.role==='attack')return 7+p.shot*0.5;
+      if(p.role==='midfield')return 2.5+p.passing*0.3;
+      return 0;
+    }
+    if(mode==='ownFK'){
+      if(p.role==='defense')return net<=-2?5.5:0;
+      if(p.role==='midfield')return 3.5;
+      return 0.4;
+    }
+    if(mode==='defend'){
+      if(net<-3)return p.role==='defense'?7.5:p.role==='midfield'?2.2:0;
+      if(net<0)return p.role==='defense'?5.5:p.role==='midfield'?4.5:0.4;
+      return p.role==='midfield'?4.5:p.role==='attack'?4.5:0;
+    }
+    if(mode==='throwIn'){
+      if(net<-1)return p.role==='defense'?5.5:p.role==='midfield'?3:0;
+      if(net<6)return p.role==='midfield'?5:p.role==='attack'?3:0;
+      return p.role==='attack'?5.5:p.role==='midfield'?3.5:0;
+    }
+    if(net<-1)return p.role==='defense'?5:p.role==='midfield'?3:0.4;
+    if(net<6)return p.role==='midfield'?5:p.role==='attack'?3:0;
+    return p.role==='attack'?6:p.role==='midfield'?3:0;
+  });
+  return pickWeighted(s,list,w);
+}
+function pickReceiver(s,side,passer,method) {
+  const t=s.teams[side], net=dir(side)*s.ball.x;
+  const list=t.on.filter(p=>p.role!=='keeper'&&p.id!==passer.id);
+  const w=list.map(p=>{
+    if(method==='cross')return p.role==='attack'?7:p.role==='midfield'?2:0;
+    if(method==='long')return p.role==='attack'?6:p.role==='midfield'?3:0;
+    if(method==='short'){
+      if(net<=-5.0)return p.role==='defense'?3.5:p.role==='midfield'?5:0.4;
+      return p.role==='midfield'?5.5:p.role==='attack'?2.5:0;
+    }
+    if(passer.role==='keeper')return p.role==='defense'?6.5:p.role==='midfield'?2.5:0.2;
+    if(passer.role==='defense'){
+      if(p.role==='defense')return net<-3.5?3.2:1.0;
+      if(p.role==='midfield')return 5.5;
+      return net>-7?2.0:0.8;
+    }
+    if(passer.role==='midfield'){
+      if(p.role==='attack')return net>-1?6.0:3.5;
+      if(p.role==='midfield')return 4.5;
+      return net<2.5?1.5:0;
+    }
+    if(p.role==='attack')return 6.0;
+    if(p.role==='midfield')return 5.0;
+    return 0;
+  });
+  return pickWeighted(s,list,w);
+}
+function receiverLaneZ(team,side,receiver) {
+  const d=dir(side);
+  const same=team.on.filter(p=>p.role===receiver.role);
+  if(same.length===2)return (same[0].id===receiver.id?-5.0:5.0)*d;
+  return (receiver.role==='attack'?-1.8:receiver.role==='defense'?1.5:0)*d;
 }
 function shot(s,side,p,method,boost=0) {
   const b=s.ball, k=keeper(s.teams[other(side)]), d=dir(side), x=b.x*d;
@@ -175,31 +238,61 @@ function shot(s,side,p,method,boost=0) {
   }
 }
 function pass(s,feed,side,p,method='openPlay',precise=false) {
-  const b=s.ball, d=dir(side), op=other(side), receiver=select(s,side,b.x,p.id);
+  const b=s.ball, d=dir(side), op=other(side), receiver=pickReceiver(s,side,p,method);
   const restart=method==='short'||method==='long';
-  const distance=method==='short'?3+random(s)*1.5:method==='long'?8+random(s)*4:
-    method==='cross'?7:method==='throwIn'?2.4:1.4+4*random(s)+(side==='away'&&s.stadiumLevel===3?1.2:0);
-  const x=clamp(b.x+d*distance,-17.9,17.9);
-  let y=method==='cross'?clamp(b.y*.25+(random(s)-.5)*3.2,-7,7)
-    :b.y+(random(s)-.5)*(side==='home'&&s.stadiumLevel===2?8.6:6.6);
-  if(method==='throwIn')y=clamp(y,-9.6,9.6);
-  if(restart)y=clamp(method==='short'?b.y*.85+(y-b.y)*.45:y*.62,-10.3,10.3);
-  const safety=method==='short' ? .10:method==='long'?-.10:0;
-  const kept=precise||random(s)<clamp(.54+safety+p.passing*.071-s.fatigue[side][p.id]*.00023,.34,.94);
+  const net=b.x*d;
+  let x,y;
+  if(restart){
+    const distance=method==='short'?3+random(s)*1.5:8+random(s)*4;
+    x=clamp(b.x+d*distance,-17.9,17.9);
+    const laneZ=receiverLaneZ(s.teams[side],side,receiver);
+    y=clamp(method==='short'?b.y*0.6+laneZ*0.4+(random(s)-.5)*2.4:laneZ+(random(s)-.5)*3.0,-10.3,10.3);
+  } else if(method==='cross'){
+    x=clamp(Math.max(net+4.5,11.5)+random(s)*3.0,9.0,16.5)*d;
+    y=clamp(b.y*.22+(random(s)-.5)*3.2,-6.2,6.2);
+  } else if(method==='throwIn'){
+    const dist=2.0+random(s)*2.5;
+    const tNet=receiver.role==='defense'?clamp(net+dist*0.5,-14,-1.5):clamp(net+dist,-14,15.5);
+    x=tNet*d;
+    y=clamp(b.y*0.55+(random(s)-.5)*3.0,-9.2,9.2);
+  } else {
+    let targetNet;
+    if(receiver.role==='defense'){
+      targetNet=p.role==='keeper'
+        ?clamp(-12.5+random(s)*5.5,-13.5,-5.5)
+        :clamp(net+(random(s)-0.35)*4.5,-13.5,-1.8);
+    } else if(receiver.role==='midfield'){
+      targetNet=p.role==='attack'
+        ?clamp(net-1.5-random(s)*3.0,0.5,9.5)
+        :clamp(Math.max(net+2.5,-4.5)+random(s)*4.5,-5.5,10.0);
+    } else {
+      targetNet=p.role==='attack'
+        ?clamp(net+1.0+random(s)*3.2,5.0,16.2)
+        :clamp(Math.max(net+3.5,4.5)+random(s)*5.0,4.0,16.0);
+    }
+    x=clamp(targetNet,-17.5,17.5)*d;
+    const laneZ=receiverLaneZ(s.teams[side],side,receiver);
+    const wideDrift=(random(s)-0.5)*(Math.abs(laneZ)>3.5?5.8:4.4);
+    y=laneZ+wideDrift;
+    if(Math.abs(y)>9.4&&random(s)<0.35)y=Math.sign(y)*11.1;
+  }
+  const safety=method==='short'?.10:method==='long'?-.08:0;
+  const kept=precise||random(s)<clamp(.74+safety+p.passing*.046-s.fatigue[side][p.id]*.00018,.54,.96);
   event(s,'pass',{side,from:[b.x,b.y],to:[x,clamp(y,-11,11)],passer:p.id,receiver:receiver.id,completed:kept&&Math.abs(y)<11,method});
   if(Math.abs(y)>=11){stop(s,feed,'throwIn',op,x,Math.sign(y)*11);return;}
   if(kept){
     put(s,side,receiver.id,x,y);
     if(precise&&method==='cross')s.effect={side,kind:'preparedCross',until:s.elapsedMs+2*STEP};
   } else {
-    const interceptor=select(s,op,x);
+    const interceptor=selectForZone(s,op,x,'defend');
     put(s,op,interceptor.id,x,y);event(s,'intercept',{side:op,player:interceptor.id,at:[x,y]});
   }
 }
 function resumePlay(s,feed,r,choice=null,correct=false) {
   const side=r.side, d=dir(side); s.restart=null;
   if(r.kind==='kickoff'){kickOff(s,side);return;}
-  const p=select(s,side,r.x);put(s,side,p.id,r.x,r.y);
+  const mode=r.kind==='penalty'?'penalty':r.kind==='throwIn'?'throwIn':(r.x*d<0?'ownFK':'attackFK');
+  const p=selectForZone(s,side,r.x,mode);put(s,side,p.id,r.x,r.y);
   if(r.kind==='penalty'){
     const k=keeper(s.teams[other(side)]);
     const scored=choice==='answerPenalty'?correct:random(s)<clamp(.65+p.shot*.04-k.reflex*.045,.47,.86);
@@ -214,30 +307,47 @@ function resumePlay(s,feed,r,choice=null,correct=false) {
 }
 function beat(s,feed) {
   tire(s);
-  if(s.restart){resumePlay(s,feed,s.restart);return;}
+  if(s.restart){
+    if(s.restart.kind==='kickoff'){
+      offer(s,feed);
+      if(s.phase!=='play')return;
+    }
+    resumePlay(s,feed,s.restart);return;
+  }
   if(s.effect&&s.effect.until<s.elapsedMs)s.effect=null;
   const b=s.ball, side=b.side, op=other(side), d=dir(side), x=b.x*d;
-  const p=s.teams[side].on.find(a=>a.id===b.holder)??select(s,side,b.x), defender=select(s,op,b.x);
+  const p=s.teams[side].on.find(a=>a.id===b.holder)??selectForZone(s,side,b.x), defender=selectForZone(s,op,b.x,'defend');
   const fx=s.effect, cross=fx?.side===side&&fx.kind==='preparedCross';
-  if(x>=8&&random(s)<(cross ? .79 : .45)){
+  const quiet=s.lastPromptMs===null?s.elapsedMs:(s.elapsedMs-s.lastPromptMs);
+  const homeDry=side==='home'&&p.role!=='keeper'&&quiet>=8_000;
+  const inBox=x>=11.5&&Math.abs(b.y)<=5.5;
+  if(p.role!=='keeper'&&inBox&&side==='home'&&!cross&&random(s)<(homeDry?.26:.14)){
+    event(s,'duel',{side,attacker:p.id,defender:defender.id,at:[b.x,b.y]});
+    event(s,'foul',{side:op,at:[b.x,b.y],inBox:true});
+    stop(s,feed,'penalty',side,d*14.5,0);return;
+  }
+  const canShoot=p.role!=='keeper'&&p.role!=='defense'&&(p.role==='attack'?x>=7.5:x>=10.5);
+  const shotProb=cross?.80:(x>=12.5?.52:.24);
+  if(canShoot&&random(s)<shotProb){
     if(cross)s.effect=null;
     shot(s,side,p,'openPlay',cross ? .12 : 0);return;
   }
-  if(random(s)<.37){
+  const duelRate=p.role==='keeper'?0:(homeDry?.50:(x>=5?.28:.18));
+  if(random(s)<duelRate){
     event(s,'duel',{side,attacker:p.id,defender:defender.id,at:[b.x,b.y]});
-    if(random(s)<.20){
-      const inBox=x>13&&Math.abs(b.y)<5;
+    const foulRate=side==='home'?(homeDry?.58:.38):.15;
+    if(random(s)<foulRate){
       event(s,'foul',{side:op,at:[b.x,b.y],inBox});
       stop(s,feed,inBox?'penalty':'freeKick',side,inBox ? d*14.5 : b.x,inBox ? 0 : b.y);return;
     }
     const fatigueEffect=(s.fatigue[side][p.id]-s.fatigue[op][defender.id])/2800;
     const fresh=fx?.side===op&&fx.kind==='freshDefense';
-    if(random(s)<clamp(.39+fatigueEffect+(s.teams[op].shape==='2-1-1' ? .045 : 0)+(fresh ? .15 : 0),.20,.74)){
+    if(random(s)<clamp(.34+fatigueEffect+(s.teams[op].shape==='2-1-1' ? .045 : 0)+(fresh ? .15 : 0),.18,.72)){
       if(fresh)s.effect=null;
       moveAfterTackle(s,op,defender,b);return;
     }
   }
-  if(fx?.side===side&&fx.kind==='freshAttack'&&x>=3){
+  if(fx?.side===side&&fx.kind==='freshAttack'&&x>=3&&p.role!=='defense'){
     s.effect=null;pass(s,feed,side,p,'cross',true);return;
   }
   pass(s,feed,side,p);

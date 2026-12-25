@@ -479,7 +479,7 @@ def football(b):
             assert code.count(before)==1
             code=code.replace(before,after)
         p.route('**/futbal/'+name+'*',lambda r:r.fulfill(content_type='application/javascript',body=code))
-    clock('vstup.mjs',[('seed=crypto.getRandomValues(new Uint32Array(1))[0]','seed=672933825')])
+    clock('vstup.mjs',[('seed=crypto.getRandomValues(new Uint32Array(1))[0]','seed=2286268048')])
     clock('host.mjs',[('function frame(now){','function frame(now){raf=0;return;'),
           ('OWNERS.set(root,api);','OWNERS.set(root,api);window.tick=ms=>commit({type:"advance",roundId:state.roundId,revision:state.revision,ms});')])
     f=fb['enter'](p)

@@ -1,11 +1,11 @@
-import {mountFootball} from './host.mjs?v=vlna4-b2';
+import {mountFootball} from './host.mjs?v=balik-kominy-futbal-20261225-1';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
 import {nativeFootball,FIREWORKS_COST} from './futbal-native.mjs?v=vlna4-b2';
 import {mountFireworksUI} from './ohnostroj-ui.mjs';
 import {NATIVE_UI} from './mince-texty.mjs?v=stadion-utes-1';
-import {mountClubUI} from './hraci-ui-v3.mjs?v=stadion-utes-1';
+import {mountClubUI} from './hraci-ui-v3.mjs?v=balik-kominy-futbal-20261225-1';
 const PROTO='mestecko-football-save-v7';
 const NS='mestecko-private-football-v2:'+new URL('.',location.href).pathname;
 const LOCK=NS+':writer';

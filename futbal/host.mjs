@@ -246,7 +246,7 @@ export async function mountFootball(input,root=document.getElementById('football
     stop(t.invalid,true);return api;
   }
   try{
-    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs?v=vlna1-20261221'),savedFeedBuilder(input)]);
+    const [logic,buildFeed]=await Promise.all([import('./jadro/jadro-zapasu.mjs?v=balik-kominy-futbal-20261225-1'),savedFeedBuilder(input)]);
     if(!active)return api;
     core=logic;feed=buildFeed(logic.prepareFeed);
     if(input.orderedQuestions===true)feed=Object.freeze({...feed,ordered:true});
@@ -263,7 +263,7 @@ export async function mountFootball(input,root=document.getElementById('football
   if(!await checkpoint(state)){fault();return api;}
   if(!active)return api;
   try{
-    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs?v=utes-1'),import('./vendor.js')]);
+    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs?v=balik-kominy-futbal-20261225-1'),import('./vendor.js')]);
     if(!active)return api;
     const initialView=core.viewMatch(state);tint(initialView);nodes.pitch.hidden=false;
     const candidate=await createScene({canvas:nodes.pitch,level:input.level,initialView,THREE,GLTFLoader,onError:fault,

@@ -288,19 +288,18 @@ const MestoDetaily = (() => {
     c.restore();
   }
 
-  // E. Cozy chimney smoke on built terracotta-roofed houses (ONLY winter / autumn / evening nf >= 0.35)
-  const EARLY_HOUSES = [
-    ["06", 0.64, 0.16],
-    ["01", 0.36, 0.18],
-    ["07", 0.66, 0.18],
-  ];
-  const VILLA_HOUSES = [
-    ["15", 0.62, 0.17],
-    ["17", 0.38, 0.18],
-    ["19", 0.64, 0.18],
-    ["21", 0.36, 0.17],
-    ["26", 0.62, 0.18],
-    ["28", 0.42, 0.19],
+  // E. Cozy chimney smoke on built terracotta-roofed houses with a painted chimney
+  // (exact per-level coordinates; ONLY winter / autumn / evening nf >= 0.35)
+  const RESIDENTIAL_CHIMNEYS = [
+    ["06", { 1: [0.47, 0.04], 2: [0.72, 0.03] }],
+    ["01", { 1: [0.31, 0.04], 2: [0.67, 0.12] }],
+    ["07", { 1: [0.66, 0.08], 2: [0.29, 0.08] }],
+    ["15", { 1: [0.36, 0.05], 2: [0.69, 0.04] }],
+    ["17", { 1: [0.58, 0.06], 3: [0.20, 0.10], 4: [0.19, 0.06] }],
+    ["19", { 1: [0.75, 0.07], 2: [0.17, 0.06], 3: [0.16, 0.03], 4: [0.45, 0.04] }],
+    ["21", { 1: [0.76, 0.05] }],
+    ["26", { 1: [0.71, 0.04], 2: [0.44, 0.04] }],
+    ["28", { 1: [0.71, 0.06] }],
   ];
 
   function drawChimneySmoke(c, active, time, reducedMotion, view, wv, nf) {
@@ -309,18 +308,12 @@ const MestoDetaily = (() => {
     if (season !== "zima" && season !== "jesen" && nf < 0.35) return;
 
     const chimneys = [];
-    for (const [id, rx, ry] of EARLY_HOUSES) {
+    for (const [id, byLv] of RESIDENTIAL_CHIMNEYS) {
       const lv = active.levels?.[id] || 0;
-      if (lv >= 1 && lv <= 3) {
-        const it = active.facades.get(id);
-        if (it) chimneys.push([it.x + it.w * rx, it.y + it.h * ry]);
-      }
-    }
-    for (const [id, rx, ry] of VILLA_HOUSES) {
-      if ((active.levels?.[id] || 0) >= 1) {
-        const it = active.facades.get(id);
-        if (it) chimneys.push([it.x + it.w * rx, it.y + it.h * ry]);
-      }
+      const pt = byLv[lv];
+      if (!pt) continue;
+      const it = active.facades.get(id);
+      if (it) chimneys.push([it.x + it.w * pt[0], it.y + it.h * pt[1]]);
       if (chimneys.length >= 6) break;
     }
     if (!chimneys.length) return;

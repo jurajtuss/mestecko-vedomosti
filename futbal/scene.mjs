@@ -43,15 +43,20 @@ function targets(view) {
   const formations = {};
   const b=view.ball;
   for (const side of SIDES) {
-    const d=dir(side),t=view.teams[side], positions=new Map();
+    const d=dir(side),t=view.teams[side], positions=new Map(), netBall=b.x*d;
     for (const role of ROLES) {
       const row=t.on.filter(p=>p.role===role), n=row.length;
       for (let i=0;i<n;i++) {
         const p=row[i], own=side===b.side, keeper=role==='keeper';
-        const base=keeper?-16.75:role==='defense'?-10.5:role==='midfield'?-4.5:1.55;
-        const x=base*d+(keeper?clamp(b.x*d*.045,-.55,.55)*d:clamp(b.x*.30,-5.4,5.4));
-        const spread=n===2?(i===0?-5.45:5.45):(role==='attack'?-2.25:role==='defense'?1.7:0);
-        const z=keeper?clamp(b.y*.11,-.72,.72):spread*d+clamp(b.y*(own ? .22 : .18),-2.25,2.25);
+        const netX=keeper?-16.75+clamp(netBall*.045,-.55,.55)
+          :role==='defense'?(own?clamp(-10.5+netBall*.35,-14.8,-1.5):clamp(Math.min(netBall-2.4,-4.5),-15.2,-3.0))
+          :role==='midfield'?(own?clamp(-1.5+netBall*.48,-8.0,9.5):clamp(netBall*.55-2.5,-10.5,4.5))
+          :(own?clamp(6.0+netBall*.52,0.5,15.8):clamp(2.0+netBall*.30,-2.5,7.5));
+        const x=netX*d;
+        const spread=n===2
+          ?(role==='defense'&&!own&&netBall<-4?(i===0?-3.4:3.4):(i===0?-5.0:5.0))
+          :(role==='attack'?-1.8:role==='defense'?1.5:0);
+        const z=keeper?clamp(b.y*.11,-.72,.72):spread*d+clamp(b.y*(own ? .24 : .20),-2.4,2.4);
         const [tx,tz]=own&&p.id===b.holder?px(b.x-d*.53,b.y-.13*d):px(x,z);
         const dx=b.x-tx,dz=b.y-tz, yaw=Math.hypot(dx,dz)>.25?aim(dx,dz):d===1?0:Math.PI;
         positions.set(p.id,{x:tx,z:tz,yaw});
