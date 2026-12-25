@@ -25,6 +25,8 @@ const MestoProstredie = (() => {
   let edgeSeaCanvas = null;    // 512x128 feathered sea extension (0.25 MiB)
   let edgeLeftCanvas = null;   // 64x256 feathered left margin (0.06 MiB)
   let edgeRightCanvas = null;  // 64x256 feathered right margin (0.06 MiB)
+  let waterTileCanvas = null;  // 512x256 seamless painterly caustic/wave tile (0.50 MiB)
+  let waveSwellCanvas = null;  // 256x64 soft feathered day/night watercolor swell sprite (0.06 MiB)
 
   function bitmapMetrics() {
     const list = [];
@@ -43,7 +45,145 @@ const MestoProstredie = (() => {
     add("prostredie:edgeSea", edgeSeaCanvas);
     add("prostredie:edgeLeft", edgeLeftCanvas);
     add("prostredie:edgeRight", edgeRightCanvas);
+    add("prostredie:waterTile", waterTileCanvas);
+    add("prostredie:waveSwell", waveSwellCanvas);
     return { bytes, list };
+  }
+
+  // Helper: feathered elliptical radial gradient blob (alpha tapers smoothly to 0 at all edges)
+  function softBlob(g, cx, cy, rx, ry, innerRgba, outerRgba, rot = 0) {
+    g.save();
+    g.translate(cx, cy);
+    if (rot) g.rotate(rot);
+    g.scale(rx, ry);
+    const gr = g.createRadialGradient(0, 0, 0.06, 0, 0, 1);
+    gr.addColorStop(0, innerRgba);
+    gr.addColorStop(0.52, outerRgba);
+    gr.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, 1, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+
+  // Seamless 512x256 soft painterly watercolor water & caustic tile (wrapped on both axes, zero hard edges)
+  function ensureWaterTile() {
+    if (waterTileCanvas) return waterTileCanvas;
+    const W = 512, H = 256;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext("2d");
+    const wrappedBlob = (cx, cy, rx, ry, rot, inner, mid) => {
+      for (const ox of [-W, 0, W]) {
+        for (const oy of [-H, 0, H]) {
+          if (cx + ox + rx < -4 || cx + ox - rx > W + 4 || cy + oy + ry < -4 || cy + oy - ry > H + 4) continue;
+          softBlob(g, cx + ox, cy + oy, rx, ry, inner, mid, rot);
+        }
+      }
+    };
+    // Soft deep-teal wave trough dabs
+    for (let i = 0; i < 26; i++) {
+      const cx = (i * 113 + 31) % W;
+      const cy = (i * 53 + 17) % H;
+      const rx = 34 + (i % 5) * 9.5;
+      const ry = 10 + (i % 4) * 3.3;
+      const rot = Math.sin(i * 1.7) * 0.11;
+      wrappedBlob(cx, cy, rx, ry, rot, "rgba(5, 62, 86, 0.26)", "rgba(5, 62, 86, 0.11)");
+    }
+    // Soft sunlit turquoise-aqua patches
+    for (let i = 0; i < 30; i++) {
+      const cx = (i * 89 + 59) % W;
+      const cy = (i * 71 + 23) % H;
+      const rx = 28 + (i % 5) * 9;
+      const ry = 8 + (i % 4) * 2.6;
+      const rot = Math.cos(i * 1.3) * 0.09;
+      wrappedBlob(cx, cy, rx, ry, rot, "rgba(176, 248, 252, 0.28)", "rgba(140, 236, 242, 0.11)");
+    }
+    // Delicate dappled sunlit caustic flecks
+    for (let i = 0; i < 24; i++) {
+      const cx = (i * 137 + 19) % W;
+      const cy = (i * 61 + 11) % H;
+      const rx = 12 + (i % 4) * 4.6;
+      const ry = 3.5 + (i % 3) * 1.7;
+      wrappedBlob(cx, cy, rx, ry, 0, "rgba(236, 255, 255, 0.32)", "rgba(196, 250, 254, 0.12)");
+    }
+    waterTileCanvas = cv;
+    return cv;
+  }
+
+  // Pre-rendered 256x64 feathered watercolor ocean swell sprite (top half: day, bottom half: night)
+  function ensureWaveSwellSprite() {
+    if (waveSwellCanvas) return waveSwellCanvas;
+    const cv = document.createElement("canvas");
+    cv.width = 256;
+    cv.height = 64;
+    const g = cv.getContext("2d");
+    const paintSwell = (yOff, troughIn, troughMid, bodyIn, bodyMid, crestIn, crestMid) => {
+      // Lower soft dark-teal trough gently curved downward at ends
+      const troughs = [
+        [60, 22, 42, 6.0], [95, 23, 46, 6.5], [128, 22, 52, 7.0], [162, 23, 46, 6.5], [196, 22, 42, 6.0],
+      ];
+      for (const [bx, by, rx, ry] of troughs) softBlob(g, bx, yOff + by, rx, ry, troughIn, troughMid, 0);
+      // Upper sunlit turquoise-aqua wave body gently arched in center
+      const bodies = [
+        [54, 17, 36, 5.2], [84, 15, 42, 5.8], [114, 13.5, 44, 6.2],
+        [142, 13.5, 44, 6.2], [172, 15, 42, 5.8], [202, 17, 36, 5.2],
+      ];
+      for (const [bx, by, rx, ry] of bodies) softBlob(g, bx, yOff + by, rx, ry, bodyIn, bodyMid, 0);
+      // Broken dappled sunlit highlight crest near central 60% (zero continuous wire!)
+      const crests = [
+        [82, 13, 20, 3.2], [108, 11.5, 24, 3.4], [131, 11, 22, 3.5], [156, 12, 23, 3.3], [178, 14, 18, 2.9],
+      ];
+      for (const [bx, by, rx, ry] of crests) softBlob(g, bx, yOff + by, rx, ry, crestIn, crestMid, 0);
+    };
+    paintSwell(
+      0,
+      "rgba(6, 62, 88, 0.28)", "rgba(6, 62, 88, 0.11)",
+      "rgba(154, 242, 246, 0.34)", "rgba(122, 228, 236, 0.13)",
+      "rgba(244, 254, 255, 0.44)", "rgba(218, 250, 254, 0.16)"
+    );
+    paintSwell(
+      32,
+      "rgba(4, 20, 44, 0.24)", "rgba(4, 20, 44, 0.09)",
+      "rgba(116, 174, 224, 0.24)", "rgba(86, 142, 198, 0.09)",
+      "rgba(202, 228, 255, 0.30)", "rgba(164, 204, 244, 0.11)"
+    );
+    waveSwellCanvas = cv;
+    return cv;
+  }
+
+  // Strictly bounded tile blit (ZERO c.clip() -> 0 px leak outside [rx, ry, rw, rh])
+  function drawWaterTileBand(c, tile, rx, ry, rw, rh, ox, oy, alpha, view, scaleX = 1, scaleY = 1) {
+    if (alpha <= 0.01 || rw <= 0 || rh <= 0) return;
+    if (view && !inViewBox(view, rx + rw * 0.5, ry + rh * 0.5, rw * 0.5, rh * 0.5)) return;
+    const tw = tile.width;
+    const th = tile.height;
+    const prevAl = c.globalAlpha;
+    c.globalAlpha = prevAl * alpha;
+    let y = ry;
+    const yEnd = ry + rh;
+    const xEnd = rx + rw;
+    while (y < yEnd - 0.1) {
+      let sy = (((y - oy) / scaleY) % th + th) % th;
+      if (th - sy < 0.5) sy = 0;
+      const availH = Math.min(yEnd - y, (th - sy) * scaleY);
+      const sh = availH / scaleY;
+      if (availH <= 0.05 || sh <= 0.05) break;
+      let x = rx;
+      while (x < xEnd - 0.1) {
+        let sx = (((x - ox) / scaleX) % tw + tw) % tw;
+        if (tw - sx < 0.5) sx = 0;
+        const availW = Math.min(xEnd - x, (tw - sx) * scaleX);
+        const sw = availW / scaleX;
+        if (availW <= 0.05 || sw <= 0.05) break;
+        c.drawImage(tile, sx, sy, sw, sh, x, y, availW, availH);
+        x += availW;
+      }
+      y += availH;
+    }
+    c.globalAlpha = prevAl;
   }
 
   function ensureGlowSprite() {
@@ -239,66 +379,133 @@ const MestoProstredie = (() => {
     return !view || (px + rx >= view.left && px - rx <= view.right && py + ry >= view.top && py - ry <= view.bottom);
   }
 
-  // Fast batched beach surf: 2 layered smooth Bezier foam ribbons + 3 axis-aligned (unrotated) lacy foam stamps on south beach
+  // Smooth 3-wave coastal surf with wet-sand sheen + lacy foam stamps on south beach
   function drawRibbonSurf(c, envImg, envMeta, pts, time, night, phaseShift, pushAmp, withStamps) {
     const sp1 = withStamps ? envMeta?.sprites?.pena_1 : null;
     const sp2 = withStamps ? envMeta?.sprites?.pena_2 : null;
     const hasStamps = Boolean(envImg && sp1 && sp2);
 
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    for (let wIdx = 0; wIdx < 2; wIdx++) {
-      const cycle = ((time / 7.5) + wIdx * 0.5 + phaseShift) % 1;
-      const rush = Math.sin(cycle * Math.PI);
-      if (rush < 0.06) continue;
-      const slide = (1 - Math.cos(cycle * Math.PI * 1.15)) * 0.5;
-      const offset = (1 - slide) * pushAmp - 3;
-      const alpha = rush * (night ? 0.34 : 0.64);
-
+    const traceLine = (yOff, wIdx, ampScale = 1) => {
       c.beginPath();
       for (let i = 0; i < pts.length; i++) {
         const [px, py] = pts[i];
-        const wobble = Math.sin(time * 0.9 + i * 1.4 + wIdx * 2.1) * 2.0;
-        if (i === 0) c.moveTo(px, py + offset + wobble);
+        const wobble = Math.sin(time * 1.15 + i * 1.45 + wIdx * 2.05) * 2.3 * ampScale;
+        if (i === 0) c.moveTo(px, py + yOff + wobble);
         else {
           const [prevX, prevY] = pts[i - 1];
-          c.quadraticCurveTo(prevX, prevY + offset, (prevX + px) * 0.5, (prevY + py) * 0.5 + offset + wobble * 0.85);
+          c.quadraticCurveTo(prevX, prevY + yOff, (prevX + px) * 0.5, (prevY + py) * 0.5 + yOff + wobble * 0.85);
         }
       }
       const last = pts[pts.length - 1];
-      c.lineTo(last[0], last[1] + offset);
+      c.lineTo(last[0], last[1] + yOff);
+    };
+
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    // Subtle wet-sand darkening & sheen that peaks when the wave reaches up the beach and slowly fades
+    if (!night) {
+      let wetness = 0;
+      for (let wIdx = 0; wIdx < 3; wIdx++) {
+        const cyc = ((time / 4.8) + wIdx / 3 + phaseShift) % 1;
+        // Fast rise as wave runs up, slow fade as sand dries
+        const w = cyc < 0.35 ? cyc / 0.35 : Math.max(0, 1 - (cyc - 0.35) / 0.65);
+        if (w > wetness) wetness = w;
+      }
+      if (wetness > 0.08) {
+        traceLine(-3.5, 0, 0.5);
+        c.strokeStyle = `rgba(116, 86, 52, ${(0.14 * wetness).toFixed(3)})`;
+        c.lineWidth = 7.5 + wetness * 4.0;
+        c.stroke();
+        traceLine(-2.2, 0, 0.45);
+        c.strokeStyle = `rgba(255, 246, 214, ${(0.22 * wetness * wetness).toFixed(3)})`;
+        c.lineWidth = 2.6;
+        c.stroke();
+      }
+    }
+
+    for (let wIdx = 0; wIdx < 3; wIdx++) {
+      const cycle = ((time / 4.8) + wIdx / 3 + phaseShift) % 1;
+      const rush = Math.sin(cycle * Math.PI);
+      if (rush < 0.06) continue;
+      const slide = (1 - Math.cos(cycle * Math.PI * 1.18)) * 0.5;
+      const offset = (1 - slide) * pushAmp - 3.5;
+      const alpha = rush * (night ? 0.38 : 0.72);
+
+      traceLine(offset, wIdx, 1);
 
       // Soft wide turquoise-white wash
       c.strokeStyle = night
-        ? `rgba(154, 206, 238, ${(alpha * 0.36).toFixed(3)})`
-        : `rgba(218, 248, 252, ${(alpha * 0.45).toFixed(3)})`;
-      c.lineWidth = 3.4 + rush * 2.2;
+        ? `rgba(154, 206, 238, ${(alpha * 0.40).toFixed(3)})`
+        : `rgba(208, 248, 252, ${(alpha * 0.50).toFixed(3)})`;
+      c.lineWidth = 4.2 + rush * 2.8;
       c.stroke();
 
       // Crisp lacy white foam crest
       c.strokeStyle = night
-        ? `rgba(192, 226, 250, ${(alpha * 0.58).toFixed(3)})`
-        : `rgba(248, 253, 255, ${(alpha * 0.78).toFixed(3)})`;
-      c.lineWidth = 2.4 + rush * 2.2;
+        ? `rgba(198, 230, 252, ${(alpha * 0.64).toFixed(3)})`
+        : `rgba(250, 254, 255, ${(alpha * 0.84).toFixed(3)})`;
+      c.lineWidth = 2.6 + rush * 2.4;
       c.stroke();
 
-      // Only 3 axis-aligned (unrotated) painted foam stamps hugging the wet turquoise south shoreline
-      if (hasStamps) {
+      // Axis-aligned painted foam stamps hugging the wet turquoise south shoreline
+      if (hasStamps && wIdx < 2) {
         const stamps = wIdx === 0
           ? [[sp1, 1185, 1404], [sp2, 1435, 1386], [sp1, 1690, 1380]]
           : [[sp2, 1285, 1402], [sp1, 1565, 1382]];
         const prevAl = c.globalAlpha;
-        c.globalAlpha = clamp(alpha * 0.68, 0, 0.58);
+        c.globalAlpha = clamp(alpha * 0.70, 0, 0.62);
         for (let sIdx = 0; sIdx < stamps.length; sIdx++) {
           const [sp, sx0, sy0] = stamps[sIdx];
           const [sx, sy, sw, sh, ax, ay] = sp;
-          const dw = 248;
-          const dh = Math.round(sh * 0.44 * (0.78 + 0.26 * rush));
+          const dw = 252;
+          const dh = Math.round(sh * 0.46 * (0.76 + 0.30 * rush));
           c.drawImage(envImg, sx, sy, sw, sh, sx0 - dw * (ax / sw), sy0 + offset - dh * (ay / sh), dw, dh);
         }
         c.globalAlpha = prevAl;
       }
     }
+  }
+
+  // Calm traveling painterly ocean swells gliding steadily shoreward (soft feathered sprites, ZERO white wires!)
+  function drawTravelingSwells(c, time, night, nf, view) {
+    const swell = ensureWaveSwellSprite();
+    if (!swell) return;
+    const t = time;
+    const syOff = night ? 32 : 0;
+    const lanes = [
+      // South open sea (6 wide painterly swells rolling upward strictly over open water)
+      { x0: 90,   x1: 420,  yStart: 1518, yEnd: 1446, period: 5.2, count: 2, ph: 0.0,  lw: 1.0,  nightDim: 0.85 },
+      { x0: 460,  x1: 710,  yStart: 1518, yEnd: 1448, period: 5.5, count: 2, ph: 0.28, lw: 0.95, nightDim: 0.85 },
+      { x0: 950,  x1: 1380, yStart: 1518, yEnd: 1428, period: 5.0, count: 3, ph: 0.14, lw: 1.15, nightDim: 0.85 },
+      { x0: 1410, x1: 1840, yStart: 1518, yEnd: 1424, period: 5.3, count: 3, ph: 0.48, lw: 1.15, nightDim: 0.85 },
+      { x0: 1890, x1: 2260, yStart: 1518, yEnd: 1436, period: 5.1, count: 2, ph: 0.33, lw: 1.05, nightDim: 0.85 },
+      { x0: 2290, x1: 2640, yStart: 1518, yEnd: 1436, period: 5.6, count: 2, ph: 0.62, lw: 1.0,  nightDim: 0.85 },
+      // SW & SE coves (pure water only)
+      { x0: 475,  x1: 645,  yStart: 1416, yEnd: 1372, period: 5.2, count: 2, ph: 0.20, lw: 0.72, nightDim: 0.80 },
+      { x0: 2050, x1: 2390, yStart: 1436, yEnd: 1404, period: 5.4, count: 2, ph: 0.45, lw: 0.76, nightDim: 0.80 },
+      // NE & NW distant open sea (strictly clear of northern skyline and NW mountain peak!)
+      { x0: 2070, x1: 2330, yStart: 392,  yEnd: 338,  period: 6.2, count: 2, ph: 0.15, lw: 0.55, nightDim: 0.72 },
+      { x0: 2350, x1: 2630, yStart: 392,  yEnd: 340,  period: 6.0, count: 2, ph: 0.55, lw: 0.55, nightDim: 0.72 },
+      { x0: 24,   x1: 255,  yStart: 382,  yEnd: 334,  period: 6.4, count: 2, ph: 0.35, lw: 0.50, nightDim: 0.0  },
+    ];
+    const prevAl = c.globalAlpha;
+    for (const ln of lanes) {
+      if (night && ln.nightDim <= 0.01) continue;
+      if (!inViewBox(view, (ln.x0 + ln.x1) * 0.5, (ln.yStart + ln.yEnd) * 0.5, (ln.x1 - ln.x0) * 0.5 + 24, Math.abs(ln.yStart - ln.yEnd) * 0.5 + 24)) continue;
+      for (let i = 0; i < ln.count; i++) {
+        const p = (((t / ln.period) + i / ln.count + ln.ph) % 1 + 1) % 1;
+        const fade = Math.pow(Math.sin(p * Math.PI), 0.9);
+        if (fade < 0.05) continue;
+        const y = ln.yStart + (ln.yEnd - ln.yStart) * p;
+        const dw = (ln.x1 - ln.x0) * (0.78 + 0.22 * Math.sin(p * Math.PI));
+        const dh = 22 + 10 * ln.lw;
+        const cx = (ln.x0 + ln.x1) * 0.5 + Math.sin(t * 0.55 + ln.ph * 6.2 + i * 2.1) * 20;
+        c.globalAlpha = prevAl * fade * (night ? 0.58 * ln.nightDim : 0.88);
+        c.drawImage(swell, 0, syOff, 256, 32, cx - dw * 0.5, y - dh * 0.5, dw, dh);
+      }
+    }
+    c.globalAlpha = prevAl;
   }
 
   // Deterministic static sea data arrays
@@ -307,7 +514,7 @@ const MestoProstredie = (() => {
     [245, 395, 16], [2180, 326, 15], [2340, 340, 17],
     [2490, 330, 16], [2610, 355, 18], [160, 360, 15], [290, 342, 14],
     [90, 440, 18], [210, 470, 20], [82, 540, 19], [118, 930, 24], [85, 1020, 22],
-    [152, 1090, 25], [2580, 470, 20], [2640, 560, 22], [2620, 690, 24], [2655, 810, 22],
+    [152, 1090, 25], [2580, 470, 20], [2664, 560, 20], [2620, 690, 24], [2655, 810, 22],
     [2630, 945, 25], [2655, 1060, 24], [2645, 1175, 26], [2585, 1395, 26],
     [90, 1225, 24], [270, 1420, 30], [430, 1455, 34], [590, 1428, 30], [740, 1465, 34],
     [920, 1422, 32], [1080, 1462, 38], [1240, 1435, 34], [1390, 1472, 40], [1560, 1440, 36],
@@ -326,34 +533,73 @@ const MestoProstredie = (() => {
     const m = active.options?.items || {};
     const night = Boolean(active.night);
     const nf = active.nightFraction ?? (night ? 1 : 0);
+    const t = reducedMotion ? 0 : time;
 
-    // 1. Breathing coastal surf (3 axis-aligned foam stamps on main south beach; pure smooth Bezier foam on smaller coves)
-    const beaches = [
-      { pts: [[980, 1396], [1135, 1408], [1295, 1404], [1455, 1384], [1620, 1378], [1790, 1384]], box: [1385, 1395, 440, 48], sh: 0.0, amp: 12, stamps: true },
-      { pts: [[472, 1346], [555, 1352], [642, 1346]], box: [557, 1350, 110, 40], sh: 0.25, amp: 11, stamps: false },
-      { pts: [[206, 902], [248, 956], [288, 1012]], box: [248, 956, 75, 75], sh: 0.55, amp: 9, stamps: false },
-      { pts: [[2148, 774], [2182, 804], [2222, 834]], box: [2185, 804, 70, 58], sh: 0.72, amp: 8, stamps: false },
-    ];
-    for (const b of beaches) {
-      if (inViewBox(view, b.box[0], b.box[1], b.box[2], b.box[3])) {
-        drawRibbonSurf(c, envImg, envMeta, b.pts, time, night, b.sh, b.amp, b.stamps);
+    // 0. Counter-drifting seamless painterly caustic/wave texture strictly over open-sea bands
+    const tile = ensureWaterTile();
+    if (tile) {
+      const a1 = night ? 0.16 : 0.34;
+      const a2 = night ? 0.11 : 0.22;
+      const ox1 = t * 18, oy1 = -t * 11;
+      const ox2 = -t * 13, oy2 = -t * 6.5;
+      // Strictly open-water rectangles verified against V0_start_leto.webp (0 overlap on NW mountain x>=280,
+      // west cliffs y=520..920, SW headland rocks y<1436, SE headland y=950..1090, skyline, cape, and night moon path!)
+      const southBands = [
+        // Main south open sea with 2-step soft top feather (matches drawSeamlessBackdrop 100% at y=1530)
+        [0, 1436, 2720, 18, 0.50],
+        [0, 1454, 2720, 76, 1.00],
+      ];
+      for (const [rx, ry, rw, rh, mul] of southBands) {
+        drawWaterTileBand(c, tile, rx, ry, rw, rh, ox1, oy1, a1 * mul, view, 1.15, 0.72);
+        drawWaterTileBand(c, tile, rx, ry, rw, rh, ox2, oy2, a2 * mul, view, 0.88, 0.62);
+      }
+      // Auxiliary pure open-water pockets (single layer to save blit cost!)
+      const auxBands = [
+        [0,    1380, 165,  56,  0.85], // far SW open water
+        [2560, 1380, 160,  56,  0.85], // far SE open water
+        [2648, 650,  72,   290, 0.85], // east bay outer water
+        [2620, 1130, 100,  250, 0.85], // SE outer water
+        [2040, 326,  680,  74,  0.85], // NE open sea (east of skyline)
+      ];
+      if (!night) {
+        auxBands.push([0, 326, 265, 56, 0.85]);  // NW open sea strictly west of mountain peak x<275
+        auxBands.push([0, 382, 140, 125, 0.85]); // upper west open sea north of NW cliff
+      }
+      for (const [rx, ry, rw, rh, mul] of auxBands) {
+        drawWaterTileBand(c, tile, rx, ry, rw, rh, ox1, oy1, a1 * mul, view, 1.15, 0.72);
       }
     }
 
-    // 2. Pulsing white foam arcs around rocky coastal cliffs — batched into ONLY 2 stroke() calls!
+    // 0b. Traveling painterly ocean swells gliding smoothly toward the island
+    drawTravelingSwells(c, t, night, nf, view);
+
+    // 1. Breathing 3-wave coastal surf + wet sand sheen
+    const beaches = [
+      { pts: [[980, 1396], [1135, 1408], [1295, 1404], [1455, 1384], [1620, 1378], [1790, 1384]], box: [1385, 1395, 440, 52], sh: 0.0, amp: 17, stamps: true },
+      { pts: [[472, 1346], [555, 1352], [642, 1346]], box: [557, 1350, 110, 42], sh: 0.25, amp: 12, stamps: false },
+      { pts: [[206, 902], [248, 956], [288, 1012]], box: [248, 956, 78, 78], sh: 0.55, amp: 10, stamps: false },
+      { pts: [[2148, 774], [2182, 804], [2222, 834]], box: [2185, 804, 72, 60], sh: 0.72, amp: 10, stamps: false },
+    ];
+    for (const b of beaches) {
+      if (inViewBox(view, b.box[0], b.box[1], b.box[2], b.box[3])) {
+        drawRibbonSurf(c, envImg, envMeta, b.pts, t, night, b.sh, b.amp, b.stamps);
+      }
+    }
+
+    // 2. Pulsing white foam arcs around rocky coastal cliffs — livelier dual-ring rhythm!
     const rockLo = [];
     const rockHi = [];
     for (let i = 0; i < ROCKS.length; i++) {
       const [rx, ry, rad] = ROCKS[i];
-      if (!inViewBox(view, rx, ry, rad + 18, 22)) continue;
-      const pulse = 0.5 + 0.5 * Math.sin(time * 0.85 + i * 1.17);
-      (pulse >= 0.5 ? rockHi : rockLo).push([rx, ry, rad, pulse]);
+      if (!inViewBox(view, rx, ry, rad + 20, 24)) continue;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.15 + i * 1.17);
+      (pulse >= 0.48 ? rockHi : rockLo).push([rx, ry, rad, pulse]);
     }
     if (rockLo.length || rockHi.length) {
       c.lineCap = "round";
       const groups = [
-        [rockLo, night ? "rgba(176, 214, 244, 0.16)" : "rgba(242, 252, 255, 0.22)", 2.2],
-        [rockHi, night ? "rgba(196, 228, 252, 0.28)" : "rgba(250, 254, 255, 0.42)", 3.2],
+        [rockLo, night ? "rgba(176, 214, 244, 0.20)" : "rgba(242, 252, 255, 0.28)", 2.4],
+        [rockHi, night ? "rgba(200, 232, 255, 0.34)" : "rgba(252, 255, 255, 0.50)", 3.5],
       ];
       for (const [list, col, lw] of groups) {
         if (!list.length) continue;
@@ -361,8 +607,8 @@ const MestoProstredie = (() => {
         c.lineWidth = lw;
         c.beginPath();
         for (const [rx, ry, rad, pulse] of list) {
-          const erx = rad * (0.86 + pulse * 0.24);
-          const ery = rad * 0.30 * (0.86 + pulse * 0.20);
+          const erx = rad * (0.86 + pulse * 0.28);
+          const ery = rad * 0.31 * (0.86 + pulse * 0.24);
           c.moveTo(rx + erx * 0.96, ry + ery * 0.25);
           c.ellipse(rx, ry, erx, ery, 0, Math.PI * 0.08, Math.PI * 0.92);
         }
@@ -370,34 +616,33 @@ const MestoProstredie = (() => {
       }
     }
 
-    // 3. Perspective-graded open-sea ripples — batched into ONLY 2 stroke() calls!
+    // 3. Soft drifting sunlit water sparkles — batched filled tapered ellipses (ZERO stroked arcs!)
     if (!reducedMotion) {
       const ripLo = [];
       const ripHi = [];
       for (let i = 0; i < RIPPLES.length; i++) {
         const [gx, gy, gw] = RIPPLES[i];
-        if (!inViewBox(view, gx, gy, gw + 10, 8)) continue;
-        const tw = Math.sin(time * (0.95 + (i % 5) * 0.22) + i * 1.73);
-        if (tw < 0.18) continue;
-        const drift = Math.sin(time * 0.55 + i) * 6;
-        (tw >= 0.62 ? ripHi : ripLo).push([gx + drift, gy, gw * 0.5 * tw]);
+        if (!inViewBox(view, gx, gy, gw + 18, 10)) continue;
+        const tw = Math.sin(t * (1.2 + (i % 5) * 0.24) + i * 1.73);
+        if (tw < 0.08) continue;
+        const driftX = Math.sin(t * 0.72 + i) * 14;
+        const driftY = Math.cos(t * 0.85 + i * 1.3) * 3.5;
+        (tw >= 0.56 ? ripHi : ripLo).push([gx + driftX, gy + driftY, gw * 0.44 * tw]);
       }
       if (ripLo.length || ripHi.length) {
-        c.lineCap = "round";
         const groups = [
-          [ripLo, night ? "rgba(176, 214, 250, 0.16)" : "rgba(255, 252, 232, 0.24)", 1.3],
-          [ripHi, night ? "rgba(204, 230, 255, 0.28)" : "rgba(255, 252, 236, 0.44)", 1.8],
+          [ripLo, night ? "rgba(182, 218, 250, 0.16)" : "rgba(255, 253, 238, 0.22)"],
+          [ripHi, night ? "rgba(212, 236, 255, 0.26)" : "rgba(255, 253, 240, 0.34)"],
         ];
-        for (const [list, col, lw] of groups) {
+        for (const [list, col] of groups) {
           if (!list.length) continue;
-          c.strokeStyle = col;
-          c.lineWidth = lw;
+          c.fillStyle = col;
           c.beginPath();
           for (const [x, y, hw] of list) {
-            c.moveTo(x - hw, y);
-            c.lineTo(x + hw, y);
+            c.moveTo(x + hw, y);
+            c.ellipse(x, y, hw, 1.0, 0, 0, TAU);
           }
-          c.stroke();
+          c.fill();
         }
       }
     }
@@ -1196,40 +1441,77 @@ const MestoProstredie = (() => {
       }
     }
 
-    // C. Extended turquoise sea below the bottom edge of the 2K plate (smooth painted texture + fine glints only!)
+    // C. Extended turquoise sea below the bottom edge of the 2K plate (world-aligned moving water tile + soft swells + sparkles)
     if (b.bottom < b.ch - 0.5 && hasTex && b.sw > 0) {
-      c.drawImage(edgeSeaCanvas, (b.sx / 2720) * 512, 0, (b.sw / 2720) * 512, 128, b.dx, b.bottom - 0.5, b.dw, b.ch - b.bottom + 1);
+      const extH = b.ch - b.bottom;
+      const isNight = nf > 0.45;
+      c.drawImage(edgeSeaCanvas, (b.sx / 2720) * 512, 0, (b.sw / 2720) * 512, 128, b.dx, b.bottom - 0.5, b.dw, extH + 1);
 
-      if (!b.modalCovered && b.ch - b.bottom > 18) {
-        const extH = b.ch - b.bottom;
-        const isNight = nf > 0.45;
-        // 18 delicate natural sea glints matching island RIPPLES style (batched into 2 strokes)
-        const lo = [];
-        const hi = [];
-        for (let i = 0; i < 18; i++) {
-          const f = ((i * 19 + 7) % 18) / 18 + 0.02;
-          const row = ((i * 7 + 3) % 13) / 13;
-          const gy = b.bottom + 10 + row * Math.max(8, extH - 18);
-          const gx = ((f * b.cw + Math.sin(t * 0.52 + i * 1.9) * (9 + row * 10)) + b.cw) % b.cw;
-          const tw = 0.5 + 0.5 * Math.sin(t * (1.1 + (i % 4) * 0.25) + i * 2.3);
-          const hw = (4.5 + row * 8.5) * (0.62 + 0.45 * tw);
-          (tw > 0.62 ? hi : lo).push([gx, gy, hw]);
+      if (!b.modalCovered && extH > 0.5) {
+        c.imageSmoothingQuality = "low";
+        // World-aligned counter-drifting watercolor caustic tile (zero phase step across b.bottom seam!)
+        const tile = ensureWaterTile();
+        if (tile && b.s > 0.05) {
+          const a1 = isNight ? 0.16 : 0.34;
+          const a2 = isNight ? 0.11 : 0.22;
+          drawWaterTileBand(c, tile, 0, b.bottom, b.cw, extH, b.left + t * 18 * b.s, b.top - t * 11 * b.s, a1, null, 1.15 * b.s, 0.72 * b.s);
+          drawWaterTileBand(c, tile, 0, b.bottom, b.cw, extH, b.left - t * 13 * b.s, b.top - t * 6.5 * b.s, a2, null, 0.88 * b.s, 0.62 * b.s);
         }
-        c.lineCap = "round";
-        const groups = [
-          [lo, isNight ? "rgba(182, 218, 246, 0.14)" : "rgba(232, 253, 255, 0.16)", 1.1],
-          [hi, isNight ? "rgba(212, 236, 255, 0.24)" : "rgba(250, 255, 255, 0.28)", 1.6],
-        ];
-        for (const [list, col, lw] of groups) {
-          if (!list.length) continue;
-          c.strokeStyle = col;
-          c.lineWidth = lw;
-          c.beginPath();
-          for (const [x, y, hw] of list) {
-            c.moveTo(x - hw, y);
-            c.lineTo(x + hw, y);
+
+        // 4 well-spaced lanes (8 soft painterly swells) rising from bottom edge & fading before b.bottom seam
+        const swell = extH > 32 ? ensureWaveSwellSprite() : null;
+        if (swell) {
+          const yStart = b.ch - 8;
+          const yEnd = b.bottom + Math.min(20, extH * 0.22);
+          const syOff = isNight ? 32 : 0;
+          const lanesX = [0.22, 0.74, 0.42, 0.84];
+          const prevAl = c.globalAlpha;
+          for (let i = 0; i < lanesX.length; i++) {
+            const period = 5.2 + (i % 3) * 0.4;
+            const laneX = b.cw * lanesX[i];
+            const baseW = b.cw * (0.36 + (i % 2) * 0.08);
+            for (let k = 0; k < 2; k++) {
+              const p = (((t / period) + k * 0.5 + i * 0.21) % 1 + 1) % 1;
+              const fade = Math.pow(Math.sin(p * Math.PI), 0.9);
+              if (fade < 0.05) continue;
+              const sy = yStart + (yEnd - yStart) * p;
+              const cx = laneX + Math.sin(t * 0.52 + i * 1.9 + k * 2.4) * 16;
+              const dw = baseW * (0.78 + 0.22 * Math.sin(p * Math.PI));
+              const dh = 22 + (1 - p) * 12;
+              c.globalAlpha = prevAl * fade * (isNight ? 0.46 : 0.72);
+              c.drawImage(swell, 0, syOff, 256, 32, cx - dw * 0.5, sy - dh * 0.5, dw, dh);
+            }
           }
-          c.stroke();
+          c.globalAlpha = prevAl;
+        }
+
+        // 18 delicate sunlit water sparkles matching island RIPPLES style (batched filled tapered ellipses!)
+        if (extH > 18) {
+          const lo = [];
+          const hi = [];
+          for (let i = 0; i < 18; i++) {
+            const f = ((i * 19 + 7) % 18) / 18 + 0.02;
+            const row = ((i * 7 + 3) % 13) / 13;
+            const gy = b.bottom + 10 + row * Math.max(8, extH - 18) + Math.cos(t * 0.8 + i * 1.4) * 2.2;
+            const gx = ((f * b.cw + Math.sin(t * 0.68 + i * 1.9) * (10 + row * 12)) + b.cw) % b.cw;
+            const tw = 0.5 + 0.5 * Math.sin(t * (1.25 + (i % 4) * 0.26) + i * 2.3);
+            const hw = (4.5 + row * 8.5) * (0.64 + 0.44 * tw);
+            (tw > 0.60 ? hi : lo).push([gx, gy, hw]);
+          }
+          const groups = [
+            [lo, isNight ? "rgba(182, 218, 246, 0.14)" : "rgba(232, 253, 255, 0.18)"],
+            [hi, isNight ? "rgba(212, 236, 255, 0.22)" : "rgba(250, 255, 255, 0.28)"],
+          ];
+          for (const [list, col] of groups) {
+            if (!list.length) continue;
+            c.fillStyle = col;
+            c.beginPath();
+            for (const [x, y, hw] of list) {
+              c.moveTo(x + hw, y);
+              c.ellipse(x, y, hw, 0.85, 0, 0, TAU);
+            }
+            c.fill();
+          }
         }
       }
     }
@@ -1240,40 +1522,36 @@ const MestoProstredie = (() => {
       if (b.left > 0.5) {
         c.drawImage(edgeLeftCanvas, 0, (b.sy / 1530) * 256, 64, (b.sh / 1530) * 256, 0, b.dy, b.left + 0.6, b.dh);
         if (!b.modalCovered && b.ch - hy > 20) {
-          c.lineCap = "round";
-          c.strokeStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
-          c.lineWidth = 1.3;
+          c.fillStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
           c.beginPath();
-          for (let i = 0; i < 5; i++) {
-            const rf = (i + 0.6) / 5.4;
-            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22);
+          for (let i = 0; i < 6; i++) {
+            const rf = (i + 0.5) / 6.2;
+            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22) + Math.cos(t * 0.72 + i * 1.4) * 2.0;
             const wx0 = b.left * (0.20 + ((i * 37) % 55) / 100);
-            const drift = Math.sin(t * 0.62 + i * 2.1) * 7;
-            const hw = 6 + rf * 9;
-            c.moveTo(wx0 + drift - hw, wy);
-            c.lineTo(wx0 + drift + hw, wy);
+            const drift = Math.sin(t * 0.70 + i * 2.1) * 10;
+            const hw = 6.0 + rf * 9.0;
+            c.moveTo(wx0 + drift + hw, wy);
+            c.ellipse(wx0 + drift, wy, hw, 0.85, 0, 0, TAU);
           }
-          c.stroke();
+          c.fill();
         }
       }
       if (b.right < b.cw - 0.5) {
         const marginW = b.cw - b.right;
         c.drawImage(edgeRightCanvas, 0, (b.sy / 1530) * 256, 64, (b.sh / 1530) * 256, b.right - 0.6, b.dy, marginW + 0.6, b.dh);
         if (!b.modalCovered && b.ch - hy > 20) {
-          c.lineCap = "round";
-          c.strokeStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
-          c.lineWidth = 1.3;
+          c.fillStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
           c.beginPath();
-          for (let i = 0; i < 5; i++) {
-            const rf = (i + 0.6) / 5.4;
-            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22);
+          for (let i = 0; i < 6; i++) {
+            const rf = (i + 0.5) / 6.2;
+            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22) + Math.cos(t * 0.72 + i * 1.4 + 1.1) * 2.0;
             const wx0 = b.right + marginW * (0.20 + ((i * 37) % 55) / 100);
-            const drift = Math.sin(t * 0.62 + i * 2.1 + 1.3) * 7;
-            const hw = 6 + rf * 9;
-            c.moveTo(wx0 + drift - hw, wy);
-            c.lineTo(wx0 + drift + hw, wy);
+            const drift = Math.sin(t * 0.70 + i * 2.1 + 1.3) * 10;
+            const hw = 6.0 + rf * 9.0;
+            c.moveTo(wx0 + drift + hw, wy);
+            c.ellipse(wx0 + drift, wy, hw, 0.85, 0, 0, TAU);
           }
-          c.stroke();
+          c.fill();
         }
       }
     }

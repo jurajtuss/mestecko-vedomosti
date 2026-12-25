@@ -316,7 +316,7 @@ const MestoChodza = (() => {
   const depth = 25 / 59;
   const cycle = 175.8173081863607;
   const sector = Math.PI / 8;
-  const transition = 0.35;
+  const transition = is2K ? 0.18 : 0.35;
   const scaleAt = y => kScale * 8.2 * Math.max(0.70, Math.min(1.15, 0.68 + (y / kScale) * 0.00065)) / 95;
   const deltaAngle = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -463,14 +463,23 @@ const MestoChodza = (() => {
           continue;
         }
         const [px, py] = path[index], vx = px - x, vy = py - y;
-        const length = Math.hypot(vx, vy / depth), speed = cycle * scaleAt(y);
+        const length = Math.hypot(vx, vy / depth), baseSpeed = cycle * scaleAt(y);
+        let mult = is2K ? 1.9 : 1;
+        if (is2K && length > 0) {
+          let rem = length;
+          for (let i = index; i + 1 < path.length; i++) {
+            rem += Math.hypot(path[i + 1][0] - path[i][0], (path[i + 1][1] - path[i][1]) / depth);
+          }
+          if (rem > 220) mult = 1.9 + 0.35 * Math.min(1, (rem - 220) / 180);
+        }
+        const speed = baseSpeed * mult;
         const travel = Math.min(length, speed * Math.min(1 / 60, dt)), time = travel / speed;
         if (length > 0) {
-          const turn = deltaAngle(heading, direction()), limit = 4 * Math.PI * time;
+          const turn = deltaAngle(heading, direction()), limit = 4 * Math.PI * mult * time;
           heading += Math.max(-limit, Math.min(limit, turn));
           heading = Math.atan2(Math.sin(heading), Math.cos(heading));
           x += travel * vx / length; y += travel * vy / length;
-          stride += travel; phase = (phase + 32 * travel / speed) % 32; dt -= time;
+          stride += travel; phase = (phase + 32 * travel / baseSpeed) % 32; dt -= time;
         }
         if (travel >= length) {
           x = px; y = py; index++;
