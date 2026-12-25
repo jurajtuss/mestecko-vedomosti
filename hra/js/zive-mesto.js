@@ -321,6 +321,11 @@ const MestoKresba = (() => {
       bytes+=pm.bytes;
       for(const entry of pm.list)list.push(entry);
     }
+    if(typeof MestoPocasie!=="undefined" && MestoPocasie.bitmapMetrics){
+      const wm=MestoPocasie.bitmapMetrics();
+      bytes+=wm.bytes;
+      for(const entry of wm.list)list.push(entry);
+    }
     let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
@@ -1668,10 +1673,11 @@ const MestoKresba = (() => {
       Math.abs(wy-(pose.y-padH*scale/2))>Math.max(padH*scale/2,padding))return false;
     return [0.24,0.60,0.86].some(height=>visible(pose.x,pose.y-height*h*scale));
   }
-  function pedestrian(c,pose,items,active,zoom=1){
+  function pedestrian(c,pose,items,active,zoom=1,weather=null){
     const {x,y,facing,stride,target}=pose;
     const {image,width,scale,w,h,animated,half}=pedestrianFrame(pose,items);
     const phase=Math.sin(stride*.50);
+    const hasUmbrella=Boolean(weather && weather.rain>=0.25 && !active.night && typeof MestoPocasie!=="undefined");
     if(target){
       c.save();c.strokeStyle="#fff2c6";c.lineWidth=1.1;
       if(half && active.facades)clipBehindRoofs(c,active,target[0],target[1],5,3,3);
@@ -1686,7 +1692,7 @@ const MestoKresba = (() => {
       const edge=small?1.2/zoom:0;
       const extent=Math.max(width,(image.width-w/2)*scale,rx*scale+edge);
       const below=Math.max(animated?5:1,(image.height-h)*scale,rx*.40*scale+edge);
-      clipBehindRoofs(c,active,x,y,extent+1,h*scale+1,below+1);
+      clipBehindRoofs(c,active,x,y,extent+1,h*scale+1+(hasUmbrella?20*scale:0),below+1);
     }
     if(animated){
       c.translate(x+(pose.offset||0),y+(pose.lift||0));c.scale(facing*scale,scale);
@@ -1714,7 +1720,14 @@ const MestoKresba = (() => {
         c.drawImage(light,-w/2,-h-d);c.drawImage(light,-w/2,-h+d);
         c.restore();
       }
-      c.drawImage(image,-w/2,-h);c.restore();return;
+      c.drawImage(image,-w/2,-h);
+      if(hasUmbrella){
+        c.save();
+        c.translate(0,-h*0.70);
+        MestoPocasie.drawUmbrella(c,"player",half?2.2:4.0,phase*0.5,false);
+        c.restore();
+      }
+      c.restore();return;
     }
     c.translate(x,y);c.scale(facing*scale,scale);
     if(!target || pose.wave!=null)c.drawImage(image,-w/2,-h);
@@ -1772,7 +1785,7 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function drawResident(c,r,active){
+  function drawResident(c,r,active,weather=null){
     if(!residentsImg || !residentsMeta || !r)return;
     const alpha=r.alpha==null ? 1 : Math.max(0,Math.min(1,r.alpha));
     if(alpha<=0.01)return;
@@ -1784,12 +1797,13 @@ const MestoKresba = (() => {
     const sc=MestoChodza.scaleAt(r.y)*(4/baseScale);
     const cheerHop=r.cheering ? (r.cheerHop || 0) : 0;
     const hopPx=cheerHop*7.2;
+    const hasUmbrella=Boolean(weather && weather.rain>=0.25 && !active.night && !r.cheering && typeof MestoPocasie!=="undefined");
     c.save();
     if(alpha<1)c.globalAlpha*=alpha;
     if(active.facades){
-      const extent=Math.max(fcx,sw-fcx,26)*sc+2;
+      const extent=Math.max(fcx,sw-fcx,26)*sc+2+(hasUmbrella?12*sc:0);
       const below=Math.max(5,(sh-fy)*sc+3,8*sc);
-      clipBehindRoofs(c,active,r.x,r.y,extent,fy*sc+6+hopPx,below);
+      clipBehindRoofs(c,active,r.x,r.y,extent,fy*sc+6+hopPx+(hasUmbrella?24*sc:0),below);
     }
     c.translate(r.x,r.y);
     // Lightweight zero-allocation soft contact shadow matching the player walker
@@ -1815,8 +1829,16 @@ const MestoKresba = (() => {
 
     c.scale((r.facing||1)*sc,sc);
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
+    const drawResUmbrella=(sway)=>{
+      if(!hasUmbrella)return;
+      c.save();
+      c.translate(0,-fy*0.64);
+      MestoPocasie.drawUmbrella(c,r.id,Math.max(1.5,sw*0.044),sway,false);
+      c.restore();
+    };
     if(!r.moving){
       c.drawImage(residentsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
+      drawResUmbrella(0);
       c.restore();return;
     }
     // Smooth walking articulation: gentle bob + hinged lower stride below hip/hem
@@ -1850,6 +1872,7 @@ const MestoKresba = (() => {
       c.drawImage(residentsImg,sx,sy,sw,hip+1,-fcx,-fy,sw,hip+1);
       c.restore();
     }
+    drawResUmbrella(s*0.45);
     c.restore();
   }
   function drawAnimal(c,a,active){
@@ -2557,9 +2580,13 @@ const MestoKresba = (() => {
     if(window.MESTO_DATA?.v2k){
       const inView=(px,py,rx=40,ry=rx)=>!view || (px+rx>=view.left && px-rx<=view.right && py+ry>=view.top && py-ry<=view.bottom);
       c.save();
+      const weather=typeof MestoPocasie!=="undefined" ? MestoPocasie.sample(active,time,reducedMotion) : null;
       // 1. Etapa A: Rich live central fountain, garden fountain, pond ripples, surf foam, moonlight path & painted boats
       if(typeof MestoProstredie!=="undefined"){
         MestoProstredie.drawUnderActors(c,active,time,reducedMotion,view,envImg,envMeta,animals);
+      }
+      if(weather){
+        MestoPocasie.drawGroundEffects(c,active,time,reducedMotion,view,weather);
       }
 
       // 2. Gentle gliding sea gulls in upper 2K summer sky (y=48..205)
@@ -2593,7 +2620,7 @@ const MestoKresba = (() => {
       if(walker && (dressed(m) || sheet))actors.push({y:walker.y,kind:0,pose:walker});
       if(crowd && crowd.length && residentsImg && residentsMeta){
         for(const r of crowd){
-          if(view && (r.x+36<view.left || r.x-36>view.right || r.y+14<view.top || r.y-60>view.bottom))continue;
+          if(view && (r.x+36<view.left || r.x-36>view.right || r.y+14<view.top || r.y-68>view.bottom))continue;
           actors.push({y:r.y,kind:1,pose:r});
         }
       }
@@ -2617,8 +2644,8 @@ const MestoKresba = (() => {
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const a of actors){
-        if(a.kind===0)pedestrian(c,a.pose,m,active,view?.scale);
-        else if(a.kind===1)drawResident(c,a.pose,active);
+        if(a.kind===0)pedestrian(c,a.pose,m,active,view?.scale,weather);
+        else if(a.kind===1)drawResident(c,a.pose,active,weather);
         else if(a.kind===2)drawAnimal(c,a.pose,active);
         else if(a.kind===3)drawCar(c,a.pose,active);
         else drawPlayItem(c,a.pose,active);
@@ -2812,10 +2839,16 @@ const MestoKresba = (() => {
         c.restore();
       }
 
-      // 8b. Etapa A: Soft drifting cloud shadows + layered parallax painted B1 clouds (in front of moon/stars, behind balloon!)
+      // 8b. Etapa A+B: Post-rain rainbow (behind clouds), drifting cloud shadows, parallax B1 clouds, sunbeams & coastal mist (behind balloon!)
+      if(weather){
+        MestoPocasie.drawRainbow(c,active,time,reducedMotion,view,weather);
+      }
       if(typeof MestoProstredie!=="undefined"){
-        MestoProstredie.drawCloudShadows(c,active,time,reducedMotion,view);
-        MestoProstredie.drawSkyClouds(c,active,time,reducedMotion,view,envImg,envMeta);
+        MestoProstredie.drawCloudShadows(c,active,time,reducedMotion,view,weather);
+        MestoProstredie.drawSkyClouds(c,active,time,reducedMotion,view,envImg,envMeta,weather);
+      }
+      if(weather){
+        MestoPocasie.drawWorldAtmosphere(c,active,time,reducedMotion,view,weather);
       }
 
       // 9. Phase 5: Native crisp 2K painted hot-air balloon floating smoothly in front of distant sky clouds
@@ -2840,9 +2873,9 @@ const MestoKresba = (() => {
         c.restore();
       }
 
-      // 10. Phase 6: Subtle live seasonal particles (Spring blossom petals, Autumn golden leaves, Winter snowflakes!)
+      // 10. Phase 6: Subtle live seasonal particles (Spring blossom petals, Autumn golden leaves; Winter snow handled by MestoPocasie 3-layer overlay!)
       const season=active.season || "leto";
-      if(!reducedMotion && (season==="jar" || season==="jesen" || season==="zima")){
+      if(!reducedMotion && (season==="jar" || season==="jesen" || (season==="zima" && !weather))){
         c.save();
         if(season==="zima"){
           for(let i=0;i<48;i++){

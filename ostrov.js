@@ -1030,10 +1030,14 @@
       const night = Boolean(model?.night);
       const hasHarbour = Boolean((model?.harbourProgress || 0) > 0 || model?.growth?.land?.some(p => p?.id === "pristav"));
       const hasBeach = Boolean(model?.options?.items?.plaz);
-      const key = `${Math.round(x / 6)}|${Math.round(y / 6)}|${Math.round(zoom * 20)}|${night ? 1 : 0}|${hasHarbour ? 1 : 0}|${hasBeach ? 1 : 0}|${onMapNow ? 1 : 0}|${qOpen ? 1 : 0}`;
+      const wAudio = typeof MestoPocasie !== "undefined" ? MestoPocasie.sample(model, motion.matches ? 0 : clock, motion.matches) : null;
+      const qR = wAudio ? Math.round(wAudio.rainAudio * 20) / 20 : 0;
+      const qS = wAudio ? Math.round(wAudio.snowAudio * 20) / 20 : 0;
+      const qF = wAudio ? Math.round(wAudio.fogAudio * 20) / 20 : 0;
+      const key = `${Math.round(x / 6)}|${Math.round(y / 6)}|${Math.round(zoom * 20)}|${night ? 1 : 0}|${hasHarbour ? 1 : 0}|${hasBeach ? 1 : 0}|${onMapNow ? 1 : 0}|${qOpen ? 1 : 0}|${qR}|${qS}|${qF}`;
       if (key === lastAmbientKey) return;
       lastAmbientKey = key;
-      MestoMiestneZvuky.updateLocation({ x, y, zoom, width: w, height: h, night, hasHarbour, hasBeach, onMap: onMapNow, questionOpen: qOpen });
+      MestoMiestneZvuky.updateLocation({ x, y, zoom, width: w, height: h, night, hasHarbour, hasBeach, onMap: onMapNow, questionOpen: qOpen, rainIntensity: qR, snowIntensity: qS, fogIntensity: qF });
     }
     let wasUiBusy = false;
     let streetCache = null, pressedCharacter = false, waveTimer;
@@ -1467,6 +1471,11 @@
           ctx.scale(s, s);
           MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses());
           ctx.restore();
+          if (typeof MestoPocasie !== "undefined") {
+            const wTime = motion.matches ? 0 : clock;
+            const wNow = MestoPocasie.sample(active, wTime, motion.matches);
+            MestoPocasie.drawScreenOverlay(ctx, active, wTime, motion.matches, cw, ch, wNow);
+          }
         }
       } else {
         ctx.fillStyle = "#3a92ba";
@@ -2484,6 +2493,7 @@
         playgroundPoses: playground?.poses() || [],
         reactionState: reactions?.state() || null,
         ambientAudio: typeof MestoMiestneZvuky !== "undefined" ? MestoMiestneZvuky.state() : null,
+        weather: typeof MestoPocasie !== "undefined" ? MestoPocasie.sample(active, motion.matches ? 0 : clock, motion.matches) : null,
         residentTaskBadges: (() => {
           const { cw, ch, s } = geometry();
           return residentTaskBadges(cw, ch, s);

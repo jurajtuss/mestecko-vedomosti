@@ -92,9 +92,10 @@ const MestoProstredie = (() => {
     return cv;
   }
 
-  function ensureTintedClouds(envImg, envMeta, nf) {
+  function ensureTintedClouds(envImg, envMeta, nf, overcast = 0) {
     const q = Math.round(clamp(nf, 0, 1) * 10) / 10;
-    const key = q.toFixed(1);
+    const qo = Math.round(clamp(overcast, 0, 1) * 10) / 10;
+    const key = `${q.toFixed(1)}:${qo.toFixed(1)}`;
     if (nightCloudCanvas && nightCloudKey === key && nightCloudSlots) {
       return { canvas: nightCloudCanvas, slots: nightCloudSlots };
     }
@@ -111,7 +112,8 @@ const MestoProstredie = (() => {
     const g = nightCloudCanvas.getContext("2d");
     g.clearRect(0, 0, sheetW, sheetH);
 
-    const isDusk = q < 0.55;
+    const isDayOvercast = q <= 0.15 && qo > 0.15;
+    const isDusk = !isDayOvercast && q < 0.55;
     const duskT = clamp((q - 0.15) / 0.4, 0, 1);
     const deepT = clamp((q - 0.45) / 0.55, 0, 1);
     const slots = {};
@@ -135,7 +137,13 @@ const MestoProstredie = (() => {
       tg.globalCompositeOperation = "source-atop";
 
       const baseGrad = tg.createLinearGradient(0, 0, 0, dh);
-      if (isDusk) {
+      if (isDayOvercast) {
+        const aTop = (0.28 + 0.34 * qo).toFixed(3);
+        const aBot = (0.42 + 0.36 * qo).toFixed(3);
+        baseGrad.addColorStop(0, `rgba(170, 184, 202, ${aTop})`);
+        baseGrad.addColorStop(0.55, `rgba(128, 144, 166, ${aTop})`);
+        baseGrad.addColorStop(1, `rgba(88, 104, 128, ${aBot})`);
+      } else if (isDusk) {
         const aTop = (0.36 + 0.30 * duskT).toFixed(3);
         const aBot = (0.48 + 0.30 * duskT).toFixed(3);
         baseGrad.addColorStop(0, `rgba(248, 194, 152, ${aTop})`);
@@ -155,7 +163,7 @@ const MestoProstredie = (() => {
       tg.fillStyle = baseGrad;
       tg.fillRect(0, 0, dw, dh);
 
-      if (deepT > 0.05) {
+      if (!isDayOvercast && deepT > 0.05) {
         const rim = tg.createRadialGradient(dw * 0.32, dh * 0.16, 4, dw * 0.42, dh * 0.36, dw * 0.58);
         rim.addColorStop(0, `rgba(196, 222, 255, ${(0.40 * deepT).toFixed(3)})`);
         rim.addColorStop(0.5, `rgba(142, 174, 222, ${(0.14 * deepT).toFixed(3)})`);
@@ -841,13 +849,13 @@ const MestoProstredie = (() => {
   }
 
   // Soft drifting cloud shadows over meadows, roofs & sea — skipped at night (nf >= 0.55) to save fillrate!
-  function drawCloudShadows(c, active, time, reducedMotion, view) {
+  function drawCloudShadows(c, active, time, reducedMotion, view, weather) {
     const nf = active.nightFraction ?? (active.night ? 1 : 0);
     if (reducedMotion || nf >= 0.55 || isModalCovered()) return;
     const scale = view?.scale || 0.5;
     const zoomFade = clamp((1.22 - scale) / 0.45, 0, 1);
     if (zoomFade <= 0.02) return;
-    const alphaBase = (0.085 - 0.065 * nf) * zoomFade;
+    const alphaBase = (0.085 - 0.065 * nf) * zoomFade * (weather?.shadowMul ?? 1);
     if (alphaBase <= 0.006) return;
 
     const sh = ensureShadowSprite();
@@ -859,7 +867,7 @@ const MestoProstredie = (() => {
     ];
     c.save();
     c.imageSmoothingQuality = "low";
-    c.globalAlpha = alphaBase;
+    c.globalAlpha = clamp(alphaBase, 0, 0.22);
     for (const tr of tracks) {
       const px = (((tr.ox + time * tr.vx) % spanW) + spanW) % spanW - 340;
       const py = tr.y0 + Math.sin(time * 0.06 + tr.ox * 0.01) * 38 + ((time * tr.vy) % 56) - 28;
@@ -871,11 +879,12 @@ const MestoProstredie = (() => {
     c.restore();
   }
 
-  // 5 layered parallax painted B1 sky clouds + 1 soft daytime edge wisp (axis-aligned SIMD blits, zero flip)
-  function drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta) {
+  // 5 layered parallax painted B1 sky clouds + 1 soft daytime edge wisp + 2 extra cloudy-weather clouds (axis-aligned SIMD blits)
+  function drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta, weather) {
     if (!envImg || !envMeta?.sprites?.mrak_1) return;
     const nf = active.nightFraction ?? (active.night ? 1 : 0);
-    const tinted = nf > 0.15 ? ensureTintedClouds(envImg, envMeta, nf) : null;
+    const overcast = weather?.overcast || 0;
+    const tinted = (nf > 0.15 || overcast > 0.15) ? ensureTintedClouds(envImg, envMeta, nf, overcast) : null;
     if (isModalCovered()) return;
     const zoomScale = view?.scale || 0.5;
     const edgeZoomFade = clamp(1.35 - zoomScale, 0.10, 1.0);
@@ -892,6 +901,11 @@ const MestoProstredie = (() => {
     ];
     if (!reducedMotion && nf < 0.55) {
       skyClouds.push({ name: "mrak_4", ox: 480, y: 270, sc: 0.80, spd: 20.5, al: 0.34 * edgeZoomFade });
+    }
+    const extraCloud = clamp(((weather?.cloudy || 0) - 0.25) / 0.55, 0, 1);
+    if (extraCloud > 0.02) {
+      skyClouds.push({ name: "mrak_3", ox: 1180, y: 98, sc: 0.94, spd: 13.8, al: 0.82 * extraCloud });
+      skyClouds.push({ name: "mrak_1", ox: 2380, y: 92, sc: 0.88, spd: 14.5, al: 0.78 * extraCloud });
     }
 
     c.save();
@@ -921,9 +935,9 @@ const MestoProstredie = (() => {
     c.restore();
   }
 
-  function drawOverScene(c, active, time, reducedMotion, view, envImg, envMeta) {
-    drawCloudShadows(c, active, time, reducedMotion, view);
-    drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta);
+  function drawOverScene(c, active, time, reducedMotion, view, envImg, envMeta, weather) {
+    drawCloudShadows(c, active, time, reducedMotion, view, weather);
+    drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta, weather);
   }
 
   return {

@@ -106,7 +106,7 @@ const MestoMiestneZvuky = (() => {
     let accentTimer = 0;
     let loc = { ...lastLocation };
     let weights = computeWeights(loc);
-    let currentTargets = { master: 0, duck: 1, sea: 0, square: 0, harbour: 0 };
+    let currentTargets = { master: 0, duck: 1, sea: 0, square: 0, harbour: 0, rain: 0, wind: 0 };
 
     function ensureGraph() {
       if (ctx) return true;
@@ -188,17 +188,66 @@ const MestoMiestneZvuky = (() => {
       hbFilter.connect(hbGain);
       hbGain.connect(masterGain);
 
+      // Layer 4: Procedural soothing rain shower (highpass 950 Hz + lowpass 4200 Hz pink noise)
+      const rainSrc = ctx.createBufferSource();
+      rainSrc.buffer = noiseBuf;
+      rainSrc.loop = true;
+      rainSrc.loopStart = 2.05;
+      const rainHP = ctx.createBiquadFilter();
+      rainHP.type = "highpass";
+      rainHP.frequency.value = 950;
+      const rainLP = ctx.createBiquadFilter();
+      rainLP.type = "lowpass";
+      rainLP.frequency.value = 4200;
+      rainLP.Q.value = 0.6;
+      const rainLfo = ctx.createOscillator();
+      rainLfo.frequency.value = 0.18;
+      const rainLfoGain = ctx.createGain();
+      rainLfoGain.gain.value = 420;
+      rainLfo.connect(rainLfoGain);
+      rainLfoGain.connect(rainLP.frequency);
+      const rainGain = ctx.createGain();
+      rainGain.gain.value = 0;
+      rainSrc.connect(rainHP);
+      rainHP.connect(rainLP);
+      rainLP.connect(rainGain);
+      rainGain.connect(masterGain);
+
+      // Layer 5: Soft winter/mist breeze (bandpass 520 Hz pink noise with gentle gust LFO)
+      const windSrc = ctx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+      windSrc.loopStart = 0.35;
+      const windFilter = ctx.createBiquadFilter();
+      windFilter.type = "bandpass";
+      windFilter.frequency.value = 520;
+      windFilter.Q.value = 1.6;
+      const windLfo = ctx.createOscillator();
+      windLfo.frequency.value = 0.11;
+      const windLfoGain = ctx.createGain();
+      windLfoGain.gain.value = 110;
+      windLfo.connect(windLfoGain);
+      windLfoGain.connect(windFilter.frequency);
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0;
+      windSrc.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(masterGain);
+
       seaSrc.start(); seaLfo.start();
       sqSrc.start(); sqLfo.start();
       hbSrc.start(); hbLfo.start();
+      rainSrc.start(); rainLfo.start();
+      windSrc.start(); windLfo.start();
 
-      nodes = { masterGain, duckGain, seaGain, sqGain, hbGain };
+      nodes = { masterGain, duckGain, seaGain, sqGain, hbGain, rainGain, windGain };
       return true;
     }
 
     function playSoftAccent() {
       if (!ctx || !nodes || !running || ctx.state !== "running") return;
       if (performance.now() < duckUntil || loc.questionOpen) return;
+      if ((loc.rainIntensity || 0) > 0.35) return;
       const now = ctx.currentTime;
       try {
         if (weights.harbour > 0.38 && !loc.night) {
@@ -264,6 +313,8 @@ const MestoMiestneZvuky = (() => {
       const seaVal = active ? weights.sea * 0.85 : 0;
       const sqVal = active ? weights.square * 0.62 : 0;
       const hbVal = active ? weights.harbour * 0.92 : 0;
+      const rainVal = active ? clamp(loc.rainIntensity || 0, 0, 1) * 0.82 : 0;
+      const windVal = active ? clamp(Math.max((loc.snowIntensity || 0) * 0.55, (loc.fogIntensity || 0) * 0.32), 0, 0.65) : 0;
 
       currentTargets = {
         master: Math.round(masterVal * 10000) / 10000,
@@ -271,6 +322,8 @@ const MestoMiestneZvuky = (() => {
         sea: Math.round(seaVal * 1000) / 1000,
         square: Math.round(sqVal * 1000) / 1000,
         harbour: Math.round(hbVal * 1000) / 1000,
+        rain: Math.round(rainVal * 1000) / 1000,
+        wind: Math.round(windVal * 1000) / 1000,
       };
 
       if (!ctx || !nodes) {
@@ -286,6 +339,8 @@ const MestoMiestneZvuky = (() => {
       nodes.seaGain.gain.setTargetAtTime(seaVal, now, tc);
       nodes.sqGain.gain.setTargetAtTime(sqVal, now, tc);
       nodes.hbGain.gain.setTargetAtTime(hbVal, now, tc);
+      nodes.rainGain.gain.setTargetAtTime(rainVal, now, tc);
+      nodes.windGain.gain.setTargetAtTime(windVal, now, tc);
 
       if (active) {
         clearTimeout(suspendTimer);
@@ -367,6 +422,11 @@ const MestoMiestneZvuky = (() => {
         location: { x: Math.round(loc.x), y: Math.round(loc.y), zoom: Math.round((loc.zoom || 1) * 100) / 100, night: Boolean(loc.night), hasHarbour: Boolean(loc.hasHarbour) },
         weights: { ...weights },
         gains: { ...currentTargets },
+        weather: {
+          rain: Math.round(clamp(loc.rainIntensity || 0, 0, 1) * 100) / 100,
+          snow: Math.round(clamp(loc.snowIntensity || 0, 0, 1) * 100) / 100,
+          fog: Math.round(clamp(loc.fogIntensity || 0, 0, 1) * 100) / 100,
+        },
         effectiveGain: Math.round(currentTargets.master * currentTargets.duck * 10000) / 10000,
       };
     }
@@ -395,7 +455,8 @@ const MestoMiestneZvuky = (() => {
       contextState: "uninitialized",
       location: { x: Math.round(lastLocation.x), y: Math.round(lastLocation.y), zoom: Math.round((lastLocation.zoom || 1) * 100) / 100, night: Boolean(lastLocation.night), hasHarbour: Boolean(lastLocation.hasHarbour) },
       weights: computeWeights(lastLocation),
-      gains: { master: 0, duck: 1, sea: 0, square: 0, harbour: 0 },
+      gains: { master: 0, duck: 1, sea: 0, square: 0, harbour: 0, rain: 0, wind: 0 },
+      weather: { rain: 0, snow: 0, fog: 0 },
       effectiveGain: 0,
     };
   }
