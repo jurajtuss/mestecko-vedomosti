@@ -126,10 +126,14 @@ def mixed(b, url, errors, lang):
     state['priebeh']['vystavba']['land'] = common['make_save']()['priebeh']['vystavba']['land']
     state['nastavenia'].update(jazykRozhrania=lang, jazyk='sk' if lang == 'sk' else 'en')
     p = fixtures['scene'](b, url, errors, state, SIZES[0])
+    assert p.locator('[data-pata-tab="stavby"]').is_visible() and p.locator('[data-pata-tab="minihry"]').is_visible()
     assert p.locator('.mini-tile').count() == 8 and p.locator('.ciel-volby button').count()
     for size in SIZES + [(390, 844), (844, 390)]:
         rotate(p, size)
-        check(p, '.mini-tile,.ciel-volby button', scroll=False)
+        check(p, '.pata-hlava button,.ciel-volby button', scroll=False)
+        p.tap('[data-pata-tab="minihry"]')
+        check(p, '.mini-tile')
+        p.tap('[data-pata-tab="stavby"]')
     p.close()
 
 

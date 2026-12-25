@@ -108,6 +108,7 @@ const MestoReakcie = (() => {
     function observe(levels, parks, growth, opts = {}) {
       const cur = snapshotOf(levels, parks, growth);
       if (!baselineReady) {
+        if (!opts.onMap) return [];
         for (const [id, lv] of cur) markSeenUpTo(id, lv);
         prevSnapshot = cur;
         baselineReady = true;

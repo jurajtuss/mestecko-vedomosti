@@ -220,7 +220,7 @@ def run_browser(browser, name, base, capture_dir=None):
 
     # Immediately open next question while reaction is mid-flight -> zero delay, clears active reaction!
     t0 = time.perf_counter()
-    p.locator('#island-subjects button').first.click()
+    p.locator('#island-subjects [data-ciel]').first.click()
     p.wait_for_selector('#otazkovy-dialog[open]')
     open_ms = (time.perf_counter() - t0) * 1000.0
     p.wait_for_timeout(120)

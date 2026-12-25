@@ -34,8 +34,15 @@ def test_port(browser, url):
       Object.assign(p,{mince:546,vystavba:town});
       localStorage.setItem('mestecko-vedomosti-stav',JSON.stringify(s));
     }""")
+    def show_minigames():
+        tab = page.locator('[data-pata-tab="minihry"]')
+        tab.wait_for(state="visible")
+        if tab.get_attribute("aria-selected") != "true":
+            tab.tap()
+        page.wait_for_selector(".mini-tile")
+
     page.reload()
-    page.wait_for_selector(".mini-tile")
+    show_minigames()
     assert page.locator('[data-game=pristav]').count() == 0
     page.evaluate("""() => {
       const key='mestecko-vedomosti-stav', s=JSON.parse(localStorage.getItem(key));
@@ -44,6 +51,7 @@ def test_port(browser, url):
       localStorage.setItem(key,JSON.stringify(s));
     }""")
     page.reload()
+    show_minigames()
     page.locator('[data-game=pristav]').tap()
 
     def state():
@@ -93,8 +101,9 @@ def test_port(browser, url):
     h = state()
     assert h["receipt"]["award"] == 60 and h["receipt"]["anchor"] and h["count"] == 1
     page.locator('[data-pt=home]').tap()
-    page.wait_for_selector(".mini-tile")
+    show_minigames()
     page.reload()
+    show_minigames()
     page.locator('[data-game=pristav]').tap()
     page.wait_for_selector('.pt-award')
     assert state() == h

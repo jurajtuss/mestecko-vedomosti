@@ -709,6 +709,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     ja:{next:"次",houses:"家",startGar:"ガレージ開始",unlocked:"新しい建物が解放されました！",showMap:"地図で見る →"},
     hi:{next:"अगला",houses:"घर",startGar:"गैराज शुरू करें",unlocked:"नई इमारत खुल गई!",showMap:"नक्शे पर देखें →"},
   };
+  const pataText={
+    sk:{build:"Stavať",hide:"Zbaliť lištu",show:"Rozbaliť lištu"},
+    en:{build:"Build",hide:"Hide bar",show:"Show bar"},
+    de:{build:"Bauen",hide:"Leiste ausblenden",show:"Leiste einblenden"},
+    ru:{build:"Строить",hide:"Свернуть панель",show:"Развернуть панель"},
+    "zh-Hans":{build:"建造",hide:"收起栏",show:"展开栏"},
+    ja:{build:"建てる",hide:"バーを閉じる",show:"バーを開く"},
+    hi:{build:"बनाएँ",hide:"पट्टी छिपाएँ",show:"पट्टी दिखाएँ"},
+  };
   function lockHint(info,conf){
     const t=odomknutieText[kodRozhrania(conf)]||odomknutieText.sk;
     const parts=[];
@@ -801,6 +810,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }).catch(()=>{preview.hidden=true;});
     return preview;
   }
+  let stripTab="stavby";
+  let stripCollapsed=false;
   function goalStrip(strip,state) {
     const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
     const words=pokracovanieStavby[code];
@@ -817,34 +828,112 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
     strip.lang=code;strip.replaceChildren();
-    const stavanie=goals.length>0;
-    const title=stavanie?vyberStavby[code][0]:FactoryText.get(code,"minigames");
-    strip.setAttribute("aria-label",title);
-    if(stavanie)strip.append(node("h2",title,"ciel-pokyn"));
-    const choices=node("div",undefined,"ciel-volby");
-    for(const goal of goals){
-      const title=goal.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(goal.id,conf);
-      const key=goal.kluc || goal.id;
-      const button=action("",()=>openGoal(key));
-      button.dataset.ciel=key;button.dataset.predmet=goal.predmet;button.dataset.vetva=goal.vetva||"domy";
-      const label=node("span",title,"ciel-meno");
-      button.append(goalPreview(goal.id),label);
-      const progress=goal.postup+"/"+goal.prah;
-      let detail=progress;
-      if(goal.celkom>1){
-        const components={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
-        const part=components[goal.id]?.[goal.faza];
-        const next=part?hernyText(conf,...part):words[5+goal.faza];
-        detail=next+" · "+progress;
-      }
-      button.setAttribute("aria-label",title+" · "+detail);
-      const count=node("small",detail,"ciel-postup");
-      button.append(count);
-      choices.append(button);
+    const stavanie=goals.length>0, maHry=games.length>0;
+    if(!stavanie && !maHry){
+      delete strip.dataset.tab;
+      delete strip.dataset.zbalene;
+      return;
     }
-    if(choices.childElementCount)strip.append(choices);
-    if(games.length){
-      const section=node("section",undefined,"mini-section"),heading=node("h2",FactoryText.get(code,"minigames"),"ciel-pokyn");
+    if(stavanie && !maHry)stripTab="stavby";
+    else if(!stavanie && maHry)stripTab="minihry";
+    else if(stripTab!=="stavby" && stripTab!=="minihry")stripTab="stavby";
+    const pt=pataText[code]||pataText.sk;
+    const miniLabel=FactoryText.get(code,"minigames");
+    const title=stavanie?vyberStavby[code][0]:miniLabel;
+    strip.setAttribute("aria-label",title);
+
+    let buildPanel=null, miniPanel=null;
+    const tabButtons=[];
+    const header=node("div",undefined,"pata-hlava");
+    const collapseBtn=action("",()=>{
+      stripCollapsed=!stripCollapsed;
+      syncStrip();
+    });
+    collapseBtn.className="pata-zbal";
+    collapseBtn.dataset.pataZbal="";
+
+    const syncStrip=()=>{
+      strip.dataset.tab=stripTab;
+      strip.dataset.zbalene=stripCollapsed?"1":"0";
+      for(const btn of tabButtons){
+        const active=btn.dataset.pataTab===stripTab;
+        btn.setAttribute("aria-selected",String(active));
+      }
+      collapseBtn.textContent=stripCollapsed?"▴":"▾";
+      collapseBtn.setAttribute("aria-expanded",String(!stripCollapsed));
+      collapseBtn.setAttribute("aria-label",stripCollapsed?pt.show:pt.hide);
+      if(buildPanel)buildPanel.hidden=stripCollapsed || stripTab!=="stavby";
+      if(miniPanel)miniPanel.hidden=stripCollapsed || stripTab!=="minihry";
+    };
+
+    if(stavanie && maHry){
+      const tabList=node("div",undefined,"pata-karty");
+      tabList.setAttribute("role","tablist");
+      const makeTab=(id,icon,label,count)=>{
+        const btn=action("",()=>{
+          stripTab=id;
+          stripCollapsed=false;
+          syncStrip();
+        });
+        btn.className="pata-tab";
+        btn.setAttribute("role","tab");
+        btn.dataset.pataTab=id;
+        const ic=node("span",icon,"pata-ikona");
+        ic.setAttribute("aria-hidden","true");
+        btn.append(ic,node("span",label,"pata-txt"),node("span",String(count),"pata-pocet"));
+        tabButtons.push(btn);
+        return btn;
+      };
+      tabList.append(
+        makeTab("stavby","🏗️",pt.build,goals.length),
+        makeTab("minihry","🎮",miniLabel,games.length),
+      );
+      header.append(tabList);
+    }else{
+      const heading=node("span",undefined,"pata-nadpis");
+      const ic=node("span",stavanie?"🏗️":"🎮","pata-ikona");
+      ic.setAttribute("aria-hidden","true");
+      const label=stavanie?vyberStavby[code][0]:miniLabel;
+      heading.append(ic,node("span",label,"pata-txt"),node("span",String(stavanie?goals.length:games.length),"pata-pocet"));
+      header.append(heading);
+    }
+    header.append(collapseBtn);
+    strip.append(header);
+
+    if(stavanie){
+      buildPanel=node("div",undefined,"pata-panel-stavby");
+      buildPanel.dataset.pataPanel="stavby";
+      const choices=node("div",undefined,"ciel-volby");
+      for(const goal of goals){
+        const title=goal.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(goal.id,conf);
+        const gKey=goal.kluc || goal.id;
+        const button=action("",()=>openGoal(gKey));
+        button.dataset.ciel=gKey;button.dataset.predmet=goal.predmet;button.dataset.vetva=goal.vetva||"domy";
+        const label=node("span",title,"ciel-meno");
+        button.append(goalPreview(goal.id),label);
+        const progress=goal.postup+"/"+goal.prah;
+        let detail=progress;
+        if(goal.celkom>1){
+          const components={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
+          const part=components[goal.id]?.[goal.faza];
+          const next=part?hernyText(conf,...part):words[5+goal.faza];
+          detail=next+" · "+progress;
+        }
+        button.setAttribute("aria-label",title+" · "+detail);
+        const count=node("small",detail,"ciel-postup");
+        button.append(count);
+        choices.append(button);
+      }
+      if(choices.childElementCount)buildPanel.append(choices);
+      if(nextLock){
+        const t=odomknutieText[code]||odomknutieText.sk;
+        buildPanel.append(node("p","🔒 "+t.next+": "+nazovStavby(nextLock.id,conf)+" · "+lockHint(nextLock,conf),"ciel-dalsia"));
+      }
+      strip.append(buildPanel);
+    }
+    if(maHry){
+      miniPanel=node("section",undefined,"mini-section");
+      miniPanel.dataset.pataPanel="minihry";
       const list=node("div",undefined,"mini-tiles");
       for(const id of games){
         const factory=FactoryRules.ids.includes(id);
@@ -858,12 +947,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         tile.className="mini-tile";tile.dataset.game=id;
         tile.append(FactoryWorkshop.picture(id),node("span",name));list.append(tile);
       }
-      section.append(heading,list);strip.append(section);
+      list.addEventListener("wheel",e=>{
+        if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||list.scrollWidth<=list.clientWidth+2)return;
+        e.preventDefault();
+        list.scrollBy({left:e.deltaY,behavior:"auto"});
+      },{passive:false});
+      miniPanel.append(list);
+      strip.append(miniPanel);
     }
-    if(stavanie && nextLock){
-      const t=odomknutieText[code]||odomknutieText.sk;
-      strip.append(node("p","🔒 "+t.next+": "+nazovStavby(nextLock.id,conf)+" · "+lockHint(nextLock,conf),"ciel-dalsia"));
-    }
+    syncStrip();
   }
   const hints={
     vyberOdpoved:["Vyber jednu z ponúknutých odpovedí. Hra ju hneď vyhodnotí.","Choose one of the answers. The game checks it straight away."],

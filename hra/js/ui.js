@@ -911,7 +911,7 @@
     }
   }
   const later = () => { if (!pending) { pending = true; requestAnimationFrame(fit); } };
-  new MutationObserver(later).observe(strip, {childList: true, subtree: true, characterData: true});
+  new MutationObserver(later).observe(strip, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "data-tab", "data-zbalene"]});
   if (window.ResizeObserver) new ResizeObserver(later).observe(strip);
   later();
 })();
