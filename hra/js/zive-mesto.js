@@ -2557,7 +2557,7 @@ const MestoKresba = (() => {
     if(window.MESTO_DATA?.v2k){
       const inView=(px,py,rx=40,ry=rx)=>!view || (px+rx>=view.left && px-rx<=view.right && py+ry>=view.top && py-ry<=view.bottom);
       c.save();
-      // 1. Etapa A: Rich live central fountain, garden fountain, pond ripples, surf foam, moonlight path, painted boats & dolphin
+      // 1. Etapa A: Rich live central fountain, garden fountain, pond ripples, surf foam, moonlight path & painted boats
       if(typeof MestoProstredie!=="undefined"){
         MestoProstredie.drawUnderActors(c,active,time,reducedMotion,view,envImg,envMeta,animals);
       }

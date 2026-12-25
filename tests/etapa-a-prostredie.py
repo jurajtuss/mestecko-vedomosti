@@ -2,8 +2,7 @@
 1. Lazy load of atlas:prostredie-2k on active game map, 0 env atlas on registration screens.
 2. Central fountain (1360, 826): active animation delta between t=0.2 and t=1.1 (maxDiff > 25)
    and strict zero bleed onto grass/stone outside the lower basin & geyser envelope.
-3. Sea, surf foam, boats & dolphin: animated surf on south beach, moving sailboat in open sea,
-   visible leaping dolphin during its parabolic jump window.
+3. Sea, surf foam & boats: animated surf on south beach, moving sailboat in open sea (gated by harbour 12/12).
 4. Clouds day & night: parallax sky cloud drift; night clouds properly tinted (no white blowout R,G,B>235);
    silvery moonlight path visible on western sea beneath crescent moon.
 5. Zero tap blocking (06, F1, GAR, pristav) & prefers-reduced-motion: reduce (0.0 px drift).
@@ -199,9 +198,9 @@ def run_browser(browser, name, base):
         }
         return m;
       };
-      drawAt(0.68); // Peak of dolphin #0 jump at (1430, 1434)!
+      drawAt(0.68);
       const fJump = new Uint8ClampedArray(g.getImageData(0, 0, 2720, 1530).data);
-      drawAt(4.2); // Mid-cycle (dolphin submerged, clouds/surf/boats shifted)
+      drawAt(4.2);
       const fLater = new Uint8ClampedArray(g.getImageData(0, 0, 2720, 1530).data);
 
       // Harbour gate check: 0 vs 11 must match identically in south boat box; 0 vs 12 must differ strongly
@@ -222,7 +221,6 @@ def run_browser(browser, name, base):
       }
       return {
         surfDiff: maxDiffIn(1200, 1320, 320, 60, fJump, fLater),
-        dolphinDiff: maxDiffIn(1380, 1390, 100, 55, fJump, fLater),
         southBoatDiff: maxDiffIn(1250, 1340, 260, 160, fJump, fLater),
         skyCloudDiff: maxDiffIn(500, 40, 1800, 190, fJump, fLater),
         boatNoPortDiff,
@@ -230,7 +228,6 @@ def run_browser(browser, name, base):
       };
     }""")
     assert env_chk["surfDiff"] > 20, env_chk
-    assert env_chk["dolphinDiff"] > 40, env_chk
     assert env_chk["southBoatDiff"] > 40, env_chk
     assert env_chk["skyCloudDiff"] > 25, env_chk
     assert env_chk["boatNoPortDiff"] == 0, f"Boats leaked before harbour 12/12: {env_chk}"

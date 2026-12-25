@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Etapa A · Živé prostredie 2K ostrova (fontána, more, príboj, plachetničky, delfín, B1 mraky).
+ * Etapa A · Živé prostredie 2K ostrova (fontána, more, príboj, plachetničky, B1 mraky).
  * 100 % deterministické podľa parametra `time` (reducedMotion => time = 0, drift = 0 px).
  * Optimalizované pre 60/30+ FPS bez per-frame gradientov, bez c.clip(), bez ctx.filter a bez screen blendu.
  */
@@ -506,66 +506,6 @@ const MestoProstredie = (() => {
       drawBoat(c, envImg, envMeta, "plachetnica_mala", b3x, b3y, 0.42, b3flip, Math.sin(time * 1.0 + 2.2) * 0.028, time, nf, view, glow);
     }
 
-    // 6. Playful leaping dolphin every 16 s (smooth alpha fade on entry/exit — NO c.clip()!)
-    if (!reducedMotion && envImg && envMeta?.sprites?.delfin) {
-      const period = 16.0;
-      const jumpDur = 1.35;
-      const idx = Math.floor(time / period);
-      const local = time - idx * period;
-      if (local >= 0 && local <= jumpDur) {
-        const p = local / jumpDur;
-        const spots = [
-          [1430, 1434, 1],
-          [340, 1436, 1],
-          [2615, 645, -1],
-        ];
-        const [ox, oy, dir] = spots[idx % spots.length];
-        if (inViewBox(view, ox, oy - 16, 65, 50)) {
-          const dx = (p - 0.5) * 62 * dir;
-          const dy = -Math.sin(p * Math.PI) * 28;
-          const pitch = Math.cos(p * Math.PI) * -0.58;
-          const [sx, sy, sw, sh, ax, ay] = envMeta.sprites.delfin;
-          const sc = 0.66;
-
-          if (p < 0.30) {
-            const sp = p / 0.30;
-            c.strokeStyle = `rgba(240, 252, 255, ${((1 - sp) * (night ? 0.42 : 0.78)).toFixed(3)})`;
-            c.lineWidth = 1.8;
-            c.beginPath();
-            c.ellipse(ox - 31 * dir, oy + 2, 6 + sp * 20, 2.5 + sp * 6.5, 0, 0, TAU);
-            c.stroke();
-          }
-          if (p > 0.72) {
-            const sp = (p - 0.72) / 0.28;
-            const sx1 = ox + 31 * dir;
-            c.strokeStyle = `rgba(240, 252, 255, ${((1 - sp) * (night ? 0.46 : 0.84)).toFixed(3)})`;
-            c.lineWidth = 2.0;
-            c.beginPath();
-            c.ellipse(sx1, oy + 2, 7 + sp * 24, 2.8 + sp * 8.0, 0, 0, TAU);
-            c.stroke();
-            c.fillStyle = `rgba(246, 253, 255, ${((1 - sp) * 0.82).toFixed(3)})`;
-            c.beginPath();
-            for (let k = 0; k < 5; k++) {
-              const a = -0.3 - k * 0.6;
-              const drx = sx1 + Math.cos(a) * sp * 16;
-              const dry = oy + Math.sin(a) * sp * 18;
-              c.moveTo(drx + 1.5, dry);
-              c.arc(drx, dry, 1.5, 0, TAU);
-            }
-            c.fill();
-          }
-
-          c.save();
-          const fadeInOut = Math.pow(Math.max(0, Math.sin(p * Math.PI)), 0.35);
-          c.globalAlpha = fadeInOut * (nf > 0.3 ? clamp(1 - (nf - 0.3) * 0.35, 0.65, 1) : 1);
-          c.translate(ox + dx, oy + dy);
-          c.scale(dir, 1);
-          c.rotate(pitch);
-          c.drawImage(envImg, sx, sy, sw, sh, -ax * sc, -ay * sc, sw * sc, sh * sc);
-          c.restore();
-        }
-      }
-    }
   }
 
   function drawBoat(c, envImg, envMeta, spriteName, x, y, sc, dir, rock, time, nf, view, glow) {
