@@ -982,6 +982,14 @@
         pts[0] = [1360, 744];
         return { ...s, pts };
       }
+      if (s.id === "ne_factory_mid_cross") {
+        if (!visible.has("ne_factory_lower_loop") && visible.has("ne_factory_upper_loop")) {
+          return { ...s, pts: s.pts.slice(0, 2) };
+        }
+        if (!visible.has("ne_factory_upper_loop") && visible.has("ne_factory_lower_loop")) {
+          return { ...s, pts: s.pts.slice(1) };
+        }
+      }
       return s;
     });
     const plazas = (data.roads?.plazas || []).filter(p =>
@@ -1577,7 +1585,23 @@
       // Pre-sample Catmull curves once for all strips (gar_spur uses its own
       // west cobblestone driveway join below instead of revealing the old SW V1 grass).
       const hasWestRoundabout = revealed.plazas.some(p => p.id === "west_roundabout");
-      const hasGarSpur = revealed.segments.some(s => s.id === "gar_spur");
+      const segIds = new Set(revealed.segments.map(s => s.id));
+      const hasGarSpur = segIds.has("gar_spur");
+      const hasNW = segIds.has("north_front_west");
+      const hasNE = segIds.has("north_front_east");
+      const hasNorthMidEast = segIds.has("north_mid_east");
+      const hasFactConn = segIds.has("ne_factory_connector");
+      const hasHarborDrop = segIds.has("ne_harbor_drop");
+      const hasFactSpine = segIds.has("ne_factory_spine");
+      const hasUpperLoop = segIds.has("ne_factory_upper_loop");
+      const hasLowerLoop = segIds.has("ne_factory_lower_loop");
+      const clipPoly = pts => {
+        roadMaskStripCtx.beginPath();
+        roadMaskStripCtx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) roadMaskStripCtx.lineTo(pts[i][0], pts[i][1]);
+        roadMaskStripCtx.closePath();
+        roadMaskStripCtx.fill();
+      };
       const sampledSegs = revealed.segments
         .filter(seg => seg.id !== "gar_spur")
         .map(seg => ({
@@ -1635,14 +1659,25 @@
         // Hide the obsolete SW dead-end stub of west_roundabout (GAR now sits to the west)
         if (hasWestRoundabout) {
           roadMaskStripCtx.filter = "blur(2px)";
-          roadMaskStripCtx.beginPath();
-          roadMaskStripCtx.moveTo(582, 956);
-          roadMaskStripCtx.lineTo(620, 962);
-          roadMaskStripCtx.lineTo(644, 976);
-          roadMaskStripCtx.lineTo(638, 1018);
-          roadMaskStripCtx.lineTo(576, 1004);
-          roadMaskStripCtx.closePath();
-          roadMaskStripCtx.fill();
+          clipPoly([[582, 956], [620, 962], [644, 976], [638, 1018], [576, 1004]]);
+        }
+        // Trim unrevealed T-junction stubs on the NE factory branch (P2-2)
+        roadMaskStripCtx.filter = "blur(2px)";
+        if ((hasFactConn || hasFactSpine || hasUpperLoop) && !hasNorthMidEast) {
+          clipPoly([[1830, 526], [1946, 528], [1946, 548], [1944, 574], [1936, 596], [1830, 604]]);
+        }
+        if ((hasHarborDrop || hasFactConn) && !hasNE) {
+          clipPoly([[1800, 646], [1906, 646], [1896, 668], [1893, 694], [1894, 718], [1800, 728]]);
+        }
+        if (hasFactConn && !hasLowerLoop) {
+          clipPoly([[1980, 592], [2050, 592], [2050, 648], [1956, 644], [1960, 608], [1968, 592]]);
+        }
+        if (hasFactSpine && !hasLowerLoop) {
+          clipPoly([[2144, 571], [2206, 571], [2206, 644], [2144, 644]]);
+        }
+        if (hasFactSpine && !hasUpperLoop) {
+          clipPoly([[1940, 470], [2035, 470], [2035, 537], [1940, 539]]);
+          clipPoly([[2144, 468], [2206, 468], [2206, 537], [2144, 537]]);
         }
         roadMaskStripCtx.restore();
 
@@ -1666,8 +1701,6 @@
       // the current season's south lane, including its kerb, for the joins.
       roadStrip.width = 1; roadStrip.height = 1;
       roadMaskStrip.width = 1; roadMaskStrip.height = 1;
-      const hasNW = revealed.segments.some(s => s.id === "north_front_west");
-      const hasNE = revealed.segments.some(s => s.id === "north_front_east");
       if (hasNW || hasNE) {
         roadStrip.width = 56; roadStrip.height = 24;
         if (hasNW) {
@@ -1714,6 +1747,24 @@
         roadStripCtx.fillRect(0, 0, 30, 20);
         roadStripCtx.globalCompositeOperation = "source-over";
         sceneCtx.drawImage(roadStrip, 615, 960);
+        roadStrip.width = 1; roadStrip.height = 1;
+      }
+      if (hasFactSpine && !hasLowerLoop) {
+        // Close the south stone kerb of ne_factory_spine where the hidden lower cross branches off (P2-2)
+        roadStrip.width = 46; roadStrip.height = 22;
+        roadStripCtx.clearRect(0, 0, 46, 22);
+        roadStripCtx.globalCompositeOperation = "source-over";
+        roadStripCtx.drawImage(v1Img, 2096 - vx, 554 - vy, 46, 22, 0, 0, 46, 22);
+        roadStripCtx.globalCompositeOperation = "destination-in";
+        const g = roadStripCtx.createLinearGradient(0, 0, 46, 0);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(0.18, "rgba(255,255,255,1)");
+        g.addColorStop(0.82, "rgba(255,255,255,1)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        roadStripCtx.fillStyle = g;
+        roadStripCtx.fillRect(0, 0, 46, 22);
+        roadStripCtx.globalCompositeOperation = "source-over";
+        sceneCtx.drawImage(roadStrip, 2151, 553);
         roadStrip.width = 1; roadStrip.height = 1;
       }
       if (levels.TR || hasGarSpur) {
