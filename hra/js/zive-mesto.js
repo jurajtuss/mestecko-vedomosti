@@ -165,7 +165,7 @@ const MestoKresba = (() => {
     if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
     if(!residentsPromise){
       residentsPromise=Promise.all([
-        fetch(art2k("obyvatelia-2k.json?v=z01-chodci-1")).then(r=>{
+        fetch(art2k("obyvatelia-2k.json?v=anim3-obyvatelia-1")).then(r=>{
           if(!r.ok)throw Error("Chýba obyvatelia-2k.json");
           return r.json();
         }),
@@ -174,7 +174,7 @@ const MestoKresba = (() => {
           im.decoding="async";
           im.onload=()=>resolve(im);
           im.onerror=()=>reject(Error("Chýba obyvatelia-2k.webp"));
-          im.src=art2k("obyvatelia-2k.webp?v=z01-chodci-1");
+          im.src=art2k("obyvatelia-2k.webp?v=anim3-obyvatelia-1");
         })
       ]).then(([meta,im])=>{
         residentsMeta=meta;residentsImg=im;return true;
@@ -1790,12 +1790,27 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
+  const LEGACY_RES_VIEW={front:"d0",diag_se:"d1",side:"d2",diag_ne:"d3",back:"d4"};
   function drawResident(c,r,active,weather=null){
     if(!residentsImg || !residentsMeta || !r)return;
     const alpha=r.alpha==null ? 1 : Math.max(0,Math.min(1,r.alpha));
     if(alpha<=0.01)return;
     const rec=residentsMeta.residents?.[r.id];
-    const rect=rec?.views?.[r.view] || rec?.views?.front;
+    const viewKey=LEGACY_RES_VIEW[r.view] || r.view || "d0";
+    let rect=null, useV2=false;
+    if(rec?.walk){
+      useV2=true;
+      if(r.moving && !r.cheering){
+        const wf=(typeof r.walkFrame==="number"
+          ? ((r.walkFrame|0)%8+8)%8
+          : (Math.floor(((((r.phase||0)%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*8)&7));
+        rect=rec.walk[wf]?.[viewKey] || rec.idle?.[viewKey] || rec.idle?.d0;
+      }else{
+        rect=rec.idle?.[viewKey] || rec.idle?.d0;
+      }
+    }else{
+      rect=rec?.views?.[r.view] || rec?.views?.front;
+    }
     if(!rect)return;
     const [sx,sy,sw,sh,fcx,fy]=rect;
     const baseScale=residentsMeta.atlas?.scale || 2;
@@ -1812,8 +1827,8 @@ const MestoKresba = (() => {
     }
     c.translate(r.x,r.y);
     // Lightweight zero-allocation soft contact shadow matching the player walker
-    const stretch=r.moving?(1+0.14*Math.abs(Math.sin(r.phase))):(1-0.22*cheerHop);
-    const rx=sc*18*stretch, ry=sc*6.0*(1-0.14*cheerHop);
+    const stretch=r.moving?(1+0.12*Math.abs(Math.sin(r.phase||0))):(1-0.22*cheerHop);
+    const rx=sc*15*stretch, ry=sc*5.2*(1-0.14*cheerHop);
     c.fillStyle=active.night?"rgba(23,18,34,.22)":"rgba(67,36,19,.18)";
     c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
     c.fillStyle=active.night?"rgba(23,18,34,.28)":"rgba(67,36,19,.24)";
@@ -1828,25 +1843,26 @@ const MestoKresba = (() => {
       c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
       c.drawImage(residentsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
       c.restore();
-      drawCheerSparkle(c,0,-fy*sc-hopPx-6,r.cheerProgress||0,r.cheerPhase||0,Math.max(0.85,sc*3.6));
+      drawCheerSparkle(c,0,-fy*sc-hopPx-6,r.cheerProgress||0,r.cheerPhase||0,Math.max(0.85,sc*2.6));
       c.restore();return;
     }
 
-    c.scale((r.facing||1)*sc,sc);
+    const breath=(!r.moving && !r.cheering && r.idleBreath)?r.idleBreath*0.012:0;
+    c.scale((r.facing||1)*sc*(1-breath*0.5),sc*(1+breath));
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
     const drawResUmbrella=(sway)=>{
       if(!hasUmbrella)return;
       c.save();
-      c.translate(0,-fy*0.64);
+      c.translate(0,-fy*0.66);
       MestoPocasie.drawUmbrella(c,r.id,Math.max(1.5,sw*0.044),sway,false);
       c.restore();
     };
-    if(!r.moving){
+    if(useV2 || !r.moving){
       c.drawImage(residentsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
-      drawResUmbrella(0);
+      drawResUmbrella(r.moving?Math.sin(r.phase||0)*0.35:0);
       c.restore();return;
     }
-    // Smooth walking articulation: gentle bob + hinged lower stride below hip/hem
+    // Legacy v1 fallback only: hinged lower stride below hip/hem
     const s=Math.sin(r.phase), bob=-Math.abs(s)*2.2;
     const hip=Math.max(8,Math.min(sh-6,Math.round(sh*(rec.hip || 0.74))));
     const lowerH=sh-hip;

@@ -7,12 +7,12 @@
  */
 const MestoObyvatelia = (() => {
   const ROSTER = [
-    { id: "dievca",  speed: 0.92, pauseMin: 2.0, pauseMax: 4.2 },
-    { id: "pekar",   speed: 0.86, pauseMin: 2.4, pauseMax: 4.6 },
-    { id: "pan",     speed: 0.84, pauseMin: 2.4, pauseMax: 4.8 },
-    { id: "pani",    speed: 0.81, pauseMin: 2.6, pauseMax: 5.0 },
-    { id: "chlapec", speed: 0.94, pauseMin: 1.8, pauseMax: 3.8 },
-    { id: "babka",   speed: 0.75, pauseMin: 3.0, pauseMax: 5.6 },
+    { id: "dievca",  speed: 1.08, pauseMin: 1.5, pauseMax: 3.2 },
+    { id: "pekar",   speed: 1.02, pauseMin: 1.8, pauseMax: 3.6 },
+    { id: "pan",     speed: 0.98, pauseMin: 1.8, pauseMax: 3.8 },
+    { id: "pani",    speed: 0.96, pauseMin: 2.0, pauseMax: 4.0 },
+    { id: "chlapec", speed: 1.12, pauseMin: 1.4, pauseMax: 3.0 },
+    { id: "babka",   speed: 0.88, pauseMin: 2.3, pauseMax: 4.4 },
   ];
 
   // Organic daytime-only crowd density: Day 1 (06 unbuilt) and Night keep 0 residents outside.
@@ -35,10 +35,8 @@ const MestoObyvatelia = (() => {
 
   function viewFromHeading(angle) {
     const a = Math.atan2(Math.sin(angle), Math.cos(angle));
-    const abs = Math.abs(a);
-    if (abs < 0.62) return { view: "front", facing: 1 };
-    if (abs > Math.PI - 0.62) return { view: "back", facing: 1 };
-    return { view: "side", facing: a >= 0 ? 1 : -1 };
+    const sector = Math.min(4, Math.max(0, Math.round(Math.abs(a) / (Math.PI / 4))));
+    return { view: "d" + sector, facing: (sector > 0 && sector < 4 && a < 0) ? -1 : 1 };
   }
 
   function create(seed = 20261222) {
@@ -225,6 +223,7 @@ const MestoObyvatelia = (() => {
           y: spot[1],
           heading: initHeading,
           phase: rand() * Math.PI * 2,
+          idlePhase: rand() * Math.PI * 2,
           stride: 0,
           path: [],
           index: 0,
@@ -286,6 +285,8 @@ const MestoObyvatelia = (() => {
       for (const r of residents) {
         r.path = []; r.index = 0; r.goal = null;
         r.stride = 0;
+        r.phase = 0;
+        r.idlePhase = 0;
         r.cheer = 0; r.cheerTarget = null;
         r.alpha = 1;
         r.wait = Math.max(r.wait, 1.5);
@@ -349,6 +350,7 @@ const MestoObyvatelia = (() => {
           continue;
         }
         if (!r.path.length) {
+          r.idlePhase = ((r.idlePhase || 0) + stepDt * 2.2) % (Math.PI * 2);
           r.wait -= stepDt;
           if (r.wait <= 0) {
             if (!pickDestination(r)) r.wait = 1.5 + rand() * 2.0;
@@ -402,11 +404,12 @@ const MestoObyvatelia = (() => {
 
           const targetHeading = Math.atan2(vx, vy / depth);
           const diff = Math.atan2(Math.sin(targetHeading - r.heading), Math.cos(targetHeading - r.heading));
-          const maxTurn = 6.5 * time;
+          const maxTurn = 8.0 * time;
           r.heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
           r.x = nx; r.y = ny;
           r.stride += travel;
-          r.phase = (r.phase + (Math.PI * 2 * 1.55) * time * r.speed) % (Math.PI * 2);
+          const strideLen = Math.max(12, cycle * MestoChodza.scaleAt(r.y) * 0.92);
+          r.phase = (r.phase + (Math.PI * 2 * travel) / strideLen) % (Math.PI * 2);
           rem -= time;
 
           if (travel >= length - 1e-4) {
@@ -426,14 +429,15 @@ const MestoObyvatelia = (() => {
       return residents.map(r => {
         const cheering = !r.goingHome && r.cheer > 0;
         const moving = !cheering && (r.path.length > 0 || r.goingHome === "entering");
-        let view = "front", facing = 1;
+        let view = "d0", facing = 1;
         if (cheering) {
           const dx = (r.cheerTarget ? r.cheerTarget[0] : r.x) - r.x;
-          view = Math.abs(dx) > 55 ? "side" : "front";
-          facing = dx < -6 ? -1 : 1;
-        } else if (moving) {
+          const dy = (r.cheerTarget ? r.cheerTarget[1] : r.y) - r.y;
+          ({ view, facing } = viewFromHeading(Math.atan2(dx, Math.max(0.1, dy / depth))));
+        } else {
           ({ view, facing } = viewFromHeading(r.heading));
         }
+        const normPhase = ((r.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         return {
           id: r.id,
           x: r.x,
@@ -442,6 +446,8 @@ const MestoObyvatelia = (() => {
           facing,
           moving,
           phase: r.phase,
+          walkFrame: Math.floor((normPhase / (Math.PI * 2)) * 8) % 8,
+          idleBreath: (moving || cheering) ? 0 : Math.sin(r.idlePhase || 0),
           stride: r.stride,
           alpha: r.alpha == null ? 1 : r.alpha,
           goingHome: Boolean(r.goingHome),

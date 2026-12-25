@@ -78,7 +78,7 @@ def run_browser(browser, name, base):
     m = p.evaluate('aktivnyOstrov.metrics()')
     assert len(m['crowdPoses']) == 2, m['crowdPoses']
     assert all(p.evaluate('([x,y])=>aktivnyOstrov.isWalkable(x,y)', [r['x'], r['y']]) for r in m['crowdPoses'])
-    assert any(it['name'] == 'atlas:obyvatelia-2k' and it['mib'] < 1.0 for it in m['currentBreakdown']), m['currentBreakdown']
+    assert any(it['name'] == 'atlas:obyvatelia-2k' and it['mib'] < 6.5 for it in m['currentBreakdown']), m['currentBreakdown']
     print(f'  [{name}] House06-L1 PASS: crowd=2, all walkable, atlas={next(i["mib"] for i in m["currentBreakdown"] if i["name"]=="atlas:obyvatelia-2k")} MiB', flush=True)
     p.close()
 
