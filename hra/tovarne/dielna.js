@@ -90,20 +90,25 @@ const FactoryWorkshop = (() => {
     if(current===s)render(s);
     return ok;
   }
+  function activeSeason(state){
+    const sky=typeof MestoCas!=="undefined"?MestoCas.here():{season:"leto"};
+    return (typeof MestoCas!=="undefined"&&MestoCas.theme?MestoCas.theme(state?.priebeh?.ozdoby,sky.season):null)||"leto";
+  }
   function stats(s){
-    const p=read().priebeh,f=get(s),l=R.level(p,s.id),rate=R.rate(s.id,l)/4;
+    const st=read(),p=st.priebeh,f=get(s),l=R.level(p,s.id),rate=R.rate(s.id,l)/4;
     s.host.dataset.level=l;
+    s.host.dataset.season=activeSeason(st);
     s.stats.textContent="L"+l+"  ·  "+t("stock")+" "+number(R.coins(p,s.id,Date.now()))+"/"+number(rate*24)+"  ·  "+t("rate")+" "+number(f.active?rate:0);
   }
   function status(s,text){s.status.textContent=text;}
   function drawScene(s,f,force=false){
     if(!s.scene || s.usePlan)return;
-    const night=MestoCas.here().night,l=Number(s.host.dataset.level);
+    const night=MestoCas.here().night,l=Number(s.host.dataset.level),season=activeSeason(read());
     const stock=R.stockAt(f,s.id,l,Date.now());
     const pile=Math.ceil(stock/(24*3600000*R.rate(s.id,l))*5);
-    const signature=[f.rev,s.selected,s.error?.pos,l,Math.round(night*25),pile].join("/");
+    const signature=[f.rev,s.selected,s.error?.pos,l,season,Math.round(night*25),pile].join("/");
     if(force || s.sceneKey!==signature){
-      s.scene.show(f,s.selected??firstTile(s,f),s.error,night);
+      s.scene.show(f,s.selected??firstTile(s,f),s.error,night,season);
       s.sceneKey=signature;
     }
   }
@@ -555,7 +560,7 @@ const FactoryWorkshop = (() => {
     d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);
     document.body.append(d);d.showModal();render(s);if(!get(s).guideSeen)s.guide.showModal();
     d.addEventListener("close",e=>{if(e.target!==d)return;current=null;s.scene?.dispose();d.remove();refreshMap();});
-    import("./scena.mjs?v=vlna2-v06-20261221").then(module=>{
+    import("./scena.mjs?v=etapa1-tovarne-3d-1").then(module=>{
       if(current!==s)return;s.host.hidden=false;
       s.scene=module.createScene(s.host,id,i=>tap(s,i),()=>s.moving);s.usePlan=false;render(s);
     }).catch(()=>{if(current===s){s.usePlan=true;render(s);}});

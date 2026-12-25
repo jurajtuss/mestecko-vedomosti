@@ -1,5 +1,5 @@
-import {grounds,batch,clearBatch,lightMap} from './okolie.mjs?v=vlna2-v06-20261221';
-import {hall} from './hala.mjs?v=areal-1';
+import {grounds,batch,clearBatch,lightMap} from './okolie.mjs?v=etapa1-tovarne-3d-1';
+import {hall} from './hala.mjs?v=etapa1-tovarne-3d-1';
 import * as T from '../../futbal/three/three.module.mjs';
 
 const palette={F1:0xc34c2d,F2:0xc0436a,F3:0x12837b,F4:0x3466b2};
@@ -38,8 +38,20 @@ export function createScene(host,id,onCell,isMoving) {
   const base=new T.Group(), parts=new T.Group(), cargo=group(scene), waiting=group(scene);
   const pts=i=>[i%8-3.5,Math.floor(i/8)-2];
   const tiles=[];
-  const panorama=grounds(T,scene,textures);
+  const panorama=grounds(T,scene,textures,()=>draw());
   const solid=new T.MeshStandardMaterial({roughness:.78});
+  const tileCanvas=document.createElement("canvas");tileCanvas.width=tileCanvas.height=128;
+  const tc=tileCanvas.getContext("2d");
+  tc.fillStyle="#d8ccb4";tc.fillRect(0,0,128,128);
+  tc.fillStyle="#f4ede0";tc.fillRect(4,4,120,120);
+  for(let j=0;j<180;j++){
+    const tx=(j*53)%116+6,ty=(j*37)%116+6,tr=1+(j%3);
+    tc.fillStyle=j%2?"rgba(176,154,122,0.14)":"rgba(255,250,236,0.22)";
+    tc.fillRect(tx,ty,tr*3,tr);
+  }
+  tc.strokeStyle="rgba(160,136,104,0.32)";tc.lineWidth=3;tc.strokeRect(3,3,122,122);
+  const tileTex=new T.CanvasTexture(tileCanvas);tileTex.colorSpace=T.SRGBColorSpace;textures.push(tileTex);
+  const floorMat=new T.MeshStandardMaterial({map:tileTex,roughness:.84});
   const lighting=lightMap(T,scene,textures);
   let darkness=0,display,cells={};
   const mint=0x70b6a8,rust=0xb4553d,steel=0xaac7ca,lilac=0x8980ab;
@@ -50,14 +62,27 @@ export function createScene(host,id,onCell,isMoving) {
     return m;
   }
   const finished={F1:"wrap",F2:"bow",F3:"rollers",F4:"track"}[id];
-  const workshop=hall({T,base,id,box,orb,cyl,mesh,geometry,rod,group,brass,cream,iron,product});
-  const shell=batch(T,base,solid);scene.add(shell);
+  let currentLevel=Math.max(1,Math.min(5,Number(host.dataset.level)||1));
+  let currentSeason=host.dataset.season||"leto";
+  let workshop=null,shell=null;
+  function buildHall(level,season){
+    if(shell)clearBatch(shell);
+    if(workshop)workshop.dispose();
+    base.clear();
+    currentLevel=level;currentSeason=season;
+    workshop=hall({T,base,id,level,season,box,orb,cyl,mesh,geometry,rod,group,brass,cream,iron,product});
+    shell=batch(T,base,solid);scene.add(shell);
+    workshop.light(darkness);
+  }
+  buildHall(currentLevel,currentSeason);
+  const tileTmp=new T.Object3D();
+  const floorTiles=new T.InstancedMesh(cube,floorMat,40);
   for(let i=0;i<40;i++){
     const [x,z]=pts(i);
-    tiles.push(box(base,0xe9dfca,x,-.045,z,.979,.085,.979));
+    tiles.push(i);
+    tileTmp.position.set(x,-.045,z);tileTmp.scale.set(.979,.085,.979);tileTmp.updateMatrix();
+    floorTiles.setMatrixAt(i,tileTmp.matrix);
   }
-  const floorTiles=new T.InstancedMesh(cube,solid,tiles.length);
-  tiles.forEach((tile,i)=>{tile.updateMatrix();floorTiles.setMatrixAt(i,tile.matrix);});
   scene.add(floorTiles);
   const labelCache=new Map();
   function badge(g,kind,h,size=.34,color="#193c49"){
@@ -307,13 +332,17 @@ export function createScene(host,id,onCell,isMoving) {
       box(parts,color,x+dx*.46,.10,z+dz*.38,.07,.13,.23);
     }
   }
-  function show(f,selected,error,night){
+  function show(f,selected,error,night,season="leto"){
     const dark=Math.min(1,Math.max(0,Number(night)||0));
+    const level=Math.max(1,Math.min(5,Number(host.dataset.level)||1));
+    const activeS=season||"leto";
+    if(level!==currentLevel || activeS!==currentSeason)buildHall(level,activeS);
     cells=f.cells;darkness=dark;workshop.light(dark);lighting.paint(f,id,dark);
-    panorama(host.clientWidth,host.clientHeight,camera.top,dark);
-    ambient.intensity=1.77-.54*dark;sun.intensity=1.99-.55*dark;
-    ambient.color.set(0xfffaf0).lerp(new T.Color(0xa6c8ff),dark);
-    sun.color.set(0xffeed9).lerp(new T.Color(0xffd792),dark);
+    panorama(host.clientWidth,host.clientHeight,camera.top,dark,currentSeason);
+    const cool=currentSeason==="zima"?.14:0;
+    ambient.intensity=1.82-.54*dark+cool*.25;sun.intensity=2.04-.55*dark;
+    ambient.color.set(currentSeason==="zima"?0xeff6ff:0xfffaf0).lerp(new T.Color(0xa6c8ff),dark);
+    sun.color.set(currentSeason==="zima"?0xf4f8ff:0xffeed9).lerp(new T.Color(0xffd792),dark);
     sun.position.set(-5+dark*5,12,6-dark*11);
     parts.clear();cargo.visible=false;waiting.visible=false;inspection.visible=false;
     const live=FactoryRules.energized(f);
@@ -368,10 +397,10 @@ export function createScene(host,id,onCell,isMoving) {
     if(!w||!h)return;
     if(lastSize===w+"/"+h)return;
     lastSize=w+"/"+h;
-    const aspect=w/h,half=Math.max(3.52,4.62/aspect);
-    panorama(w,h,half,darkness);
+    const aspect=w/h,half=Math.max(4.30,5.05/aspect);
+    panorama(w,h,half,darkness,currentSeason);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    camera.position.set(.56,11.9,9.15);camera.lookAt(0,.58,-.24);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    camera.position.set(.56,11.9,9.15);camera.lookAt(0,.95,-.38);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     renderer.setSize(w,h,false);draw();
   }
   const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0);
@@ -450,6 +479,6 @@ export function createScene(host,id,onCell,isMoving) {
     observer.disconnect();renderer.domElement.removeEventListener("click",click);
     for(const g of geometries.values())g.dispose();
     for(const m of [...materials.values(),...labelCache.values()])m.dispose();
-    if(display)clearBatch(display);clearBatch(shell);workshop.dispose();lighting.dispose();floorTiles.dispose();solid.dispose();textures.forEach(t=>t.dispose()); renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+    if(display)clearBatch(display);clearBatch(shell);workshop.dispose();lighting.dispose();floorTiles.dispose();floorMat.dispose();solid.dispose();panorama.dispose?.();textures.forEach(t=>t.dispose()); renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }};
 }
