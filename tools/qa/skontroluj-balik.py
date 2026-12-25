@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Rýchla pred-náhľadová QA kontrola balíka Mestečka vedomostí.
+
+Bez externých závislostí (len štandardná knižnica Python + git + node --check).
+Overuje oproti základnej vetve (--base main):
+1. Chránené cesty (`game/`, `hra/css/styl.css` bez --povolit-chranene) a priečinok `-`.
+2. Aktualizované cache-bustery `?v=` v `hra/index.html`, `hra/js/zive-mesto.js`,
+   `hra/js/futbal-most.js`, `futbal/index.html` a synchronizáciu `katalog.js` pre parcely.
+3. Syntax JS/MJS/CJS súborov cez `node --check`.
+4. Prehľadný zoznam všetkých dotknutých súborov (staged, unstaged, untracked, vetva).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+from urllib.parse import parse_qs, urlsplit
+
+LOADERS = (
+    "hra/index.html",
+    "hra/js/zive-mesto.js",
+    "hra/js/futbal-most.js",
+    "futbal/index.html",
+)
+
+HREF_SRC_RE = re.compile(r"""(?:src|href)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+ART2K_RE = re.compile(r"""art2k\(\s*["']([^"']+)["']\s*\)""")
+NEW_URL_RE = re.compile(r"""new\s+URL\(\s*["']([^"']+)["']""")
+
+
+def run_git(repo: Path, args: List[str], check: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+        check=check,
+    )
+
+
+def find_repo_root() -> Path:
+    r = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0 or not r.stdout.strip():
+        return Path.cwd().resolve()
+    return Path(r.stdout.strip()).resolve()
+
+
+def normalize_rel(base_file: str, ref: str) -> Tuple[Optional[str], Optional[str]]:
+    """Resolve a local relative URL to (repo_rel_path, v_query_value_or_none)."""
+    ref = ref.strip()
+    if not ref or ref.startswith(("http://", "https://", "data:", "mailto:", "#", "//")):
+        return None, None
+    parsed = urlsplit(ref)
+    path_part = parsed.path
+    if not path_part:
+        return None, None
+    base_dir = posixpath.dirname(base_file)
+    norm = posixpath.normpath(posixpath.join(base_dir, path_part))
+    if norm.startswith("../") or norm == "..":
+        return None, None
+    qs = parse_qs(parsed.query)
+    v_val = qs["v"][0] if "v" in qs and qs["v"] else None
+    return norm, v_val
+
+
+def extract_loader_refs(loader_path: str, content: str) -> Dict[str, List[Tuple[str, Optional[str]]]]:
+    """Return mapping repo_rel_path -> list of (loader_path, v_value_or_none)."""
+    refs: Dict[str, List[Tuple[str, Optional[str]]]] = {}
+
+    def add(rel: Optional[str], v_val: Optional[str]) -> None:
+        if not rel:
+            return
+        refs.setdefault(rel, []).append((loader_path, v_val))
+
+    if loader_path.endswith(".html"):
+        for m in HREF_SRC_RE.finditer(content):
+            rel, v_val = normalize_rel(loader_path, m.group(1))
+            add(rel, v_val)
+    elif loader_path == "hra/js/zive-mesto.js":
+        for m in ART2K_RE.finditer(content):
+            raw = m.group(1)
+            parsed = urlsplit(raw)
+            if not parsed.path:
+                continue
+            norm = posixpath.normpath(posixpath.join("assets2k", parsed.path))
+            qs = parse_qs(parsed.query)
+            v_val = qs["v"][0] if "v" in qs and qs["v"] else None
+            add(norm, v_val)
+        for m in NEW_URL_RE.finditer(content):
+            rel, v_val = normalize_rel(loader_path, m.group(1))
+            add(rel, v_val)
+    elif loader_path == "hra/js/futbal-most.js":
+        for m in NEW_URL_RE.finditer(content):
+            rel, v_val = normalize_rel(loader_path, m.group(1))
+            add(rel, v_val)
+    return refs
+
+
+def read_git_file(repo: Path, rev: str, rel_path: str) -> Optional[str]:
+    r = run_git(repo, ["show", f"{rev}:{rel_path}"])
+    return r.stdout if r.returncode == 0 else None
+
+
+def read_worktree_file(repo: Path, rel_path: str) -> Optional[str]:
+    fp = repo / rel_path
+    if not fp.is_file():
+        return None
+    try:
+        return fp.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def collect_changed_files(repo: Path, base_ref: str) -> Tuple[List[str], bool]:
+    changed: Set[str] = set()
+    base_ok = run_git(repo, ["rev-parse", "--verify", base_ref]).returncode == 0
+    if base_ok:
+        r = run_git(repo, ["diff", "--name-only", f"{base_ref}...HEAD"])
+        changed.update(ln.strip() for ln in r.stdout.splitlines() if ln.strip())
+    for args in (
+        ["diff", "--name-only"],
+        ["diff", "--cached", "--name-only"],
+        ["ls-files", "--others", "--exclude-standard"],
+    ):
+        r = run_git(repo, args)
+        changed.update(ln.strip() for ln in r.stdout.splitlines() if ln.strip())
+    return sorted(changed), base_ok
+
+
+def check_protected(files: List[str], allow_protected: bool) -> List[str]:
+    issues: List[str] = []
+    for f in files:
+        if f == "-" or f.startswith("-/"):
+            issues.append(f"Zakázaný nesúvisiaci priečinok `-`: `{f}`")
+        elif not allow_protected and (f.startswith("game/") or f == "hra/css/styl.css"):
+            issues.append(
+                f"Chránená cesta bez `--povolit-chranene`: `{f}`"
+            )
+    return issues
+
+
+def needs_cache_buster(f: str) -> bool:
+    if f in ("katalog.js", "ostrov.js"):
+        return True
+    return f.startswith(("hra/js/", "hra/css/", "assets2k/", "futbal/"))
+
+
+def check_cache_busters(
+    repo: Path, base_ref: str, base_ok: bool, files: List[str]
+) -> Tuple[List[str], List[str]]:
+    issues: List[str] = []
+    warnings: List[str] = []
+    if not base_ok:
+        warnings.append(f"Základná vetva `{base_ref}` neexistuje — kontrola `?v=` oproti nej preskočená.")
+        return issues, warnings
+
+    cur_refs: Dict[str, List[Tuple[str, Optional[str]]]] = {}
+    base_refs: Dict[str, List[Tuple[str, Optional[str]]]] = {}
+    for loader in LOADERS:
+        b_txt = read_git_file(repo, base_ref, loader)
+        if b_txt is not None:
+            for k, vals in extract_loader_refs(loader, b_txt).items():
+                base_refs.setdefault(k, []).extend(vals)
+        c_txt = read_worktree_file(repo, loader)
+        if c_txt is not None:
+            for k, vals in extract_loader_refs(loader, c_txt).items():
+                cur_refs.setdefault(k, []).extend(vals)
+
+    futbal_bridge_base = {v for ldr, v in base_refs.get("futbal/index.html", []) if ldr == "hra/js/futbal-most.js"}
+    futbal_bridge_cur = {v for ldr, v in cur_refs.get("futbal/index.html", []) if ldr == "hra/js/futbal-most.js"}
+    futbal_bridge_bumped = bool(futbal_bridge_cur) and futbal_bridge_cur != futbal_bridge_base
+
+    file_set = set(files)
+    for f in files:
+        if not needs_cache_buster(f):
+            continue
+        if f.startswith("assets2k/parcels/"):
+            if "katalog.js" not in file_set:
+                issues.append(
+                    f"Zmenená parcela `{f}`, ale `katalog.js` nebol upravený (`hits` / `parcelRevisions`)."
+                )
+            continue
+
+        refs_c = cur_refs.get(f, [])
+        refs_b = base_refs.get(f, [])
+        if refs_c:
+            for ldr in sorted({l for l, _ in refs_c}):
+                c_vals = [v for l, v in refs_c if l == ldr]
+                b_vals = [v for l, v in refs_b if l == ldr]
+                if all(v is None for v in c_vals):
+                    if f.startswith(("hra/js/", "hra/css/", "assets2k/")) or f in ("katalog.js", "ostrov.js"):
+                        issues.append(
+                            f"Chýba `?v=` cache-buster pre `{f}` v `{ldr}`."
+                        )
+                    elif f.startswith("futbal/") and not futbal_bridge_bumped:
+                        issues.append(
+                            f"Zmenený `{f}` nemá vlastné `?v=` v `{ldr}` ani zvýšené `?v=` pre `futbal/index.html` v `hra/js/futbal-most.js`."
+                        )
+                else:
+                    c_non = {v for v in c_vals if v is not None}
+                    b_non = {v for v in b_vals if v is not None}
+                    if c_non == b_non:
+                        if f.startswith("futbal/") and futbal_bridge_bumped:
+                            continue
+                        issues.append(
+                            f"Nezvýšený `?v=` cache-buster pre `{f}` v `{ldr}` (stále `{sorted(c_non)[0]}`)."
+                        )
+        elif f.startswith("futbal/") and f.endswith((".js", ".mjs", ".css", ".html")):
+            if not futbal_bridge_bumped:
+                issues.append(
+                    f"Zmenený `{f}`, ale `?v=` pre `futbal/index.html` v `hra/js/futbal-most.js` nebolo zvýšené."
+                )
+        elif f.startswith("assets2k/") and f.endswith((".webp", ".json")):
+            warnings.append(
+                f"Asset `{f}` sa priamo nenašiel v statických loaderoch — skontroluj ručne, či má `?v=`."
+            )
+    return issues, warnings
+
+
+def check_js_syntax(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]:
+    issues: List[str] = []
+    warnings: List[str] = []
+    node_bin = shutil.which("node")
+    js_files = [
+        f for f in files
+        if f.endswith((".js", ".mjs", ".cjs")) and (repo / f).is_file()
+    ]
+    if not js_files:
+        return issues, warnings
+    if not node_bin:
+        warnings.append("`node` nie je dostupný — kontrola syntaxe JS preskočená.")
+        return issues, warnings
+    for f in js_files:
+        r = subprocess.run(
+            [node_bin, "--check", str(repo / f)],
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout).strip().splitlines()
+            first = err[0] if err else "neznáma chyba syntaxe"
+            issues.append(f"JS syntax chyba v `{f}`: {first}")
+    return issues, warnings
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Rýchla QA kontrola balíka (chránené cesty, `?v=` cache-bustery, JS syntax, git zoznam)."
+    )
+    parser.add_argument("--base", default="main", help="Základná git vetva/commit (predvolene: main).")
+    parser.add_argument(
+        "--povolit-chranene",
+        action="store_true",
+        help="Povolí úpravy `game/` alebo `hra/css/styl.css` (iba na výslovný pokyn Juraja).",
+    )
+    parser.add_argument("--json", action="store_true", help="Vypíše výsledok vo formáte JSON.")
+    args = parser.parse_args()
+
+    repo = find_repo_root()
+    branch = run_git(repo, ["branch", "--show-current"]).stdout.strip() or "(detached)"
+    files, base_ok = collect_changed_files(repo, args.base)
+
+    prot_issues = check_protected(files, args.povolit_chranene)
+    cb_issues, cb_warns = check_cache_busters(repo, args.base, base_ok, files)
+    js_issues, js_warns = check_js_syntax(repo, files)
+
+    all_issues = prot_issues + cb_issues + js_issues
+    all_warns = cb_warns + js_warns
+    passed = not all_issues
+
+    report = {
+        "status": "PASS" if passed else "FAIL",
+        "branch": branch,
+        "base": args.base,
+        "filesCount": len(files),
+        "files": files,
+        "checks": {
+            "protectedPaths": "PASS" if not prot_issues else "FAIL",
+            "cacheBusters": "PASS" if not cb_issues else "FAIL",
+            "jsSyntax": "PASS" if not js_issues else "FAIL",
+        },
+        "issues": all_issues,
+        "warnings": all_warns,
+    }
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"=== skontroluj-balik.py · {report['status']} (vetva: {branch}, základ: {args.base}) ===")
+        print(f"Chránené cesty : {report['checks']['protectedPaths']}")
+        print(f"Cache-bustery  : {report['checks']['cacheBusters']}")
+        print(f"JS syntax      : {report['checks']['jsSyntax']}")
+        print(f"Dotknuté súbory ({len(files)}):")
+        for f in files:
+            print(f"  - {f}")
+        if not files:
+            print("  (žiadne zmeny oproti základu)")
+        for w in all_warns:
+            print(f"[WARN] {w}")
+        for i in all_issues:
+            print(f"[FAIL] {i}")
+
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

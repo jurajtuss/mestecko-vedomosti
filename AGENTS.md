@@ -1,0 +1,53 @@
+# Mestečko vedomostí · Pravidlá pre Antigravity
+
+Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.io/mestecko-vedomosti/hra/index.html
+
+## 1. Roly a schvaľovacia brána
+- **Juraj** je autor a jediný schvaľovateľ. **Gemini** vedie návrh, grafiku, kód, testy a nasadenie.
+- Vždy pracuj na novej lokálnej vetve (`git checkout -b ...`) → overenie → náhľad → čakaj na výslovné **„Schvaľujem“** → až potom fast-forward merge do `main`, `git push`, live SHA-256 parita a presne **1 stručný riadok** do checklistu na Google Drive.
+- Nové okná / prompty pre spoluprácu ukladaj ako `.md` do priečinka na Disku iba na výslovnú žiadosť Juraja.
+
+## 2. Tvrdé technické mantinely (2K ostrov)
+- **Vizuálny smer:** natívny maľovaný 2K ostrov v B1 štýle (`assets2k/`, `katalog.js`, `ostrov.js`, `hra/js/`). Nikdy sa nevracaj k plochej vektorovej grafike, kartónovým cestám ani bielym halo obrysom.
+- **Chránená mechanika:**
+  - uloženie `v7` + až 6 profilov hráčov (Web Locks bez straty dát),
+  - 7 jazykov (`SK`, `EN`, `DE`, `RU`, `zh-Hans`, `JA`, `HI`),
+  - 37 stavieb + `D01–D17` + `P1–P3` + 4 rozšírenia (`okruh`, `breh`, `trening`, `pristav`),
+  - 4 ročné obdobia (`Leto` základ; `Jar`/`Jeseň`/`Zima` dokupované), deň/súmrak/noc, automatické počasie,
+  - minihry (`futbal/`, `preteky/`, prístav, továrne), obchod, dom `06`, chôdza po cestách bez kĺzania a presný dotyk.
+- **Chránené cesty:**
+  - bez výslovného pokynu Juraja **neupravuj** `game/` ani `hra/css/styl.css`,
+  - **nikdy** nestageuj nesúvisiaci koreňový priečinok `-` (`git add` vždy po konkrétnych súboroch).
+- **Cache-bustery `?v=`:** pri každej zmene JS/CSS/assetov zvýš `?v=` v `hra/index.html`, loaderoch v `hra/js/zive-mesto.js`, `hra/js/futbal-most.js` alebo `futbal/index.html`; pri zmene `assets2k/parcels/` aktualizuj aj `hits` a `parcelRevisions` v `katalog.js`.
+- **Stropy kvality:**
+  - Z08 sledovaná bitmapová RAM **`< 95,0 MiB`**,
+  - emulované **`FPS >= 30,0`** *(vždy výslovne uvádzaj, že ide o emulovaný prehliadač, nie fyzický telefón)*,
+  - `rmDiff = 0`, `errors = 0` (JS aj HTTP),
+  - Chromium a WebKit testy v Playwrighte spúšťaj **vždy sekvenčne**, nikdy paralelne.
+
+## 3. Mapa priečinkov a Google Drive ID
+| Cesta / ID | Účel |
+| --- | --- |
+| `hra/` | Hlavná hra, UI, logika (`js/`, `css/`, `lang/`, `data/`, `index.html`) |
+| `assets2k/` | Natívne 2K plátna (`V0_start_*`), parcely (`parcels/`), atlasy (`*.webp` + `*.json`) |
+| `katalog.js`, `ostrov.js` | Aktívny 2K katalóg budov/ciest/masiek a vykresľovač mapy |
+| `futbal/`, `preteky/` | Samostatné minihry napojené na hlavnú hru |
+| `tests/` | Playwright a Node regresné testy (`ostrov-2k.py` je hlavný strážca) |
+| `tools/qa/` | Automatické kontroly pred náhľadom (`skontroluj-balik.py`, `vizualna-kontrola.py`) |
+| `1lLvwJajw1UwjNs-gVHYRbuVXAgLYJdXf` | Projektový priečinok na Google Disku |
+| `1ZS187NBJo11qgXfooeikUDp7bRAtTQH0` | Hlavný checklist (`gdrive mutate update <id> <cesta>` bez `--file`) |
+| `1j8oKaCChSW03NToH7an4OHXaphECW8if` | Dokument hernej mechaniky |
+
+## 4. Orchestrácia modelov, Thinking Level a príkazov
+| Režim / Úloha | Model a Thinking Level | Použitie `/plan` a `/swarm` |
+| --- | --- | --- |
+| **Ľahký hotfix** (polohy, mierky, UI drobnosti, úprava existujúcej grafiky) | Rýchly model (`Gemini Helium`, nižší Thinking Level) + cielené `rg` čítanie | `/plan` netreba; `/swarm` nepoužívať |
+| **Plná etapa** (nový atlas, mechanika, uloženie `v7`, profily, zložité chyby) | Silný model (`Gemini 4 Neon` alebo `Carbon`, vyšší Thinking Level) na návrh a kritickú logiku; rýchly model na rutinu | `/plan` pred kódom na odsúhlasenie `SPEC.md` |
+| **Nezávislé paralelné dávky** (napr. kontrola 7 jazykov alebo nezávislé sprity) | Model podľa náročnosti dávky | `/swarm` len pre nezávislé úlohy — **nikdy** pre paralelné Playwright testy |
+
+## 5. On-demand skilly v `.agents/skills/`
+Načítaj len skill potrebný pre aktuálnu úlohu (Progressive Disclosure):
+- **`mesto-lahky-hotfix`** — zlučovanie drobných opráv do 1 balíka, cielené testy a 1 PNG náhľad.
+- **`mesto-plna-etapa`** — návrh `SPEC.md` (`.agents/templates/SPEC_TEMPLATE.md`), plné sekvenčné testy a vydanie.
+- **`mesto-grafika-2k`** — tvorba/oprava 2K B1 assetov, atlasov, masiek a postupy pre `gemini-nano-banana-3`.
+- **`mesto-qa-gate`** — povinná 4-kroková pred-náhľadová kontrola (`skontroluj-balik.py`, limity, `vizualna-kontrola.py`).
