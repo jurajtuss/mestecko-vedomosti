@@ -124,9 +124,16 @@ def run_browser(browser, name, base):
       }
       const startOk = MestoPocasie.sample({ season: 'leto', phase: 'den', night: false, nightFraction: 0 }, 10, false).state === 'slnecno';
       const nightNoRainbow = MestoPocasie.sample({ season: 'leto', phase: 'noc', night: true, nightFraction: 1 }, 295, false).rainbow === 0;
+      const summerGateOk = MestoCas.theme({ zima: true, jesen: true, jar: true }, 'leto') === null;
+      let summerMaxSnow = 0;
+      for (let t = 0; t < 720; t += 6) {
+        summerMaxSnow = Math.max(summerMaxSnow, MestoPocasie.sample({ season: 'leto', phase: 'den', night: false, nightFraction: 0 }, t, false).snow);
+      }
       return {
         startOk,
         nightNoRainbow,
+        summerGateOk,
+        summerMaxSnow,
         pleasantRatio: Math.round((pleasantDay / 360) * 1000) / 10,
         maxRainJumpPer2s: Math.round(maxJump * 1000) / 1000,
         statesDay: [...statesDay],
@@ -136,6 +143,7 @@ def run_browser(browser, name, base):
     }""")
     assert cycle["startOk"], cycle
     assert cycle["nightNoRainbow"], cycle
+    assert cycle["summerGateOk"] and cycle["summerMaxSnow"] == 0, cycle
     assert cycle["pleasantRatio"] >= 65.0, cycle
     assert cycle["maxRainJumpPer2s"] < 0.25, f"Transition not smooth: {cycle}"
     assert {"slnecno", "polooblacno", "dazd", "duha", "hmla"}.issubset(set(cycle["statesDay"])), cycle
@@ -316,8 +324,27 @@ def run_browser(browser, name, base):
     assert nchk["wetDiff"] > 18 and nchk["nightRainbowDiff"] == 0, nchk
     ctx_n.close()
 
-    # 3. Clean Winter Night Z08 open Shop (with active snow)
+    # 2b. Winter calendar WITHOUT owning Winter theme -> falls back to 'leto' and NEVER snows
+    ctx_wl, p_wl = open_page(browser, base, "2026-01-15T12:00:00Z", make_save(noc=False, seasons=[]), errors, vp=(390, 844), dpr=2, is_mobile=True)
+    wl = p_wl.evaluate("""() => {
+      const m = aktivnyOstrov.metrics();
+      let maxSnow = 0;
+      for (let t = 0; t < 720; t += 6) {
+        maxSnow = Math.max(maxSnow, MestoPocasie.sample({ season: m.season, phase: 'den', night: false, nightFraction: 0 }, t, false).snow);
+      }
+      return { season: m.season, maxSnow };
+    }""")
+    assert wl["season"] == "leto" and wl["maxSnow"] == 0, f"Unowned winter theme leaked snow: {wl}"
+    ctx_wl.close()
+
+    # 3. Clean Winter Night Z08 open Shop (WITH owned Winter theme -> season='zima' & snezenie active)
     ctx_z08, p_z08 = open_page(browser, base, "2026-01-15T23:30:00Z", make_save(noc=True, seasons=["zima"]), errors, vp=(390, 844), dpr=2, is_mobile=True)
+    win_owned = p_z08.evaluate("""() => {
+      const m = aktivnyOstrov.metrics();
+      const s = MestoPocasie.sample({ season: m.season, phase: 'noc', night: true, nightFraction: 1 }, 220, false);
+      return { season: m.season, state: s.state, snow: s.snow };
+    }""")
+    assert win_owned["season"] == "zima" and win_owned["state"] == "snezenie" and win_owned["snow"] > 0.9, win_owned
     p_z08.evaluate("() => { MestoPocasie.setOverride('snezenie'); }")
     p_z08.locator("#otvor-obchod").click()
     p_z08.wait_for_selector("#mesto-dialog[open]", timeout=10000)
