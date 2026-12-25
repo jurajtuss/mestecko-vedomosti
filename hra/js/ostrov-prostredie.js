@@ -520,9 +520,9 @@ const MestoProstredie = (() => {
 
   // Deterministic static sea data arrays (verified 0 land/cliff/boulder hits across ±drift)
   const RIPPLES = [
-    [2090, 334, 15], [2260, 355, 16], [2420, 360, 16], [2550, 380, 17], [110, 335, 15],
-    [245, 395, 16], [2180, 326, 15], [2340, 340, 17],
-    [2490, 330, 16], [2610, 355, 18], [160, 360, 15], [290, 342, 14],
+    [2090, 338, 15], [2260, 355, 16], [2420, 360, 16], [2550, 380, 17], [110, 342, 15],
+    [245, 395, 16], [2180, 336, 15], [2340, 340, 17],
+    [2490, 336, 16], [2610, 355, 18], [160, 360, 15], [290, 342, 14],
     [90, 440, 18], [168, 470, 18], [82, 540, 19], [118, 930, 22], [85, 1020, 22],
     [152, 1090, 24], [2580, 470, 20], [2664, 560, 20], [2620, 690, 24], [2655, 810, 22],
     [2676, 945, 18], [2666, 1060, 20], [2655, 1175, 22], [2585, 1395, 24],
@@ -563,10 +563,10 @@ const MestoProstredie = (() => {
         [2648, 650,  72,   290, 0.85], // east bay outer water
         [2450, 708,  198,  76,  0.78], // east bay open lagoon (clear of pristav_s4 x<=2438)
         [2642, 1148, 78,   232, 0.85], // SE outer water (clear of cliff foam)
-        [2040, 326,  680,  74,  0.85], // NE open sea (east of skyline)
+        [2040, 330,  680,  70,  0.85], // NE open sea (east of skyline)
       ];
       if (!night) {
-        auxBands.push([0, 326, 265, 56, 0.85]);  // NW open sea strictly west of mountain peak x<275
+        auxBands.push([0, 330, 265, 52, 0.85]);  // NW open sea strictly west of mountain peak x<275
         auxBands.push([0, 382, 140, 125, 0.85]); // upper west open sea north of NW cliff
       }
       for (const [rx, ry, rw, rh, mul] of auxBands) {
@@ -653,11 +653,11 @@ const MestoProstredie = (() => {
 
       // Moonlight path strictly over open western sea aligned directly beneath crescent moon (moonX=156)
       const moonX = 156;
-      if (inViewBox(view, moonX, 396, 95, 95)) {
+      if (inViewBox(view, moonX, 408, 95, 86)) {
         if (glow) {
           const prevAl = c.globalAlpha;
           c.globalAlpha = 0.20 * mAl;
-          c.drawImage(glow, 64, 0, 64, 64, moonX - 38, 314, 76, 166);
+          c.drawImage(glow, 64, 0, 64, 64, moonX - 38, 332, 76, 154);
           c.globalAlpha = prevAl;
         }
         const mpCore = [];
@@ -665,9 +665,9 @@ const MestoProstredie = (() => {
         const mpSoft = [];
         for (let i = 0; i < 22; i++) {
           const p = i / 21;
-          const ry = 318 + p * 156;
+          const ry = 334 + p * 144;
           const wave = Math.sin(time * (1.25 + (i % 4) * 0.28) + i * 1.9);
-          const span = (5 + p * 28) * (0.62 + 0.38 * (0.5 + 0.5 * wave));
+          const span = (4 + p * 28) * (0.62 + 0.38 * (0.5 + 0.5 * wave));
           const drift = Math.sin(time * (0.78 + (i % 3) * 0.2) + i * 1.37) * (2.5 + p * 7.5);
           const stagger = Math.sin(i * 2.71) * (2 + p * 10);
           const cx0 = moonX + drift + stagger;

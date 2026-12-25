@@ -259,13 +259,26 @@ def run_browser(browser, name, base):
       const g = cv.getContext('2d');
       const model = { scene: snap, night: true, nightFraction: 1, season: 'zima', options: { items: { balon: false, raketa: false, plaz: true, lanovka: false, fontana: true, noc: true }, stages: {} }, parks: { P1: 5 }, levels: { '18': 5 }, harbourProgress: 12, drawnItems: [], facades: new Map() };
       g.drawImage(snap, 0, 0);
-      const baseMoonSea = new Uint8ClampedArray(g.getImageData(76, 315, 160, 165).data);
+      const baseMoonSea = new Uint8ClampedArray(g.getImageData(76, 332, 160, 154).data);
       MestoKresba.draw(g, model, 2.0, false, null, 1, null, { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 }, [], [], [], [], [], []);
-      const withNight = new Uint8ClampedArray(g.getImageData(76, 315, 160, 165).data);
+      const withNight = new Uint8ClampedArray(g.getImageData(76, 332, 160, 154).data);
       let moonPathDiff = 0;
       for (let i = 0; i < baseMoonSea.length; i += 4) {
         moonPathDiff = Math.max(moonPathDiff, Math.abs(withNight[i]-baseMoonSea[i]), Math.abs(withNight[i+1]-baseMoonSea[i+1]), Math.abs(withNight[i+2]-baseMoonSea[i+2]));
       }
+      // Verify ZERO moonlight glow/shimmer leaks into sky strictly above horizon (y=285..327)
+      const cv2 = document.createElement('canvas');
+      cv2.width = 2720; cv2.height = 1530;
+      const g2 = cv2.getContext('2d');
+      g2.drawImage(snap, 0, 0);
+      const baseSkyBand = new Uint8ClampedArray(g2.getImageData(90, 285, 132, 42).data);
+      MestoProstredie.drawUnderActors(g2, model, 2.0, false, { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 }, null, null, []);
+      const withUnderSky = new Uint8ClampedArray(g2.getImageData(90, 285, 132, 42).data);
+      let skyMoonLeak = 0;
+      for (let i = 0; i < baseSkyBand.length; i += 4) {
+        skyMoonLeak = Math.max(skyMoonLeak, Math.abs(withUnderSky[i]-baseSkyBand[i]), Math.abs(withUnderSky[i+1]-baseSkyBand[i+1]), Math.abs(withUnderSky[i+2]-baseSkyBand[i+2]));
+      }
+      cv2.width = 1; cv2.height = 1;
       // Moon <-> Moonlight Path vertical centroid alignment
       const moonImg = g.getImageData(100, 62, 112, 60).data;
       let mSum = 0, mCnt = 0;
@@ -280,7 +293,7 @@ def run_browser(browser, name, base):
       }
       const moonCenterX = mCnt ? Math.round((mSum / mCnt) * 10) / 10 : -1;
       let pSum = 0, pWt = 0;
-      for (let y = 3; y < 159; y++) {
+      for (let y = 0; y < 154; y++) {
         for (let x = 0; x < 160; x++) {
           const idx = (y * 160 + x) * 4;
           const d = Math.max(Math.abs(withNight[idx]-baseMoonSea[idx]), Math.abs(withNight[idx+1]-baseMoonSea[idx+1]), Math.abs(withNight[idx+2]-baseMoonSea[idx+2]));
@@ -298,9 +311,10 @@ def run_browser(browser, name, base):
         if (sky[i] > 235 && sky[i+1] > 235 && sky[i+2] > 235) brightBlowout++;
       }
       cv.width = 1; cv.height = 1;
-      return { moonPathDiff, moonCenterX, pathCenterX, brightBlowout };
+      return { moonPathDiff, skyMoonLeak, moonCenterX, pathCenterX, brightBlowout };
     }""")
     assert night_chk["moonPathDiff"] > 28, f"Moonlight path missing: {night_chk}"
+    assert night_chk["skyMoonLeak"] == 0, f"Moonlight leaked into sky above horizon: {night_chk}"
     assert 140 < night_chk["moonCenterX"] < 172, f"Moon centroid off: {night_chk}"
     assert 140 < night_chk["pathCenterX"] < 172, f"Moonlight path centroid off: {night_chk}"
     assert abs(night_chk["moonCenterX"] - night_chk["pathCenterX"]) <= 12, f"Moon & path misaligned: {night_chk}"

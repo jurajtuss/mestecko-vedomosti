@@ -1922,7 +1922,8 @@ const MestoKresba = (() => {
     if(!rect)return;
     const [sx,sy,sw,sh,fcx,fy]=rect;
     const baseScale=carsMeta.atlas?.scale || 2;
-    const sc=MestoChodza.scaleAt(car.y)*(4/baseScale);
+    const CAR_SCALE=1.5;
+    const sc=MestoChodza.scaleAt(car.y)*(4/baseScale)*CAR_SCALE;
     const ang=(typeof car.heading==="number")?car.heading:Math.atan2(car.dx||0,car.dy||0);
     const fx=Math.sin(ang), fyDir=Math.cos(ang);
     const rxDir=-fyDir, ryDir=fx; // car's starboard (right) unit vector
@@ -1953,21 +1954,21 @@ const MestoKresba = (() => {
         const across=s*hw*0.58;
         const bx=fx*hl*0.86+rxDir*across;
         const by=(fyDir*hl*0.86+ryDir*across)*pScale-lampH*0.35;
-        const tx=bx+fx*30, ty=by+fyDir*21;
+        const tx=bx+fx*40, ty=by+fyDir*28;
         c.fillStyle="rgba(255,238,175,.16)";
         c.beginPath();
-        c.moveTo(bx-rxDir*1.1,by-ryDir*0.6);
-        c.lineTo(bx+rxDir*1.1,by+ryDir*0.6);
-        c.lineTo(tx+rxDir*6.8,ty+ryDir*4.0);
-        c.lineTo(tx-rxDir*6.8,ty-ryDir*4.0);
+        c.moveTo(bx-rxDir*1.5,by-ryDir*0.8);
+        c.lineTo(bx+rxDir*1.5,by+ryDir*0.8);
+        c.lineTo(tx+rxDir*9.0,ty+ryDir*5.4);
+        c.lineTo(tx-rxDir*9.0,ty-ryDir*5.4);
         c.closePath();
         c.fill();
         c.fillStyle="rgba(255,248,215,.13)";
         c.beginPath();
-        c.moveTo(bx-rxDir*0.7,by-ryDir*0.4);
-        c.lineTo(bx+rxDir*0.7,by+ryDir*0.4);
-        c.lineTo(tx+rxDir*3.2-fx*6,ty+ryDir*1.9-fyDir*4);
-        c.lineTo(tx-rxDir*3.2-fx*6,ty-ryDir*1.9-fyDir*4);
+        c.moveTo(bx-rxDir*1.0,by-ryDir*0.6);
+        c.lineTo(bx+rxDir*1.0,by+ryDir*0.6);
+        c.lineTo(tx+rxDir*4.4-fx*8,ty+ryDir*2.6-fyDir*5.5);
+        c.lineTo(tx-rxDir*4.4-fx*8,ty-ryDir*2.6-fyDir*5.5);
         c.closePath();
         c.fill();
       }
@@ -1990,14 +1991,14 @@ const MestoKresba = (() => {
       c.fillStyle="rgba(255,250,224,.88)";
       for(let s=-1;s<=1;s+=2){
         c.beginPath();
-        c.arc(lampX(hl*0.92,s*hw*0.58),lampY(hl*0.92,s*hw*0.58,lampH),1.15,0,Math.PI*2);
+        c.arc(lampX(hl*0.92,s*hw*0.58),lampY(hl*0.92,s*hw*0.58,lampH),1.5,0,Math.PI*2);
         c.fill();
       }
     }
     // Twin rear red LED brake / tail lights (bright when yielding, subtle at night)
     if((active.night || car.yielding) && fyDir<0.65){
       c.fillStyle=car.yielding?"rgba(255,64,48,.88)":"rgba(255,82,64,.48)";
-      const r=car.yielding?1.35:1.0;
+      const r=car.yielding?1.75:1.3;
       for(let s=-1;s<=1;s+=2){
         c.beginPath();
         c.arc(lampX(-hl*0.90,s*hw*0.60),lampY(-hl*0.90,s*hw*0.60,lampH*1.04),r,0,Math.PI*2);
@@ -2010,9 +2011,9 @@ const MestoKresba = (() => {
       const drawBlink=(al,ac,h)=>{
         const px=lampX(al,ac), py=lampY(al,ac,h);
         c.fillStyle="rgba(255,180,32,.36)";
-        c.beginPath();c.arc(px,py,2.6,0,Math.PI*2);c.fill();
+        c.beginPath();c.arc(px,py,3.4,0,Math.PI*2);c.fill();
         c.fillStyle="#ffae1a";
-        c.beginPath();c.arc(px,py,1.15,0,Math.PI*2);c.fill();
+        c.beginPath();c.arc(px,py,1.5,0,Math.PI*2);c.fill();
       };
       if(fyDir>-0.75)drawBlink(hl*0.92,side*hw*0.72,lampH*0.96);
       if(fyDir<0.75)drawBlink(-hl*0.88,side*hw*0.72,lampH*1.02);
@@ -2024,7 +2025,7 @@ const MestoKresba = (() => {
       c.strokeStyle=`rgba(255,244,186,${al.toFixed(3)})`;
       c.lineWidth=1.5;
       c.beginPath();
-      c.arc(0,-fy*sc-4-u*4,4+u*7,-Math.PI*0.85,-Math.PI*0.15);
+      c.arc(0,-fy*sc-4-u*4,6+u*10,-Math.PI*0.85,-Math.PI*0.15);
       c.stroke();
       c.restore();
     }

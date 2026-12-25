@@ -695,9 +695,9 @@ def run_engine(browser, name: str, base: str, capture_dir: Path | None):
       const g = cv.getContext('2d');
       const model = { scene: snap, night: true, nightFraction: 1, season: 'leto', options: { items: { plaz: true, fontana: true, noc: true }, stages: {} }, parks: { P1: 5 }, levels: { '18': 5 }, harbourProgress: 12, drawnItems: [], facades: new Map() };
       g.drawImage(snap, 0, 0);
-      const baseMoon = new Uint8ClampedArray(g.getImageData(76, 315, 160, 165).data);
+      const baseMoon = new Uint8ClampedArray(g.getImageData(76, 332, 160, 154).data);
       MestoKresba.draw(g, model, 1.0, false, null, 1, null, { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 }, [], [], [], [], [], []);
-      const withMoon = g.getImageData(76, 315, 160, 165).data;
+      const withMoon = g.getImageData(76, 332, 160, 154).data;
       const moonImg = g.getImageData(100, 62, 112, 60).data;
       let mSum = 0, mCnt = 0;
       for (let y = 0; y < 60; y++) for (let x = 0; x < 112; x++) {
@@ -706,7 +706,7 @@ def run_engine(browser, name: str, base: str, capture_dir: Path | None):
       }
       const moonCenterX = mCnt ? Math.round((mSum / mCnt) * 10) / 10 : -1;
       let moonPathDiff = 0, pSum = 0, pW = 0;
-      for (let y = 3; y < 159; y++) for (let x = 0; x < 160; x++) {
+      for (let y = 0; y < 154; y++) for (let x = 0; x < 160; x++) {
         const i = (y * 160 + x) * 4;
         const d = Math.max(Math.abs(withMoon[i]-baseMoon[i]), Math.abs(withMoon[i+1]-baseMoon[i+1]), Math.abs(withMoon[i+2]-baseMoon[i+2]));
         if (d > moonPathDiff) moonPathDiff = d;

@@ -32,14 +32,14 @@ const MestoAuta = (() => {
     "north_mid_east",
   ]);
 
-  const JUNCTION_RADIUS = 38;
-  const FOLLOW_GAP = 48;
-  const CAR_CLEARANCE = 34;
-  const PED_AHEAD = 54;
-  const PED_LATERAL = 24;
-  const PED_NEAR = 32;
+  const JUNCTION_RADIUS = 48;
+  const FOLLOW_GAP = 70;
+  const CAR_CLEARANCE = 52;
+  const PED_AHEAD = 68;
+  const PED_LATERAL = 26;
+  const PED_NEAR = 40;
   const TURN_RATE = 5.4; // rad/s (~0.29 s for 90°, ~0.58 s for 180°)
-  const BLINK_DIST = 58;
+  const BLINK_DIST = 68;
 
   function makeRng(seed) {
     let s = (seed >>> 0) || 0x5a03ca75;
@@ -111,11 +111,11 @@ const MestoAuta = (() => {
       if (id === "east_boulevard") {
         // Keep only the eastern harbor-to-stadium leg so cars never enter the pedestrian fountain plaza;
         // terminate cleanly west of the stadium small fountain (2085, 956) when that decoration is active.
-        const endPt = hasSmallFountain ? [2048, 956] : [2062, 956];
+        const endPt = hasSmallFountain ? [2042, 956] : [2062, 956];
         addEdge("east_bvd_e", [[1954, 888], [2010, 916], endPt]);
       } else if (id === "se_promenade") {
         const pts = s.pts.map(p => [...p]);
-        if (hasSmallFountain) pts[pts.length - 1] = [2048, 960];
+        if (hasSmallFountain) pts[pts.length - 1] = [2042, 960];
         addEdge(id, pts);
       } else if (id === "ne_factory_connector") {
         // Split cleanly at the lower-loop fork [1945, 616]
@@ -249,7 +249,7 @@ const MestoAuta = (() => {
       return false;
     }
 
-    function edgeEntryClear(opt, self, minDist = 48) {
+    function edgeEntryClear(opt, self, minDist = 64) {
       const probe = posOf({ edge: opt.edge, dir: opt.dir, s: Math.min(26, opt.edge.curve.len * 0.45) });
       for (const o of cars) {
         if (o === self) continue;
@@ -260,11 +260,11 @@ const MestoAuta = (() => {
 
     function pickNextEdge(car, node) {
       const options = node.edges.filter(opt => opt.edge !== car.edge);
-      const clearSafe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car) && edgeEntryClear(opt, car, 46));
+      const clearSafe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car) && edgeEntryClear(opt, car, 62));
       if (clearSafe.length) return clearSafe[Math.floor(rand() * clearSafe.length)];
       const safe = options.filter(opt => !hasOncoming(opt.edge, opt.dir, car));
       if (safe.length) return safe[Math.floor(rand() * safe.length)];
-      const clearAny = options.filter(opt => edgeEntryClear(opt, car, 40));
+      const clearAny = options.filter(opt => edgeEntryClear(opt, car, 54));
       if (clearAny.length) return clearAny[Math.floor(rand() * clearAny.length)];
       if (options.length) return options[Math.floor(rand() * options.length)];
       // Dead end on a partial mid-game road: cleanly reverse
@@ -285,7 +285,7 @@ const MestoAuta = (() => {
       if (allowJunctionEscape) {
         const dest = targetNode(car);
         if (dest && dest.edges.length >= 2 && (car.edge.curve.len - car.s) <= 28) {
-          const freeArms = dest.edges.filter(opt => opt.edge !== car.edge && edgeEntryClear(opt, car, 44));
+          const freeArms = dest.edges.filter(opt => opt.edge !== car.edge && edgeEntryClear(opt, car, 58));
           if (freeArms.length) {
             const pick = freeArms[Math.floor(rand() * freeArms.length)];
             car.edge = pick.edge;
@@ -347,7 +347,7 @@ const MestoAuta = (() => {
           const s = margin + (edge.curve.len - 2 * margin) * (0.2 + rand() * 0.6);
           const tmp = { edge, dir, s };
           const p = posOf(tmp);
-          const clearCars = cars.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= 90);
+          const clearCars = cars.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= 115);
           const clearJunctions = graph.junctions.every(j => Math.hypot(j.x - p.x, j.y - p.y) >= JUNCTION_RADIUS + 4);
           if (clearCars && (clearJunctions || attempt > 14)) {
             chosen = { edge, dir, s, p };

@@ -142,7 +142,9 @@ def run_browser(browser, name, base):
       g.clearRect(0, 0, 2720, 1530); g.drawImage(snap, 0, 0);
       const bFlag = grab(2120, 820, 230, 65);
       const bBfly = grab(1435, 800, 65, 50);
-      const bBuoy = grab(842, 1396, 38, 34);
+      const bBuoy = grab(2486, 748, 38, 34);
+      const bOldRed = grab(842, 1396, 38, 34);
+      const bOldYel = grab(1836, 1390, 38, 34);
       const bGull = grab(2140, 590, 210, 70);
       const bSmoke = grab(1345, 560, 48, 40);
       const bFfly = grab(560, 1110, 95, 55);
@@ -151,7 +153,11 @@ def run_browser(browser, name, base):
       const flagDiff = diffBuf(bFlag, grab(2120, 820, 230, 65));
       const aForm = grab(415, 675, 285, 125);
       const butterflyDiff = diffBuf(bBfly, grab(1435, 800, 65, 50));
-      const buoyDiff = diffBuf(bBuoy, grab(842, 1396, 38, 34));
+      const buoyDiff = diffBuf(bBuoy, grab(2486, 748, 38, 34));
+      const beachBuoyRemovedDiff = Math.max(
+        diffBuf(bOldRed, grab(842, 1396, 38, 34)),
+        diffBuf(bOldYel, grab(1836, 1390, 38, 34)),
+      );
       const gullDiff = diffBuf(bGull, grab(2140, 590, 210, 70));
       const summerNoonSmokeDiff = diffBuf(bSmoke, grab(1345, 560, 48, 40));
 
@@ -193,7 +199,7 @@ def run_browser(browser, name, base):
       cv.width = 1; cv.height = 1;
       return {
         windOk: windRain > windSun * 1.6,
-        flagDiff, formulaDiff, butterflyDiff, buoyDiff, gullDiff,
+        flagDiff, formulaDiff, butterflyDiff, buoyDiff, beachBuoyRemovedDiff, gullDiff,
         summerNoonSmokeDiff, winterSmokeDiff, winterButterflyDiff,
         fireflyDiff, winterNightFireflyDiff, nightSmokeDiff, l5NoChimneySmokeDiff, meteorDiff,
       };
@@ -203,6 +209,7 @@ def run_browser(browser, name, base):
     assert chk["formulaDiff"] > 25, chk
     assert chk["butterflyDiff"] > 25, chk
     assert chk["buoyDiff"] > 18, chk
+    assert chk["beachBuoyRemovedDiff"] == 0, chk
     assert chk["gullDiff"] > 18, chk
     assert chk["summerNoonSmokeDiff"] == 0, chk
     assert chk["winterSmokeDiff"] > 20, chk

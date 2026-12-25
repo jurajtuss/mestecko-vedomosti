@@ -59,15 +59,13 @@ const MestoDetaily = (() => {
     };
   }
 
-  // A. Bobbing coastal sea channel buoys
+  // A. Bobbing harbour channel buoy (beach buoys removed so coastline stays clean)
   function drawBuoys(c, active, time, reducedMotion, view, nf) {
-    const buoys = [
-      [860, 1412, "#d84638", "#ff6852"],
-      [1855, 1408, "#f0b634", "#ffe070"],
-    ];
+    const buoys = [];
     if ((active.harbourProgress || 0) >= 7) {
       buoys.push([2505, 765, "#2f9c68", "#74f2b0"]);
     }
+    if (!buoys.length) return;
     c.save();
     for (let i = 0; i < buoys.length; i++) {
       const [bx, by, col, lightCol] = buoys[i];
