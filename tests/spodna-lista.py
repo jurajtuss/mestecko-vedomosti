@@ -49,6 +49,24 @@ def assert_single_row(page, selector):
     assert tops and (max(tops) - min(tops)) <= 3, f"{selector} wrapped onto multiple rows: {tops}"
 
 
+def assert_icon_only_no_scroll(page):
+    issues = page.evaluate("""() => {
+      const list = document.querySelector('.mini-tiles');
+      if (!list) return ['missing .mini-tiles'];
+      const out = [];
+      if (list.scrollWidth > list.clientWidth + 1) {
+        out.push(`horizontal overflow: scrollWidth=${list.scrollWidth} > clientWidth=${list.clientWidth}`);
+      }
+      for (const el of list.querySelectorAll('.mini-tile')) {
+        if ((el.innerText || '').trim() !== '') out.push(`visible text on ${el.dataset.game}: ${el.innerText}`);
+        if (!(el.getAttribute('aria-label') || '').trim()) out.push(`missing aria-label on ${el.dataset.game}`);
+        if (!(el.title || '').trim()) out.push(`missing title on ${el.dataset.game}`);
+      }
+      return out;
+    }""")
+    assert not issues, f"icon-only check failed: {issues}"
+
+
 def run_suite(engine_name, capture_dir=None):
     server = ThreadingHTTPServer(
         ("127.0.0.1", 0), functools.partial(common["QuietHandler"], directory=str(ROOT))
@@ -99,11 +117,10 @@ def run_suite(engine_name, capture_dir=None):
             assert page.locator(".mini-section").is_visible()
             h_mini = page.locator("#island-subjects").bounding_box()["height"]
             assert h_mini <= 112, f"Minihry tab too tall on 390x844: {h_mini:.1f}px"
+            assert_icon_only_no_scroll(page)
             assert_single_row(page, ".mini-tile")
-            check_controls(page, ".pata-hlava button", scroll=False)
-            check_controls(page, ".mini-tile", scroll=True)
+            check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
             if capture_dir:
-                page.locator(".mini-tiles").evaluate("el => el.scrollLeft = 0")
                 page.evaluate("document.activeElement?.blur()")
                 wait_settled(page)
                 page.screenshot(path=str(capture_dir / "after_mobile_minihry.png"))
@@ -144,8 +161,6 @@ def run_suite(engine_name, capture_dir=None):
             # Verify opening a minigame tile (F1) works cleanly
             page.tap('[data-pata-tab="minihry"]')
             wait_settled(page)
-            page.locator(".mini-tiles").evaluate("el => el.scrollLeft = 0")
-            wait_settled(page)
             if page.locator('[data-game="F1"]').count():
                 page.tap('[data-game="F1"]')
                 page.locator(".fw-dialog").wait_for(state="visible")
@@ -162,13 +177,12 @@ def run_suite(engine_name, capture_dir=None):
             for w, h in [(844, 390), (1280, 720)]:
                 page.set_viewport_size(dict(width=w, height=h))
                 wait_settled(page)
+                assert_icon_only_no_scroll(page)
                 assert_single_row(page, ".mini-tile")
-                check_controls(page, ".pata-hlava button", scroll=False)
-                check_controls(page, ".mini-tile", scroll=True)
+                check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
                 lh = page.locator("#island-subjects").bounding_box()["height"]
                 metrics[f"mini_{w}x{h}"] = round(lh, 1)
                 if capture_dir and (w, h) == (844, 390):
-                    page.locator(".mini-tiles").evaluate("el => el.scrollLeft = 0")
                     page.evaluate("document.activeElement?.blur()")
                     wait_settled(page)
                     page.screenshot(path=str(capture_dir / "after_landscape_minihry.png"))
@@ -200,7 +214,7 @@ def run_suite(engine_name, capture_dir=None):
             assert ep.locator("#island-subjects").bounding_box()["height"] <= 62
             ep.close()
 
-            # 3) Late game full71 (only 8 minigames, zero goals)
+            # 3) Late game full71 (only 8 minigames, zero goals — ALL 8 in ONE non-scrolling row on 390x844!)
             full = common["make_save"]("full71", [], False)
             full["nastavenia"].update(jazykRozhrania="sk", jazyk="sk")
             fp = fixtures["scene"](browser, url, errors, full, (390, 844))
@@ -209,14 +223,13 @@ def run_suite(engine_name, capture_dir=None):
             assert fp.locator("[data-pata-tab]").count() == 0
             assert fp.locator(".pata-nadpis").is_visible()
             assert fp.locator(".mini-tile").count() == 8
+            assert_icon_only_no_scroll(fp)
             assert_single_row(fp, ".mini-tile")
             fh = fp.locator("#island-subjects").bounding_box()["height"]
             assert fh <= 112, f"full71 bar too tall on 390x844: {fh:.1f}px"
             metrics["full71_390"] = round(fh, 1)
-            check_controls(fp, ".pata-hlava button", scroll=False)
-            check_controls(fp, ".mini-tile", scroll=True)
+            check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
             if capture_dir:
-                fp.locator(".mini-tiles").evaluate("el => el.scrollLeft = 0")
                 fp.evaluate("document.activeElement?.blur()")
                 wait_settled(fp)
                 fp.screenshot(path=str(capture_dir / "after_mobile_full71.png"))
@@ -225,7 +238,7 @@ def run_suite(engine_name, capture_dir=None):
             assert not fp.locator(".mini-section").is_visible()
             fp.close()
 
-            # 4) All 7 UI languages on narrow 320x568 mixed state
+            # 4) All 7 UI languages on narrow 320x568 mixed state (8 icon tiles -> centered 4x2 grid, zero scroll!)
             for lang in LANGS:
                 ls = fixtures["profile"](2, 10, 10, 12, 5, 4)
                 ls["priebeh"]["vystavba"]["land"] = common["make_save"]()["priebeh"]["vystavba"]["land"]
@@ -237,10 +250,8 @@ def run_suite(engine_name, capture_dir=None):
                 check_controls(lp, ".pata-hlava button, .ciel-volby button", scroll=False)
                 lp.tap('[data-pata-tab="minihry"]')
                 wait_settled(lp)
-                assert_single_row(lp, ".mini-tile")
-                check_controls(lp, ".pata-hlava button", scroll=False)
-                check_controls(lp, ".mini-tile", scroll=True)
-                # Ensure tab text itself isn't excessively truncated/zero-width
+                assert_icon_only_no_scroll(lp)
+                check_controls(lp, ".pata-hlava button, .mini-tile", scroll=False)
                 lp.close()
 
             browser.close()

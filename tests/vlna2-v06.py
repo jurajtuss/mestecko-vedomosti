@@ -132,7 +132,7 @@ def mixed(b, url, errors, lang):
         rotate(p, size)
         check(p, '.pata-hlava button,.ciel-volby button', scroll=False)
         p.tap('[data-pata-tab="minihry"]')
-        check(p, '.mini-tile')
+        check(p, '.mini-tile', scroll=False)
         p.tap('[data-pata-tab="stavby"]')
     p.close()
 

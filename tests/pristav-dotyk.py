@@ -62,6 +62,10 @@ def test_port(browser, url):
 
     def cmd(name):
         page.locator('[data-pt="' + name + '"]:visible').last.tap()
+        if name == "undo":
+            page.wait_for_function(
+                "() => JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')).priebeh.pristav3d.round.moves === 0"
+            )
         ready()
 
     ready()
@@ -79,6 +83,11 @@ def test_port(browser, url):
                              "touchPoints": [{"x": x, "y": y - travel * unit}]})
             session.send("Input.dispatchTouchEvent", {"type": phase, "touchPoints":
                          [] if phase == "touchEnd" else [{"x": x, "y": y - travel * unit * fraction}]})
+        page.wait_for_function(
+            "() => JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')).priebeh.pristav3d.round.moves === 1 && "
+            "document.querySelector('.port-game')?.dataset.busy === 'false' && "
+            "!document.querySelector('[data-pt=undo]')?.disabled"
+        )
         ready()
         r = state()["round"]
         assert r["moves"] == 1 and r["loaded"] == loaded

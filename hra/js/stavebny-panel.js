@@ -945,13 +945,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           else document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
         });
         tile.className="mini-tile";tile.dataset.game=id;
-        tile.append(FactoryWorkshop.picture(id),node("span",name));list.append(tile);
+        tile.setAttribute("aria-label",name);tile.title=name;
+        tile.append(FactoryWorkshop.picture(id));list.append(tile);
       }
-      list.addEventListener("wheel",e=>{
-        if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||list.scrollWidth<=list.clientWidth+2)return;
-        e.preventDefault();
-        list.scrollBy({left:e.deltaY,behavior:"auto"});
-      },{passive:false});
       miniPanel.append(list);
       strip.append(miniPanel);
     }

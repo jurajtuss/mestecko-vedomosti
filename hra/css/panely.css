@@ -595,48 +595,64 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 }
 #island-subjects .mini-tiles{
   display:flex;
-  flex-wrap:nowrap;
-  align-items:stretch;
-  justify-content:flex-start;
-  gap:.28rem;
-  width:fit-content;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:.34rem;
+  width:100%;
   max-width:100%;
   margin-inline:auto;
-  overflow-x:auto;
-  overflow-y:hidden;
-  overscroll-behavior-x:contain;
-  -webkit-overflow-scrolling:touch;
-  touch-action:pan-x;
-  scrollbar-width:none;
-  padding:1px 2px;
+  overflow:visible;
+  padding:1px 0;
 }
-#island-subjects .mini-tiles::-webkit-scrollbar{display:none;}
 #island-subjects .mini-tile{
   flex:0 0 auto;
-  display:inline-flex;
-  flex-direction:row;
-  align-items:center;
-  justify-content:flex-start;
-  gap:.28rem;
+  display:inline-grid;
+  place-items:center;
+  width:48px;
+  height:46px;
   min-width:44px;
   min-height:44px;
-  max-width:min(11.5rem,66vw);
-  padding:.16rem .46rem;
-  font-size:.78rem;
-  line-height:1.12;
-  white-space:normal;
-  text-align:left;
-  overflow-wrap:break-word;
-  hyphens:auto;
-}
-#island-subjects .mini-tile>span:last-child{
-  min-width:0;
-  overflow-wrap:break-word;
+  padding:0;
+  border-radius:.62rem;
 }
 #island-subjects .mini-tile .fw-picture{
-  width:1.65rem;
-  height:1.65rem;
+  width:2rem;
+  height:2rem;
   flex:none;
+}
+@media (max-width:420px) and (orientation:portrait){
+  body[data-pohlad="hra"][data-prvy-dom=""] .mesto-pata{
+    padding-inline:max(.25rem,env(safe-area-inset-left)) max(.25rem,env(safe-area-inset-right));
+  }
+  body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty){
+    padding-inline:.24rem;
+  }
+}
+@media (min-width:380px) and (max-width:480px) and (orientation:portrait){
+  #island-subjects .mini-tiles:has(> :nth-child(7)){
+    flex-wrap:nowrap;
+    gap:2px;
+  }
+  #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile{
+    width:44px;
+    height:44px;
+  }
+  #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile .fw-picture{
+    width:1.85rem;
+    height:1.85rem;
+  }
+}
+@media (max-width:379px) and (orientation:portrait){
+  #island-subjects .mini-tiles{gap:.22rem;}
+  #island-subjects .mini-tile{width:44px;height:44px;}
+  #island-subjects .mini-tile .fw-picture{width:1.75rem;height:1.75rem;}
+  #island-subjects .mini-tiles:has(> :nth-child(7)){
+    display:grid;
+    grid-template-columns:repeat(4,44px);
+    justify-content:center;
+    gap:.24rem;
+  }
 }
 @media (max-width:365px) and (orientation:portrait){
   #island-subjects .pata-tab{
@@ -651,13 +667,6 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     font-size:.68rem;
   }
   #island-subjects .pata-nadpis{font-size:.8rem;}
-  #island-subjects .mini-tile{
-    font-size:.74rem;
-    padding:.14rem .36rem;
-    gap:.2rem;
-    max-width:min(10.5rem,72vw);
-  }
-  #island-subjects .mini-tile .fw-picture{width:1.45rem;height:1.45rem;}
 }
 @media (orientation:landscape) and (max-height:550px){
   body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty){
@@ -666,14 +675,14 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     padding:.14rem .26rem .18rem;
   }
   #island-subjects .mini-section{display:block;width:100%;}
-  #island-subjects .mini-tiles{gap:.24rem;}
+  #island-subjects .mini-tiles{flex-wrap:nowrap;gap:.3rem;}
   #island-subjects .mini-tile{
+    width:46px;
+    height:44px;
     min-height:44px;
-    flex-direction:row;
-    font-size:.76rem;
-    padding:.14rem .42rem;
+    padding:0;
   }
-  #island-subjects .mini-tile .fw-picture{width:1.5rem;height:1.5rem;}
+  #island-subjects .mini-tile .fw-picture{width:1.85rem;height:1.85rem;}
   #island-subjects .ciel-volby button{min-height:44px;}
   #island-subjects .ciel-dalsia{font-size:.7rem;padding:.1rem .48rem;}
 }
@@ -694,6 +703,10 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 @media (min-width:560px){
   #island-subjects .pata-karty{justify-content:center;}
   #island-subjects .pata-tab{flex:0 1 13.5rem;padding:.16rem .85rem;}
+}
+@media (min-width:600px){
+  #island-subjects .mini-tile{width:50px;height:46px;}
+  #island-subjects .mini-tile .fw-picture{width:2.05rem;height:2.05rem;}
 }
 
 /* Oslavná kartička pri odomknutí novej stavby/kapitoly */
