@@ -545,6 +545,46 @@
   seasonBuf.width = 1; seasonBuf.height = 1;
   const seasonBufCtx = seasonBuf.getContext("2d", { willReadFrequently: true });
 
+  // Reusable 1x1 canvas for seamless edge palette sampling (0 MiB steady RAM, tiny GPU readback!)
+  const edgeSampleCanvas = document.createElement("canvas");
+  edgeSampleCanvas.width = 1; edgeSampleCanvas.height = 1;
+  const edgeSampleCtx = edgeSampleCanvas.getContext("2d", { willReadFrequently: true });
+
+  function mixRgb(a, b, t) {
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t),
+    ];
+  }
+
+  function sampleEdgePalette(scene, night, season) {
+    const sample = (bx, by, bw, bh, fb) => {
+      try {
+        edgeSampleCtx.clearRect(0, 0, 1, 1);
+        edgeSampleCtx.drawImage(scene, bx, by, bw, bh, 0, 0, 1, 1);
+        const d = edgeSampleCtx.getImageData(0, 0, 1, 1).data;
+        if (d[3] > 20) return [d[0], d[1], d[2]];
+      } catch {}
+      return fb;
+    };
+    const skyL = sample(40, 2, 520, 12, night ? [28, 48, 82] : [188, 218, 236]);
+    const skyC = sample(820, 2, 1080, 12, night ? [22, 42, 74] : [108, 177, 226]);
+    const skyR = sample(2120, 2, 560, 12, night ? [24, 44, 78] : [142, 186, 222]);
+    const skyHorizL = sample(4, 240, 32, 48, night ? [28, 52, 86] : [192, 224, 240]);
+    const skyHorizR = sample(2684, 240, 32, 48, night ? [26, 48, 82] : [144, 194, 228]);
+    const seaHorizL = sample(4, 328, 32, 48, night ? [18, 44, 72] : [92, 166, 206]);
+    const seaHorizR = sample(2684, 328, 32, 48, night ? [16, 40, 68] : [48, 134, 184]);
+    const seaL = sample(20, 1510, 760, 20, night ? [10, 36, 56] : [16, 108, 120]);
+    const seaC = sample(980, 1510, 760, 20, night ? [16, 54, 68] : [42, 151, 138]);
+    const seaR = sample(1940, 1510, 760, 20, night ? [8, 32, 54] : [4, 103, 122]);
+    const zenithTarget = night ? [11, 23, 46] : season === "zima" ? [118, 166, 206] : season === "jesen" ? [126, 156, 178] : [62, 138, 204];
+    const skyZenith = mixRgb(skyC, zenithTarget, night ? 0.55 : 0.48);
+    const skyMid = mixRgb(skyC, skyZenith, 0.35);
+    const seaDeep = mixRgb(mixRgb(seaL, seaR, 0.5), night ? [8, 20, 38] : [6, 86, 110], night ? 0.50 : 0.42);
+    return { skyL, skyC, skyR, skyMid, skyZenith, skyHorizL, skyHorizR, seaHorizL, seaHorizR, seaL, seaC, seaR, seaDeep };
+  }
+
   function drawSeasonalSprite(dstCtx, spr, x, y, dw, dh, season, it, kit = null) {
     if (!spr) return;
     // Summer uses original crisp painted pixels directly (0 ms overhead); winter fruit tree already uses dedicated fruitless sprite
@@ -1449,19 +1489,30 @@
       if (active) {
         const left = cw / 2 - cx * s, top = ch / 2 - cy * s;
         const right = left + w * s, bottom = top + h * s;
-        if (left > 0.5 || top > 0.5 || right < cw - 0.5 || bottom < ch - 0.5) {
-          ctx.fillStyle = active.night ? "#11243b" : "#3a92ba";
-          ctx.fillRect(0, 0, cw, ch);
-        }
         const sx = clamp(-left / s, 0, w);
         const sy = clamp(-top / s, 0, h);
         const ex = clamp((cw - left) / s, 0, w);
         const ey = clamp((ch - top) / s, 0, h);
         const sw = ex - sx, sh = ey - sy;
+        const dx = left + sx * s, dy = top + sy * s, dw = sw * s, dh = sh * s;
+        const hasMargin = left > 0.5 || top > 0.5 || right < cw - 0.5 || bottom < ch - 0.5;
+        const modalCovered = Boolean(document.querySelector("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]"));
+        const wTime = motion.matches ? 0 : clock;
+        const wNow = (!modalCovered && active.options && typeof MestoPocasie !== "undefined")
+          ? MestoPocasie.sample(active, wTime, motion.matches)
+          : null;
+        if (hasMargin) {
+          if (typeof MestoProstredie !== "undefined" && typeof MestoProstredie.drawSeamlessBackdrop === "function") {
+            MestoProstredie.drawSeamlessBackdrop(ctx, active, { cw, ch, left, top, right, bottom, sx, sy, sw, sh, dx, dy, dw, dh, s, modalCovered }, wTime, motion.matches, wNow);
+          } else {
+            ctx.fillStyle = active.night ? "#11243b" : "#3a92ba";
+            ctx.fillRect(0, 0, cw, ch);
+          }
+        }
         if (sw > 0 && sh > 0) {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "medium";
-          ctx.drawImage(active.scene, sx, sy, sw, sh, left + sx * s, top + sy * s, sw * s, sh * s);
+          ctx.drawImage(active.scene, sx, sy, sw, sh, dx, dy, dw, dh);
         }
 
         if (active.options) {
@@ -1471,14 +1522,19 @@
           ctx.scale(s, s);
           MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses());
           ctx.restore();
-          if (typeof MestoPocasie !== "undefined" && !document.querySelector("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]")) {
-            const wTime = motion.matches ? 0 : clock;
-            const wNow = MestoPocasie.sample(active, wTime, motion.matches);
+          if (hasMargin && top > 20 && !modalCovered && typeof MestoProstredie !== "undefined" && typeof MestoProstredie.drawSeamlessSkyClouds === "function") {
+            MestoProstredie.drawSeamlessSkyClouds(ctx, active, { cw, ch, left, top, right, bottom, s }, wTime, motion.matches, wNow);
+          }
+          if (typeof MestoPocasie !== "undefined" && !modalCovered && wNow) {
             MestoPocasie.drawScreenOverlay(ctx, active, wTime, motion.matches, cw, ch, wNow);
           }
         }
       } else {
-        ctx.fillStyle = "#3a92ba";
+        const bg = ctx.createLinearGradient(0, 0, 0, ch);
+        bg.addColorStop(0, "#5ca9d6");
+        bg.addColorStop(0.5, "#3a92ba");
+        bg.addColorStop(1, "#177b93");
+        ctx.fillStyle = bg;
         ctx.fillRect(0, 0, cw, ch);
       }
 
@@ -2199,6 +2255,7 @@
           if (uiBusyNow) wasUiBusy = true;
         }
 
+        model.edgePalette = sampleEdgePalette(model.scene, model.night, model.season);
         active = model;
         syncAmbient(model);
         if (!needBalon && shopItems.balon) release2k(shopItems.balon.file);

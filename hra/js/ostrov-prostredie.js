@@ -12,12 +12,19 @@ const MestoProstredie = (() => {
   // Lazy offscreen buffers (100 % započítané v bitmapMetrics())
   let glowCanvas = null;       // 128x64: [0..64] warm golden glow, [64..128] cool aqua-white glow
   let shadowCanvas = null;     // 192x96 soft cloud shadow sprite
+  let cachedEnvImg = null;
+  let cachedEnvMeta = null;
   let nightCloudCanvas = null; // <=1024x512 quantized dusk/night tinted clouds
   let nightCloudKey = "";
   let nightCloudSlots = null;
   let nightBoatCanvas = null;  // 480x216 quantized dusk/night tinted boats
   let nightBoatKey = "";
   let nightBoatSlots = null;
+  let edgeKey = "";
+  let edgeSkyCanvas = null;    // 512x128 feathered sky extension (0.25 MiB)
+  let edgeSeaCanvas = null;    // 512x128 feathered sea extension (0.25 MiB)
+  let edgeLeftCanvas = null;   // 64x256 feathered left margin (0.06 MiB)
+  let edgeRightCanvas = null;  // 64x256 feathered right margin (0.06 MiB)
 
   function bitmapMetrics() {
     const list = [];
@@ -32,6 +39,10 @@ const MestoProstredie = (() => {
     add("prostredie:shadow", shadowCanvas);
     add("prostredie:nightClouds", nightCloudCanvas);
     add("prostredie:nightBoats", nightBoatCanvas);
+    add("prostredie:edgeSky", edgeSkyCanvas);
+    add("prostredie:edgeSea", edgeSeaCanvas);
+    add("prostredie:edgeLeft", edgeLeftCanvas);
+    add("prostredie:edgeRight", edgeRightCanvas);
     return { bytes, list };
   }
 
@@ -832,6 +843,7 @@ const MestoProstredie = (() => {
     Boolean(globalThis.document?.querySelector?.("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]"));
 
   function drawUnderActors(c, active, time, reducedMotion, view, envImg, envMeta, animals) {
+    if (envImg && envMeta) { cachedEnvImg = envImg; cachedEnvMeta = envMeta; }
     const night = Boolean(active.night);
     const nf = active.nightFraction ?? (night ? 1 : 0);
     const glow = ensureGlowSprite();
@@ -881,6 +893,7 @@ const MestoProstredie = (() => {
 
   // 5 layered parallax painted B1 sky clouds + 1 soft daytime edge wisp + 2 extra cloudy-weather clouds (axis-aligned SIMD blits)
   function drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta, weather) {
+    if (envImg && envMeta) { cachedEnvImg = envImg; cachedEnvMeta = envMeta; }
     if (!envImg || !envMeta?.sprites?.mrak_1) return;
     const nf = active.nightFraction ?? (active.night ? 1 : 0);
     const overcast = weather?.overcast || 0;
@@ -935,6 +948,374 @@ const MestoProstredie = (() => {
     c.restore();
   }
 
+  function rgb(arr, a = 1) {
+    return a >= 0.999 ? `rgb(${arr[0]}, ${arr[1]}, ${arr[2]})` : `rgba(${arr[0]}, ${arr[1]}, ${arr[2]}, ${a.toFixed(3)})`;
+  }
+
+  function fallbackPalette(night, season) {
+    if (night) {
+      return {
+        skyL: [28, 48, 82], skyC: [22, 42, 74], skyR: [24, 44, 78], skyMid: [18, 34, 62], skyZenith: [11, 23, 46],
+        skyHorizL: [28, 52, 86], skyHorizR: [26, 48, 82], seaHorizL: [18, 44, 72], seaHorizR: [16, 40, 68],
+        seaL: [10, 36, 56], seaC: [16, 54, 68], seaR: [8, 32, 54], seaDeep: [8, 22, 42],
+      };
+    }
+    if (season === "zima") {
+      return {
+        skyL: [213, 229, 238], skyC: [142, 185, 221], skyR: [160, 192, 219], skyMid: [134, 178, 216], skyZenith: [118, 166, 206],
+        skyHorizL: [204, 224, 238], skyHorizR: [166, 196, 222], seaHorizL: [98, 152, 186], seaHorizR: [62, 126, 168],
+        seaL: [35, 92, 106], seaC: [64, 131, 125], seaR: [13, 87, 104], seaDeep: [16, 76, 98],
+      };
+    }
+    if (season === "jesen") {
+      return {
+        skyL: [233, 225, 203], skyC: [152, 182, 195], skyR: [173, 186, 185], skyMid: [143, 173, 189], skyZenith: [126, 156, 178],
+        skyHorizL: [222, 218, 206], skyHorizR: [174, 186, 190], seaHorizL: [98, 154, 178], seaHorizR: [58, 124, 158],
+        seaL: [18, 102, 111], seaC: [46, 146, 130], seaR: [2, 98, 113], seaDeep: [8, 82, 102],
+      };
+    }
+    return {
+      skyL: [197, 223, 235], skyC: [108, 177, 226], skyR: [140, 186, 221], skyMid: [92, 163, 218], skyZenith: [62, 138, 204],
+      skyHorizL: [192, 224, 240], skyHorizR: [144, 194, 228], seaHorizL: [92, 166, 206], seaHorizR: [48, 134, 184],
+      seaL: [16, 107, 118], seaC: [42, 151, 138], seaR: [3, 103, 122], seaDeep: [6, 86, 110],
+    };
+  }
+
+  // Build 4 small cached feathered edge textures once per map/season/night state (total 0.62 MiB, tracked in bitmapMetrics)
+  function ensureEdgeTextures(active, p, nf) {
+    if (!active?.scene) return false;
+    const key = `${active.mapKey || ""}:${active.season || "leto"}:${Math.round(nf * 20)}`;
+    if (edgeKey === key && edgeSkyCanvas && edgeSeaCanvas && edgeLeftCanvas && edgeRightCanvas) return true;
+
+    const mk = (old, w, h) => {
+      const cv = old || document.createElement("canvas");
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      return cv;
+    };
+    edgeSkyCanvas = mk(edgeSkyCanvas, 512, 128);
+    edgeSeaCanvas = mk(edgeSeaCanvas, 512, 128);
+    edgeLeftCanvas = mk(edgeLeftCanvas, 64, 256);
+    edgeRightCanvas = mk(edgeRightCanvas, 64, 256);
+
+    const blur = document.createElement("canvas");
+    const tmp = document.createElement("canvas");
+
+    // 1. edgeSkyCanvas (512x128; bottom y=128 touches seam b.top; pure smooth sky gradient + 22px native-aspect feather)
+    {
+      const g = edgeSkyCanvas.getContext("2d");
+      g.clearRect(0, 0, 512, 128);
+      const sg = g.createLinearGradient(0, 0, 0, 128);
+      sg.addColorStop(0.0, rgb(p.skyZenith));
+      sg.addColorStop(0.55, rgb(p.skyMid));
+      sg.addColorStop(1.0, rgb(p.skyC));
+      g.fillStyle = sg;
+      g.fillRect(0, 0, 512, 128);
+
+      tmp.width = 512; tmp.height = 22;
+      const tg = tmp.getContext("2d");
+      tg.clearRect(0, 0, 512, 22);
+      tg.save();
+      tg.translate(0, 22);
+      tg.scale(1, -1);
+      tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+      tg.drawImage(active.scene, 0, 0, 2720, 110, 0, 0, 512, 22);
+      tg.restore();
+      tg.globalCompositeOperation = "destination-in";
+      const mg = tg.createLinearGradient(0, 0, 0, 22);
+      mg.addColorStop(0.0, "rgba(0,0,0,0)");
+      mg.addColorStop(0.32, "rgba(0,0,0,0.24)");
+      mg.addColorStop(0.68, "rgba(0,0,0,0.72)");
+      mg.addColorStop(1.0, "rgba(0,0,0,1)");
+      tg.fillStyle = mg;
+      tg.fillRect(0, 0, 512, 22);
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, 0, 106);
+    }
+
+    // 2. edgeSeaCanvas (512x128; top y=0 touches seam b.bottom; smooth sea gradient + soft painterly blotches + 18px native-aspect feather)
+    {
+      const g = edgeSeaCanvas.getContext("2d");
+      g.clearRect(0, 0, 512, 128);
+      const seaH = g.createLinearGradient(0, 0, 512, 0);
+      seaH.addColorStop(0.0, rgb(p.seaL));
+      seaH.addColorStop(0.5, rgb(p.seaC));
+      seaH.addColorStop(1.0, rgb(p.seaR));
+      g.fillStyle = seaH;
+      g.fillRect(0, 0, 512, 128);
+
+      const dg = g.createLinearGradient(0, 0, 0, 128);
+      dg.addColorStop(0.0, rgb(p.seaDeep, 0));
+      dg.addColorStop(0.45, rgb(p.seaDeep, 0.28));
+      dg.addColorStop(1.0, rgb(p.seaDeep, nf > 0.4 ? 0.62 : 0.56));
+      g.fillStyle = dg;
+      g.fillRect(0, 0, 512, 128);
+
+      // 26 very subtle deterministic painterly water color patches (zero full-width stripes)
+      for (let i = 0; i < 26; i++) {
+        const rx = 22 + ((i * 19 + 7) % 31);
+        const ry = 2.5 + ((i * 7 + 3) % 26) / 10;
+        const cx = ((i * 113 + 29) % 480) + 16;
+        const cy = 20 + ((i * 47 + 11) % 102);
+        g.fillStyle = i % 2 === 0
+          ? (nf > 0.45 ? "rgba(116, 178, 214, 0.045)" : "rgba(140, 232, 236, 0.045)")
+          : rgb(p.seaDeep, 0.055);
+        g.beginPath();
+        g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+        g.fill();
+      }
+
+      tmp.width = 512; tmp.height = 18;
+      const tg = tmp.getContext("2d");
+      tg.clearRect(0, 0, 512, 18);
+      tg.save();
+      tg.translate(0, 18);
+      tg.scale(1, -1);
+      tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+      tg.drawImage(active.scene, 0, 1468, 2720, 62, 0, 0, 512, 18);
+      tg.restore();
+      tg.globalCompositeOperation = "destination-in";
+      const mg = tg.createLinearGradient(0, 0, 0, 18);
+      mg.addColorStop(0.0, "rgba(0,0,0,1)");
+      mg.addColorStop(0.30, "rgba(0,0,0,0.72)");
+      mg.addColorStop(0.68, "rgba(0,0,0,0.22)");
+      mg.addColorStop(1.0, "rgba(0,0,0,0)");
+      tg.fillStyle = mg;
+      tg.fillRect(0, 0, 512, 18);
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, 0, 0);
+    }
+
+    // 3. edgeLeftCanvas (64x256; right edge x=64 touches b.left)
+    {
+      const g = edgeLeftCanvas.getContext("2d");
+      g.clearRect(0, 0, 64, 256);
+      blur.width = 4; blur.height = 128;
+      const bg = blur.getContext("2d");
+      bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = "high";
+      bg.drawImage(active.scene, 0, 0, 6, 1530, 0, 0, 4, 128);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(blur, 0, 0, 64, 256);
+
+      tmp.width = 64; tmp.height = 256;
+      const tg = tmp.getContext("2d");
+      tg.clearRect(0, 0, 64, 256);
+      tg.save();
+      tg.translate(64, 0);
+      tg.scale(-1, 1);
+      tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+      tg.drawImage(active.scene, 0, 0, 36, 1530, 0, 0, 64, 256);
+      tg.restore();
+      tg.globalCompositeOperation = "destination-in";
+      const mg = tg.createLinearGradient(0, 0, 64, 0);
+      mg.addColorStop(0.0, "rgba(0,0,0,0)");
+      mg.addColorStop(0.55, "rgba(0,0,0,0.35)");
+      mg.addColorStop(1.0, "rgba(0,0,0,1)");
+      tg.fillStyle = mg;
+      tg.fillRect(0, 0, 64, 256);
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, 0, 0);
+    }
+
+    // 4. edgeRightCanvas (64x256; left edge x=0 touches b.right)
+    {
+      const g = edgeRightCanvas.getContext("2d");
+      g.clearRect(0, 0, 64, 256);
+      blur.width = 4; blur.height = 128;
+      const bg = blur.getContext("2d");
+      bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = "high";
+      bg.drawImage(active.scene, 2714, 0, 6, 1530, 0, 0, 4, 128);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(blur, 0, 0, 64, 256);
+
+      tmp.width = 64; tmp.height = 256;
+      const tg = tmp.getContext("2d");
+      tg.clearRect(0, 0, 64, 256);
+      tg.save();
+      tg.translate(64, 0);
+      tg.scale(-1, 1);
+      tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+      tg.drawImage(active.scene, 2684, 0, 36, 1530, 0, 0, 64, 256);
+      tg.restore();
+      tg.globalCompositeOperation = "destination-in";
+      const mg = tg.createLinearGradient(0, 0, 64, 0);
+      mg.addColorStop(0.0, "rgba(0,0,0,1)");
+      mg.addColorStop(0.45, "rgba(0,0,0,0.35)");
+      mg.addColorStop(1.0, "rgba(0,0,0,0)");
+      tg.fillStyle = mg;
+      tg.fillRect(0, 0, 64, 256);
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, 0, 0);
+    }
+
+    blur.width = 1; blur.height = 1;
+    tmp.width = 1; tmp.height = 1;
+    edgeKey = key;
+    return true;
+  }
+
+  // Seamless painted sky (top), turquoise sea (bottom) & horizon-aligned margins (left/right) around the 2K plate
+  function drawSeamlessBackdrop(c, active, b, time, reducedMotion, weather) {
+    const nf = active.nightFraction ?? (active.night ? 1 : 0);
+    const p = active.edgePalette || fallbackPalette(Boolean(active.night), active.season || "leto");
+    const t = reducedMotion ? 0 : time;
+    const hasTex = ensureEdgeTextures(active, p, nf);
+
+    c.save();
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "medium";
+
+    // A. Base full-surface sky-to-sea fill (covers corners smoothly)
+    const baseG = c.createLinearGradient(0, 0, 0, b.ch);
+    baseG.addColorStop(0, rgb(p.skyZenith));
+    baseG.addColorStop(clamp(b.top / Math.max(1, b.ch), 0.01, 0.96), rgb(p.skyC));
+    baseG.addColorStop(clamp(b.bottom / Math.max(1, b.ch), 0.02, 0.98), rgb(p.seaC));
+    baseG.addColorStop(1, rgb(p.seaDeep));
+    c.fillStyle = baseG;
+    c.fillRect(0, 0, b.cw, b.ch);
+
+    // B. Extended painted sky above the top edge of the 2K plate
+    if (b.top > 0.5 && hasTex && b.sw > 0) {
+      c.drawImage(edgeSkyCanvas, (b.sx / 2720) * 512, 0, (b.sw / 2720) * 512, 128, b.dx, 0, b.dw, b.top + 0.6);
+
+      // 18 subtle twinkling stars across extended night sky
+      if (nf >= 0.35 && !b.modalCovered && b.top > 14) {
+        const sAl = clamp((nf - 0.35) / 0.45, 0, 1);
+        const usableH = Math.max(6, b.top - 12);
+        for (let i = 0; i < 18; i++) {
+          const h1 = ((i * 97 + 31) % 1000) / 1000;
+          const h2 = ((i * 53 + 17) % 1000) / 1000;
+          const sx = 12 + h1 * Math.max(10, b.cw - 24);
+          const sy = 6 + h2 * usableH;
+          const tw = 0.52 + 0.48 * Math.sin(t * (1.2 + (i % 4) * 0.3) + i * 1.9);
+          const r = i % 5 === 0 ? 1.55 : 1.05;
+          c.fillStyle = `rgba(235, 246, 255, ${(sAl * tw * 0.78).toFixed(3)})`;
+          c.beginPath();
+          c.arc(sx, sy, r, 0, TAU);
+          c.fill();
+        }
+      }
+    }
+
+    // C. Extended turquoise sea below the bottom edge of the 2K plate (smooth painted texture + fine glints only!)
+    if (b.bottom < b.ch - 0.5 && hasTex && b.sw > 0) {
+      c.drawImage(edgeSeaCanvas, (b.sx / 2720) * 512, 0, (b.sw / 2720) * 512, 128, b.dx, b.bottom - 0.5, b.dw, b.ch - b.bottom + 1);
+
+      if (!b.modalCovered && b.ch - b.bottom > 18) {
+        const extH = b.ch - b.bottom;
+        const isNight = nf > 0.45;
+        // 18 delicate natural sea glints matching island RIPPLES style (batched into 2 strokes)
+        const lo = [];
+        const hi = [];
+        for (let i = 0; i < 18; i++) {
+          const f = ((i * 19 + 7) % 18) / 18 + 0.02;
+          const row = ((i * 7 + 3) % 13) / 13;
+          const gy = b.bottom + 10 + row * Math.max(8, extH - 18);
+          const gx = ((f * b.cw + Math.sin(t * 0.52 + i * 1.9) * (9 + row * 10)) + b.cw) % b.cw;
+          const tw = 0.5 + 0.5 * Math.sin(t * (1.1 + (i % 4) * 0.25) + i * 2.3);
+          const hw = (4.5 + row * 8.5) * (0.62 + 0.45 * tw);
+          (tw > 0.62 ? hi : lo).push([gx, gy, hw]);
+        }
+        c.lineCap = "round";
+        const groups = [
+          [lo, isNight ? "rgba(182, 218, 246, 0.14)" : "rgba(232, 253, 255, 0.16)", 1.1],
+          [hi, isNight ? "rgba(212, 236, 255, 0.24)" : "rgba(250, 255, 255, 0.28)", 1.6],
+        ];
+        for (const [list, col, lw] of groups) {
+          if (!list.length) continue;
+          c.strokeStyle = col;
+          c.lineWidth = lw;
+          c.beginPath();
+          for (const [x, y, hw] of list) {
+            c.moveTo(x - hw, y);
+            c.lineTo(x + hw, y);
+          }
+          c.stroke();
+        }
+      }
+    }
+
+    // D. Left & right seamless sky/sea margins (landscape / wide screens)
+    const hy = clamp(b.top + 314 * b.s, 0, b.ch);
+    if (hasTex && b.sh > 0) {
+      if (b.left > 0.5) {
+        c.drawImage(edgeLeftCanvas, 0, (b.sy / 1530) * 256, 64, (b.sh / 1530) * 256, 0, b.dy, b.left + 0.6, b.dh);
+        if (!b.modalCovered && b.ch - hy > 20) {
+          c.lineCap = "round";
+          c.strokeStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
+          c.lineWidth = 1.3;
+          c.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const rf = (i + 0.6) / 5.4;
+            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22);
+            const wx0 = b.left * (0.20 + ((i * 37) % 55) / 100);
+            const drift = Math.sin(t * 0.62 + i * 2.1) * 7;
+            const hw = 6 + rf * 9;
+            c.moveTo(wx0 + drift - hw, wy);
+            c.lineTo(wx0 + drift + hw, wy);
+          }
+          c.stroke();
+        }
+      }
+      if (b.right < b.cw - 0.5) {
+        const marginW = b.cw - b.right;
+        c.drawImage(edgeRightCanvas, 0, (b.sy / 1530) * 256, 64, (b.sh / 1530) * 256, b.right - 0.6, b.dy, marginW + 0.6, b.dh);
+        if (!b.modalCovered && b.ch - hy > 20) {
+          c.lineCap = "round";
+          c.strokeStyle = nf > 0.45 ? "rgba(192, 226, 252, 0.18)" : "rgba(238, 253, 255, 0.24)";
+          c.lineWidth = 1.3;
+          c.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const rf = (i + 0.6) / 5.4;
+            const wy = hy + 14 + rf * Math.max(10, b.ch - hy - 22);
+            const wx0 = b.right + marginW * (0.20 + ((i * 37) % 55) / 100);
+            const drift = Math.sin(t * 0.62 + i * 2.1 + 1.3) * 7;
+            const hw = 6 + rf * 9;
+            c.moveTo(wx0 + drift - hw, wy);
+            c.lineTo(wx0 + drift + hw, wy);
+          }
+          c.stroke();
+        }
+      }
+    }
+
+    c.restore();
+  }
+
+  // Two gentle drifting bright B1 painted clouds in the extended upper sky (reuses cachedEnvImg & ensureTintedClouds!)
+  function drawSeamlessSkyClouds(c, active, b, time, reducedMotion, weather) {
+    if (!cachedEnvImg || !cachedEnvMeta?.sprites?.mrak_2 || b.top <= 22 || isModalCovered()) return;
+    const nf = active.nightFraction ?? (active.night ? 1 : 0);
+    const overcast = weather?.overcast || 0;
+    const tinted = (nf > 0.15 || overcast > 0.15) ? ensureTintedClouds(cachedEnvImg, cachedEnvMeta, nf, overcast) : null;
+    const t = reducedMotion ? 0 : time;
+    const scBase = clamp(Math.max(b.s * 0.78, b.top / 265), 0.24, 0.54);
+    const clouds = [
+      { name: "mrak_2", ox: 0.22, y: b.top * 0.36, sc: scBase * 0.92, spd: 8.5, al: nf > 0.4 ? 0.58 : 0.82 },
+      { name: "mrak_4", ox: 0.78, y: b.top * 0.62, sc: scBase * 0.84, spd: 11.2, al: nf > 0.4 ? 0.52 : 0.74 },
+    ];
+    c.save();
+    c.imageSmoothingQuality = "low";
+    const spanW = b.cw + 320;
+    for (const cl of clouds) {
+      const sp = cachedEnvMeta.sprites[cl.name];
+      if (!sp) continue;
+      const [sx, sy, sw, sh, ax, ay] = sp;
+      const drawW = sw * cl.sc;
+      const drawH = sh * cl.sc;
+      const px = (((cl.ox * spanW + t * cl.spd) % spanW) + spanW) % spanW - 160;
+      c.globalAlpha = cl.al;
+      const dx = px - drawW * (ax / sw);
+      const dy = cl.y - drawH * (ay / sh);
+      if (tinted && tinted.slots[cl.name]) {
+        const [tx, ty, tw, th] = tinted.slots[cl.name];
+        c.drawImage(tinted.canvas, tx, ty, tw, th, dx, dy, drawW, drawH);
+      } else {
+        c.drawImage(cachedEnvImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
+      }
+    }
+    c.restore();
+  }
+
   function drawOverScene(c, active, time, reducedMotion, view, envImg, envMeta, weather) {
     drawCloudShadows(c, active, time, reducedMotion, view, weather);
     drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta, weather);
@@ -945,6 +1326,8 @@ const MestoProstredie = (() => {
     drawCloudShadows,
     drawSkyClouds,
     drawOverScene,
+    drawSeamlessBackdrop,
+    drawSeamlessSkyClouds,
     bitmapMetrics,
   };
 })();
