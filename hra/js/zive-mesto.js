@@ -2745,8 +2745,8 @@ const MestoKresba = (() => {
         const starAl=Math.min(1,(nf-0.25)/0.65);
         c.save();
         c.globalCompositeOperation="screen";
-        // Soft glowing crescent moon in clean upper-left sky (pure crescent path — zero dark disc over twilight!)
-        const mx=265, my=92;
+        // Soft glowing crescent moon in clean upper-left sky aligned above western sea moonlight path (mx=156)
+        const mx=156, my=92;
         if(inView(mx,my,60)){
           const mg=c.createRadialGradient(mx,my,4,mx,my,56);
           mg.addColorStop(0,`rgba(255,248,214,${(0.55*starAl).toFixed(3)})`);
@@ -2765,6 +2765,7 @@ const MestoKresba = (() => {
           for(let i=0;i<34;i++){
             const sx=48+((i*173+97)%2620);
             const sy=18+((i*61+29)%220);
+            if(Math.hypot(sx-mx,sy-my)<28)continue;
             if(!inView(sx,sy,4))continue;
             const tw=0.55+0.45*Math.sin(time*(1.4+(i%5)*0.35)+i*1.7);
             const r=(i%4===0)?1.8:1.2;

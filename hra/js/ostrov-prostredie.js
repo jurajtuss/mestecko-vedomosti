@@ -388,30 +388,55 @@ const MestoProstredie = (() => {
       const mAl = clamp((nf - 0.25) / 0.65, 0, 1);
       c.lineCap = "round";
 
-      // Moonlight path strictly over open western sea (x~168, clear of NW cliff) with organic shimmering ripples
-      if (inViewBox(view, 168, 400, 100, 105)) {
-        const mpFar = [];
-        const mpNear = [];
-        for (let i = 0; i < 16; i++) {
-          const p = i / 15;
-          const ry = 318 + p * 164;
-          const baseHW = (8 + p * 38) * (0.62 + 0.38 * Math.sin(time * 1.4 + i * 1.65));
-          const drift = Math.sin(time * 0.85 + i * 1.15) * (4 + p * 9);
-          // Slightly staggered horizontal breaks so it reads as shimmering water, never a ladder
-          const cx0 = 168 + drift + Math.sin(i * 2.3) * (6 + p * 14);
-          (i < 8 ? mpFar : mpNear).push([cx0, ry, baseHW]);
+      // Moonlight path strictly over open western sea aligned directly beneath crescent moon (moonX=156)
+      const moonX = 156;
+      if (inViewBox(view, moonX, 396, 95, 95)) {
+        if (glow) {
+          const prevAl = c.globalAlpha;
+          c.globalAlpha = 0.20 * mAl;
+          c.drawImage(glow, 64, 0, 64, 64, moonX - 38, 314, 76, 166);
+          c.globalAlpha = prevAl;
         }
-        c.strokeStyle = `rgba(214, 234, 255, ${(mAl * 0.42).toFixed(3)})`;
-        c.lineWidth = 1.8;
-        c.beginPath();
-        for (const [x, y, hw] of mpFar) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
-        c.stroke();
-
-        c.strokeStyle = `rgba(220, 238, 255, ${(mAl * 0.32).toFixed(3)})`;
-        c.lineWidth = 2.6;
-        c.beginPath();
-        for (const [x, y, hw] of mpNear) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
-        c.stroke();
+        const mpCore = [];
+        const mpMid = [];
+        const mpSoft = [];
+        for (let i = 0; i < 22; i++) {
+          const p = i / 21;
+          const ry = 318 + p * 156;
+          const wave = Math.sin(time * (1.25 + (i % 4) * 0.28) + i * 1.9);
+          const span = (5 + p * 28) * (0.62 + 0.38 * (0.5 + 0.5 * wave));
+          const drift = Math.sin(time * (0.78 + (i % 3) * 0.2) + i * 1.37) * (2.5 + p * 7.5);
+          const stagger = Math.sin(i * 2.71) * (2 + p * 10);
+          const cx0 = moonX + drift + stagger;
+          if (wave > 0.32) {
+            mpCore.push([cx0, ry, span * 0.72]);
+          } else if (i % 2 === 0) {
+            mpMid.push([cx0, ry, span]);
+          } else {
+            mpSoft.push([cx0, ry, span * 1.16]);
+          }
+        }
+        if (mpSoft.length) {
+          c.strokeStyle = `rgba(196, 224, 255, ${(mAl * 0.26).toFixed(3)})`;
+          c.lineWidth = 2.6;
+          c.beginPath();
+          for (const [x, y, hw] of mpSoft) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
+          c.stroke();
+        }
+        if (mpMid.length) {
+          c.strokeStyle = `rgba(218, 236, 255, ${(mAl * 0.38).toFixed(3)})`;
+          c.lineWidth = 2.0;
+          c.beginPath();
+          for (const [x, y, hw] of mpMid) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
+          c.stroke();
+        }
+        if (mpCore.length) {
+          c.strokeStyle = `rgba(242, 249, 255, ${(mAl * 0.54).toFixed(3)})`;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          for (const [x, y, hw] of mpCore) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
+          c.stroke();
+        }
       }
 
       // Warm rippling reflection under docked cargo ship lights in harbour (1 batched stroke)
@@ -460,8 +485,8 @@ const MestoProstredie = (() => {
       c.stroke();
     }
 
-    // 5. Three hand-painted 2K B1 boats cruising strictly in open sea
-    if (envImg && envMeta?.sprites) {
+    // 5. Three hand-painted 2K B1 boats cruising strictly in open sea (only once harbour is fully built: 12/12)
+    if ((active.harbourProgress || 0) >= 12 && envImg && envMeta?.sprites) {
       const b1Span = 3000;
       const b1x = (((time * 14 + 1320) % b1Span) + b1Span) % b1Span - 140;
       const b1y = 1482 + Math.sin(time * 0.72) * 5.0;
@@ -864,7 +889,7 @@ const MestoProstredie = (() => {
     const glow = ensureGlowSprite();
     if (isModalCovered()) {
       // Keep night caches allocated & honestly reported in bitmapMetrics(), while pausing hidden background draws
-      if (envImg && envMeta?.sprites && nf > 0.2) ensureTintedBoats(envImg, envMeta, nf);
+      if ((active.harbourProgress || 0) >= 12 && envImg && envMeta?.sprites && nf > 0.2) ensureTintedBoats(envImg, envMeta, nf);
       return;
     }
     c.save();

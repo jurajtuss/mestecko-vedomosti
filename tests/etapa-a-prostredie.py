@@ -203,17 +203,38 @@ def run_browser(browser, name, base):
       const fJump = new Uint8ClampedArray(g.getImageData(0, 0, 2720, 1530).data);
       drawAt(4.2); // Mid-cycle (dolphin submerged, clouds/surf/boats shifted)
       const fLater = new Uint8ClampedArray(g.getImageData(0, 0, 2720, 1530).data);
+
+      // Harbour gate check: 0 vs 11 must match identically in south boat box; 0 vs 12 must differ strongly
+      const drawPort = (hp) => {
+        const m2 = { ...model, harbourProgress: hp };
+        g.clearRect(0, 0, 2720, 1530);
+        g.drawImage(snap, 0, 0);
+        MestoKresba.draw(g, m2, 0.68, false, null, 1, null, { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 }, [], [], [], [], [], []);
+        return new Uint8ClampedArray(g.getImageData(1110, 1405, 180, 95).data);
+      };
+      const b0 = drawPort(0);
+      const b11 = drawPort(11);
+      const b12 = drawPort(12);
+      let boatNoPortDiff = 0, boatBuiltDiff = 0;
+      for (let i = 0; i < b0.length; i += 4) {
+        boatNoPortDiff = Math.max(boatNoPortDiff, Math.abs(b0[i]-b11[i]), Math.abs(b0[i+1]-b11[i+1]), Math.abs(b0[i+2]-b11[i+2]));
+        boatBuiltDiff = Math.max(boatBuiltDiff, Math.abs(b0[i]-b12[i]), Math.abs(b0[i+1]-b12[i+1]), Math.abs(b0[i+2]-b12[i+2]));
+      }
       return {
         surfDiff: maxDiffIn(1200, 1320, 320, 60, fJump, fLater),
         dolphinDiff: maxDiffIn(1380, 1390, 100, 55, fJump, fLater),
         southBoatDiff: maxDiffIn(1250, 1340, 260, 160, fJump, fLater),
         skyCloudDiff: maxDiffIn(500, 40, 1800, 190, fJump, fLater),
+        boatNoPortDiff,
+        boatBuiltDiff,
       };
     }""")
     assert env_chk["surfDiff"] > 20, env_chk
     assert env_chk["dolphinDiff"] > 40, env_chk
     assert env_chk["southBoatDiff"] > 40, env_chk
     assert env_chk["skyCloudDiff"] > 25, env_chk
+    assert env_chk["boatNoPortDiff"] == 0, f"Boats leaked before harbour 12/12: {env_chk}"
+    assert env_chk["boatBuiltDiff"] > 50, f"Boats missing at harbour 12/12: {env_chk}"
 
     # 2c. Zero tap blocking on key objects (06, F1, GAR, pristav)
     tap_ok = p.evaluate("""() => {
@@ -231,7 +252,7 @@ def run_browser(browser, name, base):
     house_open = p.evaluate("() => document.body.dataset.pohlad === 'dom' || Boolean(document.querySelector('#dom[open], #otazkovy-dialog[open], .dom-okno'))")
     ctx.close()
 
-    # 3. Winter Night full71: night cloud toning (no white blowout) + moonlight path + Z08 open Shop
+    # 3. Winter Night full71: night cloud toning (no white blowout) + moonlight path + moon alignment + Z08 open Shop
     ctx_n, p_n = open_page(browser, base, "2026-01-15T23:30:00Z", make_save("full71", noc=True, seasons=["zima"]), errors, vp=(390, 844), dpr=2, is_mobile=True)
     night_chk = p_n.evaluate("""() => {
       const snap = aktivnyOstrov.snapshot();
@@ -240,23 +261,51 @@ def run_browser(browser, name, base):
       const g = cv.getContext('2d');
       const model = { scene: snap, night: true, nightFraction: 1, season: 'zima', options: { items: { balon: false, raketa: false, plaz: true, lanovka: false, fontana: true, noc: true }, stages: {} }, parks: { P1: 5 }, levels: { '18': 5 }, harbourProgress: 12, drawnItems: [], facades: new Map() };
       g.drawImage(snap, 0, 0);
-      const baseMoonSea = new Uint8ClampedArray(g.getImageData(100, 315, 140, 175).data);
+      const baseMoonSea = new Uint8ClampedArray(g.getImageData(76, 315, 160, 165).data);
       MestoKresba.draw(g, model, 2.0, false, null, 1, null, { left: 0, right: 2720, top: 0, bottom: 1530, scale: 0.5 }, [], [], [], [], [], []);
-      const withNight = new Uint8ClampedArray(g.getImageData(100, 315, 140, 175).data);
+      const withNight = new Uint8ClampedArray(g.getImageData(76, 315, 160, 165).data);
       let moonPathDiff = 0;
       for (let i = 0; i < baseMoonSea.length; i += 4) {
         moonPathDiff = Math.max(moonPathDiff, Math.abs(withNight[i]-baseMoonSea[i]), Math.abs(withNight[i+1]-baseMoonSea[i+1]), Math.abs(withNight[i+2]-baseMoonSea[i+2]));
       }
-      // Check tinted sky clouds region (upper sky y=40..190, avoid moon x=220..310 and stars) -> max pure white blowout pixels (R>235 & G>235 & B>235)
+      // Moon <-> Moonlight Path vertical centroid alignment
+      const moonImg = g.getImageData(100, 62, 112, 60).data;
+      let mSum = 0, mCnt = 0;
+      for (let y = 0; y < 60; y++) {
+        for (let x = 0; x < 112; x++) {
+          const idx = (y * 112 + x) * 4;
+          if (moonImg[idx] > 200 && moonImg[idx+1] > 200 && moonImg[idx+2] > 170) {
+            mSum += 100 + x;
+            mCnt++;
+          }
+        }
+      }
+      const moonCenterX = mCnt ? Math.round((mSum / mCnt) * 10) / 10 : -1;
+      let pSum = 0, pWt = 0;
+      for (let y = 3; y < 159; y++) {
+        for (let x = 0; x < 160; x++) {
+          const idx = (y * 160 + x) * 4;
+          const d = Math.max(Math.abs(withNight[idx]-baseMoonSea[idx]), Math.abs(withNight[idx+1]-baseMoonSea[idx+1]), Math.abs(withNight[idx+2]-baseMoonSea[idx+2]));
+          if (d > 18) {
+            pSum += (76 + x) * d;
+            pWt += d;
+          }
+        }
+      }
+      const pathCenterX = pWt ? Math.round((pSum / pWt) * 10) / 10 : -1;
+      // Check tinted sky clouds region (upper sky y=40..190, avoid moon x=100..220 and stars) -> max pure white blowout pixels (R>235 & G>235 & B>235)
       const sky = g.getImageData(580, 50, 900, 140).data;
       let brightBlowout = 0;
       for (let i = 0; i < sky.length; i += 4) {
         if (sky[i] > 235 && sky[i+1] > 235 && sky[i+2] > 235) brightBlowout++;
       }
       cv.width = 1; cv.height = 1;
-      return { moonPathDiff, brightBlowout };
+      return { moonPathDiff, moonCenterX, pathCenterX, brightBlowout };
     }""")
     assert night_chk["moonPathDiff"] > 28, f"Moonlight path missing: {night_chk}"
+    assert 140 < night_chk["moonCenterX"] < 172, f"Moon centroid off: {night_chk}"
+    assert 140 < night_chk["pathCenterX"] < 172, f"Moonlight path centroid off: {night_chk}"
+    assert abs(night_chk["moonCenterX"] - night_chk["pathCenterX"]) <= 12, f"Moon & path misaligned: {night_chk}"
     assert night_chk["brightBlowout"] < 20, f"Night cloud white blowout detected: {night_chk}"
     ctx_n.close()
 
