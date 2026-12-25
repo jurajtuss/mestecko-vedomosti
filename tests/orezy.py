@@ -60,6 +60,43 @@ for parcel in [*data['main'], *data['neighbor'], *data['parks']]:
             check(alpha.crop((x, y, x+rw, y+rh)).getextrema()[0] >= 120, 'light outside wall')
 
 assert checked == 285, checked
+for parcel in [*data['main'], *data['neighbor'], *data['parks']]:
+    key = f'{parcel}/Site'
+    part = data['parts'].get(key)
+    if not part:
+        continue
+    path = ROOT / 'assets2k' / part['file']
+    with Image.open(path) as art:
+        alpha = art.convert('RGBA').getchannel('A')
+    w, h = alpha.size
+    check((w, h) == (part['w'], part['h']), 'wrong size')
+    check(alpha.getbbox() is not None, 'empty')
+    if parcel == 'TR':
+        check((w, h) == (324, 224), 'clipped TR_Site canvas')
+        check(alpha.crop((150, 30, 250, 55)).getextrema()[0] >= 200, 'missing TR_Site top bend')
+    if parcel == 'GAR':
+        check((w, h) == (199, 125), 'clipped GAR_Site canvas')
+        check(alpha.crop((115, 26, 140, 36)).getextrema()[0] >= 200, 'missing GAR_Site upper-right frame')
+    revision = data.get('parcelRevisions', {}).get(part['file'])
+    if not revision:
+        continue
+    masks += 1
+    check(revision == hashlib.sha256(path.read_bytes()).hexdigest()[:12], 'stale image URL')
+    x0, y0, x1, y1 = alpha.point(lambda a: 255 if a >= 120 else 0).getbbox()
+    check(x0 > 0 and y0 > 0 and x1 < w and y1 < h, 'cut at canvas boundary')
+    raw = base64.b64decode(data['hits'][key], validate=True)
+    check(len(raw) == (w*h+7)//8, 'mask length')
+    check(all((a >= 120) == bool(raw[i//8] & (128 >> (i % 8)))
+              for i, a in enumerate(alpha.tobytes())), 'stale touch mask')
+
+# Independent check for TR/1/body key oval & pit-exit coordinates
+tr1_path = ROOT / 'assets2k' / data['parts']['TR/1/body']['file']
+with Image.open(tr1_path) as art:
+    tr1_alpha = art.convert('RGBA').getchannel('A')
+key = 'TR/1/body'
+for px, py, lbl in [(196, 29, 'top bend'), (106, 179, 'bottom bend'), (169, 129, 'infield'), (295, 125, 'pit exit'), (122, 36, 'upper-left grass')]:
+    check(tr1_alpha.getpixel((px, py)) >= 200, f'missing {lbl}')
+
 assert not errors, errors
-assert masks == len(data['parcelRevisions']) and masks > 0
+assert masks == len(data['parcelRevisions']) and masks > 0, (masks, len(data['parcelRevisions']))
 print(f'PASS {checked} map variants, {masks} outlines and masks, {lights} lights')
