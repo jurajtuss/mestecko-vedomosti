@@ -216,22 +216,25 @@ def build_captures(p_day, p_night, capture_dir: Path, walk_info: dict):
     # Render using real MestoKresba.draw with live player walker pose stepping deterministically!
     walk_data = p_day.evaluate("""() => {
       const snap = aktivnyOstrov.snapshot();
-      const segs = window.MESTO_DATA.roads?.segments || [];
-      const plazas = window.MESTO_DATA.roads?.plazas || [];
-      const grid = MestoChodza.streets2K(segs, plazas, [], () => null, new Map(), () => false);
+      let town = null;
+      const origDraw = MestoKresba.draw;
+      MestoKresba.draw = function(...a) { town = a[1]; return origDraw.apply(this, a); };
+      aktivnyOstrov.paint();
+      MestoKresba.draw = origDraw;
+      if (!town || !town.streets) return { ok: false, err: 'missing town.streets' };
+      const grid = town.streets;
+      const canStop = (px, py) => MestoKresba.visibleStop(town, px, py);
       const w = MestoChodza.create();
-      w.setStreets(grid, () => true);
-      // Pick clear horizontal-ish avenue target east/west of fountain square
-      const cands = [[1920, 898], [1820, 900], [1760, 898], [1680, 900], [1020, 898], [1120, 900]];
+      w.setStreets(grid, canStop);
+      // Target east past the flowerbed zahon so preview clearly shows the clean detour around it
+      const cands = [[1620, 855], [1860, 905], [1920, 898], [1120, 855]];
       let chosen = null;
       for (const [tx, ty] of cands) {
-        if (w.go(tx, ty, 80, () => true)) { chosen = [tx, ty]; break; }
+        if (w.go(tx, ty, 60, canStop)) { chosen = [tx, ty]; break; }
       }
       if (!chosen) return { ok: false };
-      // Capture 20 frames at 0.15s intervals + trail samples at t=0,1,2,3,4s
+      // Capture 20 frames at 0.15s intervals + trail samples at t=0, 1.05, 1.95, 2.85s
       const start = w.pose();
-      const samples = [{ t: 0, pose: start }];
-      let simT = 0;
       const stepTo = (dtTotal) => {
         let rem = dtTotal;
         while (rem > 1e-6) {
@@ -239,14 +242,13 @@ def build_captures(p_day, p_night, capture_dir: Path, walk_info: dict):
           w.advance(d);
           rem -= d;
         }
-        simT += dtTotal;
       };
       const seq = [start];
       for (let i = 1; i < 20; i++) {
         stepTo(0.15);
         seq.push(w.pose());
       }
-      // Compute bounding box of frames so crop frames the whole walk nicely
+      // Compute bounding box of frames so crop frames the whole walk & zahon nicely
       const xs = seq.map(p => p.x), ys = seq.map(p => p.y);
       const minX = Math.min(...xs), maxX = Math.max(...xs);
       const minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -259,7 +261,7 @@ def build_captures(p_day, p_night, capture_dir: Path, walk_info: dict):
       const cv = document.createElement('canvas');
       cv.width = outW; cv.height = outH;
       const g = cv.getContext('2d');
-      const model = { scene: snap, night: false, nightFraction: 0, season: 'leto', options: { items: { plaz: true, fontana: true }, stages: {} }, parks: {}, levels: {}, harbourProgress: 12, drawnItems: [], facades: new Map(), streets: grid };
+      const model = { scene: snap, night: false, nightFraction: 0, season: 'leto', options: { items: { plaz: true, fontana: true }, stages: {} }, parks: {}, levels: {}, harbourProgress: 12, drawnItems: town.drawnItems || [], facades: town.facades || new Map(), wallHit: town.wallHit, streets: grid };
       const view = { left: vx0, right: vx0 + viewW, top: vy0, bottom: vy0 + viewH, scale: sc };
       const frames = [];
       for (let i = 0; i < seq.length; i++) {
@@ -461,17 +463,22 @@ def run_engine(browser, name: str, base: str, capture_dir: Path | None):
     ctx_day, p_day = open_page(browser, base, "2026-07-15T12:00:00Z", make_save(noc=False), errors, vp=(390, 844), dpr=2, is_mobile=True)
 
     walk_info = p_day.evaluate("""() => {
-      const segs = window.MESTO_DATA.roads?.segments || [];
-      const plazas = window.MESTO_DATA.roads?.plazas || [];
-      const grid = MestoChodza.streets2K(segs, plazas, [], () => null, new Map(), () => false);
+      let town = null;
+      const origDraw = MestoKresba.draw;
+      MestoKresba.draw = function(...a) { town = a[1]; return origDraw.apply(this, a); };
+      aktivnyOstrov.paint();
+      MestoKresba.draw = origDraw;
+      if (!town || !town.streets) return { shortR: { ok: false }, longR: { ok: false }, fixtureChk: { ok: false } };
+      const grid = town.streets;
+      const canStop = (px, py) => MestoKresba.visibleStop(town, px, py);
       const depth = MestoChodza.depth;
 
       const measureRoute = (targets, label) => {
         const w = MestoChodza.create();
-        w.setStreets(grid, () => true);
+        w.setStreets(grid, canStop);
         let picked = null;
         for (const [tx, ty, reach] of targets) {
-          if (w.go(tx, ty, reach, () => true)) { picked = [tx, ty]; break; }
+          if (w.go(tx, ty, reach, canStop)) { picked = [tx, ty]; break; }
         }
         if (!picked) return { ok: false, label };
         let t = 0, transSec = null, maxPhaseErr = 0, totalGround = 0, steadyTime = 0, peakGroundSpeed = 0;
@@ -514,14 +521,68 @@ def run_engine(browser, name: str, base: str, capture_dir: Path | None):
 
       const shortR = measureRoute([[1540, 898, 40], [1180, 898, 40], [1360, 1080, 40]], 'short');
       const longR = measureRoute([[1860, 905, 60], [1900, 905, 60], [860, 905, 60], [1960, 905, 95]], 'long');
-      return { shortR, longR };
+
+      // Permanent decoration-avoidance check on real town.streets (same baseRows as chodza.js!)
+      const baseRows = { ovocny_strom: 51, socha: 44, lampa: 84 };
+      const items = town.drawnItems.filter(o => o.isShop);
+      const checkedItems = items.filter(o => ['zahon', 'lavicka', 'fontana', 'lampa', 'socha', 'ovocny_strom'].includes(o.id));
+      const step = MESTO_DATA.w / 906;
+      const gridHits = [];
+      for (let i = 0; i < grid.length; i++) if (grid[i]) {
+        const x = (i % 906 + 0.5) * step, y = (Math.floor(i / 906) + 0.5) * step;
+        for (const it of checkedItems) {
+          if (y >= it.y + (baseRows[it.id] || 0) && town.wallHit(it, x, y)) {
+            if (gridHits.length < 5) gridHits.push({ id: it.id, x: Math.round(x), y: Math.round(y) });
+          }
+        }
+      }
+      const walkHits = [];
+      let routesChecked = 0;
+      const checkRoute = (label, tx, ty, sx, sy) => {
+        const w = MestoChodza.create();
+        w.setStreets(grid, canStop);
+        if (sx != null) { w.go(sx, sy, 20); w.settle(); }
+        if (!w.go(tx, ty, 95, canStop)) return;
+        routesChecked++;
+        for (let s = 0; (w.pose().target || w.pose().turning) && s < 2400; s++) {
+          w.advance(1 / 60);
+          const { x, y } = w.pose();
+          for (const it of checkedItems) {
+            if (y >= it.y + (baseRows[it.id] || 0) && town.wallHit(it, x, y)) {
+              if (walkHits.length < 5) walkHits.push({ label, obj: it.id, x: Math.round(x), y: Math.round(y) });
+            }
+          }
+        }
+      };
+      for (const it of checkedItems) {
+        if (it.anchor) checkRoute('to:' + it.id, it.anchor[0], it.anchor[1]);
+      }
+      checkRoute('east_past_zahon', 1620, 855);
+      checkRoute('east_avenue', 1860, 905);
+      checkRoute('west_past_lavicka', 1120, 855);
+      checkRoute('stadium_fountain_E_to_W', 2050, 956, 2120, 956);
+      checkRoute('stadium_fountain_N_to_S', 2085, 982, 2085, 932);
+
+      return {
+        shortR,
+        longR,
+        fixtureChk: {
+          ok: checkedItems.length === 6 && gridHits.length === 0 && walkHits.length === 0 && routesChecked >= 10,
+          checked: checkedItems.map(i => i.id),
+          routesChecked,
+          gridHits,
+          walkHits,
+        },
+      };
     }""")
     sr = walk_info["shortR"]
     lr = walk_info["longR"]
+    fc = walk_info["fixtureChk"]
     assert sr["ok"] and sr["arrived"] and sr["meanSteadySpeed"] >= 44.0, sr
     assert sr["transitionSec"] <= 0.22 and sr["maxPhaseErr"] < 0.05, sr
-    assert lr["ok"] and lr["arrived"] and lr["totalGround"] > 500 and lr["meanSteadySpeed"] >= 50.0 and lr["peakSpeed"] >= 52.0 and lr["arriveSec"] < 14.0, lr
+    assert lr["ok"] and lr["arrived"] and lr["totalGround"] > 500 and lr["meanSteadySpeed"] >= 50.0 and lr["peakSpeed"] >= 52.0 and lr["arriveSec"] < 15.5, lr
     assert lr["maxPhaseErr"] < 0.05, lr
+    assert fc["ok"], f"Decoration collision check failed: {fc}"
 
     # Sea animation & zero-leak guards on 2720x1530 isolated scene canvas
     sea_info = p_day.evaluate("""() => {
@@ -700,6 +761,7 @@ def run_engine(browser, name: str, base: str, capture_dir: Path | None):
     print(
         f"[{name}] PASS | short={sr['meanSteadySpeed']} px/s (trans={sr['transitionSec']}s, err={sr['maxPhaseErr']}) "
         f"| long={lr['meanSteadySpeed']}/{lr['peakSpeed']} px/s ({lr['totalGround']} px in {lr['arriveSec']}s, err={lr['maxPhaseErr']}) "
+        f"| fixtures={fc['checked']} ({fc['routesChecked']} routes, gridHits=0, walkHits=0) "
         f"| sea={sea_info} | ext={ext_day} | moon={moon_chk} "
         f"| Z08={z08['fps']} FPS (emulated), {z08['peakMiB']} MiB (<95) | rmDiff={rm_diff} | errors=0",
         flush=True,
