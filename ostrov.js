@@ -1471,7 +1471,7 @@
           ctx.scale(s, s);
           MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses());
           ctx.restore();
-          if (typeof MestoPocasie !== "undefined") {
+          if (typeof MestoPocasie !== "undefined" && !document.querySelector("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]")) {
             const wTime = motion.matches ? 0 : clock;
             const wNow = MestoPocasie.sample(active, wTime, motion.matches);
             MestoPocasie.drawScreenOverlay(ctx, active, wTime, motion.matches, cw, ch, wNow);

@@ -326,6 +326,11 @@ const MestoKresba = (() => {
       bytes+=wm.bytes;
       for(const entry of wm.list)list.push(entry);
     }
+    if(typeof MestoDetaily!=="undefined" && MestoDetaily.bitmapMetrics){
+      const dm=MestoDetaily.bitmapMetrics();
+      bytes+=dm.bytes;
+      for(const entry of dm.list)list.push(entry);
+    }
     let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
@@ -2578,6 +2583,21 @@ const MestoKresba = (() => {
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
+      const modalCovered=Boolean(globalThis.document?.querySelector?.("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]"));
+      if(modalCovered){
+        // Keep night caches warmed for honest bitmapMetrics() & keep dressed player walker rendered for V07 wardrobe tests,
+        // while pausing hidden heavy per-frame animations/gradients behind opaque full-screen dialogs.
+        if(typeof MestoProstredie!=="undefined"){
+          MestoProstredie.drawUnderActors(c,active,time,reducedMotion,view,envImg,envMeta,animals);
+          MestoProstredie.drawSkyClouds(c,active,time,reducedMotion,view,envImg,envMeta,null);
+        }
+        if(walker && (dressed(m) || sheet)){
+          c.save();
+          pedestrian(c,walker,m,active,view?.scale,null);
+          c.restore();
+        }
+        return;
+      }
       const inView=(px,py,rx=40,ry=rx)=>!view || (px+rx>=view.left && px-rx<=view.right && py+ry>=view.top && py-ry<=view.bottom);
       c.save();
       const weather=typeof MestoPocasie!=="undefined" ? MestoPocasie.sample(active,time,reducedMotion) : null;
@@ -2691,7 +2711,9 @@ const MestoKresba = (() => {
 
       // 5. Phase 5: Garden fountain spray is rendered by MestoProstredie.drawUnderActors
 
-      // 5b. Phase 7: Soft rising chimney & dome steam wisps on built factories (F1-F4)
+      // 5b. Phase 7 + Etapa C: Soft rising chimney & dome steam wisps on built factories (F1-F4) synced to unified wind
+      const wind=typeof MestoDetaily!=="undefined" ? MestoDetaily.wind(time,weather) : {x:0.18};
+      const windShift=wind.x*42;
       if(!reducedMotion && active.facades){
         const activeSet=new Set(active.options?.factoryActive || []);
         const stacks=[
@@ -2714,7 +2736,7 @@ const MestoKresba = (() => {
             const al=Math.sin(ph*Math.PI)*(busy?(night?0.22:0.38):(night?0.13:0.25));
             c.fillStyle=`rgba(${rgb},${al.toFixed(3)})`;
             c.beginPath();
-            c.arc(sx+ph*14+Math.sin(time*1.3+i+sIdx)*3,sy-ph*28,3.2+ph*7.8,0,Math.PI*2);
+            c.arc(sx+ph*(10+windShift)+Math.sin(time*1.3+i+sIdx)*3,sy-ph*28,3.2+ph*7.8,0,Math.PI*2);
             c.fill();
           }
         }
@@ -2743,7 +2765,7 @@ const MestoKresba = (() => {
             const al=Math.sin(ph*Math.PI)*(night?0.14:0.26);
             c.fillStyle=`rgba(238,244,250,${al.toFixed(3)})`;
             c.beginPath();
-            c.arc(fx+ph*12+Math.sin(time+i)*2.5,fy-ph*24,3.0+ph*6.5,0,Math.PI*2);
+            c.arc(fx+ph*(9+windShift)+Math.sin(time+i)*2.5,fy-ph*24,3.0+ph*6.5,0,Math.PI*2);
             c.fill();
           }
           c.restore();
@@ -2760,10 +2782,15 @@ const MestoKresba = (() => {
           const al=Math.sin(ph*Math.PI)*(night?0.14:0.26);
           c.fillStyle=`rgba(245,250,255,${al.toFixed(3)})`;
           c.beginPath();
-          c.arc(rx+ph*14+Math.sin(time+i)*3,ry-ph*22,4+ph*9,0,Math.PI*2);
+          c.arc(rx+ph*(10+windShift)+Math.sin(time+i)*3,ry-ph*22,4+ph*9,0,Math.PI*2);
           c.fill();
         }
         c.restore();
+      }
+
+      // 7b. Etapa C: Buoys, landmark flags, TR formula lap, tree shimmer, residential chimneys, butterflies, gulls, fireflies
+      if(typeof MestoDetaily!=="undefined"){
+        MestoDetaily.drawWorldDetails(c,active,time,reducedMotion,view,weather);
       }
 
       // 8. Phase 6: Night sky stars + crescent moon + rotating lighthouse beam + festive night twinkle
@@ -2837,6 +2864,11 @@ const MestoKresba = (() => {
           }
         }
         c.restore();
+      }
+
+      // 8a. Etapa C: Occasional shooting star in clear night sky (behind clouds)
+      if(typeof MestoDetaily!=="undefined"){
+        MestoDetaily.drawSkyDetails(c,active,time,reducedMotion,view,weather);
       }
 
       // 8b. Etapa A+B: Post-rain rainbow (behind clouds), drifting cloud shadows, parallax B1 clouds, sunbeams & coastal mist (behind balloon!)
