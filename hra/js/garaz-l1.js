@@ -466,13 +466,14 @@ const MestoGarazL1 = (() => {
   }
   function update(force=false){
     if(!ui?.dialog.open)return;
-    const text=words(),n=parts(),goal=target(),night=(MestoCas.here().night ?? 0)>.55;
+    const text=words(),n=parts(),goal=target(),cas=MestoCas.here(),night=(cas.night ?? 0)>.55;
+    const season=(typeof MestoCas.theme==="function"?MestoCas.theme(state?.mesto?.vzhlad?.items,cas.season):null)||"leto";
     ensureSelection();
     const u=modelState()?.progress;
     const c=modelState()?.paint;
     const plan=slots(levelOf(state),n);
     const carStatus=selected&&!fallback?frame?.contentWindow?.garazL1View?.carState?.(selected,u?.stupen??0):null;
-    const key=[state.jazykRozhrania,levelOf(state),n,!!goal,out,night,fallback,selected,shop().rev,carStatus,state.garageExpansion?.done,document.getElementById("otazkovy-dialog").open,state.mesto?.rozvoj?.stages?.TR,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
+    const key=[state.jazykRozhrania,levelOf(state),n,!!goal,out,night,season,fallback,selected,shop().rev,carStatus,state.garageExpansion?.done,document.getElementById("otazkovy-dialog").open,state.mesto?.rozvoj?.stages?.TR,u?.stupen,u?.seria,u?.pending?.token,u?.feedback?.correct,u?.feedback?.id,c?.rev,JSON.stringify(plan),state.mince,state.lakUkladanie].join("/");
     if(!force&&key===lastKey)return;
     lastKey=key;
     ui.dialog.lang=state.jazykRozhrania||state.jazyk||"sk";
@@ -482,6 +483,7 @@ const MestoGarazL1 = (() => {
     ui.choice.hidden=!selected;
     ui.choice.textContent=selected?MestoGarazObchodText.name(ui.dialog.lang,selected)+" · S"+(u?.stupen??0):"";
     ui.dialog.dataset.lighting=night?"night":"day";
+    ui.dialog.dataset.season=season;
     showInventory(carStatus);
     ui.counter.textContent=text[5];ui.bar.value=n;ui.bar.setAttribute("aria-label",text[5]);
     ui.next.textContent=n===10?text[6]:text[7]+": "+text[13][n];
@@ -502,7 +504,7 @@ const MestoGarazL1 = (() => {
       const angles=frame.contentDocument?.getElementById("angles");
       if(angles)angles.style.display=document.getElementById("otazkovy-dialog").open?"none":"";
       frame.title=text[0]+" · 3D";
-      frame.contentWindow?.garazL1View?.set({plan,selected,focus:panel==="paint",out,night,turnLeft:text[11],turnRight:text[12],canvasLabel:frame.title});
+      frame.contentWindow?.garazL1View?.set({plan,selected,focus:panel==="paint",out,night,season,turnLeft:text[11],turnRight:text[12],canvasLabel:frame.title});
     }
   }
   function accepts(snapshot) {
@@ -516,7 +518,7 @@ const MestoGarazL1 = (() => {
     paintChoice=null;paintResult=null;
     const fresh=document.createElement("iframe");
     fresh.dataset.garazLevel=String(level);
-    fresh.src="garaz-l1/pohlad.html?v=vyber-aut-1&uroven="+level;
+    fresh.src="garaz-l1/pohlad.html?v=etapa2-garaz-3d-1&uroven="+level;
     frame=fresh;
     ui.host.prepend(fresh);
     timer=setTimeout(()=>{if(frame===fresh&&!launched){fallback=true;update(true);}},10000);

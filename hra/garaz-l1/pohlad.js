@@ -226,8 +226,8 @@ function disposeDisplay(v){
 }
 const liftNames=new Set(["Nájazdová plošina", "Spodná opora", "Rameno", "Rameno.001", "Nájazd", "Nájazd.001", "Nájazdová plošina.001", "Spodná opora.001", "Rameno.002", "Rameno.003", "Nájazd.002", "Nájazd.003"]);
 const bays=level===1?[0]:level===2?[-1.73,1.73]:[-3.46,0,3.46];
-const decor=Dielna.build(T,scene,view,level,bays);
-let selected=null,nightMode=false,focus=false;
+const decor=Dielna.build(T,scene,view,level,bays,schedule);
+let selected=null,nightMode=false,seasonMode='leto',focus=false;
 const loadedCars=new Map(),pendingCars=new Map(),failedCars=new Map();
 // A discarded frame cancels its fetches. Keep a cached page resumable.
 window.addEventListener("pagehide",event=>{if(!event.persisted)pendingCars.clear();});
@@ -246,7 +246,7 @@ function moveToFloor(v,record){
 }
 function showCars(){
  const outdoors=ext&&!l5;
- decor.sync(workPlan,selected,ext,nightMode);
+ decor.sync(workPlan,selected,ext,nightMode,seasonMode);
  const main=byId("roadster");
  car.visible=!!main&&main.built>0&&!outdoors;
  if(main&&layout&&main.slot!==0)throw Error("Roadster patrí na ľavý zdvihák.");
@@ -308,7 +308,7 @@ function draw(){
  if(pending){cancelAnimationFrame(pending);pending=0}
  const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
  const aspect=w/h;
- decor.size(w,h,nightMode);
+ decor.size(w,h,nightMode,seasonMode);
  const target=wide?(ext?new T.Vector3(0,2.17,1.69):new T.Vector3(-.12,.95,-.04)):
    (ext?new T.Vector3(0,1.75,1.12):new T.Vector3(0,1.07,-.04));
  const y=threeBays?(ext?5.9:10.6):l2?(ext?5.4:11.5):(ext?7.2:10.4);
@@ -371,15 +371,18 @@ canvas.addEventListener('pointerup',e=>{
 });
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>drag=null);
 canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-.23:.23)}});
-function applyMode(out,night){
+function applyMode(out,night,season=seasonMode){
  if(ext!==out||cached.out===null)yaw=out?(wide?.015:.32):threeBays?.20:l2?.24:.72;
- ext=out;nightMode=night;
+ ext=out;nightMode=night;seasonMode=season;
+ // Hide legacy GLB shells on L1-L4 exterior (dielna.js draws bespoke GAR_L1-L4 shells).
+ // On L5, keep GLB interior/lifts/warmLights visible through the 3 open bays.
+ garage.visible=l5||!ext;
  garage.traverse(o=>{
   const k=o.userData.preview_group;
   if(wide){
-   if(k==='exterier')o.visible=ext;
+   if(k==='exterier')o.visible=false;
    if(k==='zdvihak'||k==='interier')o.visible=l5||!ext;
-  }else if(k)o.visible=ext?k!=='ZDVIHAK':['DIELNA','ZDVIHAK'].includes(k);
+  }else if(k)o.visible=!ext&&['DIELNA','ZDVIHAK'].includes(k);
  });
  const dark=night;
  for(const [m,base] of lanternGlass){
@@ -389,18 +392,23 @@ function applyMode(out,night){
  // Keep the approved light nodes, colors and positions. Scale authored photographic
  // candela for this view's existing exposure and cheap no-shadow room fill.
  for(const light of warmLights){light.visible=true;light.intensity=ext?(dark?14:7.5):(dark?9:5.5);}
- ambient.intensity=dark?(wide?1.12:.88):2.30;sun.intensity=dark?(wide?.78:.64):2.25;
+ ambient.intensity=dark?(wide?1.12:.88):(season==='zima'?2.38:2.30);
+ sun.intensity=dark?(wide?.78:.64):(season==='zima'?2.15:2.25);
  {
-  ambient.color.set(dark?'#9ab9ef':'#fff3dc');
-  ambient.groundColor.set(dark?'#576383':'#928270');
-  sun.color.set(dark?'#aac3f7':'#fff1d2');
-  fill.color.set(dark?'#91b6f4':'#e3f3ff');
+  const dayAmb=season==='zima'?'#e5f0ff':season==='jesen'?'#ffefd4':season==='jar'?'#fff5e2':'#fff3dc';
+  const dayGround=season==='zima'?'#a2b0c2':season==='jesen'?'#987f62':'#928270';
+  const daySun=season==='zima'?'#eef5ff':season==='jesen'?'#ffe0b2':season==='jar'?'#fff5e2':'#fff1d2';
+  const dayFill=season==='zima'?'#cfe4ff':'#e3f3ff';
+  ambient.color.set(dark?'#9ab9ef':dayAmb);
+  ambient.groundColor.set(dark?'#576383':dayGround);
+  sun.color.set(dark?'#aac3f7':daySun);
+  fill.color.set(dark?'#91b6f4':dayFill);
   fill.intensity=dark?.39:.65;
  }
  document.body.classList.toggle('night',night);
  showCars();
 }
-let cached={built:-1,upgrade:-1,out:null,night:null,paint:null};
+let cached={built:-1,upgrade:-1,out:null,night:null,season:null,paint:null};
 function carState(id,s){
  if(id==="roadster")return "ready";
  if(loadedCars.get(id)?.stage===s)return "ready";
@@ -410,22 +418,23 @@ function carState(id,s){
 window.garazL1View={
  paintReady(id,s){return document.body.dataset.ready==="true"&& (id==="roadster"?canPaint:carState(id,s)==="ready");},
  carState,
- set({plan,selected:active,focus:closeUp,out,night,turnLeft,turnRight,canvasLabel}){
+ set({plan,selected:active,focus:closeUp,out,night,season="leto",turnLeft,turnRight,canvasLabel}){
   $("left").setAttribute("aria-label",turnLeft);$("right").setAttribute("aria-label",turnRight);canvas.setAttribute("aria-label",canvasLabel);
   // Only actual parent-owned assigned cars are submitted; malformed stage or position is ignored.
   if(!Array.isArray(plan)||plan.length>bays.length||new Set(plan.map(x=>x.slot)).size!==plan.length||
     new Set(plan.map(x=>x.id)).size!==plan.length||!plan.every(x=>Number.isInteger(x.slot)&&x.slot>=0&&x.slot<bays.length&&
       (x.id==="roadster"||Object.hasOwn(locations,x.id))&&Number.isInteger(x.stage)&&x.stage>=0&&x.stage<=5))return;
+  const nextSeason=["jar","leto","jesen","zima"].includes(season)?season:"leto";
   if(focus!==closeUp){focus=closeUp;schedule();}
-  if(selected!==active){selected=active;decor.sync(plan,selected,out,night);schedule();}
-  if(out!==cached.out||night!==cached.night)applyMode(out,night);
+  if(selected!==active){selected=active;decor.sync(plan,selected,out,night,nextSeason);schedule();}
+  if(out!==cached.out||night!==cached.night||nextSeason!==cached.season)applyMode(out,night,nextSeason);
   const target=plan.find(x=>x.id==="roadster");
   const built=target?.built??0,upgrade=target?.stage??0,paint=target?.paint??MestoGarazLak.defaultId;
   if(canPaint&&paint!==cached.paint)paintColor=Object.hasOwn(MestoGarazLak.palette,paint)?paint:MestoGarazLak.defaultId;
   if(built!==cached.built||upgrade!==cached.upgrade||(canPaint&&paint!==cached.paint)){step=built;stage=upgrade;applyStage();}
   const key=JSON.stringify(plan);
   if(key!==planKey){planKey=key;requestCars(plan);}
-  cached={built,upgrade,out,night,paint};
+  cached={built,upgrade,out,night,season:nextSeason,paint};
  },
 };
 const notify=type=>parent.dispatchEvent(new parent.CustomEvent(type,{detail:window}));
