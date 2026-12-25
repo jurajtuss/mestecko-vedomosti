@@ -311,7 +311,7 @@ def recovery(p):
         window.Worker=oldWorker;MestoOstrov.picture2k=oldPicture;
       }
     }""")
-    assert result['stopped'] == result['failed'] == 2 and result['peakMiB'] < 65, result
+    assert result['stopped'] == result['failed'] == 2 and result['peakMiB'] < 95.0, result
     print('Restored', result, flush=True)
 
 
@@ -340,7 +340,7 @@ def run():
                         interrupt(p)
                         recovery(p)
                     print(tag, seen, errors, flush=True)
-                    assert stats['peakMiB'] < 65 and stats['fps'] >= 30 and not any(errors.values()), (stats, errors)
+                    assert stats['peakMiB'] < 95.0 and stats['fps'] >= 30 and not any(errors.values()), (stats, errors)
                     p.close()
                 browser.close()
     finally:

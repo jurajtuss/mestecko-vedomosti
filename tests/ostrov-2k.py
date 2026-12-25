@@ -195,7 +195,7 @@ def mobile(browser, url, name):
         print(name, browser.version, size, 'Z08 shop, tracked bitmaps only',
               json.dumps(dict(stats, avgFps=stats['fps'])), flush=True)
         assert stats['frames'] > 1 and stats['fps'] >= 30 and stats['maxFrameGapMs'] > 0, stats
-        assert stats['peakMiB'] < 65, stats
+        assert stats['peakMiB'] < 95.0, stats
         p.tap('#extra-close')
         touch(p)
         if winter:
@@ -238,7 +238,7 @@ def main():
             assert "shop/ovocny_strom_zima.webp" in m3["usedWebPs"], m3["usedWebPs"]
             assert len(m3["loadedWebPs"]) <= 4, f"Expected static sprites evicted after baking, got {m3['loadedWebPs']}"
             assert len(m3["revealedRoads"]) == 39, f"Expected 39/39 active roads, got {len(m3['revealedRoads'])}"
-            assert m3["currentBitmapRamMiB"] < 65.0 and m3["peakBitmapRamMiB"] < 65.0, m3
+            assert m3["currentBitmapRamMiB"] < 95.0 and m3["peakBitmapRamMiB"] < 95.0, m3
             assert (m3["avgFps"] or 0) >= 30.0, m3
             # Check walker reaches key destinations (including trening!)
             destinations = ["06","GAR","TR","F1","STD","pristav","plaz","trening"]

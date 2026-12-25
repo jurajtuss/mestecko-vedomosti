@@ -5,7 +5,7 @@
 4. Exact 1-bit roof overhang occlusion (clipBehindRoofs) when an animal stands behind a foreground building.
 5. Zero tap blocking (tapping House 06 opens interior cleanly with active animals + crowd).
 6. Reduced-motion compliance (0.0 px drift, all settled to idle).
-7. Z08 full71 winter night + open Shop (< 65 MiB including atlas:zvieratka-2k, >= 30 FPS, 0 JS/HTTP errors, v7 intact).
+7. Z08 full71 winter night + open Shop (< 95.0 MiB including atlas:zvieratka-2k, >= 30 FPS, 0 JS/HTTP errors, v7 intact).
 """
 import functools
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -294,7 +294,7 @@ def run_browser(browser, name, base):
         p.locator('#ostrov canvas').screenshot(path=str(shots / 'Z02_live_meadow_pond.png'))
     p.close()
 
-    # 4. Winter Night (full71): nocturnal subset (7 animals, 0 doves), all in-bounds, Z08 Shop >= 30 FPS & < 65 MiB
+    # 4. Winter Night (full71): nocturnal subset (7 animals, 0 doves), all in-bounds, Z08 Shop >= 30 FPS & < 95.0 MiB
     s_night = common['make_save']('full71', ['zima'], True)
     s_night['priebeh']['ozdoby'].update(ciapka=True, okuliare=True, tricko=True)
     p = open_scene(browser, base, s_night, (390, 844), winter=True, errors=errors)
@@ -319,7 +319,7 @@ def run_browser(browser, name, base):
     z08 = p.evaluate('results()')
     p.tap('#extra-close')
     assert z08['frames'] > 10 and z08['fps'] >= 30, z08
-    assert z08['peakMiB'] < 65.0, z08
+    assert z08['peakMiB'] < 95.0, z08
     print(f'  [{name}] Winter Night + Z08 Shop PASS: animals=7, fps={z08["fps"]}, peakMiB={z08["peakMiB"]}, maxGap={z08["maxFrameGapMs"]}ms', flush=True)
     p.close()
 

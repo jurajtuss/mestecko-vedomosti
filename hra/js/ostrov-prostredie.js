@@ -1,0 +1,971 @@
+"use strict";
+/**
+ * Etapa A · Živé prostredie 2K ostrova (fontána, more, príboj, plachetničky, delfín, B1 mraky).
+ * 100 % deterministické podľa parametra `time` (reducedMotion => time = 0, drift = 0 px).
+ * Optimalizované pre 60/30+ FPS bez per-frame gradientov, bez c.clip(), bez ctx.filter a bez screen blendu.
+ */
+const MestoProstredie = (() => {
+  const TAU = Math.PI * 2;
+  const WORLD_W = 2720;
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+  // Lazy offscreen buffers (100 % započítané v bitmapMetrics())
+  let glowCanvas = null;       // 128x64: [0..64] warm golden glow, [64..128] cool aqua-white glow
+  let shadowCanvas = null;     // 192x96 soft cloud shadow sprite
+  let nightCloudCanvas = null; // <=1024x512 quantized dusk/night tinted clouds
+  let nightCloudKey = "";
+  let nightCloudSlots = null;
+  let nightBoatCanvas = null;  // 480x216 quantized dusk/night tinted boats
+  let nightBoatKey = "";
+  let nightBoatSlots = null;
+
+  function bitmapMetrics() {
+    const list = [];
+    let bytes = 0;
+    const add = (name, cv) => {
+      if (!cv || cv.width <= 1) return;
+      const b = cv.width * cv.height * 4;
+      bytes += b;
+      list.push({ name, w: cv.width, h: cv.height, mib: Math.round((b / 1048576) * 100) / 100 });
+    };
+    add("prostredie:glow", glowCanvas);
+    add("prostredie:shadow", shadowCanvas);
+    add("prostredie:nightClouds", nightCloudCanvas);
+    add("prostredie:nightBoats", nightBoatCanvas);
+    return { bytes, list };
+  }
+
+  function ensureGlowSprite() {
+    if (glowCanvas) return glowCanvas;
+    const cv = document.createElement("canvas");
+    cv.width = 128;
+    cv.height = 64;
+    const g = cv.getContext("2d");
+    // Left half (0..64): warm golden lantern/fountain glow
+    const wg = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+    wg.addColorStop(0, "rgba(255, 242, 186, 0.96)");
+    wg.addColorStop(0.38, "rgba(255, 206, 102, 0.48)");
+    wg.addColorStop(1, "rgba(255, 168, 64, 0)");
+    g.fillStyle = wg;
+    g.fillRect(0, 0, 64, 64);
+    // Right half (64..128): cool aqua-white water/fountain glow
+    const cg = g.createRadialGradient(96, 32, 1, 96, 32, 31);
+    cg.addColorStop(0, "rgba(214, 250, 255, 0.90)");
+    cg.addColorStop(0.45, "rgba(116, 224, 238, 0.44)");
+    cg.addColorStop(1, "rgba(80, 185, 210, 0)");
+    g.fillStyle = cg;
+    g.fillRect(64, 0, 64, 64);
+    glowCanvas = cv;
+    return cv;
+  }
+
+  function ensureShadowSprite() {
+    if (shadowCanvas) return shadowCanvas;
+    const w = 192;
+    const h = 96;
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const g = cv.getContext("2d");
+    const blobs = [
+      [96, 52, 68, 30, 0.72],
+      [58, 56, 44, 22, 0.56],
+      [134, 54, 46, 23, 0.56],
+      [82, 38, 42, 24, 0.50],
+      [114, 40, 38, 22, 0.45],
+    ];
+    for (const [bx, by, rx, ry, al] of blobs) {
+      g.save();
+      g.translate(bx, by);
+      g.scale(rx, ry);
+      const gr = g.createRadialGradient(0, 0, 0.08, 0, 0, 1);
+      gr.addColorStop(0, `rgba(18, 36, 54, ${al})`);
+      gr.addColorStop(0.55, `rgba(18, 36, 54, ${(al * 0.42).toFixed(3)})`);
+      gr.addColorStop(1, "rgba(18, 36, 54, 0)");
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, 1, 0, TAU);
+      g.fill();
+      g.restore();
+    }
+    shadowCanvas = cv;
+    return cv;
+  }
+
+  function ensureTintedClouds(envImg, envMeta, nf) {
+    const q = Math.round(clamp(nf, 0, 1) * 10) / 10;
+    const key = q.toFixed(1);
+    if (nightCloudCanvas && nightCloudKey === key && nightCloudSlots) {
+      return { canvas: nightCloudCanvas, slots: nightCloudSlots };
+    }
+    const names = ["mrak_1", "mrak_2", "mrak_3", "mrak_4"].filter(n => envMeta?.sprites?.[n]);
+    if (!names.length) return null;
+
+    const sheetW = 1024;
+    const sheetH = 512;
+    if (!nightCloudCanvas) {
+      nightCloudCanvas = document.createElement("canvas");
+      nightCloudCanvas.width = sheetW;
+      nightCloudCanvas.height = sheetH;
+    }
+    const g = nightCloudCanvas.getContext("2d");
+    g.clearRect(0, 0, sheetW, sheetH);
+
+    const isDusk = q < 0.55;
+    const duskT = clamp((q - 0.15) / 0.4, 0, 1);
+    const deepT = clamp((q - 0.45) / 0.55, 0, 1);
+    const slots = {};
+    const cols = 2;
+    const cellW = 504;
+    const cellH = 248;
+
+    names.forEach((name, idx) => {
+      const [sx, sy, sw, sh] = envMeta.sprites[name];
+      const sc = Math.min((cellW - 8) / sw, (cellH - 8) / sh, 1);
+      const dw = Math.max(1, Math.round(sw * sc));
+      const dh = Math.max(1, Math.round(sh * sc));
+      const ox = (idx % cols) * (cellW + 8) + 4;
+      const oy = Math.floor(idx / cols) * (cellH + 8) + 4;
+
+      const tmp = document.createElement("canvas");
+      tmp.width = dw;
+      tmp.height = dh;
+      const tg = tmp.getContext("2d");
+      tg.drawImage(envImg, sx, sy, sw, sh, 0, 0, dw, dh);
+      tg.globalCompositeOperation = "source-atop";
+
+      const baseGrad = tg.createLinearGradient(0, 0, 0, dh);
+      if (isDusk) {
+        const aTop = (0.36 + 0.30 * duskT).toFixed(3);
+        const aBot = (0.48 + 0.30 * duskT).toFixed(3);
+        baseGrad.addColorStop(0, `rgba(248, 194, 152, ${aTop})`);
+        baseGrad.addColorStop(0.55, `rgba(176, 134, 154, ${aTop})`);
+        baseGrad.addColorStop(1, `rgba(82, 92, 134, ${aBot})`);
+      } else {
+        const rTop = Math.round(138 - 54 * deepT);
+        const gTop = Math.round(162 - 58 * deepT);
+        const bTop = Math.round(202 - 52 * deepT);
+        const rBot = Math.round(62 - 30 * deepT);
+        const gBot = Math.round(78 - 32 * deepT);
+        const bBot = Math.round(118 - 36 * deepT);
+        baseGrad.addColorStop(0, `rgba(${rTop}, ${gTop}, ${bTop}, 0.86)`);
+        baseGrad.addColorStop(0.45, `rgba(${Math.round((rTop + rBot) * 0.52)}, ${Math.round((gTop + gBot) * 0.52)}, ${Math.round((bTop + bBot) * 0.52)}, 0.88)`);
+        baseGrad.addColorStop(1, `rgba(${rBot}, ${gBot}, ${bBot}, 0.92)`);
+      }
+      tg.fillStyle = baseGrad;
+      tg.fillRect(0, 0, dw, dh);
+
+      if (deepT > 0.05) {
+        const rim = tg.createRadialGradient(dw * 0.32, dh * 0.16, 4, dw * 0.42, dh * 0.36, dw * 0.58);
+        rim.addColorStop(0, `rgba(196, 222, 255, ${(0.40 * deepT).toFixed(3)})`);
+        rim.addColorStop(0.5, `rgba(142, 174, 222, ${(0.14 * deepT).toFixed(3)})`);
+        rim.addColorStop(1, "rgba(100, 130, 180, 0)");
+        tg.fillStyle = rim;
+        tg.fillRect(0, 0, dw, dh);
+      }
+
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, ox, oy);
+      tmp.width = 1;
+      tmp.height = 1;
+      slots[name] = [ox, oy, dw, dh];
+    });
+
+    nightCloudKey = key;
+    nightCloudSlots = slots;
+    return { canvas: nightCloudCanvas, slots };
+  }
+
+  function ensureTintedBoats(envImg, envMeta, nf) {
+    const q = Math.round(clamp(nf, 0, 1) * 5) / 5;
+    const key = q.toFixed(1);
+    if (nightBoatCanvas && nightBoatKey === key && nightBoatSlots) {
+      return { canvas: nightBoatCanvas, slots: nightBoatSlots };
+    }
+    const names = ["plachetnica_velka", "plachetnica_mala", "cln_rybarsky"].filter(n => envMeta?.sprites?.[n]);
+    if (!names.length) return null;
+    if (!nightBoatCanvas) {
+      nightBoatCanvas = document.createElement("canvas");
+      nightBoatCanvas.width = 480;
+      nightBoatCanvas.height = 216;
+    }
+    const g = nightBoatCanvas.getContext("2d");
+    g.clearRect(0, 0, 480, 216);
+    const slots = {};
+    let ox = 4;
+    for (const name of names) {
+      const [sx, sy, sw, sh] = envMeta.sprites[name];
+      const tmp = document.createElement("canvas");
+      tmp.width = sw;
+      tmp.height = sh;
+      const tg = tmp.getContext("2d");
+      tg.drawImage(envImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      tg.globalCompositeOperation = "source-atop";
+      const tintA = clamp(q * 0.56, 0, 0.56);
+      tg.fillStyle = `rgba(18, 34, 62, ${tintA.toFixed(3)})`;
+      tg.fillRect(0, 0, sw, sh);
+      tg.globalCompositeOperation = "source-over";
+      g.drawImage(tmp, ox, 4);
+      tmp.width = 1;
+      tmp.height = 1;
+      slots[name] = [ox, 4, sw, sh];
+      ox += sw + 8;
+    }
+    nightBoatKey = key;
+    nightBoatSlots = slots;
+    return { canvas: nightBoatCanvas, slots };
+  }
+
+  function inViewBox(view, px, py, rx, ry = rx) {
+    return !view || (px + rx >= view.left && px - rx <= view.right && py + ry >= view.top && py - ry <= view.bottom);
+  }
+
+  // Fast batched beach surf: 2 layered smooth Bezier foam ribbons + 3 axis-aligned (unrotated) lacy foam stamps on south beach
+  function drawRibbonSurf(c, envImg, envMeta, pts, time, night, phaseShift, pushAmp, withStamps) {
+    const sp1 = withStamps ? envMeta?.sprites?.pena_1 : null;
+    const sp2 = withStamps ? envMeta?.sprites?.pena_2 : null;
+    const hasStamps = Boolean(envImg && sp1 && sp2);
+
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    for (let wIdx = 0; wIdx < 2; wIdx++) {
+      const cycle = ((time / 7.5) + wIdx * 0.5 + phaseShift) % 1;
+      const rush = Math.sin(cycle * Math.PI);
+      if (rush < 0.06) continue;
+      const slide = (1 - Math.cos(cycle * Math.PI * 1.15)) * 0.5;
+      const offset = (1 - slide) * pushAmp - 3;
+      const alpha = rush * (night ? 0.34 : 0.64);
+
+      c.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const [px, py] = pts[i];
+        const wobble = Math.sin(time * 0.9 + i * 1.4 + wIdx * 2.1) * 2.0;
+        if (i === 0) c.moveTo(px, py + offset + wobble);
+        else {
+          const [prevX, prevY] = pts[i - 1];
+          c.quadraticCurveTo(prevX, prevY + offset, (prevX + px) * 0.5, (prevY + py) * 0.5 + offset + wobble * 0.85);
+        }
+      }
+      const last = pts[pts.length - 1];
+      c.lineTo(last[0], last[1] + offset);
+
+      // Soft wide turquoise-white wash
+      c.strokeStyle = night
+        ? `rgba(154, 206, 238, ${(alpha * 0.36).toFixed(3)})`
+        : `rgba(218, 248, 252, ${(alpha * 0.45).toFixed(3)})`;
+      c.lineWidth = 3.4 + rush * 2.2;
+      c.stroke();
+
+      // Crisp lacy white foam crest
+      c.strokeStyle = night
+        ? `rgba(192, 226, 250, ${(alpha * 0.58).toFixed(3)})`
+        : `rgba(248, 253, 255, ${(alpha * 0.78).toFixed(3)})`;
+      c.lineWidth = 2.4 + rush * 2.2;
+      c.stroke();
+
+      // Only 3 axis-aligned (unrotated) painted foam stamps hugging the wet turquoise south shoreline
+      if (hasStamps) {
+        const stamps = wIdx === 0
+          ? [[sp1, 1185, 1404], [sp2, 1435, 1386], [sp1, 1690, 1380]]
+          : [[sp2, 1285, 1402], [sp1, 1565, 1382]];
+        const prevAl = c.globalAlpha;
+        c.globalAlpha = clamp(alpha * 0.68, 0, 0.58);
+        for (let sIdx = 0; sIdx < stamps.length; sIdx++) {
+          const [sp, sx0, sy0] = stamps[sIdx];
+          const [sx, sy, sw, sh, ax, ay] = sp;
+          const dw = 248;
+          const dh = Math.round(sh * 0.44 * (0.78 + 0.26 * rush));
+          c.drawImage(envImg, sx, sy, sw, sh, sx0 - dw * (ax / sw), sy0 + offset - dh * (ay / sh), dw, dh);
+        }
+        c.globalAlpha = prevAl;
+      }
+    }
+  }
+
+  // Deterministic static sea data arrays
+  const RIPPLES = [
+    [760, 322, 12], [860, 342, 14], [990, 328, 16], [1120, 336, 15], [1260, 325, 17],
+    [1390, 332, 16], [1510, 322, 14], [1640, 338, 13], [2180, 326, 15], [2340, 340, 17],
+    [2490, 330, 16], [2610, 355, 18], [160, 360, 15], [290, 342, 14],
+    [90, 440, 18], [210, 470, 20], [82, 540, 19], [118, 930, 24], [85, 1020, 22],
+    [152, 1090, 25], [2580, 470, 20], [2640, 560, 22], [2620, 690, 24], [2655, 810, 22],
+    [2630, 945, 25], [2595, 1060, 24], [2645, 1175, 26], [2530, 1365, 28],
+    [185, 1210, 26], [270, 1420, 30], [430, 1455, 34], [590, 1428, 30], [740, 1465, 34],
+    [920, 1422, 32], [1080, 1462, 38], [1240, 1435, 34], [1390, 1472, 40], [1560, 1440, 36],
+    [1730, 1468, 38], [1890, 1428, 32], [2060, 1460, 36], [2230, 1435, 34], [2410, 1458, 36],
+    [2585, 1435, 34],
+  ];
+
+  const ROCKS = [
+    [150, 1288, 30], [228, 1360, 34], [312, 1400, 28],
+    [96, 650, 24], [84, 760, 26], [116, 845, 24],
+    [1965, 1320, 28], [2080, 1362, 30], [2255, 1388, 32], [2445, 1355, 36], [2540, 1295, 28],
+    [2525, 920, 28], [2558, 785, 26], [2548, 655, 24],
+  ];
+
+  function drawSurfAndSea(c, active, time, reducedMotion, view, envImg, envMeta, glow) {
+    const m = active.options?.items || {};
+    const night = Boolean(active.night);
+    const nf = active.nightFraction ?? (night ? 1 : 0);
+
+    // 1. Breathing coastal surf (3 axis-aligned foam stamps on main south beach; pure smooth Bezier foam on smaller coves)
+    const beaches = [
+      { pts: [[980, 1396], [1135, 1408], [1295, 1404], [1455, 1384], [1620, 1378], [1790, 1384]], box: [1385, 1395, 440, 48], sh: 0.0, amp: 12, stamps: true },
+      { pts: [[472, 1346], [555, 1352], [642, 1346]], box: [557, 1350, 110, 40], sh: 0.25, amp: 11, stamps: false },
+      { pts: [[206, 902], [248, 956], [288, 1012]], box: [248, 956, 75, 75], sh: 0.55, amp: 9, stamps: false },
+      { pts: [[2148, 774], [2182, 804], [2222, 834]], box: [2185, 804, 70, 58], sh: 0.72, amp: 8, stamps: false },
+    ];
+    for (const b of beaches) {
+      if (inViewBox(view, b.box[0], b.box[1], b.box[2], b.box[3])) {
+        drawRibbonSurf(c, envImg, envMeta, b.pts, time, night, b.sh, b.amp, b.stamps);
+      }
+    }
+
+    // 2. Pulsing white foam arcs around rocky coastal cliffs — batched into ONLY 2 stroke() calls!
+    const rockLo = [];
+    const rockHi = [];
+    for (let i = 0; i < ROCKS.length; i++) {
+      const [rx, ry, rad] = ROCKS[i];
+      if (!inViewBox(view, rx, ry, rad + 18, 22)) continue;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 0.85 + i * 1.17);
+      (pulse >= 0.5 ? rockHi : rockLo).push([rx, ry, rad, pulse]);
+    }
+    if (rockLo.length || rockHi.length) {
+      c.lineCap = "round";
+      const groups = [
+        [rockLo, night ? "rgba(176, 214, 244, 0.16)" : "rgba(242, 252, 255, 0.22)", 2.2],
+        [rockHi, night ? "rgba(196, 228, 252, 0.28)" : "rgba(250, 254, 255, 0.42)", 3.2],
+      ];
+      for (const [list, col, lw] of groups) {
+        if (!list.length) continue;
+        c.strokeStyle = col;
+        c.lineWidth = lw;
+        c.beginPath();
+        for (const [rx, ry, rad, pulse] of list) {
+          const erx = rad * (0.86 + pulse * 0.24);
+          const ery = rad * 0.30 * (0.86 + pulse * 0.20);
+          c.moveTo(rx + erx * 0.96, ry + ery * 0.25);
+          c.ellipse(rx, ry, erx, ery, 0, Math.PI * 0.08, Math.PI * 0.92);
+        }
+        c.stroke();
+      }
+    }
+
+    // 3. Perspective-graded open-sea ripples — batched into ONLY 2 stroke() calls!
+    if (!reducedMotion) {
+      const ripLo = [];
+      const ripHi = [];
+      for (let i = 0; i < RIPPLES.length; i++) {
+        const [gx, gy, gw] = RIPPLES[i];
+        if (!inViewBox(view, gx, gy, gw + 10, 8)) continue;
+        const tw = Math.sin(time * (0.95 + (i % 5) * 0.22) + i * 1.73);
+        if (tw < 0.18) continue;
+        const drift = Math.sin(time * 0.55 + i) * 6;
+        (tw >= 0.62 ? ripHi : ripLo).push([gx + drift, gy, gw * 0.5 * tw]);
+      }
+      if (ripLo.length || ripHi.length) {
+        c.lineCap = "round";
+        const groups = [
+          [ripLo, night ? "rgba(176, 214, 250, 0.16)" : "rgba(255, 252, 232, 0.24)", 1.3],
+          [ripHi, night ? "rgba(204, 230, 255, 0.28)" : "rgba(255, 252, 236, 0.44)", 1.8],
+        ];
+        for (const [list, col, lw] of groups) {
+          if (!list.length) continue;
+          c.strokeStyle = col;
+          c.lineWidth = lw;
+          c.beginPath();
+          for (const [x, y, hw] of list) {
+            c.moveTo(x - hw, y);
+            c.lineTo(x + hw, y);
+          }
+          c.stroke();
+        }
+      }
+    }
+
+    // 4. Shimmering sunny glints (day) vs Silvery moonlight path & warm reflections (night) — batched strokes!
+    if (nf > 0.25) {
+      const mAl = clamp((nf - 0.25) / 0.65, 0, 1);
+      c.lineCap = "round";
+
+      // Moonlight path strictly over open western sea (x~168, clear of NW cliff) with organic shimmering ripples
+      if (inViewBox(view, 168, 400, 100, 105)) {
+        const mpFar = [];
+        const mpNear = [];
+        for (let i = 0; i < 16; i++) {
+          const p = i / 15;
+          const ry = 318 + p * 164;
+          const baseHW = (8 + p * 38) * (0.62 + 0.38 * Math.sin(time * 1.4 + i * 1.65));
+          const drift = Math.sin(time * 0.85 + i * 1.15) * (4 + p * 9);
+          // Slightly staggered horizontal breaks so it reads as shimmering water, never a ladder
+          const cx0 = 168 + drift + Math.sin(i * 2.3) * (6 + p * 14);
+          (i < 8 ? mpFar : mpNear).push([cx0, ry, baseHW]);
+        }
+        c.strokeStyle = `rgba(214, 234, 255, ${(mAl * 0.42).toFixed(3)})`;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        for (const [x, y, hw] of mpFar) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
+        c.stroke();
+
+        c.strokeStyle = `rgba(220, 238, 255, ${(mAl * 0.32).toFixed(3)})`;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        for (const [x, y, hw] of mpNear) { c.moveTo(x - hw, y); c.lineTo(x + hw, y); }
+        c.stroke();
+      }
+
+      // Warm rippling reflection under docked cargo ship lights in harbour (1 batched stroke)
+      if (active.harbourProgress >= 7 && inViewBox(view, 2340, 778, 70, 32)) {
+        c.strokeStyle = `rgba(255, 208, 122, ${(mAl * 0.36).toFixed(3)})`;
+        c.lineWidth = 2.0;
+        c.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const ry = 762 + i * 5;
+          const wave = Math.sin(time * 2.2 + i * 1.4) * 5;
+          const hw = (18 + (i % 3) * 8) * (0.72 + 0.28 * Math.sin(time * 2.8 + i * 1.9));
+          c.moveTo(2340 + wave - hw, ry);
+          c.lineTo(2340 + wave + hw, ry);
+        }
+        c.stroke();
+      }
+
+      // Warm rippling reflection under lighthouse (1 batched stroke)
+      if (m.plaz && inViewBox(view, 850, 1392, 60, 36)) {
+        c.strokeStyle = `rgba(255, 224, 142, ${(mAl * 0.34).toFixed(3)})`;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ry = 1368 + i * 6.5;
+          const wave = Math.sin(time * 1.9 + i * 1.3) * 6;
+          const hw = (14 + i * 2.8) * (0.72 + 0.28 * Math.sin(time * 2.5 + i * 1.7));
+          c.moveTo(850 + wave - hw, ry);
+          c.lineTo(850 + wave + hw, ry);
+        }
+        c.stroke();
+      }
+    } else if (!reducedMotion && inViewBox(view, 1280, 1455, 420, 60)) {
+      // Warm sunlit sea path glints on south-central sea during daylight (1 batched stroke)
+      c.lineCap = "round";
+      c.strokeStyle = "rgba(255, 248, 214, 0.34)";
+      c.lineWidth = 2.0;
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const tw = Math.sin(time * 1.65 + i * 1.4);
+        if (tw < 0.2) continue;
+        const px = 980 + i * 62 + Math.sin(time * 0.6 + i * 1.9) * 14;
+        const py = 1432 + (i % 3) * 18;
+        c.moveTo(px - 18 * tw, py);
+        c.lineTo(px + 18 * tw, py);
+      }
+      c.stroke();
+    }
+
+    // 5. Three hand-painted 2K B1 boats cruising strictly in open sea
+    if (envImg && envMeta?.sprites) {
+      const b1Span = 3000;
+      const b1x = (((time * 14 + 1320) % b1Span) + b1Span) % b1Span - 140;
+      const b1y = 1482 + Math.sin(time * 0.72) * 5.0;
+      drawBoat(c, envImg, envMeta, "plachetnica_velka", b1x, b1y, 0.72, 1, Math.sin(time * 1.15) * 0.036, time, nf, view, glow);
+
+      const b2p = 0.5 - 0.5 * Math.cos((time / 42) * TAU);
+      const b2dir = Math.sin((time / 42) * TAU) >= 0 ? -1 : 1;
+      const b2x = 2635 + Math.sin(time * 0.55) * 14;
+      const b2y = 385 + b2p * 470;
+      drawBoat(c, envImg, envMeta, "cln_rybarsky", b2x, b2y, 0.58, b2dir, Math.sin(time * 1.3 + 1.1) * 0.032, time, nf, view, glow);
+
+      const b3ang = (time / 48) * TAU;
+      const b3p = 0.5 - 0.5 * Math.cos(b3ang + 0.6);
+      const b3flip = Math.sin(b3ang + 0.6) >= 0 ? 1 : -1;
+      const b3x = 1030 + b3p * 445;
+      const b3y = 350 + Math.sin(b3p * Math.PI) * 14;
+      drawBoat(c, envImg, envMeta, "plachetnica_mala", b3x, b3y, 0.42, b3flip, Math.sin(time * 1.0 + 2.2) * 0.028, time, nf, view, glow);
+    }
+
+    // 6. Playful leaping dolphin every 16 s (smooth alpha fade on entry/exit — NO c.clip()!)
+    if (!reducedMotion && envImg && envMeta?.sprites?.delfin) {
+      const period = 16.0;
+      const jumpDur = 1.35;
+      const idx = Math.floor(time / period);
+      const local = time - idx * period;
+      if (local >= 0 && local <= jumpDur) {
+        const p = local / jumpDur;
+        const spots = [
+          [1430, 1434, 1],
+          [340, 1436, 1],
+          [2615, 645, -1],
+        ];
+        const [ox, oy, dir] = spots[idx % spots.length];
+        if (inViewBox(view, ox, oy - 16, 65, 50)) {
+          const dx = (p - 0.5) * 62 * dir;
+          const dy = -Math.sin(p * Math.PI) * 28;
+          const pitch = Math.cos(p * Math.PI) * -0.58;
+          const [sx, sy, sw, sh, ax, ay] = envMeta.sprites.delfin;
+          const sc = 0.66;
+
+          if (p < 0.30) {
+            const sp = p / 0.30;
+            c.strokeStyle = `rgba(240, 252, 255, ${((1 - sp) * (night ? 0.42 : 0.78)).toFixed(3)})`;
+            c.lineWidth = 1.8;
+            c.beginPath();
+            c.ellipse(ox - 31 * dir, oy + 2, 6 + sp * 20, 2.5 + sp * 6.5, 0, 0, TAU);
+            c.stroke();
+          }
+          if (p > 0.72) {
+            const sp = (p - 0.72) / 0.28;
+            const sx1 = ox + 31 * dir;
+            c.strokeStyle = `rgba(240, 252, 255, ${((1 - sp) * (night ? 0.46 : 0.84)).toFixed(3)})`;
+            c.lineWidth = 2.0;
+            c.beginPath();
+            c.ellipse(sx1, oy + 2, 7 + sp * 24, 2.8 + sp * 8.0, 0, 0, TAU);
+            c.stroke();
+            c.fillStyle = `rgba(246, 253, 255, ${((1 - sp) * 0.82).toFixed(3)})`;
+            c.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const a = -0.3 - k * 0.6;
+              const drx = sx1 + Math.cos(a) * sp * 16;
+              const dry = oy + Math.sin(a) * sp * 18;
+              c.moveTo(drx + 1.5, dry);
+              c.arc(drx, dry, 1.5, 0, TAU);
+            }
+            c.fill();
+          }
+
+          c.save();
+          const fadeInOut = Math.pow(Math.max(0, Math.sin(p * Math.PI)), 0.35);
+          c.globalAlpha = fadeInOut * (nf > 0.3 ? clamp(1 - (nf - 0.3) * 0.35, 0.65, 1) : 1);
+          c.translate(ox + dx, oy + dy);
+          c.scale(dir, 1);
+          c.rotate(pitch);
+          c.drawImage(envImg, sx, sy, sw, sh, -ax * sc, -ay * sc, sw * sc, sh * sc);
+          c.restore();
+        }
+      }
+    }
+  }
+
+  function drawBoat(c, envImg, envMeta, spriteName, x, y, sc, dir, rock, time, nf, view, glow) {
+    const sp = envMeta.sprites[spriteName];
+    if (!sp) return;
+    const [sx, sy, sw, sh, ax, ay] = sp;
+    if (!inViewBox(view, x, y - sh * sc * 0.3, sw * sc + 65, sh * sc + 26)) return;
+
+    // 1. Subtle V-wake + 2 ripples (batched into 1 stroke!)
+    const wakeLen = 46 * sc + 18;
+    const wakeStartX = x - dir * (sw * sc * 0.32);
+    const wakeAlpha = nf > 0.5 ? 0.24 : 0.44;
+    c.strokeStyle = `rgba(236, 252, 255, ${wakeAlpha.toFixed(3)})`;
+    c.lineWidth = 1.6;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(wakeStartX, y + 2);
+    c.quadraticCurveTo(wakeStartX - dir * (wakeLen * 0.5), y + 3 - (5.5 * sc + 2), wakeStartX - dir * wakeLen, y + 5 - (12 * sc + 3));
+    c.moveTo(wakeStartX, y + 2);
+    c.quadraticCurveTo(wakeStartX - dir * (wakeLen * 0.5), y + 3 + (5.5 * sc + 2), wakeStartX - dir * wakeLen, y + 5 + (12 * sc + 3));
+    const rp = (time * 0.45) % 1;
+    const rpx = wakeStartX - dir * (10 + rp * 20);
+    c.moveTo(rpx + 10 + rp * 14, y + 2);
+    c.ellipse(rpx, y + 2, 10 + rp * 14, 3 + rp * 3.8, 0, 0, TAU);
+    c.stroke();
+
+    // 2. Soft water contact shadow under hull
+    c.fillStyle = "rgba(8, 36, 48, 0.24)";
+    c.beginPath();
+    c.ellipse(x, y + 2, sw * sc * 0.40, 5.5 * sc + 2, 0, 0, TAU);
+    c.fill();
+
+    // 3. Painted boat sprite (cached night tint avoids slow ctx.filter!)
+    const tintedBoat = nf > 0.2 ? ensureTintedBoats(envImg, envMeta, nf) : null;
+    c.save();
+    c.translate(x, y);
+    c.scale(dir, 1);
+    c.rotate(rock);
+    if (tintedBoat && tintedBoat.slots[spriteName]) {
+      const [bx, by, bw, bh] = tintedBoat.slots[spriteName];
+      c.drawImage(tintedBoat.canvas, bx, by, bw, bh, -ax * sc, -ay * sc, sw * sc, sh * sc);
+    } else {
+      c.drawImage(envImg, sx, sy, sw, sh, -ax * sc, -ay * sc, sw * sc, sh * sc);
+    }
+    c.restore();
+
+    // 4. Warm mast lantern + tiny water reflection using pre-rendered glow sprite (ZERO gradient alloc!)
+    if (nf > 0.28 && glow) {
+      const lAl = clamp((nf - 0.28) / 0.55, 0, 1);
+      const pulse = 0.86 + 0.14 * Math.sin(time * 2.8 + x * 0.02);
+      const lx = x + dir * (4 * sc);
+      const ly = y - sh * sc * 0.56;
+      const lr = 16 * sc + 6;
+      const prevAl = c.globalAlpha;
+      c.globalAlpha = 0.88 * lAl * pulse;
+      c.drawImage(glow, 0, 0, 64, 64, lx - lr, ly - lr, lr * 2, lr * 2);
+      c.globalAlpha = 0.44 * lAl * pulse;
+      const rr = 14 * sc + 5;
+      c.drawImage(glow, 0, 0, 64, 64, lx - rr, y + 6 - 5, rr * 2, 10);
+      c.globalAlpha = prevAl;
+    }
+  }
+
+  function drawCentralFountain(c, time, night, nf, view, envImg, envMeta, glow) {
+    const fnt = window.MESTO_DATA.fountain || { cx: 1360, cy: 826 };
+    const cx = fnt.cx;
+    const cy = 829; // Exact lower basin water center on 2K V0 plate
+    if (!inViewBox(view, cx, cy - 16, 72, 62)) return;
+
+    // 1. Night underwater glow strictly inside lower basin (pre-rendered sprite, ZERO c.clip()!)
+    if (nf > 0.2 && glow) {
+      const gAl = clamp((nf - 0.2) / 0.6, 0, 1);
+      const prevAl = c.globalAlpha;
+      c.globalAlpha = 0.48 * gAl;
+      c.drawImage(glow, 64, 0, 64, 64, cx - 38, cy - 15, 76, 30);
+      c.globalAlpha = 0.26 * gAl;
+      c.drawImage(glow, 0, 0, 64, 64, cx - 28, cy - 12, 56, 24);
+      c.globalAlpha = prevAl;
+    }
+
+    // 2. Mathematically bounded water caustic shimmer inside lower basin (max reach: 18+9=27 < 44 rx, 7+3.5=10.5 < 18 ry!)
+    c.strokeStyle = night ? "rgba(182, 240, 255, 0.26)" : "rgba(238, 254, 255, 0.30)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const ph = time * 1.15 + i * 1.05;
+      const rx = cx + Math.cos(ph * 0.72 + i * 1.7) * 18;
+      const ry = cy + Math.sin(ph * 0.92 + i * 1.3) * 7;
+      const rw = 6 + 3 * Math.sin(ph * 1.4);
+      const rh = rw * 0.35;
+      c.moveTo(rx + rw, ry);
+      c.ellipse(rx, ry, rw, rh, 0, 0, TAU);
+    }
+    c.stroke();
+
+    // 3. Concentric expanding ripples strictly inside lower & middle basins (NO c.clip()!)
+    c.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      const p = (time * 0.56 + i / 3) % 1;
+      const al = (1 - p) * (night ? 0.44 : 0.60);
+      c.strokeStyle = night ? `rgba(188, 236, 255, ${al.toFixed(3)})` : `rgba(255, 255, 255, ${al.toFixed(3)})`;
+      c.beginPath();
+      c.ellipse(cx, cy + 1, 14 + p * 26, 5.5 + p * 10.5, 0, 0, TAU);
+      c.stroke();
+    }
+    const mp = (time * 0.72) % 1;
+    c.strokeStyle = `rgba(244, 254, 255, ${((1 - mp) * (night ? 0.44 : 0.58)).toFixed(3)})`;
+    c.lineWidth = 1.3;
+    c.beginPath();
+    c.ellipse(cx, 810, 5 + mp * 12, 2 + mp * 5, 0, 0, TAU);
+    c.stroke();
+
+    // 4. Six cascading overflow streams from middle basin (y=812 -> 830) — batched stroke + foamy crowns!
+    c.lineCap = "round";
+    const cascadeAngles = [-0.15, 0.35, 0.95, 2.18, 2.79, 3.29];
+    const shim = 0.65 + 0.35 * Math.sin(time * 5.2);
+    c.strokeStyle = `rgba(224, 250, 255, ${(shim * (night ? 0.54 : 0.78)).toFixed(3)})`;
+    c.lineWidth = 2.0;
+    c.beginPath();
+    for (let i = 0; i < cascadeAngles.length; i++) {
+      const a = cascadeAngles[i];
+      const sx = cx + Math.cos(a) * 18;
+      const sy = 812 + Math.sin(a) * 6;
+      const ex = cx + Math.cos(a) * 23;
+      const ey = 830 + Math.sin(a) * 7.5;
+      c.moveTo(sx, sy);
+      c.quadraticCurveTo((sx + ex) * 0.5 + Math.cos(a) * 4, sy + 6, ex, ey);
+    }
+    c.stroke();
+
+    // Cascade foamy crowns & traveling highlights (batched fills)
+    c.fillStyle = `rgba(248, 254, 255, ${(0.60 * shim).toFixed(3)})`;
+    c.beginPath();
+    for (let i = 0; i < cascadeAngles.length; i++) {
+      const a = cascadeAngles[i];
+      const ex = cx + Math.cos(a) * 23;
+      const ey = 830 + Math.sin(a) * 7.5;
+      const rSp = 2.6 + 1.2 * Math.sin(time * 6.0 + i * 2.1);
+      c.moveTo(ex + rSp * 1.4, ey);
+      c.ellipse(ex, ey, rSp * 1.4, rSp * 0.65, 0, 0, TAU);
+      const sx = cx + Math.cos(a) * 18;
+      const sy = 812 + Math.sin(a) * 6;
+      const dp = (time * 2.2 + i * 0.29) % 1;
+      const gx = sx + (ex - sx) * dp;
+      const gy = sy + (ey - sy) * dp * dp;
+      c.moveTo(gx + 1.4, gy);
+      c.arc(gx, gy, 1.4, 0, TAU);
+    }
+    c.fill();
+
+    // 5. Six outer parabolic jet arcs shooting inward from lower basin rim toward middle basin — batched!
+    c.strokeStyle = night ? "rgba(218, 248, 255, 0.36)" : "rgba(232, 252, 255, 0.54)";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    const beads = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + 0.22;
+      const x0 = cx + Math.cos(a) * 39;
+      const y0 = cy + Math.sin(a) * 15.5;
+      const x1 = cx + Math.cos(a) * 15;
+      const y1 = 808 + Math.sin(a) * 6;
+      const ctrlX = (x0 + x1) * 0.5 + Math.cos(a) * 2;
+      const ctrlY = Math.min(y0, y1) - 18 - (i % 2) * 2;
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(ctrlX, ctrlY, x1, y1);
+      for (let d = 0; d < 2; d++) {
+        const u = (time * 1.65 + i * 0.19 + d * 0.5) % 1;
+        const mu = 1 - u;
+        beads.push([
+          mu * mu * x0 + 2 * mu * u * ctrlX + u * u * x1,
+          mu * mu * y0 + 2 * mu * u * ctrlY + u * u * y1,
+          1.25 + (1 - u) * 0.5,
+        ]);
+      }
+    }
+    c.stroke();
+    c.fillStyle = night ? "rgba(255, 255, 255, 0.72)" : "rgba(255, 255, 255, 0.92)";
+    c.beginPath();
+    for (const [bx, by, br] of beads) {
+      c.moveTo(bx + br, by);
+      c.arc(bx, by, br, 0, TAU);
+    }
+    c.fill();
+
+    // 6. Main central geyser plume (painted fontana_vejar + crisp core + falling droplets)
+    const pulseH = 1 + 0.09 * Math.sin(time * 4.4);
+    const spPlume = envMeta?.sprites?.fontana_vejar;
+    if (envImg && spPlume) {
+      const [sx, sy, sw, sh, ax, ay] = spPlume;
+      const drawH = 30 * pulseH;
+      const drawW = drawH * (sw / sh);
+      const prevAl = c.globalAlpha;
+      c.globalAlpha = night ? 0.74 : 0.90;
+      c.drawImage(envImg, sx, sy, sw, sh, cx - drawW * (ax / sw), 792 - drawH * (ay / sh), drawW, drawH);
+      c.globalAlpha = prevAl;
+    }
+    // Pre-rendered glow mist around geyser (no per-frame gradient!)
+    if (glow) {
+      const prevAl = c.globalAlpha;
+      if (nf >= 0.25) {
+        c.globalAlpha = 0.42 * nf;
+        c.drawImage(glow, 0, 0, 64, 64, cx - 26, 758, 52, 52);
+        c.globalAlpha = 0.28 * nf;
+        c.drawImage(glow, 64, 0, 64, 64, cx - 20, 764, 40, 40);
+      } else {
+        c.globalAlpha = 0.30;
+        c.drawImage(glow, 64, 0, 64, 64, cx - 18, 764, 36, 36);
+      }
+      c.globalAlpha = prevAl;
+    }
+    c.fillStyle = "rgba(255, 255, 255, 0.88)";
+    c.beginPath();
+    c.ellipse(cx, 779, 3.4, 12.0 * pulseH, 0, 0, TAU);
+    c.fill();
+
+    c.fillStyle = night ? "rgba(244, 253, 255, 0.68)" : "rgba(248, 254, 255, 0.90)";
+    c.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const ph = (time * 1.95 + i * 0.27) % 1;
+      const dx = Math.sin(i * 2.1) * 16 * ph;
+      const dy = -26 * Math.sin(ph * Math.PI) * pulseH;
+      const r = 1.2 + (1 - ph) * 0.85;
+      c.moveTo(cx + dx + r, 789 + dy);
+      c.arc(cx + dx, 789 + dy, r, 0, TAU);
+    }
+    c.fill();
+
+    // Subtle sunny rainbow mist arc over central geyser
+    if (nf < 0.25) {
+      c.lineWidth = 1.8;
+      c.strokeStyle = "rgba(255, 214, 128, 0.20)";
+      c.beginPath();
+      c.arc(cx + 2, 784, 17, Math.PI * 1.08, Math.PI * 1.92);
+      c.stroke();
+      c.strokeStyle = "rgba(148, 224, 255, 0.18)";
+      c.beginPath();
+      c.arc(cx + 2, 784, 15, Math.PI * 1.12, Math.PI * 1.88);
+      c.stroke();
+    }
+  }
+
+  function drawGardenFountainAndPonds(c, active, time, night, view, animals) {
+    const m = active.options?.items || {};
+    if (m.fontana && window.MESTO_DATA.shop?.fontana) {
+      const sf = window.MESTO_DATA.shop.fontana;
+      const sx = sf.x + sf.w * 0.5;
+      const sy = sf.y + sf.h * 0.44;
+      if (inViewBox(view, sx, sy, 32, 26)) {
+        const rp = (time * 0.85) % 1;
+        c.strokeStyle = `rgba(232, 252, 255, ${((1 - rp) * (night ? 0.36 : 0.58)).toFixed(3)})`;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.ellipse(sx, sy + 2, 4 + rp * 11, 1.8 + rp * 4.5, 0, 0, TAU);
+        c.stroke();
+        c.fillStyle = "rgba(244, 253, 255, 0.84)";
+        c.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * TAU + 0.4;
+          const x1 = sx + Math.cos(ang) * 9;
+          const y1 = sy + 2 + Math.sin(ang) * 4;
+          const u = (time * 1.9 + i * 0.25) % 1;
+          const bx = sx + (x1 - sx) * u;
+          const by = sy - 7 * Math.sin(u * Math.PI) + (y1 - sy) * u;
+          c.moveTo(bx + 1.15, by);
+          c.arc(bx, by, 1.15, 0, TAU);
+        }
+        c.fill();
+      }
+    }
+
+    if (typeof MestoZvieratka !== "undefined" && MestoZvieratka.PONDS) {
+      const p1 = active.parks?.P1 || 0;
+      const h18 = active.levels?.["18"] || 0;
+      const activePonds = [];
+      if (p1 === 4) activePonds.push(MestoZvieratka.PONDS.P1_L4_a, MestoZvieratka.PONDS.P1_L4_b);
+      else if (p1 >= 5) activePonds.push(MestoZvieratka.PONDS.P1_L5_a, MestoZvieratka.PONDS.P1_L5_b);
+      if (h18 > 0) {
+        activePonds.push(h18 >= 5 ? MestoZvieratka.PONDS.H18_L5 : h18 === 4 ? MestoZvieratka.PONDS.H18_L4 : MestoZvieratka.PONDS.H18_low);
+      }
+      if (activePonds.length) {
+        c.strokeStyle = "rgba(225, 250, 255, 0.36)";
+        c.lineWidth = 1.0;
+        c.beginPath();
+        let any = false;
+        for (let i = 0; i < activePonds.length; i++) {
+          const pd = activePonds[i];
+          if (!pd || !inViewBox(view, pd.cx, pd.cy, pd.rx + 8, pd.ry + 8)) continue;
+          const ex = pd.cx + Math.sin(time * 0.8 + i) * 2.5;
+          c.moveTo(ex + pd.rx * 0.62, pd.cy);
+          c.ellipse(ex, pd.cy, pd.rx * 0.62, pd.ry * 0.56, 0, 0, TAU);
+          any = true;
+        }
+        if (any) c.stroke();
+      }
+    }
+
+    if (animals && animals.length) {
+      c.strokeStyle = "rgba(240, 252, 255, 0.42)";
+      c.lineWidth = 1.0;
+      c.beginPath();
+      let any = false;
+      for (const an of animals) {
+        if (!an.water || !inViewBox(view, an.x, an.y, 18, 12)) continue;
+        const dir = an.flip ? -1 : 1;
+        const rp = (time * 0.85 + an.x * 0.05) % 1;
+        const rx = 5 + rp * 6;
+        c.moveTo(an.x - dir * 3 + rx, an.y + 1);
+        c.ellipse(an.x - dir * 3, an.y + 1, rx, 2 + rp * 2.4, 0, 0, TAU);
+        any = true;
+      }
+      if (any) c.stroke();
+    }
+  }
+
+  const isModalCovered = () =>
+    Boolean(globalThis.document?.querySelector?.("#mesto-dialog[open], #rodic-dialog[open], #napoveda[open], #profil-dialog[open]"));
+
+  function drawUnderActors(c, active, time, reducedMotion, view, envImg, envMeta, animals) {
+    const night = Boolean(active.night);
+    const nf = active.nightFraction ?? (night ? 1 : 0);
+    const glow = ensureGlowSprite();
+    if (isModalCovered()) {
+      // Keep night caches allocated & honestly reported in bitmapMetrics(), while pausing hidden background draws
+      if (envImg && envMeta?.sprites && nf > 0.2) ensureTintedBoats(envImg, envMeta, nf);
+      return;
+    }
+    c.save();
+    c.imageSmoothingQuality = "low";
+    drawSurfAndSea(c, active, time, reducedMotion, view, envImg, envMeta, glow);
+    drawCentralFountain(c, time, night, nf, view, envImg, envMeta, glow);
+    drawGardenFountainAndPonds(c, active, time, night, view, animals);
+    c.restore();
+  }
+
+  // Soft drifting cloud shadows over meadows, roofs & sea — skipped at night (nf >= 0.55) to save fillrate!
+  function drawCloudShadows(c, active, time, reducedMotion, view) {
+    const nf = active.nightFraction ?? (active.night ? 1 : 0);
+    if (reducedMotion || nf >= 0.55 || isModalCovered()) return;
+    const scale = view?.scale || 0.5;
+    const zoomFade = clamp((1.22 - scale) / 0.45, 0, 1);
+    if (zoomFade <= 0.02) return;
+    const alphaBase = (0.085 - 0.065 * nf) * zoomFade;
+    if (alphaBase <= 0.006) return;
+
+    const sh = ensureShadowSprite();
+    const spanW = 3400;
+    const tracks = [
+      { ox: 320, y0: 560, vx: 13.5, vy: 2.6, sx: 2.0, sy: 1.25 },
+      { ox: 1340, y0: 780, vx: 16.0, vy: 3.0, sx: 2.2, sy: 1.38 },
+      { ox: 2290, y0: 660, vx: 12.2, vy: 2.4, sx: 1.9, sy: 1.20 },
+    ];
+    c.save();
+    c.imageSmoothingQuality = "low";
+    c.globalAlpha = alphaBase;
+    for (const tr of tracks) {
+      const px = (((tr.ox + time * tr.vx) % spanW) + spanW) % spanW - 340;
+      const py = tr.y0 + Math.sin(time * 0.06 + tr.ox * 0.01) * 38 + ((time * tr.vy) % 56) - 28;
+      const dw = sh.width * tr.sx;
+      const dh = sh.height * tr.sy;
+      if (!inViewBox(view, px, py, dw * 0.5, dh * 0.5)) continue;
+      c.drawImage(sh, px - dw * 0.5, py - dh * 0.5, dw, dh);
+    }
+    c.restore();
+  }
+
+  // 5 layered parallax painted B1 sky clouds + 1 soft daytime edge wisp (axis-aligned SIMD blits, zero flip)
+  function drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta) {
+    if (!envImg || !envMeta?.sprites?.mrak_1) return;
+    const nf = active.nightFraction ?? (active.night ? 1 : 0);
+    const tinted = nf > 0.15 ? ensureTintedClouds(envImg, envMeta, nf) : null;
+    if (isModalCovered()) return;
+    const zoomScale = view?.scale || 0.5;
+    const edgeZoomFade = clamp(1.35 - zoomScale, 0.10, 1.0);
+    const spanW = 3300;
+
+    const skyClouds = [
+      // Back distant layer (2 smaller, slower)
+      { name: "mrak_2", ox: 240, y: 68, sc: 0.66, spd: 9.0, al: 0.72 },
+      { name: "mrak_4", ox: 1580, y: 80, sc: 0.72, spd: 10.5, al: 0.74 },
+      // Front fluffy cumulus layer (3 larger, closer)
+      { name: "mrak_1", ox: 690, y: 126, sc: 0.96, spd: 16.0, al: 0.88 },
+      { name: "mrak_3", ox: 1920, y: 112, sc: 0.90, spd: 18.2, al: 0.86 },
+      { name: "mrak_2", ox: 2860, y: 144, sc: 0.96, spd: 15.0, al: 0.84 },
+    ];
+    if (!reducedMotion && nf < 0.55) {
+      skyClouds.push({ name: "mrak_4", ox: 480, y: 270, sc: 0.80, spd: 20.5, al: 0.34 * edgeZoomFade });
+    }
+
+    c.save();
+    c.imageSmoothingQuality = "low";
+    for (const cl of skyClouds) {
+      const sp = envMeta.sprites[cl.name];
+      if (!sp) continue;
+      const [sx, sy, sw, sh, ax, ay] = sp;
+      const drawW = sw * cl.sc;
+      const drawH = sh * cl.sc;
+      const px = (((cl.ox + time * cl.spd) % spanW) + spanW) % spanW - 290;
+      if (!inViewBox(view, px, cl.y, drawW * 0.55, drawH * 0.65)) continue;
+      const edgeFade = clamp(Math.min((px + 290) / 140, (WORLD_W + 290 - px) / 140), 0, 1);
+      const al = cl.al * edgeFade;
+      if (al < 0.02) continue;
+
+      const dx = px - drawW * (ax / sw);
+      const dy = cl.y - drawH * (ay / sh);
+      c.globalAlpha = al;
+      if (tinted && tinted.slots[cl.name]) {
+        const [tx, ty, tw, th] = tinted.slots[cl.name];
+        c.drawImage(tinted.canvas, tx, ty, tw, th, dx, dy, drawW, drawH);
+      } else {
+        c.drawImage(envImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
+      }
+    }
+    c.restore();
+  }
+
+  function drawOverScene(c, active, time, reducedMotion, view, envImg, envMeta) {
+    drawCloudShadows(c, active, time, reducedMotion, view);
+    drawSkyClouds(c, active, time, reducedMotion, view, envImg, envMeta);
+  }
+
+  return {
+    drawUnderActors,
+    drawCloudShadows,
+    drawSkyClouds,
+    drawOverScene,
+    bitmapMetrics,
+  };
+})();

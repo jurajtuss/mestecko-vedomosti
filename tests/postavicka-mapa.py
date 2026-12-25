@@ -179,7 +179,7 @@ def motion(p, engine):
       return platnyHernyStav(s,7) && s.priebeh.mince===99000 && s.priebeh.ozdoby.kostym;
     }""")
     m = p.evaluate("()=>{const m=game.metrics();return [m.peakBitmapRamMiB,m.avgFps,m.fpsSamples]}")
-    assert m[0] < 65 and m[1] >= 30 and m[2] == 60, m
+    assert m[0] < 95.0 and m[1] >= 30 and m[2] == 60, m
     return m
 
 

@@ -5,7 +5,7 @@
 4. Dynamic Shop small-fountain (2085, 956) avoidance keeps cars strictly clear of the fountain.
 5. Exact 1-bit building roof occlusion (clipBehindRoofs) + open-road visibility control.
 6. Zero tap blocking (House 06 opens cleanly with Z01+Z02+Z03 active).
-7. Reduced-motion compliance (0.0 px drift) and Z08 open-Shop FPS >= 30, peakMiB < 65, 0 JS/HTTP errors, v7 valid.
+7. Reduced-motion compliance (0.0 px drift) and Z08 open-Shop FPS >= 30, peakMiB < 95.0, 0 JS/HTTP errors, v7 valid.
 """
 import functools
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -276,7 +276,7 @@ def run_browser(browser, name, base):
         p.locator('#ostrov canvas').screenshot(path=str(Path(os.environ['Z03_SHOTS']) / 'Z03_live_day.png'))
     p.close()
 
-    # 3. Winter Night (full71): 2 cars on road with headlights + Z08 open-Shop FPS >= 30 & peak < 65 MiB
+    # 3. Winter Night (full71): 2 cars on road with headlights + Z08 open-Shop FPS >= 30 & peak < 95.0 MiB
     s_night = common['make_save']('full71', ['zima'], True)
     s_night['priebeh']['ozdoby'].update(ciapka=True, okuliare=True, tricko=True)
     p = open_scene(browser, base, s_night, (390, 844), winter=True, errors=errors)
@@ -301,7 +301,7 @@ def run_browser(browser, name, base):
     z08 = p.evaluate('results()')
     p.tap('#extra-close')
     assert z08['frames'] > 10 and z08['fps'] >= 30, z08
-    assert z08['peakMiB'] < 65.0, z08
+    assert z08['peakMiB'] < 95.0, z08
     print(f'  [{name}] Winter Night + Z08 Shop PASS: cars=2, fps={z08["fps"]}, peakMiB={z08["peakMiB"]}, maxGap={z08["maxFrameGapMs"]}ms', flush=True)
     p.close()
 

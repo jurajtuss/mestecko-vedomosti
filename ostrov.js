@@ -2161,6 +2161,10 @@
             }
             playground.setContext(levels, model.night, motion.matches);
           }
+          if (MestoKresba.loadEnvironment) {
+            await MestoKresba.loadEnvironment();
+            if (tick !== version) return;
+          }
         }
 
         if (active?.homeSiteStep != null && levels["06"] === 1 && document.body.dataset.prvyDom === "bonus") {

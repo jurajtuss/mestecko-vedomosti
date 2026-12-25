@@ -251,6 +251,29 @@ const MestoKresba = (() => {
     }
     return playPromise;
   }
+  let envImg=null,envMeta=null,envPromise=null;
+  function loadEnvironment(){
+    if(envImg && envMeta)return Promise.resolve(true);
+    if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
+    if(!envPromise){
+      envPromise=Promise.all([
+        fetch(art2k("prostredie-2k.json?v=etapa-a-1")).then(r=>{
+          if(!r.ok)throw Error("Chýba prostredie-2k.json");
+          return r.json();
+        }),
+        new Promise((resolve,reject)=>{
+          const im=new Image();
+          im.decoding="async";
+          im.onload=()=>resolve(im);
+          im.onerror=()=>reject(Error("Chýba prostredie-2k.webp"));
+          im.src=art2k("prostredie-2k.webp?v=etapa-a-1");
+        })
+      ]).then(([meta,im])=>{
+        envMeta=meta;envImg=im;return true;
+      }).catch(()=>{envPromise=null;return false;});
+    }
+    return envPromise;
+  }
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
@@ -287,6 +310,16 @@ const MestoKresba = (() => {
       const iw=playImg.naturalWidth||playImg.width, ih=playImg.naturalHeight||playImg.height;
       const b=iw*ih*4; bytes+=b;
       list.push({name:"atlas:ihrisko-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
+    }
+    if(envImg){
+      const iw=envImg.naturalWidth||envImg.width, ih=envImg.naturalHeight||envImg.height;
+      const b=iw*ih*4; bytes+=b;
+      list.push({name:"atlas:prostredie-2k",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
+    }
+    if(typeof MestoProstredie!=="undefined" && MestoProstredie.bitmapMetrics){
+      const pm=MestoProstredie.bitmapMetrics();
+      bytes+=pm.bytes;
+      for(const entry of pm.list)list.push(entry);
     }
     let fcBytes=(rim?rim.width*rim.height*4:0)+grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
@@ -2524,54 +2557,9 @@ const MestoKresba = (() => {
     if(window.MESTO_DATA?.v2k){
       const inView=(px,py,rx=40,ry=rx)=>!view || (px+rx>=view.left && px-rx<=view.right && py+ry>=view.top && py-ry<=view.bottom);
       c.save();
-      // 1. Live water shimmer & gentle spray on the 2K central fountain (1360, 826)
-      const fnt=window.MESTO_DATA.fountain || {cx:1360,cy:826};
-      if(inView(fnt.cx,fnt.cy,72,54)){
-        c.save();
-        c.globalCompositeOperation="screen";
-        for(let i=0;i<3;i++){
-          const p=(time*.48+i/3)%1;
-          c.strokeStyle=night?`rgba(142,208,250,${((1-p)*.34).toFixed(3)})`:`rgba(255,255,255,${((1-p)*.46).toFixed(3)})`;
-          c.lineWidth=1.8;
-          c.beginPath();
-          c.ellipse(fnt.cx,fnt.cy+2,16+p*44,9+p*25,0,0,Math.PI*2);
-          c.stroke();
-        }
-        // Sparkling center water jet droplets
-        for(let i=0;i<10;i++){
-          const ph=(time*1.85+i*.31)%1;
-          const dx=Math.sin(i*2.1)*14*ph;
-          const dy=-28*Math.sin(ph*Math.PI)-10;
-          const al=Math.sin(ph*Math.PI)*(night?.55:.82);
-          c.fillStyle=`rgba(240,252,255,${al.toFixed(3)})`;
-          c.beginPath();c.arc(fnt.cx+dx,fnt.cy+dy,1.6+(1-ph)*1.1,0,Math.PI*2);c.fill();
-        }
-        c.restore();
-      }
-
-      // 1b. Phase 7: Subtle sunlit coastal sea shimmer & surf glints (silvery moonlight shimmer at night)
-      if(!reducedMotion){
-        const glints=[
-          [320,1040,26],[460,1150,22],[660,1265,28],[920,1360,32],[1180,1410,36],[1480,1415,34],
-          [1780,1350,30],[2040,1265,26],[2340,1155,24],[2520,940,24],[2540,680,22],[2490,430,22],
-          [2140,285,20],[1820,255,18],[420,340,20],[190,620,22],[160,860,24],[2380,820,24]
-        ];
-        let opened=false;
-        for(let i=0;i<glints.length;i++){
-          const [gx,gy,gw]=glints[i];
-          if(!inView(gx,gy,gw,8))continue;
-          const tw=Math.max(0,Math.sin(time*(1.25+(i%4)*0.28)+i*1.9));
-          if(tw<0.15)continue;
-          if(!opened){c.save();c.globalCompositeOperation="screen";opened=true;}
-          const al=tw*(night?0.24:0.42);
-          c.strokeStyle=night?`rgba(182,218,255,${al.toFixed(3)})`:`rgba(255,252,235,${al.toFixed(3)})`;
-          c.lineWidth=1.5;
-          c.beginPath();
-          c.moveTo(gx-gw*0.5*tw,gy);
-          c.lineTo(gx+gw*0.5*tw,gy);
-          c.stroke();
-        }
-        if(opened)c.restore();
+      // 1. Etapa A: Rich live central fountain, garden fountain, pond ripples, surf foam, moonlight path, painted boats & dolphin
+      if(typeof MestoProstredie!=="undefined"){
+        MestoProstredie.drawUnderActors(c,active,time,reducedMotion,view,envImg,envMeta,animals);
       }
 
       // 2. Gentle gliding sea gulls in upper 2K summer sky (y=48..205)
@@ -2674,21 +2662,7 @@ const MestoKresba = (() => {
         c.restore();
       }
 
-      // 5. Phase 5: Gentle sparkling spray on purchased small garden fountain (ozdoba/fontana)
-      if(m.fontana && window.MESTO_DATA.shop?.fontana){
-        const sf=window.MESTO_DATA.shop.fontana;
-        const sx=sf.x+sf.w*0.5, sy=sf.y+sf.h*0.42;
-        c.save();c.globalCompositeOperation="screen";
-        for(let i=0;i<5;i++){
-          const ph=(time*2.1+i*0.37)%1;
-          const dx=Math.sin(i*2.4)*sf.w*.095*ph;
-          const dy=-sf.h*(.22*Math.sin(ph*Math.PI)+.04);
-          const al=Math.sin(ph*Math.PI)*(night?0.45:0.75);
-          c.fillStyle=`rgba(232,252,255,${al.toFixed(3)})`;
-          c.beginPath();c.arc(sx+dx,sy+dy,sf.w*.017,0,Math.PI*2);c.fill();
-        }
-        c.restore();
-      }
+      // 5. Phase 5: Garden fountain spray is rendered by MestoProstredie.drawUnderActors
 
       // 5b. Phase 7: Soft rising chimney & dome steam wisps on built factories (F1-F4)
       if(!reducedMotion && active.facades){
@@ -2765,29 +2739,7 @@ const MestoKresba = (() => {
         c.restore();
       }
 
-      // 8. Phase 5: Native crisp 2K painted hot-air balloon floating smoothly in upper NE sky (ZERO legacy atlas RAM!)
-      if(m.balon && active.balonImg){
-        const bImg=active.balonImg;
-        const bx=2240+135*Math.sin(time*0.13)+18*Math.sin(time*0.27+0.9);
-        const by=148+14*Math.sin(time*0.22+0.5);
-        const tilt=reducedMotion ? 0 : Math.cos(time*0.13)*0.025;
-        const bw=bImg.naturalWidth||bImg.width, bh=bImg.naturalHeight||bImg.height;
-        const sc=0.88;
-        c.save();
-        c.translate(bx,by);
-        c.rotate(tilt);
-        if(night){
-          c.save();c.globalCompositeOperation="screen";
-          const g=c.createRadialGradient(0,bh*sc*0.12,3,0,bh*sc*0.12,42);
-          g.addColorStop(0,"rgba(255,198,92,.48)");g.addColorStop(1,"rgba(255,160,60,0)");
-          c.fillStyle=g;c.beginPath();c.arc(0,bh*sc*0.12,42,0,Math.PI*2);c.fill();
-          c.restore();
-        }
-        c.drawImage(bImg,-(bw*sc)/2,-(bh*sc)/2,bw*sc,bh*sc);
-        c.restore();
-      }
-
-      // 9. Phase 6: Night sky stars + crescent moon + rotating lighthouse beam + festive night twinkle
+      // 8. Phase 6: Night sky stars + crescent moon + rotating lighthouse beam + festive night twinkle
       const nf=active.nightFraction || (night?1:0);
       if(nf>0.25){
         const starAl=Math.min(1,(nf-0.25)/0.65);
@@ -2856,6 +2808,34 @@ const MestoKresba = (() => {
             }
           }
         }
+        c.restore();
+      }
+
+      // 8b. Etapa A: Soft drifting cloud shadows + layered parallax painted B1 clouds (in front of moon/stars, behind balloon!)
+      if(typeof MestoProstredie!=="undefined"){
+        MestoProstredie.drawCloudShadows(c,active,time,reducedMotion,view);
+        MestoProstredie.drawSkyClouds(c,active,time,reducedMotion,view,envImg,envMeta);
+      }
+
+      // 9. Phase 5: Native crisp 2K painted hot-air balloon floating smoothly in front of distant sky clouds
+      if(m.balon && active.balonImg){
+        const bImg=active.balonImg;
+        const bx=2240+135*Math.sin(time*0.13)+18*Math.sin(time*0.27+0.9);
+        const by=148+14*Math.sin(time*0.22+0.5);
+        const tilt=reducedMotion ? 0 : Math.cos(time*0.13)*0.025;
+        const bw=bImg.naturalWidth||bImg.width, bh=bImg.naturalHeight||bImg.height;
+        const sc=0.88;
+        c.save();
+        c.translate(bx,by);
+        c.rotate(tilt);
+        if(night){
+          c.save();c.globalCompositeOperation="screen";
+          const g=c.createRadialGradient(0,bh*sc*0.12,3,0,bh*sc*0.12,42);
+          g.addColorStop(0,"rgba(255,198,92,.48)");g.addColorStop(1,"rgba(255,160,60,0)");
+          c.fillStyle=g;c.beginPath();c.arc(0,bh*sc*0.12,42,0,Math.PI*2);c.fill();
+          c.restore();
+        }
+        c.drawImage(bImg,-(bw*sc)/2,-(bh*sc)/2,bw*sc,bh*sc);
         c.restore();
       }
 
@@ -2958,5 +2938,5 @@ const MestoKresba = (() => {
     if(m.lanovka)cableCar(c,reducedMotion ? .5 : cableProgress(time),night);
     c.restore();
   }
-  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,recolor,prepare,sprite,product,pickSquare,hitPedestrian,visibleStop,bitmapMetrics};
 })();

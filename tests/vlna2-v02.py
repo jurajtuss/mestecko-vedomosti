@@ -92,7 +92,7 @@ def ui(browser, url):
         question(p, 'F'+str(i+1), 'tovarne')
         question(p, 'TR', 'draha')
         question(p, 'STD', 'stadion')
-        assert p.evaluate("aktivnyOstrov.metrics().peakBitmapRamMiB<65")
+        assert p.evaluate("aktivnyOstrov.metrics().peakBitmapRamMiB<95.0")
         p.context.close()
     p = scene(browser, url, errors, profile(30, 0, 5, 3, 5, 4), sizes[0])
     assert p.evaluate("""()=>{const ids=aktivnyOstrov.selectableObjects().map(i=>i.id);

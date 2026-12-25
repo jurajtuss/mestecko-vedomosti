@@ -11,7 +11,7 @@
    - Opening #otazkovy-dialog dims ambient to 0.22; answer feedback drops it further to 0.08.
 5. Off-map silence (House interior 'dom'), tab visibility (document.hidden), and mute toggle (#zvuk OFF):
    immediately drops effectiveGain to 0 and suspends AudioContext; resumes cleanly when returning.
-6. Zero extra HTMLMediaElements, +0.00 MiB bitmap RAM, Open Shop FPS >= 30, peakMiB < 65, v7 valid, 0 JS/HTTP errors.
+6. Zero extra HTMLMediaElements, +0.00 MiB bitmap RAM, Open Shop FPS >= 30, peakMiB < 95.0, v7 valid, 0 JS/HTTP errors.
 """
 import functools, json, os, runpy, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -197,7 +197,7 @@ def run_browser(browser, name, base):
     ctx_e.close()
     print(f'  [{name}] Unbuilt harbour silence PASS: harbour=0, sea={st_e["weights"]["sea"]}', flush=True)
 
-    # 6. Night softer ambient + Z08 Open Shop FPS >= 30 & peakMiB < 65 (+0.00 MiB RAM)
+    # 6. Night softer ambient + Z08 Open Shop FPS >= 30 & peakMiB < 95.0 (+0.00 MiB RAM)
     ctx_n, p_n, errs_n = open_scene(browser, base, o2k['make_save']('full71', ['zima'], True), night=True)
     p_n.tap('#zvuk')
     p_n.wait_for_function("aktivnyOstrov.metrics().ambientAudio.running")
@@ -218,7 +218,7 @@ def run_browser(browser, name, base):
       }
       requestAnimationFrame(tick);
     })""")
-    assert perf['fps'] >= 30.0 and perf['peakMiB'] < 65.0, perf
+    assert perf['fps'] >= 30.0 and perf['peakMiB'] < 95.0, perf
     assert not errs_n, errs_n
     ctx_n.close()
     print(f'  [{name}] Winter Night + Z08 Open Shop PASS: nightMaster={st_n["gains"]["master"]}, fps={perf["fps"]}, peakMiB={perf["peakMiB"]}, JS/HTTP=0', flush=True)

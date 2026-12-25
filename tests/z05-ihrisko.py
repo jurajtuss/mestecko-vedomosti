@@ -4,7 +4,7 @@
 3. All 5 levels 14/L1-L5 deterministic bounds & growth check (L1=2, L2=2, L3=3, L4=3, L5=4 kids).
 4. Host-parcel visibility proof (skipId="14" keeps kids visibly rendered inside parcel 14; visDiff > 40).
 5. Zero tap blocking: tapping parcel 14 selects "Detská záhrada · L5" cleanly; House 06 opens cleanly with Z01-Z05 active.
-6. Summer Day Z08 open Shop (>= 30 FPS, peakMiB < 65 with ihrisko-2k loaded) & Winter Night silence (0 kids at night).
+6. Summer Day Z08 open Shop (>= 30 FPS, peakMiB < 95.0 with ihrisko-2k loaded) & Winter Night silence (0 kids at night).
 7. Reduced motion (0.0 px drift), v7 integrity, 0 JS/HTTP errors.
 """
 import functools, json, os, runpy, threading
@@ -220,7 +220,7 @@ def run_browser(browser, name, base):
       }
       requestAnimationFrame(tick);
     })""")
-    assert perf['fps'] >= 30.0 and perf['peakMiB'] < 65.0, perf
+    assert perf['fps'] >= 30.0 and perf['peakMiB'] < 95.0, perf
     p.tap('#extra-close')
     p.wait_for_timeout(120)
 

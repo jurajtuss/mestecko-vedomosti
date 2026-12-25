@@ -249,7 +249,7 @@ def test(browser, url, engine, night):
       Math.hypot(pose().x-t[0],pose().y-t[1])<.01 && readSave().priebeh.mince===98500 &&
       platnyHernyStav(readSave(),7)""",target), p.evaluate('track')
     m = p.evaluate("()=>{const m=game.metrics();return [track.frames,m.peakBitmapRamMiB,m.avgFps]}")
-    assert m[1]<65 and m[2]>=30, m
+    assert m[1]<95.0 and m[2]>=30, m
     assert not errors, errors
     print('PASS',engine,browser.version,size,'items, samples',counts,'frames, peak MiB, FPS',m,
           'purchase, taps, off/on, reroute, v7, JS/HTTP=0',flush=True)

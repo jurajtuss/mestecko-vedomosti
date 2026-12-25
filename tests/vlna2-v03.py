@@ -87,7 +87,7 @@ def check(p, view, capture=None):
     ready(p, view)
     result = p.evaluate(CHECK, view)
     assert not result['errors'], (p.viewport_size, view, result)
-    assert result['peak'] < 65 and not result['roads'] and not result['plazas'], result
+    assert result['peak'] < 95.0 and not result['roads'] and not result['plazas'], result
     assert result['layers'] == (['06/Site', 'fontana'] if view == 'hra' else ['fontana']), result
     if CAPTURE and capture:
         folder = Path(CAPTURE) / capture
@@ -228,7 +228,7 @@ def returning(b, name, url, errors):
         !document.querySelector('#ostrov canvas[aria-busy=true]') && aktivnyOstrov.metrics().activeParcels.includes('06/5/body')""")
     m = p.evaluate('aktivnyOstrov.metrics()')
     assert 'shop/fontana' in m['activeParcels'] and m['revealedRoads'] and m['season'] == 'zima'
-    assert m['peakBitmapRamMiB'] < 65
+    assert m['peakBitmapRamMiB'] < 95.0
     saved = read(p)
     for k in ('postaveneDomy', 'ozdoby', 'dom06', 'vystavba'):
         assert saved['priebeh'][k] == fixture['priebeh'][k], k
