@@ -211,7 +211,7 @@ const MestoKresba = (() => {
     if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
     if(!carsPromise){
       carsPromise=Promise.all([
-        fetch(art2k("auta-2k.json?v=z03-auta-1")).then(r=>{
+        fetch(art2k("auta-2k.json?v=anim2-auta-1")).then(r=>{
           if(!r.ok)throw Error("Chýba auta-2k.json");
           return r.json();
         }),
@@ -220,7 +220,7 @@ const MestoKresba = (() => {
           im.decoding="async";
           im.onload=()=>resolve(im);
           im.onerror=()=>reject(Error("Chýba auta-2k.webp"));
-          im.src=art2k("auta-2k.webp?v=z03-auta-1");
+          im.src=art2k("auta-2k.webp?v=anim2-auta-1");
         })
       ]).then(([meta,im])=>{
         carsMeta=meta;carsImg=im;return true;
@@ -1920,14 +1920,24 @@ const MestoKresba = (() => {
     c.drawImage(animalsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
     c.restore();
   }
+  const LEGACY_CAR_VIEW={front:"a0",diag_se:"a2",side:"a4",diag_ne:"a6",back:"a8"};
   function drawCar(c,car,active){
     if(!carsImg || !carsMeta || !car)return;
     const sp=carsMeta.cars?.[car.id];
-    const rect=sp?.[car.view] || sp?.diag_se;
+    const viewKey=LEGACY_CAR_VIEW[car.view] || car.view || "a2";
+    const wf=((car.wheelFrame||0)%3+3)%3;
+    const rect=sp?.frames ? (sp.frames[wf]?.[viewKey] || sp.frames[0]?.a2) : (sp?.[car.view] || sp?.diag_se);
     if(!rect)return;
     const [sx,sy,sw,sh,fcx,fy]=rect;
     const baseScale=carsMeta.atlas?.scale || 2;
     const sc=MestoChodza.scaleAt(car.y)*(4/baseScale);
+    const ang=(typeof car.heading==="number")?car.heading:Math.atan2(car.dx||0,car.dy||0);
+    const fx=Math.sin(ang), fyDir=Math.cos(ang);
+    const rxDir=-fyDir, ryDir=fx; // car's starboard (right) unit vector
+    const hl=(sp?.hl || sw*0.44)*sc;
+    const hw=(sp?.hw || sw*0.24)*sc;
+    const lampH=(sp?.lampH || sh*0.22)*sc;
+    const pScale=0.54;
     c.save();
     if(active.facades){
       const extent=Math.max(fcx,sw-fcx,32)*sc+4;
@@ -1935,37 +1945,85 @@ const MestoKresba = (() => {
       clipBehindRoofs(c,active,car.x,car.y,extent,fy*sc+4,below);
     }
     c.translate(car.x,car.y);
-    // Zero-allocation soft contact shadow
-    const rx=Math.max(5,sw*sc*0.44), ry=Math.max(2.5,sh*sc*0.24);
-    c.fillStyle=active.night?"rgba(16,14,26,.34)":"rgba(48,32,18,.28)";
-    c.beginPath();c.ellipse(0,1.5,rx,ry,0,0,Math.PI*2);c.fill();
-    // Soft warm headlight cones at night (zero gradient allocation!)
-    if(active.night && (car.dx || car.dy)){
-      const hx=car.dx*rx*0.72, hy=car.dy*ry*0.9;
-      const px=-car.dy, py=car.dx;
+    // Heading-aligned perspective contact shadow directly under tires (zero allocations!)
+    c.save();
+    c.transform(fx,fyDir*pScale,rxDir,ryDir*pScale,0,1.2);
+    c.fillStyle=active.night?"rgba(14,12,24,.38)":"rgba(44,30,16,.28)";
+    c.beginPath();
+    c.ellipse(0,0,hl*1.04,hw*1.16,0,0,Math.PI*2);
+    c.fill();
+    c.restore();
+    // Twin warm LED headlight cones at night (drawn beneath sprite, zero gradient allocation!)
+    if(active.night && (fx || fyDir)){
       c.save();
       c.globalCompositeOperation="screen";
-      c.fillStyle="rgba(255,232,150,.22)";
-      c.beginPath();
-      c.moveTo(hx-px*2.6,hy-py*2.6);
-      c.lineTo(hx+px*2.6,hy+py*2.6);
-      c.lineTo(hx+car.dx*34+px*10,hy+car.dy*24+py*10);
-      c.lineTo(hx+car.dx*34-px*10,hy+car.dy*24-py*10);
-      c.closePath();
-      c.fill();
+      for(let s=-1;s<=1;s+=2){
+        const across=s*hw*0.58;
+        const bx=fx*hl*0.86+rxDir*across;
+        const by=(fyDir*hl*0.86+ryDir*across)*pScale-lampH*0.35;
+        const tx=bx+fx*30, ty=by+fyDir*21;
+        c.fillStyle="rgba(255,238,175,.16)";
+        c.beginPath();
+        c.moveTo(bx-rxDir*1.1,by-ryDir*0.6);
+        c.lineTo(bx+rxDir*1.1,by+ryDir*0.6);
+        c.lineTo(tx+rxDir*6.8,ty+ryDir*4.0);
+        c.lineTo(tx-rxDir*6.8,ty-ryDir*4.0);
+        c.closePath();
+        c.fill();
+        c.fillStyle="rgba(255,248,215,.13)";
+        c.beginPath();
+        c.moveTo(bx-rxDir*0.7,by-ryDir*0.4);
+        c.lineTo(bx+rxDir*0.7,by+ryDir*0.4);
+        c.lineTo(tx+rxDir*3.2-fx*6,ty+ryDir*1.9-fyDir*4);
+        c.lineTo(tx-rxDir*3.2-fx*6,ty-ryDir*1.9-fyDir*4);
+        c.closePath();
+        c.fill();
+      }
       c.restore();
     }
     c.translate(0,car.bob||0);
+    // Subtle damped braking/acceleration pitch & cornering roll tilt
+    const tilt=(car.pitch||0)*fx+(car.roll||0)*fyDir;
     c.save();
+    if(tilt>0.0005 || tilt<-0.0005)c.rotate(tilt);
     c.scale((car.flip?-1:1)*sc,sc);
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality="medium";
     c.drawImage(carsImg,sx,sy,sw,sh,-fcx,-fy,sw,sh);
     c.restore();
-    // Subtle warm taillight / brake glow when yielding or at night
-    if((active.night || car.yielding) && (car.dx || car.dy)){
-      const bx=-car.dx*rx*0.62, by=-car.dy*ry*0.7-2.2;
-      c.fillStyle=car.yielding?"rgba(255,72,56,.78)":"rgba(255,86,66,.46)";
-      c.beginPath();c.arc(bx,by,car.yielding?1.7:1.2,0,Math.PI*2);c.fill();
+    // Helper to project a 3D car-local lamp corner (along, across, height) into screen offset
+    const lampX=(al,ac)=>fx*al+rxDir*ac;
+    const lampY=(al,ac,h)=>(fyDir*al+ryDir*ac)*pScale-h;
+    // Twin front crisp warm-white LED dots at night
+    if(active.night && fyDir>-0.65){
+      c.fillStyle="rgba(255,250,224,.88)";
+      for(let s=-1;s<=1;s+=2){
+        c.beginPath();
+        c.arc(lampX(hl*0.92,s*hw*0.58),lampY(hl*0.92,s*hw*0.58,lampH),1.15,0,Math.PI*2);
+        c.fill();
+      }
+    }
+    // Twin rear red LED brake / tail lights (bright when yielding, subtle at night)
+    if((active.night || car.yielding) && fyDir<0.65){
+      c.fillStyle=car.yielding?"rgba(255,64,48,.88)":"rgba(255,82,64,.48)";
+      const r=car.yielding?1.35:1.0;
+      for(let s=-1;s<=1;s+=2){
+        c.beginPath();
+        c.arc(lampX(-hl*0.90,s*hw*0.60),lampY(-hl*0.90,s*hw*0.60,lampH*1.04),r,0,Math.PI*2);
+        c.fill();
+      }
+    }
+    // Pre-junction blinking amber turn signal on active turning side
+    if(car.blinker && car.blinkOn){
+      const side=car.blinker>0?1:-1;
+      const drawBlink=(al,ac,h)=>{
+        const px=lampX(al,ac), py=lampY(al,ac,h);
+        c.fillStyle="rgba(255,180,32,.36)";
+        c.beginPath();c.arc(px,py,2.6,0,Math.PI*2);c.fill();
+        c.fillStyle="#ffae1a";
+        c.beginPath();c.arc(px,py,1.15,0,Math.PI*2);c.fill();
+      };
+      if(fyDir>-0.75)drawBlink(hl*0.92,side*hw*0.72,lampH*0.96);
+      if(fyDir<0.75)drawBlink(-hl*0.88,side*hw*0.72,lampH*1.02);
     }
     // Brief playful tap-to-turn horn ripple when player flips a car
     if(car.nudge>0){

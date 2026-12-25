@@ -38,6 +38,8 @@ const MestoAuta = (() => {
   const PED_AHEAD = 54;
   const PED_LATERAL = 24;
   const PED_NEAR = 32;
+  const TURN_RATE = 5.4; // rad/s (~0.29 s for 90°, ~0.58 s for 180°)
+  const BLINK_DIST = 58;
 
   function makeRng(seed) {
     let s = (seed >>> 0) || 0x5a03ca75;
@@ -49,11 +51,16 @@ const MestoAuta = (() => {
     };
   }
 
-  function viewForHeading(dx, dy) {
-    const ax = Math.abs(dx), ay = Math.abs(dy);
-    if (ay > ax * 1.45) return { view: dy > 0 ? "front" : "back", flip: false };
-    if (dy >= -0.25 * ax) return { view: "diag_se", flip: dx < 0 };
-    return { view: "diag_ne", flip: dx < 0 };
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function viewForAngle(ang) {
+    const a = wrapAngle(ang);
+    const sector = Math.min(8, Math.max(0, Math.round(Math.abs(a) / (Math.PI / 8))));
+    return { view: "a" + sector, flip: sector > 0 && sector < 8 && a < 0 };
   }
 
   function sampleCurve(pts, stepsPerSeg = 14) {
@@ -270,6 +277,8 @@ const MestoAuta = (() => {
       car.stuckTime = 0;
       car.yielding = false;
       car.escapeGrace = 0.95;
+      car.plannedNext = null;
+      car.blinker = 0;
       car.turns = (car.turns || 0) + 1;
 
       // If sitting right at a multi-arm junction, prefer escaping down an open alternative arm
@@ -363,6 +372,13 @@ const MestoAuta = (() => {
           y: chosen.p.y,
           dx: chosen.p.dx,
           dy: chosen.p.dy,
+          heading: Math.atan2(chosen.p.dx, chosen.p.dy),
+          wheelDist: rand() * 12.6,
+          pitch: 0,
+          roll: 0,
+          plannedNext: null,
+          blinker: 0,
+          blinkPhase: rand() * Math.PI * 2,
           yielding: false,
           bobPhase: rand() * Math.PI * 2,
           lockedNode: null,
@@ -380,6 +396,12 @@ const MestoAuta = (() => {
       for (const c of cars) {
         c.curSpeed = 0;
         c.yielding = false;
+        c.heading = Math.atan2(c.dx, c.dy);
+        c.pitch = 0;
+        c.roll = 0;
+        c.blinker = 0;
+        c.blinkPhase = 0;
+        c.plannedNext = null;
         c.bobPhase = 0;
         c.stuckTime = 0;
         c.escapeGrace = 0;
@@ -456,8 +478,30 @@ const MestoAuta = (() => {
       if (!best) return null;
       reverseCar(best, false);
       best.nudge = reducedMotion ? 0 : 0.45;
-      if (reducedMotion) best.curSpeed = 0;
+      if (reducedMotion) {
+        best.curSpeed = 0;
+        best.heading = Math.atan2(best.dx, best.dy);
+      }
       return { idx: best.idx, id: best.id, x: best.x, y: best.y, dx: best.dx, dy: best.dy, turns: best.turns };
+    }
+
+    function updateKinematics(c, prevSpeed, prevHeading, stepDt) {
+      const targetHeading = Math.atan2(c.dx, c.dy);
+      const diff = wrapAngle(targetHeading - c.heading);
+      const maxTurn = TURN_RATE * stepDt;
+      c.heading = wrapAngle(c.heading + Math.max(-maxTurn, Math.min(maxTurn, diff)));
+      const accel = (c.curSpeed - prevSpeed) / stepDt;
+      const turnRate = wrapAngle(c.heading - prevHeading) / stepDt;
+      const targetPitch = Math.max(-0.026, Math.min(0.026, -accel * 0.00016));
+      const targetRoll = Math.max(-0.024, Math.min(0.024, turnRate * 0.006));
+      const damp = Math.min(1, stepDt * 10);
+      c.pitch += (targetPitch - c.pitch) * damp;
+      c.roll += (targetRoll - c.roll) * damp;
+    }
+
+    function edgeStartTangent(opt) {
+      const p0 = posOf({ edge: opt.edge, dir: opt.dir, s: Math.min(14, opt.edge.curve.len * 0.35) });
+      return { dx: p0.dx, dy: p0.dy };
     }
 
     function advance(dt, night = isNight, pedestrians = null) {
@@ -476,7 +520,30 @@ const MestoAuta = (() => {
       }
 
       for (const c of cars) {
+        const prevSpeed = c.curSpeed;
+        const prevHeading = c.heading;
+        c.blinkPhase = (c.blinkPhase + stepDt * 7.8) % (Math.PI * 2);
+
         const destNode = targetNode(c);
+        const distToDest = c.edge.curve.len - c.s;
+        if (distToDest <= BLINK_DIST && destNode.edges.length >= 2) {
+          if (!c.plannedNext || c.plannedNext.node !== destNode) {
+            const opt = pickNextEdge(c, destNode);
+            c.plannedNext = opt ? { node: destNode, opt } : null;
+          }
+          if (c.plannedNext && c.plannedNext.opt) {
+            const nt = edgeStartTangent(c.plannedNext.opt);
+            const dot = c.dx * nt.dx + c.dy * nt.dy;
+            const cross = c.dx * nt.dy - c.dy * nt.dx;
+            c.blinker = dot < 0.88 ? (cross >= 0 ? 1 : -1) : 0;
+          } else {
+            c.blinker = 0;
+          }
+        } else if (distToDest > BLINK_DIST + 12) {
+          c.plannedNext = null;
+          c.blinker = 0;
+        }
+
         const targetSpd = c.maxSpeed * (isNight ? 0.85 : 1.0);
         const pedBlocked = pedestrianBlocking(c, pedestrians);
 
@@ -488,6 +555,7 @@ const MestoAuta = (() => {
         if (pedBlocked) {
           c.yielding = true;
           c.curSpeed = Math.max(0, c.curSpeed - 180 * stepDt);
+          updateKinematics(c, prevSpeed, prevHeading, stepDt);
           continue;
         }
 
@@ -500,6 +568,7 @@ const MestoAuta = (() => {
           if (c.stuckTime >= breakAfter) {
             reverseCar(c, true);
           }
+          updateKinematics(c, prevSpeed, prevHeading, stepDt);
           continue;
         }
 
@@ -507,10 +576,12 @@ const MestoAuta = (() => {
         c.stuckTime = Math.max(0, c.stuckTime - stepDt * 2.5);
         c.curSpeed = Math.min(targetSpd, c.curSpeed + 85 * stepDt);
         const move = c.curSpeed * stepDt;
-        if (move <= 1e-4) continue;
+        if (move <= 1e-4) {
+          updateKinematics(c, prevSpeed, prevHeading, stepDt);
+          continue;
+        }
 
         // Claim junction lock once entering its reservation circle
-        const distToDest = c.edge.curve.len - c.s;
         if (c.escapeGrace <= 0 && destNode.edges.length >= 2 && distToDest - move < JUNCTION_RADIUS) {
           if (!cars.some(o => o !== c && o.lockedNode === destNode)) {
             c.lockedNode = destNode;
@@ -520,14 +591,20 @@ const MestoAuta = (() => {
             c.stuckTime += stepDt;
             const breakAfter = 1.6 + (c.idx % 4) * 0.45;
             if (c.stuckTime >= breakAfter) reverseCar(c, true);
+            updateKinematics(c, prevSpeed, prevHeading, stepDt);
             continue;
           }
         }
 
         let nextS = c.s + move;
+        c.wheelDist += move;
         if (nextS >= c.edge.curve.len) {
           const overshoot = nextS - c.edge.curve.len;
-          const nextChoice = pickNextEdge(c, destNode);
+          const planned = c.plannedNext && c.plannedNext.node === destNode ? c.plannedNext.opt : null;
+          const validPlanned = planned && destNode.edges.some(o => o.edge === planned.edge && o.dir === planned.dir);
+          const nextChoice = validPlanned ? planned : pickNextEdge(c, destNode);
+          c.plannedNext = null;
+          c.blinker = 0;
           if (!nextChoice) {
             c.s = Math.max(0, c.edge.curve.len - 2);
             c.curSpeed = 0;
@@ -549,12 +626,13 @@ const MestoAuta = (() => {
         c.dx = p.dx;
         c.dy = p.dy;
         c.bobPhase = (c.bobPhase + stepDt * 18) % (Math.PI * 2);
+        updateKinematics(c, prevSpeed, prevHeading, stepDt);
       }
     }
 
     function poses() {
       return cars.map(c => {
-        const { view, flip } = viewForHeading(c.dx, c.dy);
+        const { view, flip } = viewForAngle(c.heading);
         const nudgeHop = c.nudge > 0 ? Math.sin((c.nudge / 0.45) * Math.PI) * 3.2 : 0;
         return {
           idx: c.idx,
@@ -564,15 +642,21 @@ const MestoAuta = (() => {
           y: c.y,
           dx: c.dx,
           dy: c.dy,
+          heading: c.heading,
           view,
           flip,
+          wheelFrame: Math.floor(c.wheelDist / 4.2) % 3,
+          pitch: Math.round(c.pitch * 1000) / 1000,
+          roll: Math.round(c.roll * 1000) / 1000,
+          blinker: c.blinker,
+          blinkOn: c.blinker !== 0 && Math.sin(c.blinkPhase) > 0,
           speed: c.curSpeed,
           moving: c.curSpeed > 1.5,
           yielding: c.yielding,
           stuckTime: Math.round(c.stuckTime * 100) / 100,
           nudge: c.nudge > 0 ? Math.round((c.nudge / 0.45) * 100) / 100 : 0,
           turns: c.turns || 0,
-          bob: (c.curSpeed > 1.5 ? Math.sin(c.bobPhase) * 0.45 : 0) - nudgeHop,
+          bob: (c.curSpeed > 1.5 ? Math.sin(c.bobPhase) * 0.28 : 0) - nudgeHop,
         };
       });
     }

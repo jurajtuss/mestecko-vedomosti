@@ -83,7 +83,7 @@ def run_browser(browser, name, base):
     assert len(poses0) == 4, poses0
     assert {c['id'] for c in poses0} == {'kabrio', 'hatch', 'bus', 'dodavka'}, poses0
     atlas_item = next((i for i in m0['currentBreakdown'] if i['name'] == 'atlas:auta-2k'), None)
-    assert atlas_item and atlas_item['mib'] < 0.55, m0['currentBreakdown']
+    assert atlas_item and atlas_item['mib'] < 6.5, m0['currentBreakdown']
 
     samples = []
     min_pair_dist = 9999.0
