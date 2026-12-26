@@ -867,8 +867,16 @@ function prepareParent({read,update,restore,install,profiles}) {
     privacy.className="rodic-poznamka";
     dialog.append(privacy);
     if(typeof MestoMotivacia!=="undefined"){
+      const aboutUrls={
+        sk:"https://www.projektz.sk/mestecko/",
+        en:"https://www.projektz.sk/en/mestecko/",
+        de:"https://www.projektz.sk/de/mestecko/",
+        ru:"https://www.projektz.sk/ru/mestecko/",
+        "zh-Hans":"https://www.projektz.sk/zh-cn/mestecko/",
+      };
       const aboutLink=element("a",MestoMotivacia.textFor(lang()).aboutLink);
-      aboutLink.href="../o-hre.html";aboutLink.target="_blank";aboutLink.rel="noopener noreferrer";
+      aboutLink.href=aboutUrls[lang()]||"https://www.projektz.sk/en/mestecko/";
+      aboutLink.target="_blank";aboutLink.rel="noopener noreferrer";
       aboutLink.className="rodic-o-hre-odkaz";
       dialog.append(aboutLink);
     }
