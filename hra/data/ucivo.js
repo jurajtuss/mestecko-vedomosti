@@ -59,29 +59,29 @@ const EXTRA_HINTS = {
 };
 
 const MestoUcivo = (() => {
-  const atlas=typeof MestoPrirodovedaBank==="undefined"?null:MestoPrirodovedaBank;
-  const physicsIntro=typeof MestoFyzikaPripravaBank==="undefined"?null:MestoFyzikaPripravaBank;
-  const chemistryIntro=typeof MestoChemiaPripravaBank==="undefined"?null:MestoChemiaPripravaBank;
+  const getAtlas=()=>typeof MestoPrirodovedaBank==="undefined"?null:MestoPrirodovedaBank;
+  const getPhysicsIntro=()=>typeof MestoFyzikaPripravaBank==="undefined"?null:MestoFyzikaPripravaBank;
+  const getChemistryIntro=()=>typeof MestoChemiaPripravaBank==="undefined"?null:MestoChemiaPripravaBank;
   const isExactPhysicsIntroId=id=>typeof id==="string"&&id.startsWith("fyzika-priprava/atlas-v1/");
   const isExactChemistryIntroId=id=>typeof id==="string"&&id.startsWith("chemia-priprava/atlas-v1/");
   const logicAtlas=typeof MestoLogikaBank==="undefined"?null:MestoLogikaBank;
   const isExactScienceId=id=>typeof id==="string"&&id.startsWith("prirodoveda/atlas-v1/");
   const isExactLogicId=id=>typeof id==="string"&&id.startsWith("logika-nove/atlas-v1/");
-  const englishAtlas=typeof MestoAnglictinaBank==="undefined"?null:MestoAnglictinaBank;
+  const getEnglishAtlas=()=>typeof MestoAnglictinaBank==="undefined"?null:MestoAnglictinaBank;
   const isExactEnglishId=id=>typeof id==="string"&&id.startsWith("anglictina-nova/atlas-v1/");
-  const rodnyDeAtlas=typeof MestoRodnyDeBank==="undefined"?null:MestoRodnyDeBank;
+  const getRodnyDe=()=>typeof MestoRodnyDeBank==="undefined"?null:MestoRodnyDeBank;
   const isExactRodnyDeId=id=>typeof id==="string"&&id.startsWith("rodny-de/atlas-v1/");
-  const rodnyRuAtlas=typeof MestoRodnyRuBank==="undefined"?null:MestoRodnyRuBank;
+  const getRodnyRu=()=>typeof MestoRodnyRuBank==="undefined"?null:MestoRodnyRuBank;
   const isExactRodnyRuId=id=>typeof id==="string"&&id.startsWith("rodny-ru/atlas-v1/");
-  const rodnyZhAtlas=typeof MestoRodnyZhBank==="undefined"?null:MestoRodnyZhBank;
+  const getRodnyZh=()=>typeof MestoRodnyZhBank==="undefined"?null:MestoRodnyZhBank;
   const isExactRodnyZhId=id=>typeof id==="string"&&id.startsWith("rodny-zh/atlas-v1/");
-  const rodnyJaAtlas=typeof MestoRodnyJaBank==="undefined"?null:MestoRodnyJaBank;
+  const getRodnyJa=()=>typeof MestoRodnyJaBank==="undefined"?null:MestoRodnyJaBank;
   const isExactRodnyJaId=id=>typeof id==="string"&&id.startsWith("rodny-ja/atlas-v1/");
-  const rodnyHiAtlas=typeof MestoRodnyHiBank==="undefined"?null:MestoRodnyHiBank;
+  const getRodnyHi=()=>typeof MestoRodnyHiBank==="undefined"?null:MestoRodnyHiBank;
   const isExactRodnyHiId=id=>typeof id==="string"&&id.startsWith("rodny-hi/atlas-v1/");
-  const rodnySkAtlas=typeof MestoRodnySkBank==="undefined"?null:MestoRodnySkBank;
+  const getRodnySk=()=>typeof MestoRodnySkBank==="undefined"?null:MestoRodnySkBank;
   const isExactRodnySkId=id=>typeof id==="string"&&id.startsWith("rodny-sk/atlas-v1/");
-  const rodnyEnAtlas=typeof MestoRodnyEnBank==="undefined"?null:MestoRodnyEnBank;
+  const getRodnyEn=()=>typeof MestoRodnyEnBank==="undefined"?null:MestoRodnyEnBank;
   const isExactRodnyEnId=id=>typeof id==="string"&&id.startsWith("rodny-en/atlas-v1/");
   const isExactLocalizedId=id=>isExactPhysicsIntroId(id)||isExactChemistryIntroId(id)||isExactScienceId(id)||isExactLogicId(id)||isExactEnglishId(id)||isExactRodnyDeId(id)||isExactRodnyRuId(id)||isExactRodnyZhId(id)||isExactRodnyJaId(id)||isExactRodnyHiId(id)||isExactRodnySkId(id)||isExactRodnyEnId(id);
   function grade(age) { return Math.max(1, Math.min(9, age - 5)); }
@@ -218,18 +218,18 @@ const MestoUcivo = (() => {
     return {prompt, answers:[answer], options:i%2?[]:[answer,String(+answer+2),String(+answer-1)], why:rule};
   }
   function view(q, lang) {
-    if (isExactScienceId(q.idOtazky)) return atlas?.view(q.idOtazky,lang)??null;
-    if (isExactPhysicsIntroId(q.idOtazky)) return physicsIntro?.view(q.idOtazky,lang)??null;
-    if (isExactChemistryIntroId(q.idOtazky)) return chemistryIntro?.view(q.idOtazky,lang)??null;
+    if (isExactScienceId(q.idOtazky)) return getAtlas()?.view(q.idOtazky,lang)??null;
+    if (isExactPhysicsIntroId(q.idOtazky)) return getPhysicsIntro()?.view(q.idOtazky,lang)??null;
+    if (isExactChemistryIntroId(q.idOtazky)) return getChemistryIntro()?.view(q.idOtazky,lang)??null;
     if (isExactLogicId(q.idOtazky)) return logicAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactEnglishId(q.idOtazky)) return englishAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyDeId(q.idOtazky)) return rodnyDeAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyRuId(q.idOtazky)) return rodnyRuAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyZhId(q.idOtazky)) return rodnyZhAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyJaId(q.idOtazky)) return rodnyJaAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyHiId(q.idOtazky)) return rodnyHiAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnySkId(q.idOtazky)) return rodnySkAtlas?.view(q.idOtazky,lang)??null;
-    if (isExactRodnyEnId(q.idOtazky)) return rodnyEnAtlas?.view(q.idOtazky,lang)??null;
+    if (isExactEnglishId(q.idOtazky)) return getEnglishAtlas()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyDeId(q.idOtazky)) return getRodnyDe()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyRuId(q.idOtazky)) return getRodnyRu()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyZhId(q.idOtazky)) return getRodnyZh()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyJaId(q.idOtazky)) return getRodnyJa()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyHiId(q.idOtazky)) return getRodnyHi()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnySkId(q.idOtazky)) return getRodnySk()?.view(q.idOtazky,lang)??null;
+    if (isExactRodnyEnId(q.idOtazky)) return getRodnyEn()?.view(q.idOtazky,lang)??null;
     if (q.legacy) return q.legacy;
     const native = MestoRodnyJazyk.view(q.idOtazky);
     if (native) return native;
@@ -435,7 +435,7 @@ const MestoUcivo = (() => {
     const group = bucket(subject,target,attained,settings);
     const key = slot(subject)+'/'+group;
     // New rows use the selected UI locale, not the legacy browser-language fallback.
-    const supplement=commonOnly?null:subject==="prirodoveda"?atlas:subject==="logika"?logicAtlas:subject==="anglictina"?englishAtlas:null;
+    const supplement=commonOnly?null:subject==="prirodoveda"?getAtlas():subject==="logika"?logicAtlas:subject==="anglictina"?getEnglishAtlas():null;
     const display=kodRozhrania(settings);
     const extraCode=supplement?.locale(settings)??null;
     const cacheKey = [subject,group,schoolGrade,target,commonOnly,extraCode,settings.jazyk,settings.jazykRozhrania,settings.zvolenyJazyk===true].join('/');

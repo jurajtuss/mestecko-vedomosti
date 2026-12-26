@@ -152,6 +152,7 @@ function prepareParent({read,update,restore,install,profiles}) {
       if(applied){
         if(changes.jazykRozhrania!==initial.jazykRozhrania)MestoPocet.jazyk(changes.jazykRozhrania);
         if(changes.rocnik!==initial.rocnik)MestoPocet.rocnik(changes.rocnik);
+        if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor)MestoBanky.ensureFor(read()).catch(()=>{});
         overview(tr("Nastavenia sú uložené.","Settings saved."));
       }else authentication();
     });
@@ -177,35 +178,41 @@ function prepareParent({read,update,restore,install,profiles}) {
     }
     f.append(save);
   }
-  let placesLoader=null;
-  function loadPlaces(){
-    if(typeof MESTA_KRAJINY!=="undefined" && typeof MESTA_OBCI!=="undefined" && typeof MESTA_PASMA!=="undefined")
-      return Promise.resolve(true);
-    if(placesLoader)return placesLoader;
-    placesLoader=new Promise((resolve,reject)=>{
-      const s=document.createElement("script");
-      s.src="data/miesta.js";
-      s.async=true;
-      s.onload=()=>{
-        if(typeof MESTA_KRAJINY!=="undefined" && typeof MESTA_OBCI!=="undefined")resolve(true);
-        else {placesLoader=null;reject(new Error("missing places"));}
-      };
-      s.onerror=()=>{placesLoader=null;s.remove();reject(new Error("failed places"));};
-      document.head.append(s);
-    });
-    return placesLoader;
+  let placesIndex=null,placesIndexLoader=null;
+  const countryCache=new Map();
+  function loadPlacesIndex(){
+    if(placesIndex)return Promise.resolve(placesIndex);
+    if(placesIndexLoader)return placesIndexLoader;
+    placesIndexLoader=fetch("data/miesta/index.json?v=vlna-b-20261226-1").then(r=>{
+      if(!r.ok)throw new Error("missing places index");
+      return r.json();
+    }).then(data=>{
+      if(!data||!Array.isArray(data.pasma)||!data.krajiny)throw new Error("invalid places index");
+      placesIndex=data;return data;
+    }).catch(err=>{placesIndexLoader=null;throw err;});
+    return placesIndexLoader;
+  }
+  function loadCountryRows(code){
+    if(!code)return Promise.resolve("");
+    if(countryCache.has(code))return countryCache.get(code);
+    const p=fetch("data/miesta/"+encodeURIComponent(code)+".txt?v=vlna-b-20261226-1").then(r=>{
+      if(!r.ok)throw new Error("missing country "+code);
+      return r.text();
+    }).catch(err=>{countryCache.delete(code);throw err;});
+    countryCache.set(code,p);
+    return p;
   }
   function placeSettings(){
     if(!valid(read()))return authentication();
     refresh=placeSettings;
     const heading=tr("Miesto a čas","Place and time");
-    if(typeof MESTA_KRAJINY==="undefined" || typeof MESTA_OBCI==="undefined" || typeof MESTA_PASMA==="undefined"){
+    if(!placesIndex){
       const stamp=epoch;
       start(heading,tr("Po presťahovaní alebo na cestách tu môžete zvoliť nové miesto.","You can choose a new place here if you move or travel."));
       const status=element("p",tr("Načítavam zoznam obcí a miest…","Loading the list of towns and cities…"));
       status.setAttribute("role","status");
       dialog.append(status,button(tr("Späť","Back"),()=>overview()));
-      loadPlaces().then(()=>{
+      loadPlacesIndex().then(()=>{
         if(stamp===epoch && valid(read()) && refresh===placeSettings)placeSettings();
       }).catch(()=>{
         if(stamp===epoch && valid(read()) && refresh===placeSettings){
@@ -229,14 +236,14 @@ function prepareParent({read,update,restore,install,profiles}) {
       tr("Zatiaľ sa používa čas a dátum zariadenia.","Currently using the device's time and date."));
     currentPlace.className="rodic-stav-karta";
     dialog.append(currentPlace);
-    let rows=[],byId=new Map();
+    let rows=[],byId=new Map(),countrySeq=0;
     const [f,apply]=form(dialog,tr("Uložiť miesto","Save place"),async()=>{
       const place=byId.get(results.value);if(!place || !MestoCas.supportedZone(place.zone))return;
       const saved=await change(st=>{st.priebeh.rodic={...parent(st),miesto:place};return true;});
       if(saved)overview(tr("Miesto je uložené","Place saved")+" · "+place.name);
     });
     const language=lang(), column=jazykovyStlpec[language];
-    const countries=Object.entries(MESTA_KRAJINY).map(([code,names])=>
+    const countries=Object.entries(placesIndex.krajiny).map(([code,names])=>
       [code,krajinyRodica[code]?.[column] ?? names[language==="sk"?0:1]]);
     const collator=new Intl.Collator(language);
     countries.sort((a,b)=>collator.compare(a[1],b[1]));
@@ -281,19 +288,36 @@ function prepareParent({read,update,restore,install,profiles}) {
       if (visible.length===1 && q) results.value=visible[0].id;
       selected();
     }
-    function loadCountry(){
+    async function loadCountry(prefill=false){
+      const seq=++countrySeq;
+      const code=country.value;
+      const stamp=epoch;
       rows=[];byId=new Map();
-      const raw=MESTA_OBCI[country.value];
-      if(raw)for(const line of raw.split("\n")){
-        const [id,name,lat,lon,zone,municipality,district,districtPart]=line.split("\t");
-        const place={id,name,country:country.value,lat:Number(lat),lon:Number(lon),zone:MESTA_PASMA[Number(zone)]};
-        byId.set(id,place);rows.push({...place,municipality,district,districtPart,match:fold(name),areaMatch:municipality?.startsWith("Bratislava-") ? fold(municipality) : ""});
+      search.disabled=true;search.value="";
+      results.replaceChildren(new Option(code?tr("Načítavam zoznam obcí a miest…","Loading the list of towns and cities…"):tr("Žiadna zhoda","No match"),""));
+      results.disabled=true;apply.disabled=true;detail.textContent="";
+      if(!code)return;
+      try{
+        const raw=await loadCountryRows(code);
+        if(seq!==countrySeq || stamp!==epoch || !dialog.open || refresh!==placeSettings)return;
+        if(raw)for(const line of raw.split("\n")){
+          if(!line)continue;
+          const [id,name,lat,lon,zone,municipality,district,districtPart]=line.split("\t");
+          const place={id,name,country:code,lat:Number(lat),lon:Number(lon),zone:placesIndex.pasma[Number(zone)]};
+          byId.set(id,place);rows.push({...place,municipality,district,districtPart,match:fold(name),areaMatch:municipality?.startsWith("Bratislava-") ? fold(municipality) : ""});
+        }
+        search.disabled=!raw;
+        if(prefill && previous && previous.country===code){
+          search.value=previous.name;filter();results.value=String(previous.id);selected();
+        }else filter();
+      }catch{
+        if(seq!==countrySeq || stamp!==epoch || !dialog.open || refresh!==placeSettings)return;
+        results.replaceChildren(new Option(tr("Žiadna zhoda","No match"),""));
+        detail.textContent=tr("Zoznam miest sa nepodarilo načítať. Skúste to znova s pripojením na internet.","Could not load the list of places. Please try again with an internet connection.");
       }
-      search.disabled=!raw;search.value="";filter();
     }
-    country.onchange=loadCountry;search.oninput=filter;results.onchange=selected;
-    loadCountry();
-    if(previous && previous.country===country.value){search.value=previous.name;filter();results.value=String(previous.id);selected();}
+    country.onchange=()=>loadCountry(false);search.oninput=filter;results.onchange=selected;
+    loadCountry(true);
     const credits=element("small",tr("Údaje o mestách","City data")+" · ");
     const source=element("a","GeoNames");source.href="https://www.geonames.org/";source.target="_blank";source.rel="noopener noreferrer";
     const license=element("a","CC BY 4.0");license.href="https://creativecommons.org/licenses/by/4.0/";license.target="_blank";license.rel="noopener noreferrer";

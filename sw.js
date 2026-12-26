@@ -7,13 +7,14 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v2";
+const CACHE_NAME = "mestecko-pwa-v3";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
+  "./hra/js/banky-loader.js?v=vlna-b-20261226-1",
 ];
-const MEDIA_EXT = /\.(?:webp|png|jpe?g|svg|mp3|wav|woff2?|json|webmanifest)$/i;
+const MEDIA_EXT = /\.(?:webp|png|jpe?g|svg|mp3|wav|woff2?|json|webmanifest|glb|bin|txt)$/i;
 
 async function putFresh(cache, req, res) {
   await cache.put(req, res);
@@ -51,6 +52,28 @@ self.addEventListener("activate", (event) => {
 function isCacheableResponse(res) {
   return Boolean(res && res.ok && res.type === "basic");
 }
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || data.type !== "PRECACHE_URLS" || !Array.isArray(data.urls)) return;
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const raw of data.urls) {
+        try {
+          if (typeof raw !== "string") continue;
+          const u = new URL(raw, self.location.href);
+          if (u.origin !== self.location.origin) continue;
+          const req = new Request(u.href, { method: "GET" });
+          if (await cache.match(req)) continue;
+          const res = await fetch(req);
+          if (isCacheableResponse(res)) await putFresh(cache, req, res.clone());
+        } catch {
+          /* Best-effort background precache never breaks playback. */
+        }
+      }
+    })
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;

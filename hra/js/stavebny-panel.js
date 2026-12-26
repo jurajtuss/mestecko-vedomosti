@@ -453,7 +453,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     async function next(){
       const state=read();
       if(!valid(state))return;
-      const item=MestoMix.training(state,id);
+      if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor){
+        await MestoBanky.ensureFor(state).catch(()=>{});
+        if(!valid(read()))return;
+      }
+      const item=MestoMix.training(read(),id);
       activeTask=item?.q.task;
       if(!item){host.replaceChildren(node("p",empty));return;}
       const {q,id:token}=item,key=q.task.idOtazky;
@@ -760,7 +764,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     if(panel.mode||!MestoDraha.quote(state))return;
     openQuestions("draha",true);
   }
-  function openQuestions(branch="domy",fromRace=false){
+  async function openQuestions(branch="domy",fromRace=false){
     if(saving)return;
     if(dialog.open)dialog.close();
     const route=MestoMix.route(read(),branch);
@@ -774,6 +778,10 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(fromRace)location.replace("../preteky/index.html?v=vlna4-b2");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
+    if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor){
+      await MestoBanky.ensureFor(read()).catch(()=>{});
+      if(selection!==route)return;
+    }
     saveQuestion(st=>selection===route && MestoStavba.sameRoute(MestoMix.route(st,branch),route)
       && MestoMix.open(st,branch));
   }

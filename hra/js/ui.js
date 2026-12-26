@@ -400,6 +400,7 @@
     }
   }
 
+  let lastBankKey = "";
   function vykreslit(prehlad = { stav, stavUlozenia }) {
     if (stav && prehlad.stav.revizia < stav.revizia && prehlad.stavUlozenia === stavUlozenia) return;
     const zvukBolZapnuty = stav?.nastavenia.zvuk;
@@ -442,6 +443,17 @@
     if (obrazovka === "profily") vykreslitObrazovkuProfilov(kod);
     if (ulozenyVek !== null && stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") {
       MestoProfily.syncActive(stav);
+    }
+    if (ulozenyVek !== null && typeof MestoBanky !== "undefined") {
+      const bankKey = kod + "/" + (stav.nastavenia.rocnik || MestoUcivo.grade(ulozenyVek));
+      if (bankKey !== lastBankKey) {
+        lastBankKey = bankKey;
+        MestoBanky.ensureFor(stav).then(() => {
+          if (navigator.serviceWorker?.controller && typeof MestoBanky.urlsFor === "function") {
+            navigator.serviceWorker.controller.postMessage({ type: "PRECACHE_URLS", urls: MestoBanky.urlsFor(stav) });
+          }
+        }).catch(() => { if (lastBankKey === bankKey) lastBankKey = ""; });
+      }
     }
     aktualizovatHlavickuProfilu(kod);
     prepinac.textContent = zapnuty ? uvod.zvukAno : uvod.zvukNie;
@@ -919,7 +931,17 @@
 /* PWA: register root Service Worker for fullscreen install & offline play. */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+    navigator.serviceWorker.register("../sw.js", { scope: "../" })
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        if (typeof MestoBanky !== "undefined" && typeof MestoBanky.urlsFor === "function" && stav?.nastavenia?.vek != null) {
+          (reg.active || navigator.serviceWorker.controller)?.postMessage({
+            type: "PRECACHE_URLS",
+            urls: MestoBanky.urlsFor(stav),
+          });
+        }
+      })
+      .catch(() => {});
   }, { once: true });
 }
 

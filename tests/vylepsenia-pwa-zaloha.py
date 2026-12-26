@@ -85,30 +85,39 @@ def solve_parent_gate(p):
 def run_browser(browser, name, base):
     print(f'START {name} {browser.version} VYLEPSENIA-3', flush=True)
 
-    # 1. Clean root index.html + Lazy data/miesta.js (-9.69 MiB off cold start)
+    # 1. Clean root index.html + Lazy data/miesta/ + Lazy banks + Lazy data/dom.js
     root_html = (ROOT / 'index.html').read_text(encoding='utf-8')
     assert '<title>Mestečko vedomostí</title>' in root_html and 'K22' not in root_html
 
     sv = o2k['make_save']('full71', [], False)
     sv['nastavenia']['zvuk'] = True
+    sv['nastavenia'].update(jazykRozhrania='sk', jazyk='sk', rocnik=1, vek=6, zvolenyJazyk=True)
     sv['priebeh']['mince'] = 1234
     sv['priebeh']['mesto'] = {'meno': 'Slnečné Mestečko', 'farba': None}
     urls = []
     ctx, p, errs = open_scene(browser, base, sv, track_urls=urls)
 
-    assert not any('miesta.js' in u for u in urls), f'data/miesta.js loaded eagerly! {[u for u in urls if "miesta" in u]}'
-    assert p.evaluate('typeof MESTA_OBCI === "undefined"')
+    for forbidden in ['miesta.js', 'data/miesta/', 'data/dom.js', 'rodny-hi', 'rodny-ru', 'fyzika-priprava-g6', 'chemia-priprava-g6']:
+        bad = [u for u in urls if forbidden in u]
+        assert not bad, f'Unexpected eager request for {forbidden}: {bad}'
+    assert p.evaluate('typeof K16_ART === "undefined" && typeof MESTA_OBCI === "undefined"')
 
-    # Open Pre rodičov -> Miesto a čas -> verify data/miesta.js lazy-loads & works!
+    # Open Pre rodičov -> Miesto a čas -> verify only index.json + SK.txt load (< 400 KiB)
     solve_parent_gate(p)
     p.locator('#rodic-dialog button', has_text='Miesto a čas').click()
     p.wait_for_selector('#miesto-hladanie:not([disabled])', timeout=15000)
-    assert any('miesta.js' in u for u in urls), 'Expected data/miesta.js to lazy-load on demand'
+    assert any('data/miesta/index.json' in u for u in urls), 'Expected index.json to lazy-load'
+    assert any('data/miesta/SK.txt' in u for u in urls), 'Expected SK.txt to lazy-load'
+    assert not any('miesta.js' in u for u in urls), 'Monolithic miesta.js must not load'
+    other_txt = [u for u in urls if 'data/miesta/' in u and u.split('?')[0].endswith('.txt') and 'SK.txt' not in u]
+    assert not other_txt, f'Unexpected other country files loaded: {other_txt}'
+    places_bytes = (ROOT / 'hra/data/miesta/index.json').stat().st_size + (ROOT / 'hra/data/miesta/SK.txt').stat().st_size
+    assert places_bytes < 400 * 1024, f'index.json + SK.txt too large: {places_bytes}'
     p.fill('#miesto-hladanie', 'Bratislava')
     p.wait_for_function("document.querySelectorAll('#miesto-vysledky option').length > 1")
     p.locator('#rodic-dialog button', has_text='Späť').click()
     p.wait_for_selector('#rodic-dialog button:has-text("Záloha mesta")')
-    print(f'  [{name}] Krok 1 PASS: 0 eager miesta.js (-9.69 MiB), lazy load + Bratislava search OK', flush=True)
+    print(f'  [{name}] Krok 1 PASS: 0 eager miesta/dom/foreign banks, SK places={places_bytes/1024:.1f} KiB + Bratislava OK', flush=True)
 
     # 2a. Town backup Export + Corrupt reject + Valid preview & Web-Lock Restore + reload persistence
     p.locator('#rodic-dialog button', has_text='Záloha mesta').click()
@@ -189,27 +198,42 @@ def run_browser(browser, name, base):
         display: manifest.display,
         iconStatuses,
         swStatus: swRes.status,
+        swText: await swRes.text(),
         hasManifestLink: Boolean(document.querySelector('link[rel="manifest"]')),
         hasAppleIcon: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
       };
     }""")
     assert pwa['mStatus'] == 200 and pwa['display'] == 'standalone' and pwa['iconStatuses'] == [200, 200, 200]
     assert pwa['swStatus'] == 200 and pwa['hasManifestLink'] and pwa['hasAppleIcon'], pwa
+    assert 'mestecko-pwa-v3' in pwa['swText'] and 'glb' in pwa['swText'] and 'bin' in pwa['swText'] and 'PRECACHE_URLS' in pwa['swText'], 'sw.js v3 missing glb/bin/PRECACHE_URLS'
+
+    # Lazy data/dom.js check via Môj dom button
+    p.locator('#moj-dom').click()
+    p.wait_for_function("document.body.dataset.pohlad === 'dom' && typeof K16_ART !== 'undefined'", timeout=15000)
+    p.locator('#dom-spat').click()
+    p.wait_for_function("document.body.dataset.pohlad === 'hra'")
 
     if name == 'chromium':
-        # Wait for Service Worker to activate and cache core assets, then go OFFLINE and reload!
+        # Wait for Service Worker to activate and cache core assets + lazy banks, then go OFFLINE and reload!
         p.evaluate("() => navigator.serviceWorker.ready")
         p.reload(wait_until='domcontentloaded')
         p.wait_for_function(READY)
         p.wait_for_function("Boolean(navigator.serviceWorker.controller)")
+        p.wait_for_function("typeof MestoRodnySkBank !== 'undefined' && typeof MestoPrirodovedaBank !== 'undefined'", timeout=15000)
+        p.wait_for_timeout(800)
         ctx.set_offline(True)
         p.reload(wait_until='domcontentloaded')
         p.wait_for_function(READY)
         assert p.evaluate('aktivnyOstrov.snapshot().width === 2720 && readV7().priebeh.mince === 7777')
+        # Open a school goal question while offline and confirm question text renders!
+        p.evaluate("() => document.dispatchEvent(new CustomEvent('mesto:vyber-stavbu', {detail: 'domy'}))")
+        p.wait_for_selector('#stavba-panel[open] #skolska-uloha h3', timeout=15000)
+        p.locator('#otazka-spat').click()
+        p.wait_for_function("!document.getElementById('stavba-panel').open")
         ctx.set_offline(False)
-        print(f'  [{name}] Krok 3 PASS: PWA manifest + 3 icons + SW active + REAL OFFLINE RELOAD rendered 2K town!', flush=True)
+        print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js + REAL OFFLINE RELOAD & QUESTION OK!', flush=True)
     else:
-        print(f'  [{name}] Krok 3 PASS: PWA manifest + 3 PNG icons + sw.js verified (HTTP 200)', flush=True)
+        print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
 
     # 3b. Install button ONLY in Nápoveda (#napoveda) & Pre rodičov (#rodic-dialog) — nowhere on HUD/map
     outside_install = p.evaluate("""() => {

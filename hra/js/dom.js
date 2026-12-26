@@ -291,6 +291,17 @@ function prepareHouse({read,write,goHome}) {
     if(detail.obrazovka!=="dom") {
       if(room){++sceneVersion;cancelAnimationFrame(frame);room=null;key="";images.clear();layers=[];filled=actor=light=homeImage=null;}
     } else {
+      if(typeof K16_ART==="undefined"){
+        caption.textContent=tr("Načítavam izbu…","Loading room…");
+        if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureDom){
+          MestoBanky.ensureDom().then(()=>{
+            if(document.body.dataset.pohlad==="dom")renderHouse({obrazovka:"dom"});
+          }).catch(()=>{
+            if(document.body.dataset.pohlad==="dom")caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");
+          });
+        }
+        return;
+      }
       const entries=K16_ART.miestnosti.filter(r=>r.uroven===h.level);
       if(selected>=entries.length)selected=0;
       const next=entries[selected], changed=room!==next;

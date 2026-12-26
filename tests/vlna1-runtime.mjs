@@ -8,8 +8,17 @@ export function runtime(seed=1234) {
  const ctx=vm.createContext({document:{addEventListener(){}},console,Intl,structuredClone,crypto:globalThis.crypto,TextEncoder,TextDecoder,Date,URL});
  ctx.window=ctx; ctx.navigator=globalThis.navigator;ctx.isSecureContext=true;ctx.MestoCas={boundary:(start,end)=>end,day:d=>d.toISOString().slice(0,10)};
  const run=(s,f)=>vm.runInContext(s,ctx,{filename:f});
- const libs=[...read('hra/index.html').matchAll(/<script defer src="([^"?]+\.js)/g)]
- .map(m=>m[1]).filter(x=>/^(?:otazky|lang\/(?:jazyky|mesto|spolocne-ucivo|oblasti|en_otazky)|data\/(?:dom|dom-config|matematika|veci-l1|vystavba|rodne-jazyky|materinsky|volby-slovnik|dvojice|ucivo|.*-v1(?:-otazky)?)|js\/(?:odpovede|ulozenie|pravidla\/(?:historia|prijem|dom|vystavba|predmety|matematika|prah-predmetov|garaz-upravy|garaz-seria|garaz-obchod-auta)))\.js$/.test(x));
+ const bankLoader=read('hra/js/banky-loader.js');
+ const lazyFiles=[...new Set([...bankLoader.matchAll(/"(data\/[^"?]+\.js)/g)].map(m=>m[1]))];
+ const rawLibs=[...read('hra/index.html').matchAll(/<script defer src="([^"?]+\.js)/g)].map(m=>m[1]);
+ const ucivoIdx=rawLibs.indexOf('data/ucivo.js');
+ const domRuleIdx=rawLibs.indexOf('js/pravidla/dom.js');
+ const questionLazy=lazyFiles.filter(x=>x!=='data/dom.js');
+ const ordered=[...rawLibs];
+ if(ucivoIdx>=0)ordered.splice(ucivoIdx,0,...questionLazy);
+ const domPos=ordered.indexOf('js/pravidla/dom.js');
+ if(domPos>=0&&lazyFiles.includes('data/dom.js'))ordered.splice(domPos,0,'data/dom.js');
+ const libs=ordered.filter(x=>/^(?:otazky|lang\/(?:jazyky|mesto|spolocne-ucivo|oblasti|en_otazky)|data\/(?:dom|dom-config|matematika|veci-l1|vystavba|rodne-jazyky|materinsky|volby-slovnik|dvojice|ucivo|.*-v1(?:-otazky)?)|js\/(?:odpovede|ulozenie|pravidla\/(?:historia|prijem|dom|vystavba|predmety|matematika|prah-predmetov|garaz-upravy|garaz-seria|garaz-obchod-auta)))\.js$/.test(x));
  for (const f of libs)run(read('hra/'+f),f);
  run('Math.random=nahodaSoSemienkom('+seed+')');
  return {ctx,run};

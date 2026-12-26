@@ -1,20 +1,20 @@
 "use strict";
 
 const MestoPredmety = (() => {
-  const atlas=typeof MestoPrirodovedaBank==="undefined"?null:MestoPrirodovedaBank;
-  const physicsIntro=typeof MestoFyzikaPripravaBank==="undefined"?null:MestoFyzikaPripravaBank;
-  const chemistryIntro=typeof MestoChemiaPripravaBank==="undefined"?null:MestoChemiaPripravaBank;
+  const getAtlas=()=>typeof MestoPrirodovedaBank==="undefined"?null:MestoPrirodovedaBank;
+  const getPhysicsIntro=()=>typeof MestoFyzikaPripravaBank==="undefined"?null:MestoFyzikaPripravaBank;
+  const getChemistryIntro=()=>typeof MestoChemiaPripravaBank==="undefined"?null:MestoChemiaPripravaBank;
   const logicAtlas=typeof MestoLogikaBank==="undefined"?null:MestoLogikaBank;
-  const englishAtlas=typeof MestoAnglictinaBank==="undefined"?null:MestoAnglictinaBank;
-  const rodnyDeAtlas=typeof MestoRodnyDeBank==="undefined"?null:MestoRodnyDeBank;
-  const rodnyRuAtlas=typeof MestoRodnyRuBank==="undefined"?null:MestoRodnyRuBank;
-  const rodnyZhAtlas=typeof MestoRodnyZhBank==="undefined"?null:MestoRodnyZhBank;
-  const rodnyJaAtlas=typeof MestoRodnyJaBank==="undefined"?null:MestoRodnyJaBank;
-  const rodnyHiAtlas=typeof MestoRodnyHiBank==="undefined"?null:MestoRodnyHiBank;
-  const rodnySkAtlas=typeof MestoRodnySkBank==="undefined"?null:MestoRodnySkBank;
-  const rodnyEnAtlas=typeof MestoRodnyEnBank==="undefined"?null:MestoRodnyEnBank;
-  function exactBank(id){return MestoUcivo.isExactPhysicsIntroId(id)?physicsIntro:MestoUcivo.isExactChemistryIntroId(id)?chemistryIntro:MestoUcivo.isExactScienceId(id)?atlas:MestoUcivo.isExactLogicId(id)?logicAtlas:
-    MestoUcivo.isExactEnglishId(id)?englishAtlas:MestoUcivo.isExactRodnyDeId(id)?rodnyDeAtlas:MestoUcivo.isExactRodnyRuId(id)?rodnyRuAtlas:MestoUcivo.isExactRodnyZhId(id)?rodnyZhAtlas:MestoUcivo.isExactRodnyJaId(id)?rodnyJaAtlas:MestoUcivo.isExactRodnyHiId(id)?rodnyHiAtlas:MestoUcivo.isExactRodnySkId(id)?rodnySkAtlas:MestoUcivo.isExactRodnyEnId(id)?rodnyEnAtlas:null;}
+  const getEnglishAtlas=()=>typeof MestoAnglictinaBank==="undefined"?null:MestoAnglictinaBank;
+  const getRodnyDe=()=>typeof MestoRodnyDeBank==="undefined"?null:MestoRodnyDeBank;
+  const getRodnyRu=()=>typeof MestoRodnyRuBank==="undefined"?null:MestoRodnyRuBank;
+  const getRodnyZh=()=>typeof MestoRodnyZhBank==="undefined"?null:MestoRodnyZhBank;
+  const getRodnyJa=()=>typeof MestoRodnyJaBank==="undefined"?null:MestoRodnyJaBank;
+  const getRodnyHi=()=>typeof MestoRodnyHiBank==="undefined"?null:MestoRodnyHiBank;
+  const getRodnySk=()=>typeof MestoRodnySkBank==="undefined"?null:MestoRodnySkBank;
+  const getRodnyEn=()=>typeof MestoRodnyEnBank==="undefined"?null:MestoRodnyEnBank;
+  function exactBank(id){return MestoUcivo.isExactPhysicsIntroId(id)?getPhysicsIntro():MestoUcivo.isExactChemistryIntroId(id)?getChemistryIntro():MestoUcivo.isExactScienceId(id)?getAtlas():MestoUcivo.isExactLogicId(id)?logicAtlas:
+    MestoUcivo.isExactEnglishId(id)?getEnglishAtlas():MestoUcivo.isExactRodnyDeId(id)?getRodnyDe():MestoUcivo.isExactRodnyRuId(id)?getRodnyRu():MestoUcivo.isExactRodnyZhId(id)?getRodnyZh():MestoUcivo.isExactRodnyJaId(id)?getRodnyJa():MestoUcivo.isExactRodnyHiId(id)?getRodnyHi():MestoUcivo.isExactRodnySkId(id)?getRodnySk():MestoUcivo.isExactRodnyEnId(id)?getRodnyEn():null;}
   const names = {slovencina:["Slovenčina","English"], anglictina:["Angličtina","English vocabulary"],
     logika:["Logika","Logic"], prirodoveda:["Prírodoveda","Science"], fyzika:["Fyzika","Physics"], chemia:["Chémia","Chemistry"]};
   function offered(lang, grade) {
@@ -37,29 +37,37 @@ const MestoPredmety = (() => {
     const pairs=MestoDvojice.pool(subject,rec.uroven,conf.rocnik,conf).filter(q=>MestoUcivo.proofFor(q,subject,conf));
     const seen=new Set(core.map(q=>q.idOtazky));
     const supplement=subject==="slovencina"?[...rodnyDeTasks(rec.uroven,conf),...rodnyRuTasks(rec.uroven,conf),...rodnyZhTasks(rec.uroven,conf),...rodnyJaTasks(rec.uroven,conf),...rodnyHiTasks(rec.uroven,conf),...rodnySkTasks(rec.uroven,conf),...rodnyEnTasks(rec.uroven,conf)]:[];
+    const physicsIntro=getPhysicsIntro(), chemistryIntro=getChemistryIntro();
     const introduction=subject==="fyzika"?physicsIntro?.tasks(conf.rocnik,rec.uroven,physicsIntro.locale(conf),conf,attained)??[]:subject==="chemia"?chemistryIntro?.tasks(conf.rocnik,rec.uroven,chemistryIntro.locale(conf),conf,attained)??[]:[];
     return [...core,...pairs.filter(q=>!seen.has(q.idOtazky)),...supplement,...introduction];
   }
   function rodnyDeTasks(level,conf){
-    return rodnyDeAtlas?.tasks(conf.rocnik,level,rodnyDeAtlas.locale(conf))??[];
+    const b=getRodnyDe();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnyRuTasks(level,conf){
-    return rodnyRuAtlas?.tasks(conf.rocnik,level,rodnyRuAtlas.locale(conf))??[];
+    const b=getRodnyRu();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnyZhTasks(level,conf){
-    return rodnyZhAtlas?.tasks(conf.rocnik,level,rodnyZhAtlas.locale(conf))??[];
+    const b=getRodnyZh();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnyJaTasks(level,conf){
-    return rodnyJaAtlas?.tasks(conf.rocnik,level,rodnyJaAtlas.locale(conf))??[];
+    const b=getRodnyJa();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnyHiTasks(level,conf){
-    return rodnyHiAtlas?.tasks(conf.rocnik,level,rodnyHiAtlas.locale(conf))??[];
+    const b=getRodnyHi();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnySkTasks(level,conf){
-    return rodnySkAtlas?.tasks(conf.rocnik,level,rodnySkAtlas.locale(conf))??[];
+    const b=getRodnySk();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function rodnyEnTasks(level,conf){
-    return rodnyEnAtlas?.tasks(conf.rocnik,level,rodnyEnAtlas.locale(conf))??[];
+    const b=getRodnyEn();
+    return b?.tasks(conf.rocnik,level,b.locale(conf))??[];
   }
   function available(state,subject) {
     const conf=settings(state);
@@ -80,6 +88,7 @@ const MestoPredmety = (() => {
       // Reuse signed grade-specific, single-answer cards. No new text or keys.
       const extra=regularPool(subject,{uroven:level},conf,attained).filter(q=>{
         if(!MestoUcivo.isExactScienceId(q.idOtazky))return false;
+        const atlas=getAtlas();
         const row=atlas?.view(q.idOtazky,atlas.locale(conf));
         return row?.answers?.length===1 && row.options?.includes(row.answers[0]);
       });
@@ -98,11 +107,13 @@ const MestoPredmety = (() => {
     }
     if(MestoUcivo.isExactPhysicsIntroId(task?.idOtazky)){
       if(subject!=="fyzika"||kind!=="regular")return null;
+      const physicsIntro=getPhysicsIntro();
       const same=physicsIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,physicsIntro.locale(conf),conf);
       return same?{...task,...same}:null;
     }
     if(MestoUcivo.isExactChemistryIntroId(task?.idOtazky)){
       if(subject!=="chemia"||kind!=="regular")return null;
+      const chemistryIntro=getChemistryIntro();
       const same=chemistryIntro?.task(task.idOtazky,conf.rocnik,rec.uroven,chemistryIntro.locale(conf),conf);
       return same?{...task,...same}:null;
     }
@@ -235,7 +246,7 @@ const MestoPredmety = (() => {
     // Explicit entry after a grade change must not leave the old question stuck.
     if(subject==="anglictina" && rec.pending?.kind==="regular" &&
       MestoUcivo.isExactEnglishId(rec.pending.task.idOtazky) &&
-      route.rocnik!==rec.pending.route?.rocnik && englishAtlas?.locale(conf)==="sk")
+      route.rocnik!==rec.pending.route?.rocnik && getEnglishAtlas()?.locale(conf)==="sk")
       rec.pending=null;
     if(subject==="fyzika"&&rec.pending?.kind==="regular"&&MestoUcivo.isExactPhysicsIntroId(rec.pending.task.idOtazky)&&
       !allowedTask(rec.pending.task,subject,rec,conf))rec.pending=null;
@@ -332,9 +343,9 @@ const MestoPredmety = (() => {
   function feedbackFor(rec, subject, lang, displayLang=lang) {
     const f=rec.feedback;
     if(MestoUcivo.isExactPhysicsIntroId(f?.questionId))
-      return subject==="fyzika"&&lang===(displayLang==="sk"?"sk":"en")&&f.lang===displayLang&&physicsIntro?.view(f.questionId,displayLang)?f:null;
+      return subject==="fyzika"&&lang===(displayLang==="sk"?"sk":"en")&&f.lang===displayLang&&getPhysicsIntro()?.view(f.questionId,displayLang)?f:null;
     if(MestoUcivo.isExactChemistryIntroId(f?.questionId))
-      return subject==="chemia"&&lang===(displayLang==="sk"?"sk":"en")&&f.lang===displayLang&&chemistryIntro?.view(f.questionId,displayLang)?f:null;
+      return subject==="chemia"&&lang===(displayLang==="sk"?"sk":"en")&&f.lang===displayLang&&getChemistryIntro()?.view(f.questionId,displayLang)?f:null;
     if(MestoUcivo.isExactRodnyDeId(f?.questionId))
       return subject==="slovencina"&&lang==="en"&&displayLang==="de"&&f.lang==="de"?f:null;
     if(MestoUcivo.isExactRodnyRuId(f?.questionId))

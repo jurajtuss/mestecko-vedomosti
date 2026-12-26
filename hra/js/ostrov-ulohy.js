@@ -370,7 +370,13 @@ const MestoUlohyObyvatelov = (() => {
         return;
       }
 
-      const item = drawQuestion(cur, role);
+      let latest = cur;
+      if (typeof MestoBanky !== "undefined" && MestoBanky.ensureFor) {
+        await MestoBanky.ensureFor(cur).catch(() => {});
+        latest = readState();
+        if (!stillMatches(latest)) return;
+      }
+      const item = drawQuestion(latest, role);
       if (!item) {
         stage = "result";
         const backBtn = el("button", t.back, "stavba-akcia");

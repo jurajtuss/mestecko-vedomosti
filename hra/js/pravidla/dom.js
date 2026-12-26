@@ -2,16 +2,16 @@
 const HouseRules = (() => {
   const pets = ["rybicky", "skrecok", "macka", "psik", "papagaj"];
   const items = new Set(katalogVeciL1.map(item => item.id));
-  const colors = K16_ART.paleta.map(entry => entry[1]);
+  const getArt = () => typeof K16_ART === "undefined" ? null : K16_ART;
   function home(progress) {
     return {level: progress.urovenDomu || progress.mesto?.urovneObjektov?.["06"] || 1, pets: [], activated: false, firstPet: false, bought: {}, paint: {}, ...progress.dom06};
   }
   function collection(progress) {
     return [...new Set(progress.veci || [])].filter(id => items.has(id));
   }
-  function choices(level) { return colors.slice(0, 5 + 3 * level); }
+  function choices(level) { return (getArt()?.paleta || []).map(entry => entry[1]).slice(0, 5 + 3 * level); }
   function roomAt(level, id) {
-    return K16_ART.miestnosti.find(r => r.uroven === level && r.id === id);
+    return getArt()?.miestnosti?.find(r => r.uroven === level && r.id === id);
   }
   function give(progress, outcome, random) {
     const h = home(progress);
