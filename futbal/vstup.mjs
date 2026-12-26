@@ -1,4 +1,4 @@
-import {mountFootball} from './host.mjs?v=balik-kominy-futbal-20261225-1';
+import {mountFootball} from './host.mjs?v=etapa5-futbal-3d-1';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
@@ -153,7 +153,7 @@ async function begin(wantsResume){
      }catch{if(held&&epoch===generation)paintSetup(BANK_ERROR[cfg.locale]);return;}
     }
     setup.hidden=true;play.hidden=false;
-    live=await mountFootball({...launch,night:cfg.night,
+    live=await mountFootball({...launch,night:cfg.night,season:cfg.season,
       soundEnabled:()=>nativeHooks.active()&&nativeHooks.context(JSON.parse(localStorage.getItem(nativeHooks.key)))?.sound===true,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
       onShown,
       onExit:()=>{endLease();if(epoch===generation)tell('close');}},play);
@@ -177,7 +177,8 @@ if(parent!==window){
   try{nativeHooks=parent.MestoFutbalVstup?.nativeAccess(a.token,window);}catch{return;}
   if(!nativeHooks||nativeHooks.key!=='mestecko-vedomosti-stav'||!nativeHooks.active())return;
   window.removeEventListener('message',accept);
-  cfg=Object.freeze({night:a.night,token:a.token,locale:a.locale,grade:a.grade,level:a.level,steps:a.steps,minimum:a.minimum,available:a.available});
+  const season=['jar','leto','jesen','zima'].includes(a.season)?a.season:'leto';
+  cfg=Object.freeze({night:a.night,season,token:a.token,locale:a.locale,grade:a.grade,level:a.level,steps:a.steps,minimum:a.minimum,available:a.available});
   t=PRE[cfg.locale];configure();
  }
  window.addEventListener('message',accept);

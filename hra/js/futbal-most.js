@@ -11,7 +11,9 @@
   const locale=st.nastavenia.jazykRozhrania??st.nastavenia.jazyk,grade=MestoPredmety.settings(st).rocnik;
   if(!locales.has(locale)||nastavenieJazyka(locale).jazyk!==st.nastavenia.jazyk||!Number.isInteger(grade)||grade<1||grade>9
    ||!Number.isInteger(level)||level<1||level>5||!Number.isInteger(steps)||steps<0)return null;
-  return {sound:st.nastavenia.zvuk===true,night:MestoCas.here().night,available:steps>=minimum,steps,minimum,remaining:Math.max(0,minimum-steps),locale,grade,level,
+  const cas=MestoCas.here();
+  const season=(typeof MestoCas.theme==='function'?MestoCas.theme(st.priebeh?.ozdoby,cas.season):null)||'leto';
+  return {sound:st.nastavenia.zvuk===true,night:cas.night,season,available:steps>=minimum,steps,minimum,remaining:Math.max(0,minimum-steps),locale,grade,level,
     questionScope:MestoPrahPredmetov.raceScope(st.nastavenia,st.priebeh)};
  }
  function nativeAccess(token,source){
@@ -45,7 +47,7 @@
   }
   function dispose(){window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});}
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=balik-kominy-futbal-20261225-1',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=etapa5-futbal-3d-1',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

@@ -1,4 +1,4 @@
-import {surroundings} from './okolie.mjs';
+import {surroundings} from './okolie.mjs?v=etapa5-futbal-3d-1';
 import {bindPlayer,grounding,lateralShot} from './pohyb.mjs';
 /* Obrázok zo snapshotu; žiadny herný čas, I/O stavu, DOM rozhranie ani pravidlá zápasu. */
 const SIDES = ['home', 'away'];
@@ -81,7 +81,7 @@ function collectAndDispose(roots,additionalMaterials,markerTexture) {
   for(const t of textures)t.dispose();
 }
 
-export async function createScene({canvas, level, initialView, THREE, GLTFLoader, onError, night=0, onGoal, onEvent}) {
+export async function createScene({canvas, level, initialView, THREE, GLTFLoader, onError, night=0, season='leto', onGoal, onEvent}) {
   let stopped=false, fatal=false, frameId=0, observer;
   let renderer, backdrop, roots=[], ownedMaterials=new Set(), markerTexture, marker;
   let removeWindowResize=()=>{}, removeContext=()=>{};
@@ -135,7 +135,7 @@ export async function createScene({canvas, level, initialView, THREE, GLTFLoader
     const scene=new THREE.Scene();
     scene.add(pitch,stadium,ballRoot);
     roots.push(scene);
-    const world=surroundings(THREE,scene,pitch,stadium,level,night);
+    const world=surroundings(THREE,scene,pitch,stadium,level,night,season);
     const actorsLayer=new THREE.Group(),site=new THREE.Group();
     // The framebuffer contains display-ready pixels. Keep the copy RGBA8 like the
     // drawing buffer and blit it without a second tone or colour conversion.

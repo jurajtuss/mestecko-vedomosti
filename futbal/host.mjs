@@ -263,11 +263,13 @@ export async function mountFootball(input,root=document.getElementById('football
   if(!await checkpoint(state)){fault();return api;}
   if(!active)return api;
   try{
-    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs?v=balik-kominy-futbal-20261225-1'),import('./vendor.js')]);
+    const [{createScene},{THREE,GLTFLoader}]=await Promise.all([import('./scene.mjs?v=etapa5-futbal-3d-1'),import('./vendor.js')]);
     if(!active)return api;
+    const season=['jar','leto','jesen','zima'].includes(input.season)?input.season:'leto';
+    root.dataset.season=season;
     const initialView=core.viewMatch(state);tint(initialView);nodes.pitch.hidden=false;
     const candidate=await createScene({canvas:nodes.pitch,level:input.level,initialView,THREE,GLTFLoader,onError:fault,
-      night:input.night,onEvent:showEvent,onGoal:()=>{if(active&&state)displayScore(state);}});
+      night:input.night,season,onEvent:showEvent,onGoal:()=>{if(active&&state)displayScore(state);}});
     if(!active){candidate?.dispose();return api;}
     if(!candidate||typeof candidate.paint!=='function'||typeof candidate.dispose!=='function')throw new Error('Invalid scene');
     scene=candidate;scene.paint(initialView,[]);if(!active)return api;render(initialView);
