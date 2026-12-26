@@ -676,12 +676,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
             card.append(node("small",mt.trophyNeedCoins.replace("{n}",money(trf.cost-coins))));
           }else{
             const buyBtn=action(mt.trophyBuy.replace("{n}",money(trf.cost)),async()=>{
-              const snap=await commit(st=>{
-                const np=mot.buyTrophy(st,trf.id);
-                if(!np)return false;
-                st.priebeh=np;
-                return true;
-              },true);
+              const snap=await commit(st=>mot.buyTrophy(st,trf.id),true);
               if(snap&&["ulozene","docasne"].includes(snap.vysledok)){
                 document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
               }
