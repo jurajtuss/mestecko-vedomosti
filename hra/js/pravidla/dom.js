@@ -62,6 +62,17 @@ const HouseRules = (() => {
     const half=Number(row.correct % 1===0.5);
     return {answered:row.answered||0,correct:Math.floor(row.correct||0),partial:(row.partial||0)+half};
   }
+  function shiftDay(iso, delta) {
+    const ms = Date.parse(iso + "T00:00:00Z");
+    if (!Number.isFinite(ms)) return iso;
+    return new Date(ms + delta * 86400000).toISOString().slice(0, 10);
+  }
+  function activeDay(subjects) {
+    if (!subjects || typeof subjects !== "object") return false;
+    let total = 0;
+    for (const row of Object.values(subjects)) total += Number(row?.answered || 0);
+    return total >= 1;
+  }
   function record(progress, subject, correct, date, partial=false) {
     const days = progress.dniUcenia || {};
     const current = days[date] || {};
@@ -71,6 +82,39 @@ const HouseRules = (() => {
     const datesThroughToday = Object.keys(updated).filter(day => day <= date).sort();
     for (const expired of datesThroughToday.slice(0, -30)) delete updated[expired];
     progress.dniUcenia = updated;
+    // Track streak separately so streaks above 30 days and best record survive pruning.
+    let runEndingAtDate = 0;
+    let cursor = date;
+    while (activeDay(updated[cursor])) {
+      runEndingAtDate++;
+      cursor = shiftDay(cursor, -1);
+    }
+    let longestInMap = 0, run = 0, prevDay = null;
+    for (const d of Object.keys(updated).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && activeDay(updated[k])).sort()) {
+      if (prevDay && shiftDay(prevDay, 1) === d) run++;
+      else run = 1;
+      if (run > longestInMap) longestInMap = run;
+      prevDay = d;
+    }
+    const prev = progress.dennaSeria && typeof progress.dennaSeria === "object" ? progress.dennaSeria : null;
+    let last = typeof prev?.poslednyDen === "string" ? prev.poslednyDen : null;
+    let cur = Math.max(0, Number(prev?.aktualna || 0));
+    let best = Math.max(0, Number(prev?.najlepsia || 0));
+    if (last && date < last) {
+      best = Math.max(best, cur, longestInMap);
+    } else if (last === date) {
+      cur = Math.max(cur, runEndingAtDate, 1);
+      best = Math.max(best, cur, longestInMap);
+    } else if (last && shiftDay(last, 1) === date) {
+      cur = Math.max(cur + 1, runEndingAtDate);
+      last = date;
+      best = Math.max(best, cur, longestInMap);
+    } else {
+      cur = Math.max(1, runEndingAtDate);
+      last = date;
+      best = Math.max(best, cur, longestInMap);
+    }
+    progress.dennaSeria = { poslednyDen: last, aktualna: cur, najlepsia: best };
   }
   function daysInPeriod(progress,length,today=new Date()) {
     const localDay=MestoCas.day(today,progress.rodic?.miesto || null);

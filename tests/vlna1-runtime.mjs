@@ -14,6 +14,8 @@ export function runtime(seed=1234) {
  const ucivoIdx=rawLibs.indexOf('data/ucivo.js');
  const domRuleIdx=rawLibs.indexOf('js/pravidla/dom.js');
  const questionLazy=lazyFiles.filter(x=>x!=='data/dom.js');
+ const bIdx=questionLazy.indexOf('data/vlna1-b-v1-otazky.js');
+ if(bIdx>0)questionLazy.unshift(...questionLazy.splice(bIdx,1));
  const ordered=[...rawLibs];
  if(ucivoIdx>=0)ordered.splice(ucivoIdx,0,...questionLazy);
  const domPos=ordered.indexOf('js/pravidla/dom.js');

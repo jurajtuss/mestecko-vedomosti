@@ -71,8 +71,11 @@ export async function mountFootball(input,root=document.getElementById('football
     victoryCelebrated=true;fireworks.hidden=false;
     fireworksTimer=w.setTimeout(clearFireworks,1500);
   }
+  const ttsBox=root.querySelector('#prompt-tts');
+  function stopTts(){globalThis.MestoHlas?.stop();}
   function stop(message, returnOnFault=false){
     sound.dispose();
+    stopTts();
     if(!active&&!failedReturn)return;
     active=false;resetClock();clearFireworks();if(raf)w.cancelAnimationFrame(raf);
     doc.removeEventListener('visibilitychange',onVisible);
@@ -154,12 +157,15 @@ export async function mountFootball(input,root=document.getElementById('football
     root.dataset.prompt=shown?'on':'off';nodes.prompt.hidden=!shown;nodes.pause.hidden=!p;
     const key=v.phase+'/'+(p?.id??'');
     if(lastPanel===key)return;
+    stopTts();
     lastPanel=key;nodes.prompt.scrollTop=0;nodes.actions.replaceChildren();nodes.message.hidden=true;nodes.message.textContent='';
+    if(ttsBox){ttsBox.replaceChildren();ttsBox.hidden=true;}
     if(!shown)return;
     const cmd=(type,props={})=>({type,roundId:v.roundId,revision:v.revision,promptId:p?.id,...props});
     const build=p?.kind==='freeKick'&&p.options.some(o=>o.id==='short');
     const title=p?.kind==='freeKick'?(build?words.build:t.freeKick):p?.kind==='substitution'?t.sub:t.penalty;
     let headline=title,hint='',buttons=[];
+    const speechLocale=validLocale?input.locale:(doc.documentElement.lang||'sk');
     if(v.phase==='choice'){
       if(p.kind==='substitution'){
         const fatigue=Math.round(v.fatigue.home[p.outgoing]/10);
@@ -176,9 +182,20 @@ export async function mountFootball(input,root=document.getElementById('football
     }else if(v.phase==='question'){
       headline=p.question.prompt;hint=title;
       buttons=p.question.options.map((label,index)=>button(label,cmd('answer',{index}),{badge:'ABCD'[index]}));
+      if(ttsBox&&globalThis.MestoHlas?.makeButtons){
+        const tb=globalThis.MestoHlas.makeButtons({text:p.question.prompt,options:p.question.options,langCode:speechLocale,uiCode:speechLocale,subject:p.question.subject});
+        ttsBox.replaceChildren(...tb);ttsBox.hidden=!tb.length;
+      }
     }else if(v.phase==='feedback'){
       headline=p.feedback.correct?t.correct:t.incorrect;
-      if(!p.feedback.correct)hint=t.rightAnswer+' '+p.question.options[p.feedback.correctIndex]+'\n'+why[p.question.id];
+      if(!p.feedback.correct){
+        const reason=why[p.question.id]||'';
+        hint=t.rightAnswer+' '+p.question.options[p.feedback.correctIndex]+'\n'+reason;
+        if(ttsBox&&reason&&globalThis.MestoHlas?.makeButtons){
+          const tb=globalThis.MestoHlas.makeButtons({why:reason,langCode:speechLocale,uiCode:speechLocale});
+          ttsBox.replaceChildren(...tb);ttsBox.hidden=!tb.length;
+        }
+      }
       else if(p.kind==='substitution')hint=playerName(p.outgoing)+' → '+playerName(p.choice);
       buttons=[button(t.next,cmd('continue'),{primary:true})];
     }else if(v.phase==='finished'){
@@ -202,6 +219,7 @@ export async function mountFootball(input,root=document.getElementById('football
   }
   async function commit(cmd){
     if(!active||!state||writing||doc.hidden)return false;
+    if(cmd.type!=='advance')stopTts();
     try{
       const update=core.dispatch(state,cmd,feed);
       if(update.reason==='question-unavailable'){fault();return false;}

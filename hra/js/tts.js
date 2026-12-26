@@ -16,13 +16,13 @@ const MestoHlas = (() => {
   });
 
   const LABELS = Object.freeze({
-    sk: ["Prečítať nahlas", "Zastaviť čítanie", "Vypočuť po anglicky"],
-    en: ["Read aloud", "Stop reading", "Listen in English"],
-    de: ["Vorlesen", "Vorlesen stoppen", "Auf Englisch anhören"],
-    ru: ["Прочитать вслух", "Остановить чтение", "Послушать по-английски"],
-    "zh-Hans": ["朗读题目", "停止朗读", "听英语发音"],
-    ja: ["よみあげる", "とめる", "英語をきく"],
-    hi: ["ज़ोर से पढ़ो", "पढ़ना रोको", "अंग्रेज़ी में सुनो"],
+    sk: ["Prečítať nahlas", "Zastaviť čítanie", "Vypočuť po anglicky", "Prečítať možnosti", "Prečítať vysvetlenie"],
+    en: ["Read aloud", "Stop reading", "Listen in English", "Read choices", "Read explanation"],
+    de: ["Vorlesen", "Vorlesen stoppen", "Auf Englisch anhören", "Antworten vorlesen", "Erklärung vorlesen"],
+    ru: ["Прочитать вслух", "Остановить чтение", "Послушать по-английски", "Прочитать варианты", "Прочитать объяснение"],
+    "zh-Hans": ["朗读题目", "停止朗读", "听英语发音", "朗读选项", "朗读解析"],
+    ja: ["よみあげる", "とめる", "英語をきく", "せんたくしをよむ", "せつめいをよむ"],
+    hi: ["ज़ोर से पढ़ो", "पढ़ना रोको", "अंग्रेज़ी में सुनो", "विकल्प पढ़ो", "व्याख्या पढ़ो"],
   });
 
   let activeBtn = null;
@@ -70,6 +70,13 @@ const MestoHlas = (() => {
       }
     }
     return text.replace(/\s+/g, " ").trim();
+  }
+
+  function formatOptions(options) {
+    if (!Array.isArray(options)) return "";
+    const cleaned = options.map(o => String(o ?? "").trim()).filter(Boolean);
+    if (cleaned.length < 2) return "";
+    return cleaned.map((o, i) => (i + 1) + ". " + o).join(". ");
   }
 
   function extractEnglish(text, subject) {
@@ -176,26 +183,53 @@ const MestoHlas = (() => {
     return b;
   }
 
-  function attach(promptEl, text, langCode, uiCode, subject) {
+  function makeButtons({ text, options, why, langCode, uiCode, subject } = {}) {
+    if (!supported()) return [];
+    const ui = uiCode || langCode || "en";
+    const speechLang = langCode || ui;
+    const [listenLabel, , enLabel, choicesLabel, whyLabel] = labelsFor(ui);
+    const btns = [];
+    if (text && String(text).trim()) {
+      btns.push(makeBtn(listenLabel, "🔊", "", (b) => speak(text, speechLang, b, ui)));
+      const enExpr = speechLang !== "en" ? extractEnglish(text, subject) : null;
+      if (enExpr) {
+        btns.push(makeBtn(enLabel + ": " + enExpr, "🇬🇧 🔊", "tts-en", (b) => speak(enExpr, "en", b, ui)));
+      }
+    }
+    const optsText = formatOptions(options);
+    if (optsText) {
+      btns.push(makeBtn(choicesLabel, "💬 🔊", "tts-volby", (b) => speak(optsText, speechLang, b, ui)));
+    }
+    if (why && String(why).trim()) {
+      btns.push(makeBtn(whyLabel, "🔊", "tts-why", (b) => speak(why, speechLang, b, ui)));
+    }
+    return btns;
+  }
+
+  function attach(promptEl, text, langCode, uiCode, subject, options) {
     if (!supported() || !text || !String(text).trim()) return promptEl;
-    const [listenLabel, , enLabel] = labelsFor(uiCode);
+    const btns = makeButtons({ text, options, langCode, uiCode, subject });
+    if (!btns.length) return promptEl;
     const row = document.createElement("div");
     row.className = "otazka-hlava";
     const group = document.createElement("div");
     group.className = "tts-skupina";
-
-    const readBtn = makeBtn(listenLabel, "🔊", "", (b) => speak(text, langCode || uiCode, b, uiCode));
-    group.append(readBtn);
-
-    const enExpr = langCode !== "en" ? extractEnglish(text, subject) : null;
-    if (enExpr) {
-      const enBtn = makeBtn(enLabel + ": " + enExpr, "🇬🇧 🔊", "tts-en", (b) => speak(enExpr, "en", b, uiCode));
-      group.append(enBtn);
-    }
-
+    group.append(...btns);
     row.append(promptEl, group);
     return row;
   }
 
-  return Object.freeze({ supported, cleanText, extractEnglish, speak, stop, attach });
+  function attachExplanation(el, text, langCode, uiCode) {
+    if (!supported() || !text || !String(text).trim()) return el;
+    const ui = uiCode || langCode || "en";
+    const [, , , , whyLabel] = labelsFor(ui);
+    const row = document.createElement("div");
+    row.className = "vysvetlenie-hlava";
+    const btn = makeBtn(whyLabel, "🔊", "tts-why", (b) => speak(text, langCode || ui, b, ui));
+    row.append(el, btn);
+    return row;
+  }
+
+  return Object.freeze({ supported, cleanText, extractEnglish, speak, stop, attach, attachExplanation, makeButtons });
 })();
+if (typeof globalThis !== "undefined") globalThis.MestoHlas = MestoHlas;

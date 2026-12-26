@@ -111,7 +111,16 @@ const textyRodica = {
   "Replace the current town on this device with this backup?": ["Möchten Sie die aktuelle Stadt auf diesem Gerät durch diese Sicherung ersetzen?", "Заменить текущий город на этом устройстве этой копией?", "要用此备份替换当前设备上的小镇吗？", "この端末の現在の町をこのバックアップで置き換えますか？", "क्या इस डिवाइस के वर्तमान शहर को इस बैकअप से बदलें?"],
   "Confirm restore": ["Wiederherstellung bestätigen", "Подтвердить восстановление", "确认恢复", "復元を確定", "पुनर्स्थापना की पुष्टि करें"],
   "Cancel": ["Abbrechen", "Отмена", "取消", "キャンセル", "रद्द करें"],
-  "Town restored from backup.": ["Stadt wurde aus der Sicherung wiederhergestellt.", "Город восстановлен из резервной копии.", "已从备份恢复小镇。", "バックアップから町を復元しました。", "बैकअप से शहर पुनर्स्थापित हो गया।"]
+  "Town restored from backup.": ["Stadt wurde aus der Sicherung wiederhergestellt.", "Город восстановлен из резервной копии.", "已从备份恢复小镇。", "バックアップから町を復元しました。", "बैकअप से शहर पुनर्स्थापित हो गया।"],
+  "Close": ["Schließen", "Закрыть", "关闭", "閉じる", "बंद करें"],
+  "Daily break reminder": ["Tägliche Pausenerinnerung", "Напоминание о перерыве", "每日休息提醒", "1日のきゅうけいリマインダー", "दैनिक ब्रेक रिमाइंडर"],
+  "Download backup of all profiles": ["Backup aller Profile laden", "Скачать копию всех профилей", "下载全部档案备份", "全プロフィールのバックアップ", "सभी प्रोफ़ाइल का बैकअप डाउनलोड करें"],
+  "Family backup downloaded.": ["Familien-Backup wurde heruntergeladen.", "Семейная резервная копия скачана.", "家庭备份已下载。", "家族のバックアップを保存しました。", "परिवार बैकअप डाउनलोड हो गया।"],
+  "For parents": ["Für Eltern", "Для родителей", "家长专区", "保護者の方へ", "माता-पिता के लिए"],
+  "House level": ["Hausstufe", "Уровень дома", "房屋等级", "家のレベル", "घर का स्तर"],
+  "Off": ["Aus", "Выкл.", "关闭", "オフ", "बंद"],
+  "Replace all profiles on this device with this family backup?": ["Alle Profile auf diesem Gerät durch dieses Backup ersetzen?", "Заменить все профили на этом устройстве этой копией?", "要用此家庭备份替换本设备上的所有档案吗？", "この端末の全プロフィールをこのバックアップに置きかえますか？", "क्या इस डिवाइस के सभी प्रोफ़ाइल को इस बैकअप से बदलना है?"],
+  "School grade": ["Klassenstufe", "Класс", "年级", "学年", "कक्षा"]
 };
 
 // Region names from Unicode CLDR, bundled for offline play.

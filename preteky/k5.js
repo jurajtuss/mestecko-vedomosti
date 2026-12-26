@@ -122,8 +122,16 @@
   finally{if(preparing===work)preparing=null;}
  }
  function showQuestion(){
+  globalThis.MestoHlas?.stop();
   const q=K5Race.qFor(r),feedback=r.phase==="feedback",current=K5Race.totals(r).current;
   fill("counter",t("question",{n:r.index+1}));fill("subject",q.subjectLabel);fill("prompt",q.prompt);
+  const ttsEl=$("race-tts");
+  if(ttsEl&&globalThis.MestoHlas?.makeButtons){
+   const btns=feedback
+    ?(!current.yes&&((q.why||restoredWhy[q.id])||"")?globalThis.MestoHlas.makeButtons({why:q.why||restoredWhy[q.id],langCode:r.lang,uiCode:r.lang}):[])
+    :globalThis.MestoHlas.makeButtons({text:q.prompt,options:q.options,langCode:r.lang,uiCode:r.lang,subject:q.subject});
+   ttsEl.replaceChildren(...btns);ttsEl.hidden=!btns.length;
+  }
   shown("responses",!feedback);$("responses").classList.toggle("long",q.options.some(v=>v.length>24));
   $("responses").replaceChildren(...(feedback?[]:q.options).map((o,n)=>{
    const b=el("button",o);b.type="button";b.disabled=feedback||!gfx;
@@ -303,6 +311,7 @@
  async function act(action,value=null){
   if(busy)return;
   if(!gfx&&action!=="end")return;
+  globalThis.MestoHlas?.stop();
   busy=true;gateTrack();
   if(action==="drive"&&r?.index===9)gfx?.enableSound?.();
   if(action==="new"){$("start").disabled=true;$("start").setAttribute("aria-busy","true");}
@@ -324,6 +333,7 @@
    if(!bad&&!r)$("start").disabled=!gfx;
   }
  }
+ window.addEventListener("pagehide",()=>globalThis.MestoHlas?.stop());
  $("start").onclick=()=>act("new");$("nitro-now").onclick=()=>act("drive",true);$("nitro-save").onclick=()=>act("drive",false);
  $("drive").onclick=()=>act("drive",false);$("next").onclick=()=>act("next");$("again").onclick=()=>act("end");
  $("clear").onclick=()=>{if(confirm(t("quit")))act("end");};

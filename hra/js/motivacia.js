@@ -265,7 +265,7 @@ const MestoMotivacia = (() => {
     }),
   ]);
 
-  const MILESTONES = [3, 7, 14, 30];
+  const MILESTONES = [3, 7, 14, 30, 60, 100];
   const BREAK_KEY = "mestecko-cas-dnes";
   const REQUIRED_BUILDINGS = 37;
 
@@ -316,7 +316,7 @@ const MestoMotivacia = (() => {
 
   function streak(priebeh, today = todayStr(priebeh)) {
     const active = activeDaysSet(priebeh);
-    const doneToday = active.has(today);
+    let doneToday = active.has(today);
     let current = 0;
     let cursor = doneToday ? today : shiftDay(today, -1);
     while (active.has(cursor)) {
@@ -334,7 +334,17 @@ const MestoMotivacia = (() => {
       prev = d;
     }
 
-    const best = Math.max(Number(priebeh?.dennaSeria?.najlepsia || 0), current, longest);
+    const ds = priebeh?.dennaSeria && typeof priebeh.dennaSeria === "object" ? priebeh.dennaSeria : null;
+    if (ds && typeof ds.poslednyDen === "string" && Number(ds.aktualna) > 0) {
+      if (ds.poslednyDen === today) {
+        doneToday = true;
+        current = Math.max(current, Number(ds.aktualna));
+      } else if (ds.poslednyDen === shiftDay(today, -1)) {
+        current = Math.max(current, Number(ds.aktualna));
+      }
+    }
+
+    const best = Math.max(Number(ds?.najlepsia || 0), current, longest);
     const nextGoal = MILESTONES.find(m => m > current) ?? null;
     return { current, best, doneToday, nextGoal };
   }
@@ -459,9 +469,20 @@ const MestoMotivacia = (() => {
   let breakTimer = null;
   let breakShown = false;
 
-  function readBreakRecord(day) {
+  function breakStorageKey() {
     try {
-      const raw = localStorage.getItem(BREAK_KEY);
+      const id = typeof MestoProfily !== "undefined" && typeof MestoProfily.active === "function"
+        ? MestoProfily.active()?.id
+        : null;
+      return id ? BREAK_KEY + ":" + id : BREAK_KEY;
+    } catch {
+      return BREAK_KEY;
+    }
+  }
+
+  function readBreakRecord(day, key = breakStorageKey()) {
+    try {
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.datum === day) {
@@ -477,8 +498,8 @@ const MestoMotivacia = (() => {
     return { datum: day, sekundy: 0, dalsiaPripomienkaMin: null, hotovo: false };
   }
 
-  function writeBreakRecord(rec) {
-    try { localStorage.setItem(BREAK_KEY, JSON.stringify(rec)); } catch { /* ignore */ }
+  function writeBreakRecord(rec, key = breakStorageKey()) {
+    try { localStorage.setItem(key, JSON.stringify(rec)); } catch { /* ignore */ }
   }
 
   function showBreakDialog(minutes, code, onOk, onSnooze) {
@@ -519,11 +540,12 @@ const MestoMotivacia = (() => {
       const st = readState?.();
       const limit = Number(st?.priebeh?.rodic?.casovyLimitMin || 0);
       if (!limit || limit <= 0) return;
+      const storageKey = breakStorageKey();
       const day = todayStr(st.priebeh);
-      const rec = readBreakRecord(day);
+      const rec = readBreakRecord(day, storageKey);
       if (rec.hotovo) return;
       rec.sekundy += 15;
-      writeBreakRecord(rec);
+      writeBreakRecord(rec, storageKey);
       const targetMin = rec.dalsiaPripomienkaMin || limit;
       if (rec.sekundy >= targetMin * 60 && !document.querySelector("dialog[open]")) {
         const code = typeof kodRozhrania === "function" ? kodRozhrania(st.nastavenia) : "sk";
@@ -531,8 +553,8 @@ const MestoMotivacia = (() => {
         showBreakDialog(
           shownMin,
           code,
-          () => { rec.hotovo = true; writeBreakRecord(rec); },
-          () => { rec.dalsiaPripomienkaMin = Math.ceil(rec.sekundy / 60) + 10; writeBreakRecord(rec); }
+          () => { rec.hotovo = true; writeBreakRecord(rec, storageKey); },
+          () => { rec.dalsiaPripomienkaMin = Math.ceil(rec.sekundy / 60) + 10; writeBreakRecord(rec, storageKey); }
         );
       }
     }, 15000);
@@ -549,6 +571,7 @@ const MestoMotivacia = (() => {
     ownedTrophies,
     builtCountFor,
     buyTrophy,
+    breakKey: breakStorageKey,
     startBreakMonitor,
   });
 })();

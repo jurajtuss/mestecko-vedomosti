@@ -434,6 +434,7 @@ export async function open(read, write) {
         submit = button('submit', grade);
       let graded = false;
       const dismiss = () => {
+        globalThis.MestoHlas?.stop();
         pop.close();
         lock(false);
       };
@@ -462,9 +463,13 @@ export async function open(read, write) {
         submit.disabled = !selectedAnswers.size;
       }
       refresh();
+      const promptEl = el('p', 'pt-prompt', q.prompt);
+      const promptNode = globalThis.MestoHlas?.attach
+        ? globalThis.MestoHlas.attach(promptEl, q.prompt, q.sourceLang || item.lang, item.lang, item.subject, q.options)
+        : promptEl;
       modal(
         'dispatch',
-        [el('small', '', t('rule')), el('p', 'pt-prompt', q.prompt), count, answers, feedback],
+        [el('small', '', t('rule')), promptNode, count, answers, feedback],
         [submit, closeQuestion],
         dismiss
       );
@@ -476,6 +481,7 @@ export async function open(read, write) {
       answers.inert = false;
       async function grade() {
         if (graded || submit.disabled) return;
+        globalThis.MestoHlas?.stop();
         const credit = MestoOdpovede.grade(
           q,
           q.kind === 'chyba' ? [...selectedAnswers][0] : [...selectedAnswers]
@@ -512,10 +518,14 @@ export async function open(read, write) {
           await animateLast();
           return;
         }
+        const whyEl = el('p', '', q.why);
+        const whyNode = q.why && globalThis.MestoHlas?.attachExplanation
+          ? globalThis.MestoHlas.attachExplanation(whyEl, q.why, q.sourceLang || item.lang, item.lang)
+          : whyEl;
         feedback.append(
           el('strong', '', t(credit ? 'partial' : 'wrongAnswer')),
           ...MestoOdpovede.solution(q, item.lang).split('\n').map(line => el('p', '', line)),
-          el('p', '', q.why)
+          whyNode
         );
         if (credit === 0.5) MestoOdpovede.practice(feedback, q, item.lang, bank.grade);
         closeQuestion.disabled = false;

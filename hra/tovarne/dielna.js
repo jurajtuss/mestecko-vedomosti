@@ -391,7 +391,9 @@ const FactoryWorkshop = (() => {
       if(!item){status(s,t("questionUnavailable"));return;}
       const group=f.groups;
       const content=node("div","fw-question-body"),footer=node("div","fw-question-footer");
-      s.question.replaceChildren(content,footer);content.append(node("h3","",t("unlock")+" · "+R.recipes[s.id][group+1].map(t).join(" + ")),node("p","fw-prompt",item.q.prompt));
+      const promptEl=node("p","fw-prompt",item.q.prompt);
+      const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(promptEl,item.q.prompt,item.q.sourceLang||item.lang,item.lang,item.subject,item.q.options):promptEl;
+      s.question.replaceChildren(content,footer);content.append(node("h3","",t("unlock")+" · "+R.recipes[s.id][group+1].map(t).join(" + ")),promptNode);
       const selected=new Set(),answers=node("div","fw-answers"),feedback=node("div","fw-feedback"),submit=button("submit",grade,"fw-primary");
       submit.disabled=true;
       const q=item.q;
@@ -406,7 +408,7 @@ const FactoryWorkshop = (() => {
           submit.disabled=!selected.size;tally.textContent=t("answer")+" · "+selected.size+" / "+q.required;
         },"",value);b.dataset.value=q.kind==="chyba"?MestoTypyOtazok.strip(value):value;answers.append(b);
       }
-      const close=button("close",()=>s.question.close());
+      const close=button("close",()=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();s.question.close();});
       content.append(answers,feedback);footer.append(submit,close);s.question.showModal();content.scrollTop=0;
       answers.inert=true;
       if(!await MestoHistoria.observe(item,item.token,mode,item,answers)){
@@ -415,6 +417,7 @@ const FactoryWorkshop = (() => {
       answers.inert=false;
       async function grade(){
         if(submit.disabled)return;submit.disabled=true;answers.inert=true;
+        if(typeof MestoHlas!=="undefined")MestoHlas.stop();
         const credit=MestoOdpovede.grade(q,q.kind==="chyba"?[...selected][0]:[...selected]);
         if(credit==null){submit.disabled=false;answers.inert=false;return;}
         const ok=await change(s,(f,p,latest)=>{
@@ -433,11 +436,13 @@ const FactoryWorkshop = (() => {
           MestoOdpovede.sound(credit);
           const answer=node("p","",MestoOdpovede.solution(q,item.lang));
           answer.style.whiteSpace="pre-line";
-          feedback.append(answer,node("p","",q.why));
+          const whyEl=node("p","",q.why);
+          const whyNode=q.why && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(whyEl,q.why,item.q.sourceLang||item.lang,item.lang):whyEl;
+          feedback.append(answer,whyNode);
         }
         if(ok&&credit===0.5)MestoOdpovede.practice(feedback,q,item.lang,bank.grade);
         close.textContent=t(ok&&credit!==1?"tryAgain":"next");
-        close.onclick=()=>{s.question.close();if(ok&&credit!==1)ask(s);};close.focus({preventScroll:true});feedback.scrollIntoView({block:"nearest"});
+        close.onclick=()=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();s.question.close();if(ok&&credit!==1)ask(s);};close.focus({preventScroll:true});feedback.scrollIntoView({block:"nearest"});
       }
     }catch{if(current===s)status(s,t("questionUnavailable"));}
     finally{s.busy=false;}
@@ -559,6 +564,7 @@ const FactoryWorkshop = (() => {
     const shelf=node("div","fw-shelf");shelf.append(s.actions,s.tools);
     side.append(s.status,s.unlock,shelf,commands);
     s.question=node("dialog","fw-question");s.question.ariaLabel=t("unlock");
+    s.question.addEventListener("close",()=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();});
     const body=node("div","fw-body");body.append(s.area,side);s.guide=guide(s);
     s.guide.querySelector(".fw-guide-goal").after(recipe.cloneNode(true));
     d.append(bar,recipe,body,s.question,s.guide);setupBeltGesture(s);

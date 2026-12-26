@@ -326,6 +326,28 @@ function prepareHouse({read,write,goHome}) {
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
       $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
       $("dom-zoznam").textContent=tr("Veci v izbe","Items in this room");
+      const shelf=$("dom-trofeje");
+      if(shelf){
+        const code=kodRozhrania(read().nastavenia);
+        const mot=typeof MestoMotivacia!=="undefined"?MestoMotivacia:null;
+        const owned=mot?mot.ownedTrophies(p):[];
+        const ownedItems=owned.length?mot.TROFEJE.filter(t=>owned.includes(t.id)):[];
+        if(ownedItems.length){
+          shelf.hidden=false;
+          shelf.setAttribute("aria-label",mot.textFor(code).trophiesTitle);
+          shelf.replaceChildren(...ownedItems.map(trf=>{
+            const label=trf.names[code]||trf.names.en;
+            const b=button(trf.icon,()=>{caption.textContent=trf.icon+" "+label;});
+            b.className="dom-trofej-odznak";
+            b.title=label;
+            b.setAttribute("aria-label",label);
+            return b;
+          }));
+        }else{
+          shelf.hidden=true;
+          shelf.replaceChildren();
+        }
+      }
       scene(MestoCas.here().night);layout(changed);
     }
     if(h.notice && lastNotice!==h.level && !dialog.open && !$("rodic-dialog").open){

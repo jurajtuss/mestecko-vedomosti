@@ -261,6 +261,7 @@ const MestoGarazL1 = (() => {
     };
     dialog.addEventListener("close",()=>{
       if(dialog.open)return;
+      if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       resetQuestionLoad();
       clearTimeout(timer);clearTimeout(gateTimer);painted="";
       if(frame){frame.remove();frame=null;}
@@ -325,10 +326,13 @@ const MestoGarazL1 = (() => {
         const title=document.createElement("h3");
         title.textContent=q.q.catalogueExact===true?q.q.prompt:MestoPrekladUloh.display(q.id,q.q.prompt,q.lang,u.conf.rocnik);
         title.lang=q.q.sourceLang||q.lang;
+        const uiCode=kodRozhrania(u.conf);
+        const optTexts=Array.isArray(q.q.options)?q.q.options.map(v=>q.q.catalogueExact===true?v:MestoPrekladUloh.display(q.id,v,q.lang,u.conf.rocnik)):[];
+        const titleNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(title,title.textContent,title.lang,uiCode,q.subject,optTexts):title;
         const answers=document.createElement("div");
-        ui.task.append(subject,title,answers);
+        ui.task.append(subject,titleNode,answers);
         MestoOdpovede.render(answers,q.q,u.conf.jazyk,q.token,
-          value=>commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),q.token,model),q.lang,u.conf.rocnik);
+          value=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),q.token,model);},q.lang,u.conf.rocnik);
         const hint=answers.querySelector(".vyber-pokyn");
         if(hint&&q.q.required===2)hint.textContent=pairHint[q.lang]||pairHint.sk;
       }
@@ -348,7 +352,8 @@ const MestoGarazL1 = (() => {
       if(fb.partial)MestoOdpovede.practice(ui.message,fb.practice,fb.lang,u.conf.rocnik);
       if(!fb.correct&&fb.why&&fb.why!==sol){
         const reason=document.createElement("span");
-        reason.textContent=fb.why;ui.message.append(reason);
+        reason.textContent=fb.why;
+        ui.message.append(typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(reason,fb.why,fb.lang,kodRozhrania(u.conf)):reason);
       }
     }
     ui.question.hidden=!!q||u.stupen===u.max;

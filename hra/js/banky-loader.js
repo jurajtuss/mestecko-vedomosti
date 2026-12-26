@@ -8,6 +8,8 @@
  */
 const MestoBanky = (() => {
   const MANIFEST = Object.freeze({
+    vlna1_b: ["data/vlna1-b-v1-otazky.js?v=vlna1-m4-20261221"],
+    logika: ["data/logika-v1-otazky.js?v=sk-20261211", "data/logika-a-v1-otazky.js?v=vlna1-go-20261221"],
     rodny_sk: ["data/rodny-sk-v1-otazky.js?v=sk-korektura2-20261211", "data/rodny-sk-v1.js?v=mesto-a364b86d5e43"],
     rodny_en: ["data/rodny-en-v1-otazky.js?v=mesto-d9cc3c96c248", "data/rodny-en-v1.js?v=mesto-9fa3b7eeb865"],
     rodny_de: ["data/rodny-de-v1-otazky.js?v=mesto-3f795e95dc33", "data/rodny-de-v1.js?v=vlna1-m4-20261221"],
@@ -79,6 +81,8 @@ const MestoBanky = (() => {
     const rodnyKey = "rodny_" + code;
     if (Object.hasOwn(MANIFEST, rodnyKey)) keys.push(rodnyKey);
     if (grade !== null) {
+      keys.push("logika");
+      if (code !== "sk" || grade >= 3) keys.push("vlna1_b");
       if (grade <= 4) keys.push("prirodoveda");
       if (code === "sk" && grade >= 3) keys.push("anglictina");
       if (grade >= 5 && grade <= 9) {
@@ -105,10 +109,15 @@ const MestoBanky = (() => {
     return p;
   }
 
-  function ensureFor(state) {
+  async function ensureFor(state) {
     const keys = groupsFor(state);
-    if (!keys.length) return Promise.resolve(true);
-    return Promise.all(keys.map(ensureGroup)).then(() => true);
+    if (!keys.length) return true;
+    // rodny_*, anglictina, fyzika_*, and chemia_* read VLNA1_B on first verification.
+    if (keys.includes("vlna1_b")) {
+      await ensureGroup("vlna1_b");
+    }
+    await Promise.all(keys.filter((k) => k !== "vlna1_b").map(ensureGroup));
+    return true;
   }
 
   function ensureDom() {

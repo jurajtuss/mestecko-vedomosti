@@ -395,8 +395,9 @@ const MestoUlohyObyvatelov = (() => {
 
       const promptText = display(q.prompt);
       const prompt = el("h3", promptText);
+      const optTexts = Array.isArray(q.options) ? q.options.map(display) : [];
       const promptNode = typeof MestoHlas !== "undefined"
-        ? MestoHlas.attach(prompt, promptText, q.sourceLang || code, code, subject)
+        ? MestoHlas.attach(prompt, promptText, q.sourceLang || code, code, subject, optTexts)
         : prompt;
       const answers = el("div");
       const cancelBtn = el("button", t.later, "stavba-akcia obyvatel-neskor");
@@ -451,12 +452,16 @@ const MestoUlohyObyvatelov = (() => {
         banner.setAttribute("role", "status");
         const sol = el("p", solText, "obyvatel-riesenie");
         sol.style.whiteSpace = "pre-line";
-        const why = el("p", display(q.why), "obyvatel-vysvetlenie");
+        const whyText = display(q.why);
+        const why = el("p", whyText, "obyvatel-vysvetlenie");
+        const whyNode = whyText && typeof MestoHlas !== "undefined"
+          ? MestoHlas.attachExplanation(why, whyText, q.sourceLang || code, code)
+          : why;
         const backBtn = el("button", t.back, "stavba-akcia hlavne");
         backBtn.type = "button";
         backBtn.addEventListener("click", () => box.close());
 
-        host.replaceChildren(banner, sol, why, backBtn);
+        host.replaceChildren(banner, sol, whyNode, backBtn);
         backBtn.focus({ preventScroll: true });
       }, code, conf.rocnik);
 

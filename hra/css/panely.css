@@ -778,3 +778,30 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 .prestava-dialog h3{margin:0 0 8px;color:#17493e;}
 .prestava-dialog p{margin:0 0 16px;line-height:1.45;}
 .prestava-akcie{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;}
+
+/* Fáza 3 · TTS vysvetlenia, majstrovské trofeje v dome 06 a jemné navedenie na začiatku */
+.vysvetlenie-hlava{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:4px;}
+.vysvetlenie-hlava>p,.vysvetlenie-hlava>span{margin:0;flex:1 1 auto;min-width:0;}
+.tts-btn.tts-volby{font-size:.82rem;font-weight:700;}
+.tts-btn.tts-why{min-width:34px;min-height:34px;padding:4px 8px;font-size:.9rem;flex:0 0 auto;}
+.dom-trofeje{position:absolute;top:10px;right:10px;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:rgba(255,248,225,.92);border:1.5px solid #d49f2a;box-shadow:0 4px 14px rgba(17,50,56,.22);}
+.dom-trofeje[hidden]{display:none !important;}
+.dom-trofej-odznak{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1.5px solid #d49f2a;background:linear-gradient(180deg,#fff9df,#f7dc84);font-size:1.3rem;line-height:1;box-shadow:0 2px 5px rgba(102,68,0,.22);cursor:pointer;}
+@keyframes uvitaniePulz{
+  0%,100%{box-shadow:0 0 0 0 rgba(242,196,90,.65);}
+  50%{box-shadow:0 0 0 7px rgba(242,196,90,0);}
+}
+body[data-prvy-dom="stavba"] #uvitanie-zacat,
+#island-subjects .ciel-volby .prvy-ciel{
+  animation:uvitaniePulz 2s ease-in-out infinite;
+  border-color:#d49f2a;
+}
+#island-subjects .prvy-tip{
+  margin:0 auto .18rem;padding:.18rem .68rem;border-radius:999px;
+  background:#fff6d6;border:1px solid #d49f2a;color:#4f3500;
+  font-size:.76rem;font-weight:700;line-height:1.25;text-align:center;max-width:100%;
+}
+@media (prefers-reduced-motion: reduce){
+  body[data-prvy-dom="stavba"] #uvitanie-zacat,
+  #island-subjects .ciel-volby .prvy-ciel{animation:none;}
+}

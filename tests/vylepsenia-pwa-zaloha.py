@@ -205,7 +205,7 @@ def run_browser(browser, name, base):
     }""")
     assert pwa['mStatus'] == 200 and pwa['display'] == 'standalone' and pwa['iconStatuses'] == [200, 200, 200]
     assert pwa['swStatus'] == 200 and pwa['hasManifestLink'] and pwa['hasAppleIcon'], pwa
-    assert 'mestecko-pwa-v3' in pwa['swText'] and 'glb' in pwa['swText'] and 'bin' in pwa['swText'] and 'PRECACHE_URLS' in pwa['swText'], 'sw.js v3 missing glb/bin/PRECACHE_URLS'
+    assert re.search(r'mestecko-pwa-v(?:[4-9]|\d{2,})', pwa['swText']) and 'glb' in pwa['swText'] and 'bin' in pwa['swText'] and 'PRECACHE_URLS' in pwa['swText'], 'sw.js missing v4+/glb/bin/PRECACHE_URLS'
 
     # Lazy data/dom.js check via Môj dom button
     p.locator('.dok [data-akcia="moj-dom"]').click()

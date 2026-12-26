@@ -161,7 +161,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const prompt=node("h3",promptText);
         prompt.id="otazka-text";
         prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
-        task.append(typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,prompt.lang,code,id):prompt);
+        const optTexts=Array.isArray(q.options)?q.options.map(v=>MestoPrekladUloh.display(q.task.idOtazky,v,code,conf.rocnik)):[];
+        task.append(typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,prompt.lang,code,id,optTexts):prompt);
         hint=q.kind==="chyba"?"ukazChybu":q.kind==="poskladaj"?"poskladajVetu":q.kind==="slabiky"?"rozdelSlovo":q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
@@ -185,7 +186,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           if(f.why)hint="oprava";
           const explanation=node("p",f.why);
           explanation.lang=f.lang || code;
-          msg.append(explanation);
+          msg.append(f.why && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(explanation,f.why,explanation.lang,code):explanation);
           if(f.ciastocna && f.lang===code) MestoOdpovede.practice(msg,f.practice,code,conf.rocnik);
           if(f.kind==="regular" && !f.ciastocna) msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
@@ -465,7 +466,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const {q,id:token}=item,key=q.task.idOtazky;
       const display=text=>MestoPrekladUloh.display(key,text,code,conf.rocnik);
       const answers=node("div"),promptText=display(q.prompt),prompt=node("h3",promptText);
-      const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,q.sourceLang||code,code,id):prompt;
+      const optTexts=Array.isArray(q.options)?q.options.map(display):[];
+      const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,q.sourceLang||code,code,id,optTexts):prompt;
       let graded=false;
       host.replaceChildren(promptNode,answers);box.scrollTop=0;
       answers.inert=true;
@@ -480,8 +482,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           (q.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer"))+" · ";
         const result=node("p",prefix+MestoOdpovede.solution({...q,answers:q.answers.map(display)},code));
         result.style.whiteSpace="pre-line";result.setAttribute("role","status");
+        const whyText=display(q.why);
+        const whyEl=node("p",whyText);
+        const whyNode=whyText && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(whyEl,whyText,q.sourceLang||code,code):whyEl;
         const more=action(tr("Ďalšia otázka","Next question"),next);
-        answers.replaceChildren(result,node("p",display(q.why)),more);
+        answers.replaceChildren(result,whyNode,more);
         more.focus({preventScroll:true});
       },code,conf.rocnik);
       if(await MestoHistoria.observe({...q.task,subject:id,prompt:prompt.textContent},token,"trening",null,answers))answers.inert=false;
@@ -888,6 +893,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }).catch(()=>{preview.hidden=true;});
     return preview;
   }
+  const prvyTipText={
+    sk:"👆 Ťukni na prvú stavbu nižšie alebo priamo na ostrov!",
+    en:"👆 Tap your next building below or directly on the island!",
+    de:"👆 Tippe unten auf dein nächstes Gebäude oder direkt auf die Insel!",
+    ru:"👆 Нажми на следующую постройку ниже или прямо на остров!",
+    "zh-Hans":"👆 点击下方建筑或直接点击岛屿开始建造！",
+    ja:"👆 下の建物か島を直接タップしよう！",
+    hi:"👆 नीचे इमारत पर या सीधे द्वीप पर टैप करो!",
+  };
   let stripTab="stavby";
   let stripCollapsed=false;
   function goalStrip(strip,state) {
@@ -902,7 +916,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(PortGame.available())games.push("pristav");
     }
     const nextLock=state.priebeh.prvyDom==null?MestoStavba.dalsieOdomknutie(city):null;
-    const key=JSON.stringify([code,goals,games,nextLock]);
+    const builtTotal=(MestoStavba.view(state.priebeh)?.postaveneObjekty || []).length;
+    const showFirstTip=state.priebeh.prvyDom==null && builtTotal<=1 && !state.priebeh.mix?.order && goals.length>0;
+    const key=JSON.stringify([code,goals,games,nextLock,showFirstTip]);
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
     strip.lang=code;strip.replaceChildren();
@@ -981,11 +997,16 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     if(stavanie){
       buildPanel=node("div",undefined,"pata-panel-stavby");
       buildPanel.dataset.pataPanel="stavby";
+      if(showFirstTip){
+        buildPanel.append(node("p",prvyTipText[code]||prvyTipText.en,"prvy-tip"));
+      }
       const choices=node("div",undefined,"ciel-volby");
+      let firstBtn=true;
       for(const goal of goals){
         const title=goal.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(goal.id,conf);
         const gKey=goal.kluc || goal.id;
         const button=action("",()=>openGoal(gKey));
+        if(showFirstTip && firstBtn){button.classList.add("prvy-ciel");firstBtn=false;}
         button.dataset.ciel=gKey;button.dataset.predmet=goal.predmet;button.dataset.vetva=goal.vetva||"domy";
         const label=node("span",title,"ciel-meno");
         button.append(goalPreview(goal.id),label);
