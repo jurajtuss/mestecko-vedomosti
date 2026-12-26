@@ -13,7 +13,8 @@ const colors = [
   '#496ae1',
   '#95b333',
 ];
-const hulls = ['#156582', '#11815f', '#285bd1', '#b8363e', '#e09414'];
+// ship=0 echoes pristav_s4.webp terracotta-red & cream coastal freighter; 1..4 distinct upgrades
+const hulls = ['#c44b34', '#1b7c74', '#2962b8', '#b3383c', '#1e4b6e'];
 const PI = Math.PI,
   clamp = x => Math.min(1, Math.max(0, x)),
   smooth = x => x * x * (3 - 2 * x);
@@ -56,7 +57,12 @@ function batch(g, solid) {
     g.add(set);
   }
 }
-export function createScene(host, r, ship, active, night) {
+export function createScene(host, r, ship, active, night, season = 'leto') {
+  const sKey = season === 'jar' || season === 'jesen' || season === 'zima' ? season : 'leto';
+  const isWinter = sKey === 'zima',
+    isAutumn = sKey === 'jesen',
+    isSpring = sKey === 'jar';
+  const pickS = (jar, leto, jesen, zima) => (isWinter ? zima : isAutumn ? jesen : isSpring ? jar : leto);
   const { n, turn, blocks, trucks } = r.initial,
     c = (n - 1) / 2,
     a = -1.24,
@@ -68,14 +74,20 @@ export function createScene(host, r, ship, active, night) {
   host.prepend(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
-  const key = new T.DirectionalLight(0xffefd8, 2.1 - night * 0.72);
+  const key = new T.DirectionalLight(
+    pickS(0xfff7e4, 0xffefd8, 0xffdfba, 0xebf3ff),
+    pickS(2.18, 2.14, 2.04, 1.96) - night * (isWinter ? 0.56 : 0.72)
+  );
   key.position.set(-5, 12, 5);
   scene.add(
     key,
     new T.HemisphereLight(
-      new T.Color('#fffbef').lerp(new T.Color('#9ab7fa'), night),
-      0xb3a38b,
-      1.96 - night * 0.3
+      new T.Color(pickS('#f6fff5', '#fffbef', '#fff0d8', '#dfecfc')).lerp(
+        new T.Color('#8aaef5'),
+        night
+      ),
+      pickS(0xb4b898, 0xc8b391, 0xb69874, 0xa4b4c6),
+      (isWinter ? 2.02 : 1.96) - night * 0.3
     )
   );
   const palette = new Map(),
@@ -87,7 +99,9 @@ export function createScene(host, r, ship, active, night) {
   };
   const cube = geometry(new T.BoxGeometry()),
     drum = geometry(new T.CylinderGeometry(0.5, 0.5, 1, 16)),
-    sheet = geometry(new T.PlaneGeometry());
+    sheet = geometry(new T.PlaneGeometry()),
+    cone = geometry(new T.ConeGeometry(0.5, 1, 10)),
+    sphere = geometry(new T.SphereGeometry(0.5, 8, 6));
   function paint(value) {
     if (typeof value === 'object') return value;
     if (!palette.has(value)) palette.set(value, new T.MeshLambertMaterial({ color: value }));
@@ -109,6 +123,8 @@ export function createScene(host, r, ship, active, night) {
   }
   const box = (p, col, ...args) => mesh(p, cube, col, ...args);
   const cyl = (p, col, ...args) => mesh(p, drum, col, ...args);
+  const coneM = (p, col, ...args) => mesh(p, cone, col, ...args);
+  const ball = (p, col, ...args) => mesh(p, sphere, col, ...args);
   function decal(p, mat, x, y, z, w, d, rot = 0) {
     const m = mesh(p, sheet, mat, x, y, z, w, d, 1);
     m.rotation.order = 'YXZ';
@@ -129,41 +145,121 @@ export function createScene(host, r, ship, active, night) {
     }),
   });
   const lamp = flat({ color: night > 0.35 ? 0xffdf7c : 0xfff6d1 });
-  const cream = '#fff5d8',
+  const cream = '#f6e7c6',
+    stone = '#dfcaa3',
+    sandWall = pickS('#a68b67', '#aa845b', '#9b7853', '#8494a4'),
     metal = '#294754',
-    honey = '#ffb722',
-    red = '#e84c35',
+    steel = '#4a7a9b',
+    steelDark = '#365e79',
+    steelLite = '#6797b8',
+    honey = '#efc060',
+    brass = '#e3a53a',
+    red = '#cf4d34',
+    roofCol = isWinter ? '#eef4fa' : pickS('#c95b34', '#c95731', '#ba4e28', '#eef4fa'),
+    roofRib = isWinter ? '#d5e2ee' : pickS('#e27a48', '#e37743', '#d46c35', '#d5e2ee'),
+    snow = '#f0f6fc',
+    foamCol = isWinter ? '#d4e6f2' : '#eefaf8',
+    wood = '#9c6e44',
+    woodLite = '#c49866',
+    woodDark = '#5d3e24',
     tire = '#1b2c39';
   const world = group(scene),
-    water = new T.Color('#28bdc3').lerp(new T.Color('#114268'), night);
+    water = new T.Color(pickS('#29b8be', '#22b1be', '#2b889c', '#3c7192')).lerp(
+      new T.Color(isWinter ? '#0d2e4c' : '#103d62'),
+      night
+    );
   scene.background = water;
-  // Small patches of reflected light on the water. Their positions stay fixed
-  // with reduced motion, just like the gulls and the breakwater.
+  // Seasonal Mediterranean sea surface gradient + sandy cove shoal near piers.
   const seaSurface = flat({
     map: texture(ctx => {
-      const f = ctx.createRadialGradient(64, 64, 26, 64, 64, 68);
-      f.addColorStop(0, night > 0.55 ? '#316e85' : '#65dcd3');
-      f.addColorStop(0.58, night > 0.55 ? '#164969' : '#24bfc7');
-      f.addColorStop(1, night > 0.55 ? '#113555' : '#1085a3');
+      const f = ctx.createRadialGradient(64, 64, 24, 64, 64, 68);
+      f.addColorStop(0, night > 0.55 ? (isWinter ? '#2c5874' : '#316e85') : pickS('#6be1d2', '#64dcd2', '#52abb4', '#709cb8'));
+      f.addColorStop(0.55, night > 0.55 ? (isWinter ? '#143b5c' : '#164969') : pickS('#28c1c3', '#22b8c3', '#2a8b9d', '#437799'));
+      f.addColorStop(1, night > 0.55 ? (isWinter ? '#0d2945' : '#113555') : pickS('#138ea3', '#1082a0', '#1c637a', '#2c5474'));
       ctx.fillStyle = f;
       ctx.fillRect(0, 0, 128, 128);
     }),
   });
-  decal(world, seaSurface, c, -0.49, c - 1.6, 19, 19);
+  decal(world, seaSurface, c, -0.49, c - 1.6, 19.5, 19.5);
+  // Subtle golden sandy shoal & surf foam hugging the quay apron and jetty.
+  const shoal = flat({
+    transparent: true,
+    opacity: isWinter ? 0.35 : 0.48,
+    depthWrite: false,
+    map: texture(ctx => {
+      const f = ctx.createRadialGradient(64, 64, 18, 64, 64, 64);
+      f.addColorStop(0, isWinter ? '#9fc0d4' : '#e6cf98');
+      f.addColorStop(0.45, isWinter ? '#6c9cb6' : '#65d1c4');
+      f.addColorStop(1, '#24bfc700');
+      ctx.fillStyle = f;
+      ctx.fillRect(0, 0, 128, 128);
+    }),
+  });
+  decal(world, shoal, a - 0.85, -0.47, b + 1.15, 4.6, 4.0);
+  decal(world, shoal, b + 0.85, -0.47, b + 1.15, 4.6, 4.0);
+  decal(world, shoal, c, -0.47, -2.55, n + 4.8, 2.8);
   const ripples = group(scene),
     birds = [];
   for (let i = 1; i <= 240; i++) {
     const x = ((i * 17.53) % 24) - 10,
       z = ((i * 12.69) % 21) - 10;
-    box(ripples, i % 3 ? '#75e4dd' : '#2daeb9', x, -0.4, z, 0.15 + (i % 7) * 0.067, 0.014, 0.028);
+    const rc = i % 3 ? pickS('#89ece0', '#7ee6dc', '#88cbd0', '#bcd6e6') : pickS('#30b5bc', '#2baab7', '#2f8294', '#5886a6');
+    box(ripples, rc, x, -0.4, z, 0.16 + (i % 7) * 0.068, 0.014, 0.03);
   }
-  box(world, '#467580', c, -0.39, c, n + 3.85, 0.56, n + 3.85);
-  box(world, '#ead3ac', c, -0.17, c, n + 3.76, 0.29, n + 3.76);
-  box(world, '#566e79', c, -0.067, c, n + 2.99, 0.1, n + 2.99);
-  box(world, '#f1ddb3', c, -0.02, c, n + 0.31, 0.06, n + 0.31);
+  // Soft staggered sea-foam patches hugging the outer sandstone seawall & jetty.
+  const foamMat = flat({
+    transparent: true,
+    opacity: isWinter ? 0.42 : 0.6,
+    depthWrite: false,
+    map: texture(ctx => {
+      const f = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+      f.addColorStop(0, foamCol);
+      f.addColorStop(0.55, isWinter ? '#d4e6f299' : '#eefaf899');
+      f.addColorStop(1, '#eefaf800');
+      ctx.fillStyle = f;
+      ctx.fillRect(0, 0, 128, 128);
+    }),
+  });
+  for (let i = -2; i <= n + 2; i += 1.25) {
+    decal(world, foamMat, i, -0.455, b + 2.02 + Math.sin(i * 1.9) * 0.08, 1.5, 0.72);
+    decal(world, foamMat, i, -0.455, -2.62 + Math.cos(i * 1.7) * 0.06, 1.45, 0.62);
+  }
+  for (let i = -1; i <= n + 1; i += 1.35) {
+    decal(world, foamMat, a - 1.18 + Math.sin(i * 1.5) * 0.06, -0.455, i, 0.78, 1.45);
+    decal(world, foamMat, b + 1.18 + Math.cos(i * 1.5) * 0.06, -0.455, i, 0.78, 1.45);
+  }
+
+  // Warm Mediterranean dressed sandstone seawall, deck & high-contrast limestone grid.
+  box(world, sandWall, c, -0.39, c, n + 3.95, 0.56, n + 3.95);
+  box(world, pickS('#ead7b4', '#e5cca0', '#dfbe8e', '#dce5ee'), c, -0.17, c, n + 3.82, 0.29, n + 3.82);
+  box(world, pickS('#667477', '#6a6e6a', '#686258', '#62707e'), c, -0.067, c, n + 2.99, 0.1, n + 2.99);
+  box(world, pickS('#f1e2c0', '#f0dab1', '#e8cfa2', '#e4edf5'), c, -0.02, c, n + 0.33, 0.06, n + 0.33);
+  // Subtle sandstone masonry bands on south seawall face
+  for (let i = -1; i <= n + 1; i++) {
+    box(world, i % 2 ? '#c9a67c' : '#b79268', i - 0.1, -0.29, b + 1.44, 0.88, 0.18, 0.06);
+  }
+  // Stepped sandstone quay stairs descending into the sandy cove (outside playable lanes).
+  for (const s of [-1, 1]) {
+    const sx = s < 0 ? a - 0.52 : b + 0.52;
+    for (let st = 0; st < 4; st++) {
+      box(
+        world,
+        isWinter && st === 0 ? snow : st % 2 ? '#e3c89b' : '#cfb082',
+        sx,
+        -0.09 - st * 0.09,
+        b + 0.92 + st * 0.22,
+        0.92,
+        0.12,
+        0.24
+      );
+    }
+  }
+  // High-contrast warm limestone grid tiles matching pristav_s4.webp stone deck
+  const tileA = pickS('#cdd9ce', '#cbd8cd', '#dbd5bf', '#dae5ef'),
+    tileB = pickS('#dce3d3', '#dde2d2', '#e6dfc9', '#e9f1f7');
   for (let x = 0; x < n; x++)
     for (let z = 0; z < n; z++) {
-      box(world, (x + z) % 2 ? '#a7c7c9' : '#b8d5d3', x, 0.012, z, 0.96, 0.04, 0.96);
+      box(world, (x + z) % 2 ? tileA : tileB, x, 0.012, z, 0.96, 0.04, 0.96);
       for (const i of [-1, 1]) box(world, cream, x + 0.405 * i, 0.034, z + 0.403, 0.095, 0.006, 0.034);
     }
   for (const s of [-1, 1]) {
@@ -172,37 +268,26 @@ export function createScene(host, r, ship, active, night) {
       box(world, '#ffd57d', i, 0, end, 0.39, 0.012, 0.046);
       box(world, '#ffd57d', end, 0, i, 0.046, 0.012, 0.39);
       for (const j of [0, 0.5]) {
-        box(
-          world,
-          (i % 2 === 0) === (j === 0) ? cream : '#ed7a46',
-          i - 0.25 + j,
-          0.03,
-          end + 0.49 * s,
-          0.49,
-          0.11,
-          0.14
-        );
-        box(
-          world,
-          (i % 2 === 0) === (j === 0) ? cream : '#ed7a46',
-          end + 0.49 * s,
-          0.03,
-          i - 0.25 + j,
-          0.14,
-          0.11,
-          0.49
-        );
+        const curbCol =
+          (i % 2 === 0) === (j === 0) ? (isWinter ? snow : cream) : '#cf6a42';
+        box(world, curbCol, i - 0.25 + j, 0.03, end + 0.49 * s, 0.49, 0.11, 0.14);
+        box(world, curbCol, end + 0.49 * s, 0.03, i - 0.25 + j, 0.14, 0.11, 0.49);
       }
     }
-    for (const x of [a, b]) cyl(world, metal, x, 0.09, end, 0.17, 0.25, 0.17);
-    for (let i = 0; i < 5; i++) box(world, '#d7e5df', a + 0.19 * i, 0.006, end + 0.26, 0.09, 0.01, 0.34);
+    // Dark cast-iron mooring bollards along the quay rim + weathered stone collar
+    for (const x of [a, b]) {
+      cyl(world, '#9a8368', x, -0.005, end, 0.24, 0.06, 0.24);
+      cyl(world, metal, x, 0.1, end, 0.16, 0.24, 0.16);
+      cyl(world, '#3d5866', x, 0.23, end, 0.2, 0.05, 0.2);
+    }
+    for (let i = 0; i < 5; i++) box(world, '#e4e8dc', a + 0.19 * i, 0.006, end + 0.26, 0.09, 0.01, 0.34);
   }
   if (turn) {
     const x = turn[0] + 0.5,
       z = turn[1] + 0.5;
     cyl(world, metal, x, 0.049, z, 1.99, 0.034, 1.99);
     cyl(world, honey, x, 0.067, z, 1.86, 0.02, 1.86);
-    cyl(world, '#526493', x, 0.081, z, 1.73, 0.02, 1.73);
+    cyl(world, '#466a88', x, 0.081, z, 1.73, 0.02, 1.73);
     for (let i = 0; i < 4; i++) {
       const g = group(world, x, 0.1, z);
       g.rotation.y = (i * PI) / 2;
@@ -214,50 +299,160 @@ export function createScene(host, r, ship, active, night) {
   for (const k of blocks) {
     const g = group(world, k % 8, 0, k >> 3);
     box(g, metal, 0, 0.165, 0, 0.87, 0.29, 0.87);
-    box(g, '#f4af1d', 0, 0.33, 0, 0.83, 0.08, 0.83);
+    box(g, '#e8a832', 0, 0.33, 0, 0.83, 0.08, 0.83);
     for (let j = -1; j < 2; j++) box(g, tire, j * 0.255, 0.38, 0, 0.136, 0.03, 0.77).rotation.y = 0.23;
     for (const x of [-0.35, 0.35])
       for (const z of [-0.35, 0.35]) cyl(g, metal, x, 0.395, z, 0.08, 0.04, 0.08);
   }
-  // Quay, timber edging, warehouse doors, lanterns and lighthouse.
-  box(world, '#b68b63', c, -0.26, -2.16, n + 4, 0.4, 0.7);
-  for (let i = 0; i < (n + 4) * 3; i++) box(world, '#e1ba86', -1.83 + i / 3, -0.03, -2.16, 0.306, 0.06, 0.65);
-  function warehouse(x, z, size) {
+
+  // Warm wooden plank jetty (z = -2.16) with dark pilings, X cross-bracing & sea foam.
+  box(world, wood, c, -0.26, -2.16, n + 4.2, 0.36, 0.72);
+  for (let i = 0; i < (n + 4) * 3; i++) {
+    const px = -1.83 + i / 3;
+    box(world, i % 2 ? woodLite : '#b88b59', px, -0.03, -2.16, 0.305, 0.06, 0.68);
+  }
+  if (isWinter) box(world, snow, c, 0.008, -2.47, n + 4.15, 0.022, 0.12);
+  for (let px = -1.6; px <= n + 1.1; px += 1.05) {
+    for (const pz of [-2.48, -1.84]) {
+      cyl(world, woodDark, px, -0.26, pz, 0.16, 0.56, 0.16);
+      cyl(world, wood, px, 0.04, pz, 0.145, 0.08, 0.145);
+      if (pz === -2.48) decal(world, foamMat, px, -0.45, pz, 0.72, 0.72);
+    }
+    if (px + 1.05 <= n + 1.1) {
+      for (const sgn of [-1, 1]) {
+        const brace = box(world, '#6f4b2b', px + 0.525, -0.24, -2.48, 0.92, 0.055, 0.05);
+        brace.rotation.z = sgn * 0.38;
+      }
+    }
+  }
+
+  // Small harbour cargo props: wooden crates, oak barrels with iron hoops & burlap sacks.
+  function crate(parent, x, y, z, s = 0.28) {
+    box(parent, '#c48647', x, y + s * 0.5, z, s, s, s);
+    box(parent, '#dfab6e', x, y + s * 0.5, z, s * 1.04, s * 0.16, s * 1.04);
+    box(parent, '#a66b32', x, y + s * 0.5, z, s * 0.16, s * 1.04, s * 1.04);
+  }
+  function barrel(parent, x, y, z, s = 0.24) {
+    cyl(parent, '#8c5a32', x, y + s * 0.65, z, s * 0.85, s * 1.3, s * 0.85);
+    for (const h of [0.3, 1.0]) cyl(parent, '#2d3b44', x, y + s * h, z, s * 0.89, s * 0.1, s * 0.89);
+  }
+  function medTree(x, z, h, tall = false) {
+    const g = group(world, x, -0.02, z);
+    cyl(g, '#744c2e', 0, h * 0.25, 0, 0.09, h * 0.52, 0.09);
+    if (tall) {
+      const cy = pickS('#2c7648', '#2a6646', '#5e6b36', '#3d6366');
+      coneM(g, cy, 0, h * 0.72, 0, 0.42, h * 0.92, 0.42);
+      if (isWinter) coneM(g, snow, 0, h * 1.02, 0, 0.26, h * 0.26, 0.26);
+    } else {
+      const leaf1 = pickS('#4d8f44', '#587f35', '#a8692c', '#4c6d70');
+      const leaf2 = pickS('#7cb84c', '#88a63e', '#d99335', '#88a8b5');
+      const leaf3 = isWinter ? snow : isSpring ? '#f3b2c4' : isAutumn ? '#ebb33d' : '#a8c24c';
+      ball(g, leaf1, 0, h * 0.58, 0, 0.66, 0.42, 0.66);
+      ball(g, leaf2, 0.14, h * 0.7, -0.08, 0.52, 0.34, 0.52);
+      ball(g, leaf3, -0.1, h * 0.8, 0.1, 0.36, 0.24, 0.36);
+    }
+  }
+
+  // Harbor Master's Cottage (top-left echo of pristav_s4.webp) + Mediterranean warehouses.
+  function cottage(x, z) {
+    const g = group(world, x, 0, z);
+    box(g, '#b99b74', 0, 0.1, 0, 1.56, 0.24, 1.24);
+    box(g, cream, 0, 0.52, 0, 1.46, 0.72, 1.14);
+    for (const s of [-1, 1]) {
+      const r = box(g, roofCol, 0, 1.02, 0.32 * s, 1.66, 0.12, 0.76);
+      r.rotation.x = s * 0.38;
+      for (let j = -3; j <= 3; j++)
+        box(g, roofRib, j * 0.23, 1.09, 0.32 * s, 0.045, 0.045, 0.74).rotation.x = s * 0.38;
+    }
+    box(g, roofRib, 0, 1.16, 0, 1.68, 0.09, 0.12);
+    // Warm plaster chimney
+    box(g, '#ead9b8', -0.46, 1.28, -0.18, 0.22, 0.48, 0.22);
+    box(g, '#b84b2e', -0.46, 1.54, -0.18, 0.28, 0.07, 0.28);
+    if (isWinter) box(g, snow, -0.46, 1.59, -0.18, 0.27, 0.05, 0.27);
+    // Oak door & warm shuttered windows
+    box(g, '#8d5b34', 0.34, 0.34, 0.585, 0.32, 0.52, 0.05);
+    box(g, night > 0.35 ? lamp : '#72a8b2', -0.26, 0.52, 0.585, 0.28, 0.26, 0.045);
+    for (const d of [-1, 1]) box(g, '#2e7c86', -0.26 + d * 0.19, 0.52, 0.59, 0.1, 0.28, 0.04);
+    box(g, night > 0.35 ? lamp : '#72a8b2', 0.745, 0.52, 0, 0.045, 0.26, 0.3);
+    crate(g, 0.96, 0.04, 0.32, 0.26);
+    barrel(g, 0.95, 0.04, -0.24, 0.22);
+  }
+  function warehouse(x, z, size, sideSign) {
     const g = group(world, x, 0, z);
     g.scale.setScalar(size);
-    box(g, cream, 0, 0.4, 0, 1.6, 0.89, 1.12);
+    box(g, '#b99c77', 0, 0.08, 0, 1.66, 0.18, 1.18);
+    box(g, cream, 0, 0.44, 0, 1.58, 0.84, 1.1);
+    // Sandstone corner pilasters
+    for (const px of [-0.77, 0.77])
+      for (const pz of [-0.52, 0.52]) box(g, stone, px, 0.44, pz, 0.12, 0.86, 0.12);
     for (const j of [-1, 1]) {
-      box(g, metal, 0.36 * j, 1.15, 0.095, 0.34, 0.19, 0.32);
-      box(g, night > 0.44 ? lamp : '#7ab5bf', 0.36 * j, 1.25, 0.095, 0.29, 0.04, 0.27);
+      box(g, '#395566', 0.36 * j, 1.15, 0.095, 0.34, 0.19, 0.32);
+      box(g, night > 0.44 ? lamp : '#7db8c2', 0.36 * j, 1.25, 0.095, 0.29, 0.04, 0.27);
     }
     for (const s of [-1, 1]) {
-      const roof = box(g, '#d75b3d', 0, 0.96, 0.33 * s, 1.77, 0.12, 0.756);
+      const roof = box(g, roofCol, 0, 0.96, 0.33 * s, 1.77, 0.12, 0.756);
       roof.rotation.x = s * 0.38;
       for (let j = -3; j <= 3; j++)
-        box(g, '#f4834e', j * 0.25, 1.03, 0.33 * s, 0.047, 0.05, 0.74).rotation.x = s * 0.38;
-      box(g, '#2b7286', s * 0.4, 0.3, 0.575, 0.64, 0.65, 0.06);
-      for (let i = 0; i < 4; i++) box(g, '#76b4bb', s * 0.4, 0.13 + i * 0.11, 0.613, 0.57, 0.03, 0.018);
-      box(g, lamp, s * 0.4, 0.74, 0.592, 0.32, 0.115, 0.04);
+        box(g, roofRib, j * 0.25, 1.03, 0.33 * s, 0.047, 0.05, 0.74).rotation.x = s * 0.38;
+      box(g, '#2a7384', s * 0.4, 0.3, 0.57, 0.62, 0.62, 0.06);
+      for (let i = 0; i < 4; i++) box(g, '#74b3bc', s * 0.4, 0.14 + i * 0.11, 0.608, 0.55, 0.03, 0.018);
+      box(g, lamp, s * 0.4, 0.73, 0.59, 0.3, 0.11, 0.04);
     }
+    box(g, roofRib, 0, 1.1, 0, 1.79, 0.09, 0.12);
+    // Stacked cargo crates & barrels on the inner quay edge facing the harbor
+    const ix = -sideSign * 0.96;
+    crate(g, ix, 0.03, -0.28, 0.25);
+    if (sideSign < 0) barrel(g, ix, 0.03, 0.28, 0.21);
+    else crate(g, ix, 0.03, 0.26, 0.22);
   }
   for (const x of [-2.86, b + 1.58]) {
-    box(world, '#be9c77', x, -0.31, c, 2.45, 0.54, 4.7);
-    for (let j = 0; j < 3; j++) warehouse(x, c + (j - 1) * 1.48, 1);
+    const sideSign = x < 0 ? -1 : 1;
+    box(world, '#c29f75', x, -0.31, c, 2.55, 0.54, 4.95);
+    box(world, isWinter ? snow : '#e5cda1', x, -0.025, c, 2.48, 0.045, 4.88);
+    for (let j = 0; j < 3; j++) {
+      const wz = c + (j - 1) * 1.48;
+      if (sideSign < 0 && j === 2) cottage(x, wz);
+      else warehouse(x, wz, 1, sideSign);
+    }
+    // Visible harbour cargo crate & barrel cluster on north pier apron
+    crate(world, x + sideSign * 0.28, -0.005, c - 2.22, 0.3);
+    crate(world, x + sideSign * 0.54, -0.005, c - 2.26, 0.24);
+    barrel(world, x - sideSign * 0.08, -0.005, c - 2.24, 0.23);
+    // Mediterranean cypresses & olive/almond trees safely on outer pier corners
+    medTree(x + sideSign * 0.95, c - 2.1, 1.35, true);
+    medTree(x + sideSign * 0.92, c + 2.12, 1.05, false);
   }
+
+  // Coastal layered limestone rocks with soft sea-foam collars.
   for (let i = 0; i < 4; i++) {
-    const x = i < 2 ? 0.25 + b : a - 0.21,
+    const x = i < 2 ? 0.28 + b : a - 0.24,
       z = i % 2 === 0 ? b + 1.29 : b + 1.72;
-    const rock = cyl(world, i % 2 ? '#81928a' : '#a2b3a5', x, -0.26, z, 1.01 - i * 0.09, 0.5, 0.75);
+    const rockCol = isWinter ? '#9db0ba' : i % 2 ? '#988872' : '#c0ac8d';
+    const rock = cyl(world, rockCol, x, -0.26, z, 1.01 - i * 0.09, 0.5, 0.75);
     rock.rotation.x = 0.14;
     rock.rotation.z = 0.085;
+    if (isWinter) cyl(world, snow, x, -0.02, z, 0.62 - i * 0.05, 0.08, 0.5);
+    decal(world, foamMat, x, -0.45, z, 1.95 - i * 0.1, 1.55);
   }
+
+  // Mediterranean stone lighthouse at north-west breakwater (exact coordinates kept).
   const tower = group(world, -1.23, -0.25, top);
-  cyl(tower, '#927a60', 0, 0, 0, 1.44, 0.5, 1.44);
+  cyl(tower, '#b29874', 0, 0, 0, 1.48, 0.52, 1.48);
+  decal(tower, foamMat, 0, -0.2, 0, 2.5, 2.5);
   for (let i = 0; i < 4; i++)
-    cyl(tower, i % 2 ? red : cream, 0, 0.4 + i * 0.315, 0, 0.79 - i * 0.07, 0.32, 0.79 - i * 0.07);
-  cyl(tower, metal, 0, 1.55, 0, 0.8, 0.08, 0.8);
+    cyl(
+      tower,
+      i % 2 ? red : cream,
+      0,
+      0.4 + i * 0.315,
+      0,
+      0.79 - i * 0.07,
+      0.32,
+      0.79 - i * 0.07
+    );
+  cyl(tower, metal, 0, 1.55, 0, 0.82, 0.08, 0.82);
   cyl(tower, lamp, 0, 1.78, 0, 0.43, 0.45, 0.43);
-  mesh(tower, geometry(new T.ConeGeometry(0.42, 0.36, 12)), red, 0, 2.14, 0, 1, 1, 1);
+  mesh(tower, geometry(new T.ConeGeometry(0.42, 0.36, 12)), isWinter ? snow : red, 0, 2.14, 0, 1, 1, 1);
   for (let j = 0; j < 8; j++) {
     const theta = (j * PI) / 4;
     cyl(tower, metal, 0.345 * Math.sin(theta), 1.69, 0.345 * Math.cos(theta), 0.034, 0.23, 0.034);
@@ -291,34 +486,37 @@ export function createScene(host, r, ship, active, night) {
     bird.position.x = 0.5 + j * 1.72;
     birds.push(bird);
   }
-  // All four sides of the road feed the striped gateway on the north side.
+
+  // Mediterranean sandstone & teal harbor entry gate (exact coordinates kept).
   const gate = n - 2.27,
     dock = n - 0.64;
   for (const z of [-1.86, -0.642]) {
-    box(world, metal, gate, 0.55, z, 0.12, 1.13, 0.14);
-    for (let j = 0; j < 4; j++) box(world, honey, gate, 0.15 + j * 0.26, z, 0.132, 0.138, 0.152);
+    box(world, '#d9bf94', gate, 0.55, z, 0.16, 1.13, 0.18);
+    for (let j = 0; j < 4; j++) box(world, j % 2 ? '#2b7b86' : honey, gate, 0.15 + j * 0.26, z, 0.17, 0.12, 0.19);
     box(world, lamp, gate, 1.18, z, 0.19, 0.15, 0.19);
   }
-  box(world, '#117660', gate, 1.17, a, 0.2, 0.14, 1.24);
+  box(world, '#25767f', gate, 1.17, a, 0.22, 0.14, 1.24);
+
+  // Steel-blue & warm-ochre portal crane matching pristav_s4.webp (exact rail & lift kept).
   const gantry = group(scene),
     rail = -1.945;
   for (const x of [-0.34, n + 0.08]) {
-    box(gantry, metal, x, 0.17, rail, 0.42, 0.3, 0.31);
-    box(gantry, honey, x, 1.11, rail, 0.154, 1.9, 0.18);
-    box(gantry, '#ff912a', x, 1.94, rail, 0.3, 0.24, 0.25);
+    box(gantry, '#284252', x, 0.17, rail, 0.44, 0.3, 0.33);
+    box(gantry, steel, x, 1.11, rail, 0.16, 1.9, 0.19);
+    box(gantry, steelDark, x, 1.94, rail, 0.32, 0.24, 0.27);
   }
-  box(gantry, honey, c + 0.35, 2.07, rail, n + 0.74, 0.14, 0.12);
+  box(gantry, steel, c + 0.35, 2.07, rail, n + 0.74, 0.15, 0.14);
   for (let i = 0; i <= n * 2; i++)
-    box(gantry, '#e78321', i * 0.5, 2.16, rail, 0.07, 0.29, 0.08).rotation.z = (i % 2 ? 1 : -1) * 1.11;
-  box(gantry, '#ffcc39', c + 0.35, 2.25, rail, n + 0.74, 0.09, 0.13);
+    box(gantry, steelLite, i * 0.5, 2.16, rail, 0.072, 0.29, 0.085).rotation.z = (i % 2 ? 1 : -1) * 1.11;
+  box(gantry, isWinter ? snow : steelDark, c + 0.35, 2.25, rail, n + 0.74, 0.09, 0.15);
   const crane = group(scene, n + 0.08, 0, rail),
     hoist = group(crane, 0, 0, a - rail);
-  box(crane, metal, 0, 2.17, -0.55, 0.145, 0.12, 3.12);
-  box(crane, honey, 0, 1.8, 0, 0.56, 0.46, 0.59);
-  box(crane, '#165269', 0, 1.85, 0.31, 0.43, 0.22, 0.025);
-  box(hoist, honey, 0, 2.14, 0, 0.35, 0.23, 0.27);
+  box(crane, steelDark, 0, 2.17, -0.55, 0.155, 0.125, 3.12);
+  box(crane, honey, 0, 1.8, 0, 0.58, 0.46, 0.6);
+  box(crane, night > 0.38 ? lamp : '#234b60', 0, 1.85, 0.315, 0.44, 0.22, 0.025);
+  box(hoist, brass, 0, 2.14, 0, 0.36, 0.23, 0.28);
   const rope = cyl(hoist, metal, 0, 1.56, 0, 0.04, 1.2, 0.04);
-  const hook = box(hoist, '#ff9732', 0, 1.35, 0, 0.61, 0.09, 0.19);
+  const hook = box(hoist, brass, 0, 1.35, 0, 0.62, 0.095, 0.2);
   function lift(x, z, y) {
     crane.position.x = x;
     hoist.position.z = z - rail;
@@ -332,6 +530,7 @@ export function createScene(host, r, ship, active, night) {
   batch(ripples, solid);
   batch(gantry, solid);
 
+  // Mediterranean coastal freighter (ship=0..4; exact slots[] & deck geometry kept).
   const vessel = group(scene, c + 0.28, 0, top),
     deck = group(vessel);
   const half = (n + 0.25) / 2;
@@ -343,6 +542,16 @@ export function createScene(host, r, ship, active, night) {
     for (const s of [-1, 1])
       cyl(deck, col, (length * 0.5 - 0.07) * s, -0.26 + j * 0.207, 0, 0.91, 0.217, width);
   }
+  // Black rubber tire fenders hung along both hull sides (matching pristav_s4.webp)
+  for (const s of [-1, 1]) {
+    const fz = s * 0.78;
+    for (let fx = -half + 1.05; fx <= half - 1.0; fx += 1.05) {
+      cyl(deck, tire, fx, -0.02, fz, 0.26, 0.09, 0.26).rotation.x = PI / 2;
+      cyl(deck, '#475560', fx, -0.02, fz + s * 0.04, 0.12, 0.03, 0.12).rotation.x = PI / 2;
+    }
+  }
+  // Dark steel hold framed with warm timber deck coaming
+  box(deck, '#8b613c', -0.32, 0.255, 0, n - 0.5, 0.06, 1.56);
   box(deck, metal, -0.32, 0.27, 0, n - 0.68, 0.07, 1.44);
   const cabin = half - 0.36;
   for (let j = 0; j < 2 + (ship === 2 ? 1 : 0); j++) {
@@ -360,11 +569,18 @@ export function createScene(host, r, ship, active, night) {
           0.024
         );
   }
-  box(deck, hulls[ship], cabin, ship === 2 ? 1.31 : 0.975, 0, 0.91, 0.091, 1.43);
+  const bridgeTop = ship === 2 ? 1.31 : 0.975;
+  box(deck, hulls[ship], cabin, bridgeTop, 0, 0.91, 0.091, 1.43);
+  if (isWinter) box(deck, snow, cabin, bridgeTop + 0.055, 0, 0.88, 0.045, 1.38);
   for (let j = 0; j < 1 + Number(ship >= 3); j++) {
-    cyl(deck, red, cabin, 1.21, j * 0.55 - 0.28, 0.29, 0.51, 0.29);
+    cyl(deck, cream, cabin, 1.21, j * 0.55 - 0.28, 0.29, 0.51, 0.29);
+    cyl(deck, hulls[ship], cabin, 1.28, j * 0.55 - 0.28, 0.3, 0.14, 0.3);
     cyl(deck, metal, cabin, 1.46, j * 0.55 - 0.28, 0.31, 0.14, 0.31);
   }
+  // Wooden bow cargo derrick mast + angled bowsprit boom (clear of cargo slots)
+  cyl(deck, wood, -half + 0.16, 0.72, 0, 0.068, 0.92, 0.068);
+  const boom = box(deck, woodLite, -half - 0.12, 0.9, 0, 0.62, 0.048, 0.048);
+  boom.rotation.z = -0.34;
   if (ship === 4) {
     cyl(deck, honey, -half, 1, 0, 0.046, 1.56, 0.046);
     box(deck, honey, -half + 0.25, 1.59, 0, 0.48, 0.28, 0.05);

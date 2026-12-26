@@ -1,6 +1,6 @@
 import * as R from './pravidla.mjs?v=vlna1-20261221';
 import { solve, choices, vectors } from './pohyb.mjs';
-import { createScene } from './scena.mjs';
+import { createScene } from './scena.mjs?v=etapa4-pristav-3d-1';
 import { icon } from './ikony.mjs';
 
 const levels = ['easy', 'medium', 'hard'];
@@ -254,8 +254,14 @@ export async function open(read, write) {
     scene?.dispose();
     scene = null;
     try {
-      scene = createScene(host, h.round, h.ship, R.lines(read().priebeh), MestoCas.here().night);
+      const cas = MestoCas.here();
+      const season =
+        (typeof MestoCas.theme === 'function' ? MestoCas.theme(read().priebeh?.ozdoby, cas.season) : null) ||
+        'leto';
+      scene = createScene(host, h.round, h.ship, R.lines(read().priebeh), cas.night, season);
       host.dataset.phase = 'ready';
+      host.dataset.season = season;
+      host.dataset.ship = String(h.ship);
       select(-1);
       lock(false);
     } catch (e) {
