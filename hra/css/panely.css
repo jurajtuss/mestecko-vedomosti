@@ -749,3 +749,32 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 .tts-btn{min-width:40px;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:1rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
 .tts-btn[aria-pressed="true"]{background:#17493e;color:#fff8e8;border-color:#17493e;}
 .tts-btn.tts-en{font-size:.86rem;font-weight:700;}
+
+/* Vlna D · Rodič 2.0, denná séria, rodinná nástenka, majstrovské trofeje a prestávka (D07+D08) */
+.rodic-slabe{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf0;border:1px solid rgba(23,73,62,.16);}
+.rodic-slabe h3{margin:0 0 6px;font-size:1rem;color:#17493e;}
+.rodic-slabe-zoznam{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;}
+.rodic-slabe-zoznam li{padding:8px 10px;border-radius:10px;background:#ffffff;border:1px solid rgba(23,73,62,.12);display:grid;gap:2px;font-size:.9rem;}
+.rodic-slabe-zoznam small{color:#516462;font-weight:600;}
+.rodic-slabe-odpoved{color:#17493e;font-weight:600;font-size:.86rem;}
+.rodic-zaloha-karta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.rodic-o-hre-odkaz{display:inline-block;margin-top:8px;font-size:.88rem;color:#17493e;text-decoration:underline;}
+.pokrok-seria{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(242,196,90,.28);color:#5c4200;font-weight:700;font-size:.85em;}
+.pokrok-seria.splnena{background:rgba(36,120,90,.16);color:#14563f;}
+.rodina-nastenka{margin:14px 0;padding:12px 14px;border-radius:16px;background:#fffaf0;border:1px solid rgba(23,73,62,.16);}
+.rodina-nastenka h3{margin:0 0 8px;font-size:1rem;color:#17493e;}
+.rodina-riadok{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid rgba(23,73,62,.1);}
+.rodina-riadok+.rodina-riadok{margin-top:6px;}
+.rodina-riadok.aktivny{border-color:#17493e;background:#eef6f2;}
+.trofeje-sekcia{margin-top:16px;}
+.trofeje-sekcia h3{margin:0 0 6px;}
+.trofeje-poznamka{margin:0 0 10px;font-size:.9rem;color:#4a5e5c;}
+.trofeje-mriezka{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+.trofej-karta{padding:12px;border-radius:14px;background:#fffaf0;border:1px solid rgba(197,163,109,.55);display:grid;gap:6px;text-align:center;justify-items:center;}
+.trofej-karta.ziskana{background:linear-gradient(180deg,#fff6d6,#ffefc0);border-color:#d49f2a;}
+.trofej-ikona{font-size:2rem;line-height:1.1;}
+.prestava-dialog{max-width:360px;width:calc(100% - 32px);padding:20px;border-radius:20px;border:1px solid rgba(23,73,62,.2);background:#fffaf0;color:#243433;box-shadow:0 20px 50px rgba(17,50,56,.28);}
+.prestava-dialog::backdrop{background:rgba(17,50,56,.45);}
+.prestava-dialog h3{margin:0 0 8px;color:#17493e;}
+.prestava-dialog p{margin:0 0 16px;line-height:1.45;}
+.prestava-akcie{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;}

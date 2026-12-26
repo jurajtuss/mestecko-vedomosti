@@ -135,7 +135,7 @@ function prepareParent({read,update,restore,install,profiles}) {
       tr("Po zmene veku skontrolujte navrhnutý ročník. Ročník určuje, aké učivo dieťa dostane. Stupeň precvičovania 1 až 9 mení náročnosť v jeho rámci. Postup o jeden stupeň si dieťa môže vybrať po 100 bežných odpovediach na aktuálnom stupni v predmete, ak z posledných 30 zvládne aspoň 26. Zmeny potvrďte tlačidlom Uložiť.",
          "After changing the age, check the suggested school grade. The school grade sets the scope of the lessons. Practice levels 1 to 9 adjust difficulty within that scope. After 100 regular answers at the current level in a subject, a child can move up one level with at least 26 correct in the last 30. Choose Save to apply your changes."));
     const fields={};const [f,save]=form(dialog,tr("Uložiť","Save"),async()=>{
-      const changes={jazykRozhrania:language.value,vek:Number(age.value),...selectedGrade(),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value),hudba:musicField.value==="1"};
+      const changes={jazykRozhrania:language.value,vek:Number(age.value),...selectedGrade(),fyzikaOd:Number(phy.value),chemiaOd:Number(chem.value),hudba:musicField.value==="1",casovyLimitMin:Number(breakField.value)};
       if(!Number.isSafeInteger(changes.vek) || changes.vek<1)return;
       const levels=Object.entries(fields).filter(([,v])=>v.input.value!==v.initial);
       // Merge only fields changed by this parent with the latest locked state.
@@ -145,6 +145,7 @@ function prepareParent({read,update,restore,install,profiles}) {
         }
         if (changes.jazykRozhrania !== initial.jazykRozhrania) Object.assign(s.nastavenia, nastavenieJazyka(changes.jazykRozhrania));
         if (changes.hudba !== initial.hudba) s.nastavenia.hudba = changes.hudba;
+        if (changes.casovyLimitMin !== initial.casovyLimitMin) s.priebeh.rodic = {...parent(s), casovyLimitMin: changes.casovyLimitMin};
         for(const k of ["fyzikaOd","chemiaOd"])if(changes[k]!==initial[k])s.nastavenia[k]=changes[k];
         for(const [id,v] of levels)manual(s,id,Number(v.input.value));
         return true;
@@ -167,9 +168,17 @@ function prepareParent({read,update,restore,install,profiles}) {
       ["1",tr("Zapnutá (spolu so zvukmi)","On (with sound effects)")],
       ["0",tr("Vypnutá (iba efekty a zvuky mesta)","Off (sound effects and town ambience only)")],
     ],musicOn?"1":"0"));
+    const mt=typeof MestoMotivacia!=="undefined"?MestoMotivacia.textFor(lang()):null;
+    const limitVal=Number(parent(st).casovyLimitMin || 0);
+    const breakField=field(f,mt?mt.breakLimit:tr("Denná pripomienka prestávky","Daily break reminder"),select([
+      ["0",mt?mt.breakOff:tr("Vypnutá","Off")],
+      ["15","15 min"],
+      ["30","30 min"],
+      ["45","45 min"],
+    ],String(limitVal)));
     const phy=field(f,tr("Fyzika od ročníka a úrovne","Physics from grade and level"),selectNumber(6,7,n.fyzikaOd || 6));
     const chem=field(f,tr("Chémia od ročníka a úrovne","Chemistry from grade and level"),selectNumber(6,7,n.chemiaOd || 7));
-    const initial={jazykRozhrania:kodRozhrania(n),vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,hudba:musicOn,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
+    const initial={jazykRozhrania:kodRozhrania(n),vek:n.vek,rocnik:n.rocnik,vlastnyRocnik:custom,hudba:musicOn,casovyLimitMin:limitVal,fyzikaOd:n.fyzikaOd||6,chemiaOd:n.chemiaOd||7};
     f.append(element("h3",tr("Stupeň precvičovania podľa predmetu","Practice level by subject")));
     for(const [id,pair] of Object.entries(subjectNames)){
       if(id==="anglictina" && lang()==="hi")continue;
@@ -475,7 +484,38 @@ function prepareParent({read,update,restore,install,profiles}) {
         card.append(icon,element("strong",val),element("span",label));
         metrics.append(card);
       }
-      dialog.append(metrics,errorTrend(),iconBtn("📅",tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
+      const weakSec = typeof MestoMotivacia !== "undefined" ? (() => {
+        const mt = MestoMotivacia.textFor(lang());
+        const items = MestoMotivacia.weakSpots(read());
+        const box = element("section");
+        box.className = "rodic-slabe";
+        box.dataset.rodicSlabe = "1";
+        box.append(element("h3", "🧩 " + mt.weakTitle));
+        if (!items.length) {
+          box.append(element("p", mt.weakEmpty));
+          return box;
+        }
+        const hint = element("p", mt.weakHint);
+        hint.className = "rodic-poznamka";
+        box.append(hint);
+        const list = element("ul");
+        list.className = "rodic-slabe-zoznam";
+        for (const row of items) {
+          const li = element("li");
+          const pair = subjectNames[row.subject];
+          li.append(element("small", pair ? tr(...pair) : row.subject));
+          li.append(element("span", row.prompt));
+          if (row.answer) {
+            const ans = element("span", mt.weakAnswer + ": " + row.answer);
+            ans.className = "rodic-slabe-odpoved";
+            li.append(ans);
+          }
+          list.append(li);
+        }
+        box.append(list);
+        return box;
+      })() : null;
+      dialog.append(metrics,errorTrend(),...(weakSec?[weakSec]:[]),iconBtn("📅",tr("Zobraziť týždenný prehľad","Show weekly report"),()=>stats(true)));
     }
     dialog.append(button(tr("Späť","Back"),()=>overview()));
   }
@@ -503,6 +543,24 @@ function prepareParent({read,update,restore,install,profiles}) {
     downloadBtn.dataset.zaloha="export";
     const backupCard=element("div");backupCard.className="rodic-zaloha-karta";
     backupCard.append(downloadBtn);
+    if(typeof MestoProfily!=="undefined"&&MestoProfily.hasProfiles()){
+      const mt=typeof MestoMotivacia!=="undefined"?MestoMotivacia.textFor(lang()):null;
+      const famBtn=iconBtn("👨‍👩‍👧",mt?mt.familyExport:tr("Stiahnuť zálohu všetkých profilov","Download backup of all profiles"),()=>{
+        const bundle=MestoProfily.exportFamily();
+        if(!bundle){notice(tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));return;}
+        const day=typeof miestnyDatum==="function"?miestnyDatum():new Date().toISOString().slice(0,10);
+        const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a");
+        a.href=url;a.download=`mestecko-vedomosti-rodina-${day}.json`;
+        document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1500);
+        notice(mt?mt.familyExportDone:tr("Rodinná záloha bola stiahnutá.","Family backup downloaded."));
+      });
+      famBtn.className="svetle";
+      famBtn.dataset.zaloha="export-rodina";
+      backupCard.append(famBtn);
+    }
     dialog.append(backupCard);
 
     const importHead=element("h3","⬆ "+tr("Obnoviť zo zálohy","Restore from backup"));
@@ -526,6 +584,30 @@ function prepareParent({read,update,restore,install,profiles}) {
         parsed=JSON.parse(await file.text());
       }catch{
         notice(tr("Tento súbor nie je platná záloha Mestečka vedomostí.","This file is not a valid Town of Knowledge backup."));
+        return;
+      }
+      if(typeof MestoProfily!=="undefined"&&parsed?.typ==="mestecko-rodinna-zaloha"&&parsed.verzia===1&&
+          Array.isArray(parsed.profily)&&parsed.profily.length>=1&&parsed.profily.length<=MestoProfily.MAX_PROFILOV&&
+          parsed.profily.every(x=>typeof platnyHernyStav==="function"&&platnyHernyStav(x?.stav,7))){
+        const mt=typeof MestoMotivacia!=="undefined"?MestoMotivacia.textFor(lang()):null;
+        const names=parsed.profily.map(x=>`${x?.meta?.avatar||"🦊"} ${x?.meta?.meno||"?"}`).join(", ");
+        preview.append(
+          element("p",(mt?mt.familyFound.replace("{n}",String(parsed.profily.length)):`Family backup (${parsed.profily.length})`)+": "+names),
+          element("p",mt?mt.familyReplace:tr("Nahradiť všetky profily na tomto zariadení touto rodinnou zálohou?","Replace all profiles on this device with this family backup?"))
+        );
+        const confirmFam=button(tr("Potvrdiť obnovenie","Confirm restore"),async()=>{
+          if(saving)return;
+          saving=true;confirmFam.disabled=true;
+          try{
+            const res=await MestoProfily.importFamily(parsed);
+            if(res?.ok){location.reload();return;}
+            notice(tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));
+          }finally{saving=false;confirmFam.disabled=false;}
+        });
+        confirmFam.className="hlavne";
+        confirmFam.dataset.zaloha="potvrdit-rodina";
+        const cancelFam=button(tr("Zrušiť","Cancel"),()=>{fileInput.value="";preview.replaceChildren();});
+        preview.append(confirmFam,cancelFam);
         return;
       }
       if(typeof platnyHernyStav!=="function" || !platnyHernyStav(parsed,7)){
@@ -784,6 +866,12 @@ function prepareParent({read,update,restore,install,profiles}) {
       "The game collects only anonymous visit statistics, with no cookies and no personal data."));
     privacy.className="rodic-poznamka";
     dialog.append(privacy);
+    if(typeof MestoMotivacia!=="undefined"){
+      const aboutLink=element("a",MestoMotivacia.textFor(lang()).aboutLink);
+      aboutLink.href="../o-hre.html";aboutLink.target="_blank";aboutLink.rel="noopener noreferrer";
+      aboutLink.className="rodic-o-hre-odkaz";
+      dialog.append(aboutLink);
+    }
     if(message)notice(message);
   }
   dialog.addEventListener("invalid",event=>{

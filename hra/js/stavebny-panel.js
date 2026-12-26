@@ -503,11 +503,19 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     );
     const heroText=node("div",undefined,"pokrok-hlava-text");
     const heroMeta=node("p",undefined,"pokrok-hlava-meta");
+    const mot=typeof MestoMotivacia!=="undefined"?MestoMotivacia:null;
+    const mt=mot?mot.textFor(code):null;
+    const sr=mot?mot.streak(state.priebeh):null;
     heroMeta.append(
       node("span",t.grade+" "+conf.rocnik),
       node("span","★ "+(state.priebeh.hviezdy || 0)),
       node("span",summary.earnedCount+"/"+summary.totalTiers+" "+t.medals)
     );
+    if(sr){
+      const streakBadge=node("span","🔥 "+sr.current+" "+mot.dayWord(code,sr.current)+(sr.best>sr.current?" · "+mt.best+" "+sr.best:""),"pokrok-seria"+(sr.doneToday?" splnena":""));
+      streakBadge.title=mt.streak+(sr.doneToday?" · "+mt.doneToday:"")+(sr.nextGoal?" · "+mt.nextGoal+": "+sr.nextGoal:"");
+      heroMeta.append(streakBadge);
+    }
     heroText.append(
       node("small",t.rankLabel,"pokrok-stitek"),
       node("h3",t.ranks[summary.rank]),
@@ -544,6 +552,25 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       hero.append(near);
     }
     body.append(hero);
+
+    if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
+      const idx=MestoProfily.list();
+      if(idx&&idx.profily.length>1&&mot&&mt){
+        const board=node("section",undefined,"rodina-nastenka");
+        board.dataset.rodinaNastenka="1";
+        board.append(node("h3","👨‍👩‍👧 "+mt.familyTitle));
+        const sorted=[...idx.profily].sort((a,b)=>(b.domy-a.domy)||(b.mince-a.mince));
+        for(const p of sorted){
+          const rowEl=node("div",undefined,"rodina-riadok"+(p.id===idx.aktivnyId?" aktivny":""));
+          rowEl.append(
+            node("span",p.avatar+" "+p.meno+" · "+t.grade+" "+p.rocnik),
+            node("strong",mt.houses+" "+p.domy+" · "+money(p.mince))
+          );
+          board.append(rowEl);
+        }
+        body.append(board);
+      }
+    }
 
     // 2. Sub-tabs inside My Progress: Badges | Subjects | Permits & vouchers.
     const subNav=node("div",undefined,"pokrok-taby");
@@ -623,6 +650,49 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         }
         sec.append(grid);
         body.append(sec);
+      }
+      if(mot&&mt){
+        const builtCount=mot.builtCountFor(state.priebeh);
+        const owned=mot.ownedTrophies(state.priebeh);
+        const coins=state.priebeh.mince||0;
+        const left=Math.max(0,mot.REQUIRED_BUILDINGS-builtCount);
+        const tSec=node("section",undefined,"trofeje-sekcia");
+        tSec.dataset.trofeje="1";
+        tSec.append(node("h3","👑 "+mt.trophiesTitle));
+        if(left>0){
+          tSec.append(node("p",mt.trophiesLocked.replace("{n}",String(left)),"trofeje-poznamka"));
+        }
+        const tGrid=node("div",undefined,"trofeje-mriezka");
+        for(const trf of mot.TROFEJE){
+          const has=owned.includes(trf.id);
+          const card=node("article",undefined,"trofej-karta"+(has?" ziskana":""));
+          const ico=node("span",trf.icon,"trofej-ikona");ico.setAttribute("aria-hidden","true");
+          card.append(ico,node("strong",trf.names[code]||trf.names.en));
+          if(has){
+            card.append(node("small",mt.trophyOwned));
+          }else if(left>0){
+            card.append(node("small",money(trf.cost)));
+          }else if(coins<trf.cost){
+            card.append(node("small",mt.trophyNeedCoins.replace("{n}",money(trf.cost-coins))));
+          }else{
+            const buyBtn=action(mt.trophyBuy.replace("{n}",money(trf.cost)),async()=>{
+              const snap=await commit(st=>{
+                const np=mot.buyTrophy(st,trf.id);
+                if(!np)return false;
+                st.priebeh=np;
+                return true;
+              },true);
+              if(snap&&["ulozene","docasne"].includes(snap.vysledok)){
+                document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"vyhra"}));
+              }
+            },saving);
+            buyBtn.dataset.trofejKupit=trf.id;
+            card.append(buyBtn);
+          }
+          tGrid.append(card);
+        }
+        tSec.append(tGrid);
+        body.append(tSec);
       }
       return;
     }

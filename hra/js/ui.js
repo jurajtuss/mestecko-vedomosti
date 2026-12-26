@@ -822,6 +822,9 @@
     startOdoslany = true;
     MestoPocet.start(kodRozhrania(stav.nastavenia));
   }
+  if (typeof MestoMotivacia !== "undefined" && MestoMotivacia.startBreakMonitor) {
+    MestoMotivacia.startBreakMonitor(() => stav);
+  }
   const incomeTab=vytvoritIdPokusu();
   async function income(event) {
     if(!stav || stav.nastavenia.vek===null || miesto==="profily" || (event==="tick" && document.hidden))return;

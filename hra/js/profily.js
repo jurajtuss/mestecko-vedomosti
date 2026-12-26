@@ -558,5 +558,124 @@ const MestoProfily = (() => {
         return { ok: true, switched: bolAktivny, deletedName: ciel.meno, activeId: idx.aktivnyId };
       });
     },
+
+    exportFamily() {
+      const ulozisko = ziskajUlozisko();
+      if (!ulozisko) return null;
+      const idx = nacitajIndex(ulozisko);
+      if (!idx || !idx.profily.length) return null;
+      const live = nacitajAktivnyStav(ulozisko);
+      const profily = [];
+      for (const p of idx.profily) {
+        const isAkt = p.id === idx.aktivnyId;
+        const stav = (isAkt && live && platnyHernyStav(live, 7)) ? live : nacitajStavProfilu(ulozisko, p.id);
+        if (!stav || !platnyHernyStav(stav, 7)) continue;
+        if (isAkt) ulozExtraPre(ulozisko, p.id);
+        let uiBag = null;
+        try {
+          const rawUi = ulozisko.getItem(PREFIX_PROFILU + p.id + "-ui");
+          if (rawUi) {
+            const parsed = JSON.parse(rawUi);
+            if (jeZaznamUlozenia(parsed)) uiBag = parsed;
+          }
+        } catch {
+          uiBag = null;
+        }
+        profily.push({
+          meta: { id: p.id, meno: p.meno, avatar: p.avatar, naposledy: p.naposledy || Date.now() },
+          stav,
+          ...(uiBag ? { ui: uiBag } : {}),
+        });
+      }
+      if (!profily.length) return null;
+      return {
+        typ: "mestecko-rodinna-zaloha",
+        verzia: 1,
+        exportovane: new Date().toISOString(),
+        aktivnyId: profily.some((x) => x.meta.id === idx.aktivnyId) ? idx.aktivnyId : profily[0].meta.id,
+        profily,
+      };
+    },
+
+    async importFamily(bundle) {
+      return await podZamkom(async () => {
+        if (!bundle || bundle.typ !== "mestecko-rodinna-zaloha" || bundle.verzia !== 1 ||
+            !Array.isArray(bundle.profily) || bundle.profily.length < 1 || bundle.profily.length > MAX_PROFILOV) {
+          return { ok: false, reason: "invalid" };
+        }
+        const seen = new Set();
+        const validEntries = [];
+        for (let i = 0; i < bundle.profily.length; i++) {
+          const item = bundle.profily[i];
+          const id = item?.meta?.id;
+          const meno = typeof item?.meta?.meno === "string" ? item.meta.meno.trim().slice(0, 24) : "";
+          const avatar = cistyAvatar(item?.meta?.avatar);
+          if (typeof id !== "string" || !id || seen.has(id) || !meno || !platnyHernyStav(item?.stav, 7)) {
+            return { ok: false, reason: "invalid" };
+          }
+          seen.add(id);
+          const m = ziskajMetriky(item.stav);
+          validEntries.push({
+            id,
+            meta: { id, meno, avatar, naposledy: Number(item.meta.naposledy) || Date.now(), ...m },
+            stav: item.stav,
+            ui: jeZaznamUlozenia(item.ui) ? item.ui : null,
+          });
+        }
+        const ulozisko = ziskajUlozisko();
+        if (!ulozisko) return { ok: false, reason: "storage" };
+        const oldIdx = nacitajIndex(ulozisko);
+        const curLive = nacitajAktivnyStav(ulozisko);
+        const curRev = curLive?.revizia ?? 0;
+
+        const targetId = validEntries.some((x) => x.id === bundle.aktivnyId) ? bundle.aktivnyId : validEntries[0].id;
+        const activeEntry = validEntries.find((x) => x.id === targetId);
+        const activeState = {
+          ...activeEntry.stav,
+          revizia: Math.max(curRev, activeEntry.stav.revizia || 0) + 1,
+        };
+        if (!platnyHernyStav(activeState, 7)) return { ok: false, reason: "invalid" };
+
+        if (oldIdx?.profily) {
+          for (const old of oldIdx.profily) {
+            if (!seen.has(old.id)) {
+              try {
+                ulozisko.removeItem(PREFIX_PROFILU + old.id);
+                ulozisko.removeItem(PREFIX_PROFILU + old.id + "-ui");
+              } catch { /* ignore */ }
+            }
+          }
+        }
+
+        for (const entry of validEntries) {
+          const toStore = entry.id === targetId ? activeState : entry.stav;
+          if (!zapisOverene(ulozisko, PREFIX_PROFILU + entry.id, JSON.stringify(toStore))) {
+            return { ok: false, reason: "storage" };
+          }
+          try {
+            if (entry.ui && Object.keys(entry.ui).length) {
+              ulozisko.setItem(PREFIX_PROFILU + entry.id + "-ui", JSON.stringify(entry.ui));
+            } else {
+              ulozisko.removeItem(PREFIX_PROFILU + entry.id + "-ui");
+            }
+          } catch { /* ignore */ }
+        }
+
+        if (!zapisOverene(ulozisko, KLUC_ULOZENIA_HRY, JSON.stringify(activeState))) {
+          return { ok: false, reason: "storage" };
+        }
+        obnovExtraPre(ulozisko, targetId);
+        const newIndex = {
+          verzia: 1,
+          aktivnyId: targetId,
+          profily: validEntries.map((x) => x.meta),
+        };
+        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(newIndex))) {
+          return { ok: false, reason: "storage" };
+        }
+        oznacitRelaciu(targetId);
+        return { ok: true, count: newIndex.profily.length, activeId: targetId };
+      });
+    },
   };
 })();
