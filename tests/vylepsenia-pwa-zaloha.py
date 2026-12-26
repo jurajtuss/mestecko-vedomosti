@@ -208,9 +208,9 @@ def run_browser(browser, name, base):
     assert 'mestecko-pwa-v3' in pwa['swText'] and 'glb' in pwa['swText'] and 'bin' in pwa['swText'] and 'PRECACHE_URLS' in pwa['swText'], 'sw.js v3 missing glb/bin/PRECACHE_URLS'
 
     # Lazy data/dom.js check via Môj dom button
-    p.locator('#moj-dom').click()
+    p.locator('.dok [data-akcia="moj-dom"]').click()
     p.wait_for_function("document.body.dataset.pohlad === 'dom' && typeof K16_ART !== 'undefined'", timeout=15000)
-    p.locator('#dom-spat').click()
+    p.locator('[data-akcia="mesto"]').click()
     p.wait_for_function("document.body.dataset.pohlad === 'hra'")
 
     if name == 'chromium':
@@ -221,16 +221,24 @@ def run_browser(browser, name, base):
         p.wait_for_function("Boolean(navigator.serviceWorker.controller)")
         p.wait_for_function("typeof MestoRodnySkBank !== 'undefined' && typeof MestoPrirodovedaBank !== 'undefined'", timeout=15000)
         p.wait_for_timeout(800)
+        errs_before_offline = len(errs)
         ctx.set_offline(True)
         p.reload(wait_until='domcontentloaded')
         p.wait_for_function(READY)
         assert p.evaluate('aktivnyOstrov.snapshot().width === 2720 && readV7().priebeh.mince === 7777')
-        # Open a school goal question while offline and confirm question text renders!
-        p.evaluate("() => document.dispatchEvent(new CustomEvent('mesto:vyber-stavbu', {detail: 'domy'}))")
-        p.wait_for_selector('#stavba-panel[open] #skolska-uloha h3', timeout=15000)
-        p.locator('#otazka-spat').click()
+        # Open a real school question while offline (full71 has 37/37 built, so use Predmety practice)!
+        p.locator('#otvor-pokrok').click()
+        p.wait_for_selector('#stavba-panel[open] .pokrok-taby button[role="tab"]')
+        p.locator('#stavba-panel .pokrok-taby button[role="tab"]').nth(1).click()
+        p.wait_for_selector('[data-trening="matematika"]')
+        p.locator('[data-trening="matematika"]').click()
+        p.wait_for_selector('dialog.predmet-trening[open] h3', timeout=15000)
+        p.locator('dialog.predmet-trening button', has_text=re.compile(r'predmetom|subjects', re.I)).last.click()
+        p.locator('#stavba-panel button.zavri').click()
         p.wait_for_function("!document.getElementById('stavba-panel').open")
         ctx.set_offline(False)
+        # Drop expected browser net::ERR_INTERNET_DISCONNECTED logged during simulated offline mode (e.g. external analytics).
+        errs[:] = errs[:errs_before_offline] + [e for e in errs[errs_before_offline:] if 'ERR_INTERNET_DISCONNECTED' not in e]
         print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js + REAL OFFLINE RELOAD & QUESTION OK!', flush=True)
     else:
         print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
