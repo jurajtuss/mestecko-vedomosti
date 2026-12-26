@@ -278,8 +278,10 @@ const MestoOdpovede = (() => {
       group.append(rule);
     }
     const list=document.createElement("div");list.className="stavba-odpovede volba-mriezka";
+    const displayTexts=q.options.map(value=>MestoPrekladUloh.display(id,value,displayLang,rocnik));
     if(/^prirodoveda\/atlas-v1\/g[1-4]\/a2-/.test(id)) list.className+=" volba-prirodoveda";
     if(/\/atlas-v1\/g[3-9]\/b-/.test(id)) list.className+=" volba-b";
+    if(displayTexts.some(t=>t.length>=24 || /\p{L}{14,}/u.test(t))) list.className+=" volba-dlha";
     list.setAttribute("role","group");list.setAttribute("aria-label",en?instruction("Answer choices"):"Možnosti odpovede");
     const confirm=document.createElement("button");
     confirm.type="button";confirm.className="volba-potvrdit";confirm.textContent=en?instruction("Confirm selection"):"Potvrdiť výber";
@@ -293,7 +295,7 @@ const MestoOdpovede = (() => {
     for(const [index,value] of q.options.entries()){
       const b=document.createElement("button");b.type="button";b.lang=q.sourceLang || (MestoPrekladUloh.common(id)?displayLang:lang);b.className="stavba-akcia volba-tlacidlo";
       const letter=document.createElement("span");letter.className="volba-pismeno";letter.textContent="ABCD"[index]+"/";
-      const words=document.createElement("span");words.textContent=MestoPrekladUloh.display(id,value,displayLang,rocnik);
+      const words=document.createElement("span");words.textContent=displayTexts[index];
       b.append(letter,words);b.onclick=()=>{
         if (!multiple) {submit(value);return;}
         const i=selected.indexOf(value);

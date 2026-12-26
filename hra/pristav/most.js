@@ -14,7 +14,7 @@ const PortGame = (() => {
     if (opening || !available() || document.querySelector('.port-game')) return;
     opening = true;
     try {
-      const game = await import('./hra.mjs?v=faza3-20261226-1');
+      const game = await import('./hra.mjs?v=faza4-20261226-1');
       if (available()) await game.open(read, write);
     } catch (error) {
       console.error(error);

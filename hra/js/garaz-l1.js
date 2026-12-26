@@ -330,7 +330,8 @@ const MestoGarazL1 = (() => {
         const optTexts=Array.isArray(q.q.options)?q.q.options.map(v=>q.q.catalogueExact===true?v:MestoPrekladUloh.display(q.id,v,q.lang,u.conf.rocnik)):[];
         const titleNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(title,title.textContent,title.lang,uiCode,q.subject,optTexts):title;
         const answers=document.createElement("div");
-        ui.task.append(subject,titleNode,answers);
+        const diag=typeof MestoDiagramy!=="undefined"?MestoDiagramy.create(q.id,title.textContent,q.subject):null;
+        ui.task.append(...(diag?[subject,titleNode,diag,answers]:[subject,titleNode,answers]));
         MestoOdpovede.render(answers,q.q,u.conf.jazyk,q.token,
           value=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();commit(s=>MestoGarazUpravy.submit(s,q.token,value,model,lot),q.token,model);},q.lang,u.conf.rocnik);
         const hint=answers.querySelector(".vyber-pokyn");

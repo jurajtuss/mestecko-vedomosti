@@ -163,6 +163,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
         const optTexts=Array.isArray(q.options)?q.options.map(v=>MestoPrekladUloh.display(q.task.idOtazky,v,code,conf.rocnik)):[];
         task.append(typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,prompt.lang,code,id,optTexts):prompt);
+        const diag=typeof MestoDiagramy!=="undefined"?MestoDiagramy.create(q.task?.idOtazky,promptText,id):null;
+        if(diag)task.append(diag);
         hint=q.kind==="chyba"?"ukazChybu":q.kind==="poskladaj"?"poskladajVetu":q.kind==="slabiky"?"rozdelSlovo":q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
@@ -468,8 +470,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const answers=node("div"),promptText=display(q.prompt),prompt=node("h3",promptText);
       const optTexts=Array.isArray(q.options)?q.options.map(display):[];
       const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,q.sourceLang||code,code,id,optTexts):prompt;
+      const diag=typeof MestoDiagramy!=="undefined"?MestoDiagramy.create(key,promptText,id):null;
       let graded=false;
-      host.replaceChildren(promptNode,answers);box.scrollTop=0;
+      host.replaceChildren(...(diag?[promptNode,diag,answers]:[promptNode,answers]));box.scrollTop=0;
       answers.inert=true;
       MestoOdpovede.render(answers,q,conf.jazyk,"practice/"+token,value=>{
         if(graded||!answers.isConnected||answers.inert||!valid(read()))return;

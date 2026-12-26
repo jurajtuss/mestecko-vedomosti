@@ -404,7 +404,10 @@ const MestoUlohyObyvatelov = (() => {
       cancelBtn.type = "button";
       cancelBtn.addEventListener("click", () => box.close());
 
-      host.replaceChildren(promptNode, answers, cancelBtn);
+      const diag = typeof MestoDiagramy !== "undefined"
+        ? MestoDiagramy.create(key, promptText, subject)
+        : null;
+      host.replaceChildren(...(diag ? [promptNode, diag, answers, cancelBtn] : [promptNode, answers, cancelBtn]));
       box.scrollTop = 0;
       answers.inert = true;
 

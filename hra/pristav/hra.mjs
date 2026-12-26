@@ -467,9 +467,10 @@ export async function open(read, write) {
       const promptNode = globalThis.MestoHlas?.attach
         ? globalThis.MestoHlas.attach(promptEl, q.prompt, q.sourceLang || item.lang, item.lang, item.subject, q.options)
         : promptEl;
+      const diag = globalThis.MestoDiagramy?.create?.(item.id, q.prompt, item.subject) || null;
       modal(
         'dispatch',
-        [el('small', '', t('rule')), promptNode, count, answers, feedback],
+        [el('small', '', t('rule')), promptNode, ...(diag ? [diag] : []), count, answers, feedback],
         [submit, closeQuestion],
         dismiss
       );

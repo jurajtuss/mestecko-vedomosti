@@ -393,7 +393,10 @@ const FactoryWorkshop = (() => {
       const content=node("div","fw-question-body"),footer=node("div","fw-question-footer");
       const promptEl=node("p","fw-prompt",item.q.prompt);
       const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(promptEl,item.q.prompt,item.q.sourceLang||item.lang,item.lang,item.subject,item.q.options):promptEl;
-      s.question.replaceChildren(content,footer);content.append(node("h3","",t("unlock")+" · "+R.recipes[s.id][group+1].map(t).join(" + ")),promptNode);
+      const diag=typeof MestoDiagramy!=="undefined"?MestoDiagramy.create(item.id,item.q.prompt,item.subject):null;
+      s.question.replaceChildren(content,footer);
+      content.append(node("h3","",t("unlock")+" · "+R.recipes[s.id][group+1].map(t).join(" + ")),promptNode);
+      if(diag)content.append(diag);
       const selected=new Set(),answers=node("div","fw-answers"),feedback=node("div","fw-feedback"),submit=button("submit",grade,"fw-primary");
       submit.disabled=true;
       const q=item.q;

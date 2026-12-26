@@ -385,17 +385,24 @@
 /* Rodičovská zóna: ikonová mriežka, metriky, tabuľky a stabilné stavy */
 #rodic-dialog .rodic-mriezka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.55rem 0 .65rem;}
 #rodic-dialog .rodic-mriezka button{
-  display:flex;align-items:center;gap:.5rem;min-height:48px;width:100%;margin:0;padding:.45rem .65rem;
+  display:flex;align-items:center;gap:.4rem;min-height:48px;width:100%;margin:0;padding:.45rem .55rem;
   text-align:left;border-radius:.85rem;background:#fffdf6;border:1.5px solid #d5bc8f;color:var(--atrament);
-  font-weight:700;line-height:1.2;box-shadow:0 2px 6px #173c3912;
+  font-size:.88rem;font-weight:700;line-height:1.2;box-shadow:0 2px 6px #173c3912;
+  overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;
 }
 #rodic-dialog .rodic-mriezka button:hover{background:#fff8e3;border-color:#1f6f5b;}
 #rodic-dialog .rodic-mriezka button:last-child:nth-child(odd){grid-column:1 / -1;justify-content:center;}
 #rodic-dialog label:has(input[type="file"]){flex-direction:column;align-items:stretch;gap:.35rem;}
 #rodic-dialog .rodic-ikona,#rodic-dialog [data-ikona]::before{font-size:1.2rem;line-height:1;flex:none;}
 #rodic-dialog [data-ikona]::before{content:attr(data-ikona);}
+@media(max-width:420px){
+  #rodic-dialog .rodic-mriezka{gap:.38rem;}
+  #rodic-dialog .rodic-mriezka button{font-size:.77rem;padding:.42rem .42rem;gap:.3rem;}
+  #rodic-dialog .rodic-ikona,#rodic-dialog [data-ikona]::before{font-size:1.05rem;}
+}
 @media(max-width:360px){
   #rodic-dialog .rodic-mriezka{grid-template-columns:minmax(0,1fr);}
+  #rodic-dialog .rodic-mriezka button{font-size:.86rem;padding:.45rem .6rem;gap:.42rem;}
 }
 #rodic-dialog .rodic-stav-karta{
   padding:.48rem .7rem;border-radius:.75rem;background:#f4ead2;border:1px solid #d9c398;
@@ -804,4 +811,15 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 @media (prefers-reduced-motion: reduce){
   body[data-prvy-dom="stavba"] #uvitanie-zacat,
   #island-subjects .ciel-volby .prvy-ciel{animation:none;}
+}
+
+/* Fáza 4 · Nemecké dlhé slová (.volba-dlha + delenie) a vložené SVG diagramy */
+.volba-otazky .volba-mriezka.volba-dlha{grid-template-columns:minmax(0,1fr);}
+.volba-otazky .volba-tlacidlo,
+.ucebna-uloha h3,
+#otazka-text{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;}
+.otazka-diagram{margin:.4rem auto .5rem;padding:6px 8px;border-radius:12px;background:#fffdf6;border:1px solid rgba(23,73,62,.16);display:flex;justify-content:center;align-items:center;max-width:100%;}
+.otazka-diagram svg{display:block;width:100%;max-width:320px;height:auto;max-height:118px;}
+@media (orientation:landscape) and (max-height:500px){
+  .otazka-diagram svg{max-height:90px;}
 }
