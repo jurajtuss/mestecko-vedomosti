@@ -1032,6 +1032,19 @@
       }
       return s;
     });
+    // Connect NW corner [812, 718] -> north_mid_west [788, 636] without revealing the mountain road beyond D13.
+    if (
+      !visible.has("lanovka_mountain_road") &&
+      (visible.has("north_mid_west") || visible.has("north_skyline_04")) &&
+      (visible.has("west_roundabout_to_north") || visible.has("north_front_west"))
+    ) {
+      segments.push({
+        id: "nw_mid_link",
+        owners: ["02", "03", "04"],
+        width: 17,
+        pts: [[812, 718], [803, 676], [788, 636]],
+      });
+    }
     const plazas = (data.roads?.plazas || []).filter(p =>
       owned(p) || (p.id === "west_roundabout" && visible.has("west_roundabout_to_north"))
     );
