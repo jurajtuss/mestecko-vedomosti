@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17493e">
+  <title>Mestečko vedomostí · O hre pre rodičov a školy</title>
+  <meta name="description" content="Bezplatná vzdelávacia budovateľská hra pre deti (1. – 9. ročník) v 7 jazykoch. Precvičovanie matematiky, slovenčiny, angličtiny, logiky, prírodovedy, fyziky a chémie bez reklám a aj offline.">
+  <link rel="canonical" href="https://jurajtuss.github.io/mestecko-vedomosti/o-hre.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mestečko vedomostí">
+  <meta property="og:locale" content="sk_SK">
+  <meta property="og:title" content="Mestečko vedomostí · Vzdelávacia hra pre deti, rodičov a školy">
+  <meta property="og:description" content="Postav si vlastné živé mestečko správnymi odpoveďami zo školského učiva. Pre 1. až 9. ročník, v 7 jazykoch, bez reklám, bez účtu a aj offline.">
+  <meta property="og:url" content="https://jurajtuss.github.io/mestecko-vedomosti/o-hre.html">
+  <meta property="og:image" content="https://jurajtuss.github.io/mestecko-vedomosti/hra/assets/og-putac.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Maľovaný ostrov Mestečka vedomostí s domčekmi, fontánou a plážou">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mestečko vedomostí · Vzdelávacia hra pre deti, rodičov a školy">
+  <meta name="twitter:description" content="Bezplatná budovateľská hra pre 1. – 9. ročník v 7 jazykoch. Bez reklám, bez registrácie a s podporou offline režimu.">
+  <meta name="twitter:image" content="https://jurajtuss.github.io/mestecko-vedomosti/hra/assets/og-putac.jpg">
+  <link rel="apple-touch-icon" href="hra/assets/ikona-192.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317493e'/%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%23f2c45a' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M32 10C34.5 23.5 40.5 29.5 54 32C40.5 34.5 34.5 40.5 32 54C29.5 40.5 23.5 34.5 10 32C23.5 29.5 29.5 23.5 32 10Z' fill='%23f2c45a'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --green: #17493e;
+      --green-dark: #10352d;
+      --gold: #f2c45a;
+      --gold-soft: #ffefc2;
+      --cream: #fffaf0;
+      --sand: #f4ead4;
+      --ink: #243433;
+      --muted: #506260;
+      --line: rgba(23, 73, 62, 0.14);
+      --shadow: 0 18px 46px rgba(16, 53, 45, 0.12);
+      --radius: 22px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(242, 196, 90, 0.24), transparent 34%),
+        radial-gradient(circle at 90% 4%, rgba(23, 73, 62, 0.14), transparent 30%),
+        linear-gradient(180deg, #fffdf8 0%, var(--cream) 48%, #f8f1e2 100%);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--green); }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .wrap {
+      width: min(1080px, calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      box-shadow: 0 4px 12px rgba(23, 73, 62, 0.22);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--green);
+    }
+
+    .nav-links a:hover { background: rgba(23, 73, 62, 0.08); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 24px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+      text-decoration: none;
+      border: 2px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: var(--cream);
+      box-shadow: 0 10px 26px rgba(23, 73, 62, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--green-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(23, 73, 62, 0.34);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--green-dark);
+      box-shadow: 0 8px 20px rgba(173, 128, 22, 0.24);
+    }
+
+    .btn-gold:hover {
+      background: #f5cd70;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: rgba(255, 250, 240, 0.85);
+      color: var(--green);
+      border-color: rgba(23, 73, 62, 0.26);
+    }
+
+    .btn-outline:hover {
+      background: #fff;
+      border-color: var(--green);
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 32px;
+      align-items: center;
+      padding: 20px 0 46px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: #5e4300;
+      border: 1px solid rgba(201, 152, 34, 0.35);
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4.2vw, 3.15rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--green-dark);
+    }
+
+    .lead {
+      margin: 0 0 24px;
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 54ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .hero-visual {
+      position: relative;
+      border-radius: calc(var(--radius) + 6px);
+      overflow: hidden;
+      background: var(--green);
+      box-shadow: 0 24px 58px rgba(16, 53, 45, 0.24);
+      border: 3px solid rgba(242, 196, 90, 0.6);
+    }
+
+    .hero-visual img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1200 / 630;
+      object-fit: cover;
+    }
+
+    .hero-caption {
+      padding: 12px 16px;
+      background: var(--green);
+      color: var(--cream);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-caption strong { color: var(--gold); }
+
+    /* Sections */
+    section { padding: 36px 0; }
+
+    .section-head {
+      max-width: 66ch;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8a6407;
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--green-dark);
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    /* Feature cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(16, 53, 45, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--sand);
+      border: 1px solid rgba(23, 73, 62, 0.1);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      margin-bottom: 4px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: var(--green-dark);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--muted);
+    }
+
+    /* Parents & Schools panel */
+    .panel {
+      background: linear-gradient(135deg, var(--green) 0%, #1d5c4e 100%);
+      color: var(--cream);
+      border-radius: calc(var(--radius) + 6px);
+      padding: 34px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .panel h2 { color: #fff; }
+    .panel .eyebrow { color: var(--gold); }
+    .panel p { color: rgba(255, 250, 240, 0.88); margin: 0 0 14px; }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .checklist li {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(242, 196, 90, 0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 0.96rem;
+    }
+
+    .checklist strong {
+      display: block;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    /* PWA Guide */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .steps {
+      margin: 12px 0 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      counter-reset: step;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      font-size: 0.95rem;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--green);
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Footer */
+    .footer-cta {
+      text-align: center;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 6px);
+      padding: 36px 24px;
+      box-shadow: var(--shadow);
+      margin: 16px 0 32px;
+    }
+
+    .footer-cta h2 { margin-bottom: 10px; }
+    .footer-cta p {
+      margin: 0 auto 22px;
+      max-width: 56ch;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 22px 0 40px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    footer p { margin: 0; max-width: 68ch; }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .footer-links a { font-weight: 700; text-decoration: none; }
+    .footer-links a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .hero, .panel { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-visual { order: -1; }
+    }
+
+    @media (max-width: 620px) {
+      .topbar { flex-wrap: wrap; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .panel { padding: 24px; }
+      .btn { width: 100%; }
+      .cta-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="hra/index.html" aria-label="Mestečko vedomostí – spustiť hru">
+        <img src="hra/assets/ikona-192.png" alt="Ikona Mestečka vedomostí" width="40" height="40">
+        <span>Mestečko vedomostí</span>
+      </a>
+      <nav class="nav-links" aria-label="Rýchla navigácia">
+        <a href="#funkcie">Čo hra obsahuje</a>
+        <a href="#rodicia-skoly">Rodičia a školy</a>
+        <a href="#instalacia">Inštalácia offline</a>
+        <a class="btn btn-gold" href="hra/index.html" style="padding: 9px 18px; font-size: 0.92rem;">Spustiť hru</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-nadpis">
+        <div>
+          <span class="pill">✨ Zadarmo · Bez reklám · Bez registrácie</span>
+          <h1 id="hero-nadpis">Učenie, z ktorého vyrastie celé mestečko</h1>
+          <p class="lead">
+            <strong>Mestečko vedomostí</strong> je bezplatná vzdelávacia budovateľská hra pre deti od 1. po 9. ročník ZŠ.
+            Za každú správnu odpoveď rastú domčeky, parky, štadión, prístav aj továrne — a dieťa vidí svoj pokrok na vlastnom maľovanom ostrove.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="hra/index.html">Spustiť hru zadarmo</a>
+            <a class="btn btn-outline" href="#rodicia-skoly">Pre rodičov a školy</a>
+          </div>
+          <div class="trust-row">
+            <span>✓ 7 jazykov</span>
+            <span>✓ Až 6 profilov</span>
+            <span>✓ Funguje offline</span>
+          </div>
+        </div>
+        <figure class="hero-visual">
+          <img src="hra/assets/og-putac.jpg" alt="Maľovaný ostrov Mestečka vedomostí s domčekmi, fontánou a plážou" width="1200" height="630">
+          <figcaption class="hero-caption">
+            <span><strong>37 stavieb</strong> · 4 ročné obdobia · deň a noc</span>
+            <span>Pripravené pre mobil, tablet aj PC</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="funkcie" aria-labelledby="funkcie-nadpis">
+        <div class="section-head">
+          <span class="eyebrow">Hlavné výhody</span>
+          <h2 id="funkcie-nadpis">Čo deti v hre nájdu</h2>
+          <p>Hra prepája školské učivo s postupným budovaním ostrova, aby sa deti k precvičovaniu vracali s radosťou a bez nátlaku.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">📚</div>
+            <h3>Učivo 1. – 9. ročníka</h3>
+            <p>Matematika, slovenčina, angličtina, logika, prírodoveda, fyzika a chémia s inteligentným opakovaním chýb a možnosťou nastaviť vlastný ročník.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🏝️</div>
+            <h3>Živý maľovaný 2K ostrov</h3>
+            <p>37 budov na rozširovacom ostrove, 4 ročné obdobia (Leto v základe), plynulý deň, súmrak i noc, počasie a až 6 samostatných profilov na jednom zariadení.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🎮</div>
+            <h3>5 minihier v 3D</h3>
+            <p>Futbal, pretekárska dráha, garáž, prístav a továrne ako odmena a spestrenie medzi blokmi učenia — stále prepojené so životom mestečka.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🗣️</div>
+            <h3>7 jazykov a čítanie nahlas</h3>
+            <p>Rozhranie v SK, EN, DE, RU, zh-Hans, JA a HI. Otázky si dieťa môže nechať prečítať nahlas a pri angličtine si vypočuje správnu výslovnosť slovíčok.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">👨‍👩‍👧</div>
+            <h3>Rodičovská zóna 2.0</h3>
+            <p>Chránená 4-miestnym PIN kódom. Ponúka týždenné štatistiky, zoznam otázok, ktoré robia ťažkosti, jemnú pripomienku prestávky a zálohu všetkých profilov.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🔒</div>
+            <h3>Bez reklám a súkromne</h3>
+            <p>Žiadne účty, heslá, vyskakovacie reklamy ani agresívne nákupy. Celý postup dieťaťa ostáva uložený priamo v prehliadači zariadenia.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="rodicia-skoly" aria-labelledby="rodicia-nadpis">
+        <div class="panel">
+          <div>
+            <span class="eyebrow">Pre rodičov a školy</span>
+            <h2 id="rodicia-nadpis">Navrhnuté pre domáce precvičovanie aj triedne tablety</h2>
+            <p>
+              Jedno zariadenie zvládne až šesť súrodencov alebo žiakov naraz — každý má svoje mesto, ročník, jazyk aj štatistiky. Hra sa prispôsobí tempu dieťaťa a ťažšie otázky automaticky vracia na jemné zopakovanie.
+            </p>
+            <p>
+              Vďaka prenosnej zálohovacej kópii (<code>.json</code>) dokážete kedykoľvek uložiť jedno mesto alebo celú rodinu naraz a obnoviť ju na novom tablete či počítači.
+            </p>
+            <a class="btn btn-gold" href="hra/index.html" style="margin-top: 8px;">Vyskúšať v prehliadači</a>
+          </div>
+          <ul class="checklist">
+            <li>
+              <strong>Jednoduché nastavenie učiva</strong>
+              V rodičovskej zóne nastavíte vek, vlastný ročník aj začiatok fyziky a chémie (6. alebo 7. ročník).
+            </li>
+            <li>
+              <strong>Prehľad slabých miest bez stresu</strong>
+              Miesto známych „zlých známok“ vidíte konkrétne otázky, pri ktorých sa dieťa pomýlilo, spolu so správnou odpoveďou.
+            </li>
+            <li>
+              <strong>Zdravý čas pri obrazovke</strong>
+              Voliteľná denná pripomienka prestávky (15 / 30 / 45 minút) po uplynutí času dieťa priateľsky vyzve oddýchnuť si.
+            </li>
+            <li>
+              <strong>Rodinná nástenka a motivácia</strong>
+              Denná séria učenia, rodinná nástenka pre viaceré profily a zlaté majstrovské trofeje pre tých, ktorí postavia všetkých 37 stavieb.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="instalacia" aria-labelledby="instalacia-nadpis">
+        <div class="section-head">
+          <span class="eyebrow">Aplikácia do mobilu a tabletu</span>
+          <h2 id="instalacia-nadpis">Ako hru nainštalovať ako aplikáciu (aj bez internetu)</h2>
+          <p>Hra funguje ako moderná webová aplikácia (PWA). Po prvom načítaní si ju pridáte na plochu a beží na celú obrazovku aj offline.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Android (Chrome)</h3>
+            <ol class="steps">
+              <li>Otvorte hru cez tlačidlo <strong>Spustiť hru zadarmo</strong> v prehliadači Chrome.</li>
+              <li>Ťuknite na menu <strong>⋮</strong> vpravo hore (alebo na ikonu inštalácie v hre).</li>
+              <li>Zvoľte <strong>Pridať na plochu / Nainštalovať aplikáciu</strong> a potvrďte.</li>
+            </ol>
+          </article>
+
+          <article class="card">
+            <h3>iPhone a iPad (Safari)</h3>
+            <ol class="steps">
+              <li>Otvorte hru v prehliadači <strong>Safari</strong> cez tlačidlo <strong>Spustiť hru zadarmo</strong>.</li>
+              <li>Ťuknite na ikonu <strong>Zdieľať</strong> (štvorček so šípkou nahor).</li>
+              <li>Vyberte <strong>Pridať na plochu</strong> a vpravo hore potvrďte <strong>Pridať</strong>.</li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <section class="footer-cta" aria-labelledby="zaver-nadpis">
+        <h2 id="zaver-nadpis">Pripravení postaviť prvé domčeky?</h2>
+        <p>Hru netreba sťahovať z obchodu ani si zakladať účet. Otvorte ju priamo v prehliadači a začnite objavovať Mestečko vedomostí.</p>
+        <div class="cta-row" style="justify-content: center; margin-bottom: 0;">
+          <a class="btn btn-primary" href="hra/index.html">Spustiť hru zadarmo</a>
+          <a class="btn btn-outline" href="https://ko-fi.com/jurajtuss" target="_blank" rel="noopener noreferrer">Podporiť autora na Ko-fi</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        <strong>Ochrana súkromia:</strong> Váš herný postup ostáva uložený lokálne v prehliadači vášho zariadenia. Samotná hra zbiera len anonymné štatistiky návštevnosti, bez súborov cookie a bez osobných údajov. Za dobrovoľnú podporu na Ko-fi poďakujeme kódom na odomknutie zvieratiek do domu.
+      </p>
+      <div class="footer-links">
+        <a href="hra/index.html">Spustiť hru</a>
+        <a href="https://ko-fi.com/jurajtuss" target="_blank" rel="noopener noreferrer">Ko-fi</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
