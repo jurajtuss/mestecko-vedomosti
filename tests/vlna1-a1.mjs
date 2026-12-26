@@ -11,7 +11,7 @@ const loader=createGarageLoader(p=>readFile(new URL('../hra/garaz-kos/'+p,import
 const {run}=runtime();
 const {H,A,T,math,random}=run('({H:MestoHistoria,A:MestoOdpovede,T:MestoPrekladUloh,math:matematikaPreRocnik,random:nahodaSoSemienkom})');
 // Run the private production localizer in the same context without exporting a test hook.
-const garage=run('(()=>{'+read('hra/js/pravidla/garaz-upravy.js').replace('return {open,submit,view,offered,','return {mathQuestion,open,submit,view,offered,')+';return MestoGarazUpravy.mathQuestion;})()');
+const garage=run('(()=>{'+read('hra/js/pravidla/garaz-upravy.js').replace(/return \{([^}]*open,submit,view,offered,)/,'return {mathQuestion,$1')+';return MestoGarazUpravy.mathQuestion;})()');
 const counts=new Map([[1,80],[3,40],[4,60],[6,20],[7,40],[8,40]]);
 const expected={
  pred:a=>a-1,za:a=>a+1,min:Math.min,max:Math.max,troj:s=>[...s].filter(ch=>ch==='t').length,

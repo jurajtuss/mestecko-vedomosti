@@ -52,7 +52,8 @@ function verifySteps(text,row){
    }
    return;
  }
- for(const step of text.split('→')){
+ const stripped=text.replace(/^.*?[.。।]\s+/u,'');
+ for(const step of stripped.split('→')){
    const terms=step.trim().replace(/^x = /,'').split('=').map(s=>s.trim());
    if(terms.length>1){
      const n=val(terms[0]);
@@ -66,7 +67,8 @@ function verifySteps(text,row){
  if(row[0].includes('-zaokruhlovanie-')){
    assert.equal(Math.round(parseInt(text)/10)*10,Number(answer));assert.ok(text.endsWith('→   '+answer));
  }
- if(row[0].includes('-odmocnina-'))assert.ok(text.includes('√')&&text.endsWith('= '+answer));
+ const rad=row[0].match(/√(\d+)/)?.[1];
+ if(row[0].includes('-odmocnina-'))assert.ok((text.includes('√')&&text.endsWith('= '+answer))||(rad&&stripped===`${answer} × ${answer} = ${rad}`),text);
 }
 let count=0,math=0,missing=0;
 for(const cell of Object.keys(MATH)){

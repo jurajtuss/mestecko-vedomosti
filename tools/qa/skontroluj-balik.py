@@ -101,7 +101,7 @@ def extract_loader_refs(loader_path: str, content: str) -> Dict[str, List[Tuple[
             add(rel, v_val)
     elif loader_path == "hra/js/futbal-most.js":
         for m in NEW_URL_RE.finditer(content):
-            rel, v_val = normalize_rel(loader_path, m.group(1))
+            rel, v_val = normalize_rel("hra/index.html", m.group(1))
             add(rel, v_val)
     return refs
 
