@@ -11,8 +11,8 @@ const K5View=(()=>{
   if(leaving())return null;
   const loader=new GLTFLoader(), specs=[{id:profile.id,tier:profile.stage,paint:profile.paint},...opponents];
   const [{buildIsland},{background},{circuit},{finishShow},...nodes]=await Promise.all([
-    import('./ukazky/ostrov.mjs?v=zapad-2'),import('./ukazky/horizont.mjs?v=riviera'),
-    import('./riviera.mjs?v=zapad-2'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
+    import('./ukazky/ostrov.mjs?v=etapa3-draha-3d-1'),import('./ukazky/horizont.mjs?v=etapa3-draha-3d-1'),
+    import('./riviera.mjs?v=etapa3-draha-3d-1'),import('./oslava.mjs'),...specs.map(x=>K7AutoView.load(T,loader,x.id,x.tier,x.paint))
   ]);
   if(leaving())return null;
   const scene=new T.Scene(),group=new T.Group();scene.add(group);
@@ -22,7 +22,10 @@ const K5View=(()=>{
   const city=progress && MestoStavba.city(progress);
   const garage=city && MestoStavba.built(city,'GAR') ? city.levels.GAR||1 : 0;
   MestoCas.setPlace(place);
-  const {night,phase}=MestoCas.here(),level=profile.trackLevel;
+  const cas=MestoCas.here();
+  const {night,phase}=cas,level=profile.trackLevel;
+  const season=(typeof MestoCas.theme==='function'?MestoCas.theme(progress?.ozdoby,cas.season):null)||'leto';
+  const pickSeason=(jar,leto,jesen,zima)=>season==='zima'?zima:season==='jesen'?jesen:season==='jar'?jar:leto;
   const mix=(day,dusk)=>new T.Color(day).lerp(new T.Color(dusk),night);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   // Do not queue dozens of full WebGL frames on a busy GPU. Poll the last fence
@@ -51,13 +54,13 @@ const K5View=(()=>{
   renderer.domElement.setAttribute('aria-label',K7Text.t('canvasAria'));
   view.prepend(renderer.domElement);
   const camera=new T.PerspectiveCamera(46,1,.065,480);
-  scene.background=mix('#5a9ed6','#0a193b');
-  scene.fog=new T.FogExp2(mix('#ffefce','#14284f'),.0054+night*.004);
-  const hemi=new T.HemisphereLight(mix('#fff2d6','#7c9ed5'),mix('#a1b5b4','#574d6a'),1.88-.23*night);
-  const sun=new T.DirectionalLight(mix('#fff0d6','#91bbec'),2.24-1.11*night);
+  scene.background=mix(pickSeason('#66b0e0','#5a9ed6','#84a7c4','#9ab6ce'),'#0a193b');
+  scene.fog=new T.FogExp2(mix(pickSeason('#f4f6e8','#ffefce','#f0d5b0','#dde8f2'),'#14284f'),.0054+night*.004);
+  const hemi=new T.HemisphereLight(mix(pickSeason('#fff8e6','#fff2d6','#ffecd0','#e6f1ff'),'#7c9ed5'),mix(pickSeason('#98b498','#a1b5b4','#a89172','#9cb0c4'),'#574d6a'),(season==='zima'?1.96:1.88)-.23*night);
+  const sun=new T.DirectionalLight(mix(pickSeason('#fff5dc','#fff0d6','#ffdfb0','#edf5ff'),'#91bbec'),(season==='zima'?2.12:2.24)-1.11*night);
   if(night>0&&night<1)sun.color.lerp(new T.Color(phase==='svitanie'?'#ffcc85':'#ff9361'),3*night*(1-night));
   sun.position.set(29,50,-29);
-  const rim=new T.DirectionalLight('#b7dbf7',.96-.47*night);rim.position.set(-5,5,12);
+  const rim=new T.DirectionalLight(pickSeason('#c4e5ff','#b7dbf7','#ffe0b8','#d4e8ff'),.96-.47*night);rim.position.set(-5,5,12);
   scene.add(hemi,sun,rim);
   const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
   const pos=(s,lane=0,y=0)=>{const a=motion.pose(s,lane);return vec(a.x,y,-a.y)};
@@ -71,7 +74,7 @@ const K5View=(()=>{
   const ink=document.createElement('canvas');ink.width=ink.height=128;
   const inkCtx=ink.getContext('2d');inkCtx.drawImage(canvas,0,0);inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle='#1d1722';inkCtx.fillRect(0,0,128,128);
   contact.source=new T.Source(ink);contact.needsUpdate=true;
-  const art={T,group,pos,half,forward,v:vec,sharp:false,contact,level,garage,night,dawn:phase==='svitanie',extras:circuit};
+  const art={T,group,pos,half,forward,v:vec,sharp:false,contact,level,garage,night,season,dawn:phase==='svitanie',extras:circuit};
   const sky=background(art),island=buildIsland(art);
   const details=group.children.filter(o=>o.userData.detail);
   const plane=new T.PlaneGeometry(1,1);
@@ -205,6 +208,7 @@ const K5View=(()=>{
     bounds={phase,night,level,draws,poses,scale:.8,models:nodes.map(n=>n.info),wheels:fleet.map(a=>a.wheels.length),
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,nitro:nitro.inspect()};
     view.dataset.phase=phase;
+    view.dataset.season=season;
   }
   const observer=new ResizeObserver(()=>{if(last)paint(...last);});
   observer.observe(view);

@@ -1,16 +1,20 @@
 // Geometria krajiny v metroch. Tvar dráhy aj miestne šírky pochádzajú z ROUTE_K5.
-export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,garage=0,night=0,extras}){
+export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,garage=0,night=0,season='leto',extras}){
   let seed=84608;
   const draw=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const choice=a=>a[Math.floor(draw()*a.length)];
   const pi=Math.PI;
+  const sKey=season==='jar'||season==='jesen'||season==='zima'?season:'leto';
+  const isWinter=sKey==='zima',isAutumn=sKey==='jesen',isSpring=sKey==='jar';
+  const pickS=(jar,leto,jesen,zima)=>isWinter?zima:isAutumn?jesen:isSpring?jar:leto;
   const full=level>0;
   const roadDistance=p=>Math.sqrt(ROUTE_K5.centers.reduce((m,[x,y])=>Math.min(m,(x-p.x)**2+(y+p.z)**2),Infinity));
   const clear=(p,r)=>!full||roadDistance(p)>r+3.45;
   const lamps=[];
   const lightUp=p=>lamps.push(p);
 
-  const gold='#efac37',cream='#fff0c8',red=sharp?'#e34236':'#bf4834',dark='#204954',blue=sharp?'#0c94ac':'#5288a1',green=sharp?'#68a750':'#93a748';
+  const gold='#efac37',cream='#fff0c8',red=sharp?'#e34236':'#bf4834',dark='#204954',blue=sharp?'#0c94ac':'#5288a1';
+  const green=sharp?'#68a750':pickS('#82b44c','#93a748','#a9914b','#dce6f0');
   const geom={leaf:new T.IcosahedronGeometry(1,0),lit:new T.PlaneGeometry(),box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,full?7:9,full?5:6),clump:new T.DodecahedronGeometry(1,0),
     tube:new T.CylinderGeometry(1,1,1,10),cone:new T.ConeGeometry(1,1,12),disc:new T.PlaneGeometry()};
   // Zoskupenie opakujúcich sa detailov podľa tvaru a polohy.
@@ -80,7 +84,8 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
     for(let i=0;i<22000;i++){
       const x=draw()*512,y=draw()*512;
       c.globalAlpha=draw()*(sharp?.09:grass?.25:.14);
-      c.fillStyle=grass?choice(['#f8d64f','#603f11','#f9d890','#305834']):choice(['#353742','#2f2536','#f5e2c2']);
+      const grassCols=pickS(['#b8e45d','#46782a','#ffd8e8','#fff199'],['#f8d64f','#603f11','#f9d890','#305834'],['#d89238','#8c5222','#f2cb64','#63562e'],['#b4c8da','#ffffff','#9fb4c7','#e6eff7']);
+      c.fillStyle=grass?choice(grassCols):choice(['#353742','#2f2536','#f5e2c2']);
       c.fillRect(x,y,grass?14*draw():2,grass?5*draw():3);
     }
     if(!grass){
@@ -175,34 +180,55 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
     const wood='#775035';
     pole(add(p,0,h*.24,0),h*.044,h*.52,wood);
     if(tall){
-      if(sharp)shape('cone',add(p,0,h*.61,0),[h*.15,h*.91,h*.15],'#207c69');
+      if(sharp)shape('cone',add(p,0,h*.61,0),[h*.15,h*.91,h*.15],pickS('#25886c','#207c69','#586d42','#3d6664'));
       else{
-        ball(add(p,0,h*.54,0),h*.128,h*.48,h*.13,'#285947');
-        ball(add(p,h*.013,h*.70,-h*.017),h*.108,h*.43,h*.108,'#478440');
-        ball(add(p,.04,h*.84,-.09),h*.073,h*.29,h*.073,'#7c9f39');
+        ball(add(p,0,h*.54,0),h*.128,h*.48,h*.13,pickS('#2a6646','#285947','#4d5736','#335152'));
+        ball(add(p,h*.013,h*.70,-h*.017),h*.108,h*.43,h*.108,pickS('#4d944a','#478440','#7d7a36','#507072'));
+        ball(add(p,.04,h*.84,-.09),h*.073,h*.29,h*.073,pickS('#7db24a','#7c9f39','#a88c38',isWinter?'#e6f0f7':'#7c9f39'));
+        if(isWinter)ball(add(p,0,h*.98,0),h*.068,h*.11,h*.068,'#f2f7fc');
         for(let i=0;i<12;i++){
           const a=i*2.35,b=h*(.34+.055*i),r=h*(.091-i*.003);
-          ball(add(p,Math.cos(a)*r,b,Math.sin(a)*r),r*.85,h*.17,r*.72,
-            choice(['#306242','#3d7435','#55843e','#779237']));
+          const cyPal=isWinter?['#385a5e','#4a6d72','#62848a','#dbe8f2']
+            :isAutumn?['#4c5e35','#6d6f32','#9c7834','#b5883a']
+            :isSpring?['#35744a','#4b8e42','#6ca648','#89bc55']
+            :['#306242','#3d7435','#55843e','#779237'];
+          ball(add(p,Math.cos(a)*r,b,Math.sin(a)*r),r*.85,h*.17,r*.72,choice(cyPal));
         }
       }
     }else if(sharp){
-      for(const [a,b,x] of [[.62,.33,'#2c8a65'],[.82,.33,'#6ebf58'],[.992,.24,'#a4d64f']])
+      const shPal=isWinter?[[.62,.33,'#3e6d70'],[.82,.33,'#7da1ab'],[.992,.24,'#e8f1f8']]
+        :isAutumn?[[.62,.33,'#7d5326'],[.82,.33,'#c87b2d'],[.992,.24,'#ebb33d']]
+        :isSpring?[[.62,.33,'#349664'],[.82,.33,'#74c45c'],[.992,.24,'#f3a9bd']]
+        :[[.62,.33,'#2c8a65'],[.82,.33,'#6ebf58'],[.992,.24,'#a4d64f']];
+      for(const [a,b,x] of shPal)
         ball(add(p,0,h*a,0),h*b,h*.225,h*b,x);
     }else{
       const k=draw()*pi;
+      const basePal=isWinter?['#426468','#4e7276','#3a5960']
+        :isAutumn?['#8c4d26','#a8612b','#7a4b2a']
+        :isSpring?['#3d783c','#498a42','#3b6e3c']
+        :['#405d31','#446d33','#38683c'];
+      const midPal=isWinter?['#7c9ba6','#95b0ba','#c9dce8']
+        :isAutumn?['#cc782c','#d89234','#b85c28']
+        :isSpring?['#7cb548','#92c456','#f2a6be']
+        :['#8b9b37','#81a543','#81a636'];
+      const topCol=isWinter?'#edf4fa':isAutumn?'#ecb440':isSpring?'#f8c6d4':'#aac046';
+      const leafPal=isWinter?['#d8e6f0','#eef5fa','#88a5b0','#688994','#b8cddb']
+        :isAutumn?['#d8882e','#e4a83a','#b54e28','#c86e2a','#9e7c34']
+        :isSpring?['#7fb84e','#a3cc5e','#62a046','#f4b4c6','#8ec255']
+        :['#9aaa36','#a7b745','#618732','#8c9c24','#679237'];
       for(let j=0;j<7;j++){
         const d=j*pi*.333+k,rad=j===6?0:h*.325;
         const x=add(p,Math.cos(d)*rad,h*(.78+draw()*.17+(j===6?.145:0)),Math.sin(d)*rad);
         if(j%2===0)beam(add(p,0,h*.29,0),x,h*.048,h*.058,wood);
         const b=h*(.25+draw()*.09);
-        ball(x,b,h*.151,b,choice(['#405d31','#446d33','#38683c']));
-        ball(add(x,.09,h*.073,-.03),b*.93,h*.142,b*.97,choice(['#8b9b37','#81a543','#81a636']));
-        ball(add(x,.125,h*.148,-.12),b*.58,h*.085,b*.63,'#aac046');
+        ball(x,b,h*.151,b,choice(basePal));
+        ball(add(x,.09,h*.073,-.03),b*.93,h*.142,b*.97,choice(midPal));
+        ball(add(x,.125,h*.148,-.12),b*.58,h*.085,b*.63,topCol);
         for(let i=0;i<(full?3:9);i++){
           const a=i*2.4,r=b*(.13+draw()*.39);
           const leaf=add(x,Math.sin(a)*b*.81,h*(.04+draw()*.137),Math.cos(a)*b*.82);
-          ball(leaf,r,.74*r,r,choice(['#9aaa36','#a7b745','#618732','#8c9c24','#679237']));
+          ball(leaf,r,.74*r,r,choice(leafPal));
         }
       }
     }
@@ -210,16 +236,22 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
   function bush(p,r,flower){
     if(!clear(p,r*.9))return;
     shade(p,2.4*r,2.2*r);
-    ball(p,r,.79*r,r,sharp?'#308760':'#537530');
+    const bushBase=sharp?pickS('#349664','#308760','#8a5c30','#4d7276'):pickS('#447838','#537530','#7a5832','#49676b');
+    const bushPal=isWinter?['#9cb6c4','#c2d5e2','#e8f1f7']
+      :isAutumn?['#b87c32','#cf8f3a','#9e5d2c']
+      :isSpring?['#7cb44c','#95c956','#abd462']
+      :['#99ae3e','#87a138','#bcc945'];
+    ball(p,r,.79*r,r,bushBase);
     for(let i=0;i<6;i++){
       const a=i/6*pi*2;
       const t=add(p,r*.63*Math.sin(a),(.3+draw()*.29)*r,r*.63*Math.cos(a));
-      ball(t,.49*r,.4*r,.51*r,sharp?'#73b440':choice(['#99ae3e','#87a138','#bcc945']));
-      if(flower)for(let k=0;k<(full?2:3);k++){
+      ball(t,.49*r,.4*r,.51*r,sharp?pickS('#72c04e','#73b440','#c98838','#d7e6f0'):choice(bushPal));
+      if(flower&&!isWinter)for(let k=0;k<(full?2:3);k++){
         const q=add(t,.55*r*(draw()-.5),r*.35,.7*r*(draw()-.5));
         ball(q,.084*r,.091*r,.091*r,flower);
       }
     }
+    if(isWinter)ball(add(p,0,.68*r,0),.72*r,.24*r,.72*r,'#f1f7fc');
   }
   for(const s of [192,199,207,244,251,260,266,317,324]){
     pine(edge(s,1,3.8,0),3.7+(s%4)*.36,s%3===0);
@@ -256,19 +288,34 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
   // Tribúna na vnútornej strane. Obe verzie majú rovnaký počet sedadiel.
   const banners=[red,cream,blue,gold,cream];
   const tiles=sharp?'#257b9b':'#b54a29',frame=sharp?'#29475d':'#7f482c';
-  function stand(mid){
+  function stand(mid,style='terracotta'){
     const ang=facing(mid),origin=path(mid,5.15);
     const pt=(x,y,z)=>add(origin,x*Math.sin(ang)+z*Math.cos(ang),y,x*Math.cos(ang)-z*Math.sin(ang));
     const bx=(x,y,z,a,b,c,k,rx=0)=>box(pt(x,y,z),c,b,a,k,ang,rx);
     const line=(x,y,z,X,Y,Z,r,c)=>beam(pt(x,y,z),pt(X,Y,Z),r,r,c);
-    bx(0,.52,-1.88,12.92,1.03,4.15,cream);
-    for(let i=0;i<4;i++){
-      const y=1.1+.44*i,z=-i*.86;
-      bx(0,y,z,13,.44,1.1,frame);
-      bx(0,y+.24,z,13,.076,1.1,cream);
+    const isVip=style==='vip',isTimber=style==='timber',isRedStripe=style==='redstripe',isBlueStripe=style==='bluestripe',isRainbow=style==='rainbow';
+    const baseWall=isVip?'#f6ecd4':isTimber?'#8a5a36':cream;
+    const stepCol=isVip?'#dfcca0':isTimber?'#6e472c':frame;
+    const postCol=isVip?'#d9b25a':isTimber?'#644128':frame;
+    const rainbowCols=[red,'#ee9b34','#f1cb44','#4ea460',blue,'#7c5ca6'];
+    const stripeCol=(i)=>{
+      if(isVip)return i%2?'#faf1da':gold;
+      if(isTimber)return i%2?'#9d6b43':'#7c5232';
+      if(isRedStripe)return i%2?red:'#faf2df';
+      if(isBlueStripe)return i%2?blue:'#faf2df';
+      if(isRainbow)return rainbowCols[i%rainbowCols.length];
+      return i%2?'#cf6034':'#e17b43';
+    };
+    const tiers=isVip?6:4;
+    bx(0,.52,-1.88,12.92,1.03,4.15,baseWall);
+    if(isVip)bx(0,1.2,-3.95,13.1,2.4,.55,'#e9d8b3');
+    for(let i=0;i<tiers;i++){
+      const y=isVip?1.08+.48*i:1.1+.44*i,z=isVip?-i*.72:-i*.86;
+      bx(0,y,z,13,isVip?.46:.44,isVip?.96:1.1,stepCol);
+      bx(0,y+.24,z,13,.076,isVip?.96:1.1,isVip?gold:cream);
       for(let j=0;j<20;j++){
         const x=-6.06+j*.64;
-        if(j===9||j===10||draw()<.095)continue;
+        if(j===9||j===10||draw()<(isVip?.06:.095))continue;
         const h=.29+draw()*.08;
         const coat=choice([cream,blue,red,gold,'#e4784c','#257060','#4971a8']);
         const skin=choice(['#f8b989','#e79b66','#af6546','#ffce94']);
@@ -278,39 +325,48 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
         if(j%3===0)line(x+.13,y+.55,z,x+.25,y+.87,z+.095,.076,skin);
       }
     }
+    const roofY=isVip?6.15:4.86;
+    const postH=isVip?6.1:4.84;
     for(let x=-6.32;x<=6.33;x+=3.16){
-      bx(x,2.42,-3.4,.15,4.84,.21,frame);
-      bx(x,2.74,.47,.12,4,.12,frame);
-      line(x,3.8,.47,x,4.52,-.54,.12,frame);
-      if(!sharp)bx(x,1,.46,.32,1.9,.26,cream);
-      pole(pt(x,5.48,-1.47),.033,1.64,frame);
-      bx(x+.35,6.06,-1.48,.76,.44,.03,x>1?red:blue);
+      bx(x,postH*.5,-3.4,.16,postH,.22,postCol);
+      bx(x,isVip?3.38:2.74,.47,isVip?.18:.12,isVip?5.4:4,isVip?.18:.12,postCol);
+      line(x,roofY-1.06,.47,x,roofY-.34,-.54,.12,postCol);
+      if(!sharp)bx(x,1,.46,.32,1.9,.26,baseWall);
+      pole(pt(x,roofY+.62,-1.47),.033,1.64,frame);
+      bx(x+.35,roofY+1.2,-1.48,.76,.44,.03,isVip?(x>1?gold:blue):x>1?red:blue);
     }
     if(!sharp){
       for(const d of [1,-1]){
-        bx(0,4.86,-1.45+d*1.52,14,.19,3.22,tiles,0);
+        bx(0,roofY,-1.45+d*1.52,14,.19,3.22,isVip?'#e8d5ae':isTimber?'#7c5030':tiles,0);
         for(let n=0;n<11;n++){
           const z=-1.45+d*n*.3;
-          bx(0,5.46-.052*n,z,14,.105,.36,n%2?'#cf6034':'#e17b43');
+          bx(0,roofY+.6-.052*n,z,14,.105,.36,isWinter?'#edf4fa':stripeCol(n));
         }
       }
-      for(let i=0;i<22;i++)bx(i*.62-6.50,4.65,1.41,.63,.36,.15,i%2?red:cream);
-      bx(0,5.54,-1.45,14.18,.16,.29,cream);
+      for(let i=0;i<22;i++)bx(i*.62-6.50,roofY-.21,1.41,.63,.36,.15,isVip?(i%2?gold:'#f8f0d8'):isTimber?(i%2?'#8c5a34':'#f0dfc2'):stripeCol(i));
+      bx(0,roofY+.68,-1.45,14.18,.18,.31,isVip?gold:cream);
+      if(isWinter)bx(0,roofY+.81,-1.45,14.22,.14,.42,'#f2f7fc');
+      if(isVip){
+        // Middle VIP balcony cornice & cream colonnade trim
+        bx(0,3.24,.56,13.6,.22,.28,gold);
+        bx(0,3.44,.58,13.4,.12,.14,'#faf2dc');
+        for(let j=-6;j<=6;j+=1.5)bx(j,3.55,.58,.14,.65,.14,'#faf2dc');
+      }
     }else{
-      bx(0,4.78,-1.4,14,.33,6.2,blue);
-      bx(0,5.05,-1.65,13.4,.27,5.49,cream);
-      bx(0,4.79,1.77,14.08,.38,.16,red);
-      bx(0,4.52,1.74,14.12,.13,.21,gold);
+      bx(0,roofY-.08,-1.4,14,.33,6.2,isVip?gold:blue);
+      bx(0,roofY+.19,-1.65,13.4,.27,5.49,isWinter?'#eef4fa':cream);
+      bx(0,roofY-.07,1.77,14.08,.38,.16,isVip?gold:red);
+      bx(0,roofY-.34,1.74,14.12,.13,.21,gold);
     }
-    bx(0,1.61,.62,13,.068,.07,frame);
-    bx(0,.66,.54,13,.58,.14,sharp?blue:cream);
+    bx(0,1.61,.62,13,.068,.07,postCol);
+    bx(0,.66,.54,13,.58,.14,isVip?'#e9d8b3':sharp?blue:baseWall);
     for(let j=-6;j<=6;j+=1.5){
-      bx(j,.78,.64,.68,.42,.092,red);
-      if(sharp)bx(j,.52,.65,.68,.11,.11,gold);
+      bx(j,.78,.64,.68,.42,.092,isVip?gold:isBlueStripe?blue:isTimber?cream:red);
+      if(sharp||isVip)bx(j,.52,.65,.68,.11,.11,gold);
     }
     shade(origin,18,10);
   }
-  if(!full||level>=2)stand(217);
+  if(!extras&&(!full||level>=2))stand(217);
   // Zástavky a značenie v rovnakých bodoch trasy.
   function mast(s,side,h){
     const base=edge(s,side,1.47,0);
@@ -437,10 +493,10 @@ export function buildIsland({T,group,pos,half,forward,v,sharp,contact,level=0,ga
   // Use coarser instancing batches for the landscape beyond the safety fences.
   const scenery=build=>{
     district=true;
-    build({T,group,garage,night,box,shape,v,beam,shade,grass});
+    build({T,group,garage,night,season:sKey,box,shape,v,beam,shade,grass});
     district=false;
   };
-  const animate=extras?.({T,group,level,night,scenery,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light});
+  const animate=extras?.({T,group,level,night,season:sKey,scenery,roadDistance,clear,lamps,lightUp,add,box,ball,pole,shade,beam,path,edge,facing,pine,bush,boat,stand,mast,rope,villa,shape,v,draw,choice,L,light});
   bake();
   return animate??(()=>{});
 }
