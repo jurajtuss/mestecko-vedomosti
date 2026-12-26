@@ -26,7 +26,9 @@ function pripravitZvuk(music,enabled,musicEnabled=enabled){
     else ambient?.stop();
   }
   function effect(id){
-    if(!permitted || !enabled() || document.hidden || !["spravne","chyba","ciastocna","stavba","vec","vyhra"].includes(id))return;
+    if(!permitted || !enabled() || document.hidden)return;
+    if(typeof MestoMinihrySfx!=="undefined" && MestoMinihrySfx.names.has(id)){MestoMinihrySfx.play(id);return;}
+    if(!["spravne","chyba","ciastocna","stavba","vec","vyhra"].includes(id))return;
     ambient?.duck(1.35);
     // One reusable voice per cue. A win can follow an answer in the same frame.
     if(!effects.has(id)){const sound=new Audio(src(id+".wav"));sound.volume=.74;effects.set(id,sound);}

@@ -17,7 +17,7 @@ function icon(doc,key){
 }
 
 /** Explicit host entry. Importing this page does not choose a profile or start a match. */
-import '../hra/js/sport-zvuk.js?v=vlna4-b2';
+import '../hra/js/sport-zvuk.js?v=vlna-c-20261226-1';
 import {explanations} from '../hra/js/sport-riesenia.mjs?v=vlna4-b2';
 async function savedFeedBuilder(input){
  const pack=input.questionPack;
@@ -211,6 +211,13 @@ export async function mountFootball(input,root=document.getElementById('football
       if(durable&&!await checkpoint(update.state)){fault();return false;}
       state=update.state;
       if(active&&cmd.type==="answer")sound.answer(state.pending.answer.correct);
+      if(active&&update.events?.length){
+        const types=new Set(update.events.map(e=>e.type));
+        if(types.has('goal'))sound.sfx?.('goal');
+        else if(types.has('kickoff')||types.has('halftime')||types.has('finish')||types.has('foul'))sound.sfx?.('whistle');
+        else if(types.has('save'))sound.sfx?.('post');
+        else if(types.has('shot')||types.has('pass')||types.has('tackle')||types.has('intercept'))sound.sfx?.('kick');
+      }
       if(!active||doc.hidden)return true;
       const v=core.viewMatch(state);scene.paint(v,update.events);if(!active)return false;render(v);
       if(newlyFinished&&durable&&freshWin&&celebrateFireworks&&v.result==='win'&&settlement?.result==='win'&&

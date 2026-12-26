@@ -181,6 +181,7 @@ const MestoGarazL1 = (() => {
       update(true);
       try{
         expansionError=!(await expandGarage(path));
+        if(!expansionError)document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"wrench"}));
       }catch(error){console.error(error);expansionError=true;}
       finally{
         expanding=false;
@@ -287,7 +288,10 @@ const MestoGarazL1 = (() => {
         update(true);
         if(ok&&isAnswer){
           const fb=modelState()?.progress?.feedback;
-          if(fb?.token===isAnswer)MestoOdpovede.sound(fb.correct?1:fb.partial?0.5:0);
+          if(fb?.token===isAnswer){
+            MestoOdpovede.sound(fb.correct?1:fb.partial?0.5:0);
+            if(fb.added)document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"wrench"}));
+          }
         }
         if(ok)ui.detail.scrollTop=0;
         if(!ok){ui.message.hidden=false;ui.message.textContent=failure||(stages[ui.dialog.lang]||stages.sk)[10];}
@@ -394,6 +398,7 @@ const MestoGarazL1 = (() => {
     finally{
       paintBusy=false;paintChoice=null;
       paintResult=["garazLakPotvrdeny","garazLakBezZmeny","garazLakMaloMinci","garazLakMedzicasom"].includes(result)?result:"neulozene";
+      if(paintResult==="garazLakPotvrdeny")document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"spray"}));
       if(ui?.dialog.open)update(true);
     }
   }

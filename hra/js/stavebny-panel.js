@@ -144,6 +144,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           task.append(retry);return "dalsia";
         }
         const answer=async value=>{
+          if(typeof MestoHlas!=="undefined")MestoHlas.stop();
           trackMessage="";
           const submit=()=>current(st=>MestoMix.submit(st,branch,pending.id,value));
           // Only one tab can queue this token for the shared save lock.
@@ -156,10 +157,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           }
         };
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));
-        const prompt=node("h3",MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik));
+        const promptText=MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik);
+        const prompt=node("h3",promptText);
         prompt.id="otazka-text";
         prompt.lang=q.sourceLang || (MestoPrekladUloh.common(q.task.idOtazky)?code:lang);
-        task.append(prompt);
+        task.append(typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,prompt.lang,code,id):prompt);
         hint=q.kind==="chyba"?"ukazChybu":q.kind==="poskladaj"?"poskladajVetu":q.kind==="slabiky"?"rozdelSlovo":q.required===2?"dveOdpovede":"vyberOdpoved";
         const choices=node("div");
         task.append(choices);
@@ -448,7 +450,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       return false;
     }
     checkTraining=valid;
-    box.onclose=()=>{if(checkTraining===valid)checkTraining=null;box.remove();};
+    box.onclose=()=>{if(typeof MestoHlas!=="undefined")MestoHlas.stop();if(checkTraining===valid)checkTraining=null;box.remove();};
     document.body.append(box);box.showModal();
     async function next(){
       const state=read();
@@ -462,14 +464,16 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(!item){host.replaceChildren(node("p",empty));return;}
       const {q,id:token}=item,key=q.task.idOtazky;
       const display=text=>MestoPrekladUloh.display(key,text,code,conf.rocnik);
-      const answers=node("div"),prompt=node("h3",display(q.prompt));
+      const answers=node("div"),promptText=display(q.prompt),prompt=node("h3",promptText);
+      const promptNode=typeof MestoHlas!=="undefined"?MestoHlas.attach(prompt,promptText,q.sourceLang||code,code,id):prompt;
       let graded=false;
-      host.replaceChildren(prompt,answers);box.scrollTop=0;
+      host.replaceChildren(promptNode,answers);box.scrollTop=0;
       answers.inert=true;
       MestoOdpovede.render(answers,q,conf.jazyk,"practice/"+token,value=>{
         if(graded||!answers.isConnected||answers.inert||!valid(read()))return;
         const credit=MestoOdpovede.grade(q,value);
         if(credit==null)return;
+        if(typeof MestoHlas!=="undefined")MestoHlas.stop();
         graded=true;
         MestoOdpovede.sound(credit);
         const prefix=credit===1?"✓ ":q.kind==="chyba"?"":(credit===0.5?"½ ":"")+
@@ -774,6 +778,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     // Do not expose old choices while the Web Lock validates the next attempt.
     document.getElementById("skolska-uloha").replaceChildren();
     panel.show("school",()=>{
+      if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace)location.replace("../preteky/index.html?v=vlna4-b2");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);

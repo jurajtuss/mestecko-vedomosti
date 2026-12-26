@@ -330,12 +330,16 @@ export async function open(read, write) {
     if (metrics.children[1]) metrics.children[1].textContent = t('moves') + ' ' + h.receipt.moves;
     note.textContent = t('go');
     controls.undo.disabled = controls.reset.disabled = true;
+    sfx('shipHorn');
     if (scene) await scene.depart();
     if (!closed) {
       lock(false);
       receipt();
     }
   }
+  const sfx = id => {
+    try { document.dispatchEvent(new CustomEvent('mesto:zvuk', { detail: id })); } catch {}
+  };
   async function animateLast() {
     const r = h.round,
       last = r.history.at(-1),
@@ -349,6 +353,7 @@ export async function open(read, write) {
           : 'move'
     );
     for (const action of last.actions) {
+      sfx(action.kind === 'exit' ? 'crane' : action.kind === 'turn' ? 'turntable' : 'truck');
       b = await scene.animate(b, loaded, action);
       if (closed) return;
       tally(loaded.length);

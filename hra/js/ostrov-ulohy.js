@@ -353,6 +353,7 @@ const MestoUlohyObyvatelov = (() => {
       if (stage === "offer") dismiss(role);
     });
     box.addEventListener("close", () => {
+      if (typeof MestoHlas !== "undefined") MestoHlas.stop();
       if (activeDialog === box) activeDialog = null;
       box.remove();
       notifyChange();
@@ -392,13 +393,17 @@ const MestoUlohyObyvatelov = (() => {
       const key = q.task.idOtazky;
       const display = txt => MestoPrekladUloh.display(key, txt, code, conf.rocnik);
 
-      const prompt = el("h3", display(q.prompt));
+      const promptText = display(q.prompt);
+      const prompt = el("h3", promptText);
+      const promptNode = typeof MestoHlas !== "undefined"
+        ? MestoHlas.attach(prompt, promptText, q.sourceLang || code, code, subject)
+        : prompt;
       const answers = el("div");
       const cancelBtn = el("button", t.later, "stavba-akcia obyvatel-neskor");
       cancelBtn.type = "button";
       cancelBtn.addEventListener("click", () => box.close());
 
-      host.replaceChildren(prompt, answers, cancelBtn);
+      host.replaceChildren(promptNode, answers, cancelBtn);
       box.scrollTop = 0;
       answers.inert = true;
 
@@ -409,6 +414,7 @@ const MestoUlohyObyvatelov = (() => {
         if (!stillMatches(latest)) return;
         const credit = MestoOdpovede.grade(q, value);
         if (credit == null) return;
+        if (typeof MestoHlas !== "undefined") MestoHlas.stop();
         graded = true;
         stage = "result";
         activeTask = null;

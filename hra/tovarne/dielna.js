@@ -459,6 +459,8 @@ const FactoryWorkshop = (() => {
   async function run(s){
     if(s.busy||s.playing)return;
     const f=get(s),rev=f.rev,result=R.simulate(s.id,f);
+    const sfx=id=>{try{document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:id}));}catch{}};
+    sfx("machine");
     s.playing=true;s.error=null;render(s);status(s,t("working"));
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frames=result.trace,start=performance.now();
@@ -477,7 +479,7 @@ const FactoryWorkshop = (() => {
       const stop={previous:jump?event:previous,event,action,bearNote,travel,pause,start:elapsed};
       elapsed+=travel+pause;return stop;
     });
-    let cursor=0,displayed=-1;
+    let cursor=0,displayed=-1,lastMachineSfx=performance.now();
     await new Promise(done=>{
       function frame(now){
         if(current!==s){done();return;}
@@ -491,6 +493,7 @@ const FactoryWorkshop = (() => {
           s.board.children[event.pos]?.classList.add("fw-travel");displayed=cursor;
           const kind=f.cells[event.pos]?.kind;
           if(kind!=="belt"){
+            if(now-lastMachineSfx>=220){lastMachineSfx=now;sfx("machine");}
             for(const item of s.dialog.querySelectorAll(".fw-current"))item.classList.remove("fw-current");
             s.dialog.querySelector('.fw-recipe-part[data-part="'+kind+'"]')?.classList.add("fw-current");
           }
@@ -513,6 +516,7 @@ const FactoryWorkshop = (() => {
       verdict=R.test(f,s.id,Date.now());return true;
     });
     if(current!==s)return;
+    if(ok&&verdict?.ok)sfx("dispatch");
     s.playing=false;s.error=ok?verdict.error:null;
     if(s.error?.key==="turnBear"){showBearRepair(s,s.error);return;}
     render(s);

@@ -741,3 +741,11 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   bottom:0; border-bottom:1px solid rgba(197,163,109,.55);
   background:linear-gradient(0deg, rgba(17,50,56,.18), transparent);
 }
+
+/* Hlasové čítanie otázok a anglickej výslovnosti (D05) */
+.otazka-hlava{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.otazka-hlava>h3{margin:0;flex:1 1 auto;min-width:0;}
+.tts-skupina{display:flex;gap:6px;flex:0 0 auto;align-items:center;}
+.tts-btn{min-width:40px;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:1rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+.tts-btn[aria-pressed="true"]{background:#17493e;color:#fff8e8;border-color:#17493e;}
+.tts-btn.tts-en{font-size:.86rem;font-weight:700;}

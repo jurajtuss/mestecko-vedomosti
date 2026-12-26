@@ -10,7 +10,7 @@
  let r=null,access=null,gfx=null,motion=null,gfxKey="",loading=0,busy=false,frame=0,animation=null,bad="";
  let preparing=null,leaving=false;
  const sound=MestoSportZvuk(()=>K5Save.raw()?.nastavenia.zvuk===true);
- let restoredWhy={},restoredToken=null;
+ let restoredWhy={},restoredToken=null,lastFinishToken="";
  $("race-exit").addEventListener("click",async event=>{
   if((!preparing&&!leaving)||event.defaultPrevented||event.button!==0||
      event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
@@ -199,6 +199,7 @@
    return;
   }
   shown("finish",true);staticPose();
+  if(r.token&&lastFinishToken!==r.token){lastFinishToken=r.token;sound.sfx?.("finish");}
   const rank=RaceK3.rank(tot,0),tie=tot.slice(1).some(t=>t===tot[0]);
   fill("finish-heading",t(tie?"tie":rank===1?"win":"place",{rank}));
   fill("finish-copy",t("result",{correct:time.correct,car:K7Text.car(r.id),stage:r.stage,time:fmt(tot[0])}));
@@ -309,6 +310,8 @@
    const current=action==="end"?(r??K5Save.get(K5Save.RACE)):r;
    const result=await K5Race.request(action,current,value);
    if(result.ok&&action==="answer")sound.answer(value===K5Race.qFor(current).correctIndex);
+   if(result.ok&&action==="new")sound.sfx?.("raceStart");
+   if(result.ok&&action==="drive")sound.sfx?.(value?"nitro":"engine");
    if(result.ok||result.reason==="stale"||result.reason==="resume"){await refresh();return;}
    if(action==="new"&&(result.reason==="bank"||result.reason==="coverage")){message(t(result.reason));return;}
    if(result.reason==="storage"){message(t("storage"));if(action==="next"){shown("next",true);$("next").focus({preventScroll:true});}return;}
