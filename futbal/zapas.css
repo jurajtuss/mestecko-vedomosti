@@ -163,3 +163,7 @@ body{background:linear-gradient(135deg,#ebe9d8,#fff9ea 46%,#dce8df)}
 .prompt .tts-btn[aria-pressed="true"]{background:#17493e;color:#fff8e8;border-color:#17493e}
 .prompt .tts-btn.tts-en,.prompt .tts-btn.tts-volby{font-size:.82rem;font-weight:700}
 #prompt-title,#actions button,#message{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.prompt #prompt-diagram[hidden]{display:none}
+.prompt .otazka-diagram{margin:2px auto 4px;padding:4px 6px;border-radius:10px;background:#fffdf6;border:1px solid rgba(23,73,62,.16);display:flex;justify-content:center;align-items:center;max-width:100%}
+.prompt .otazka-diagram svg{display:block;width:100%;max-width:300px;height:auto;max-height:96px}
+@media (orientation:landscape) and (max-height:460px){.prompt .otazka-diagram svg{max-height:72px}}

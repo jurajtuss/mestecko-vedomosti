@@ -132,6 +132,11 @@
     :globalThis.MestoHlas.makeButtons({text:q.prompt,options:q.options,langCode:r.lang,uiCode:r.lang,subject:q.subject});
    ttsEl.replaceChildren(...btns);ttsEl.hidden=!btns.length;
   }
+  const diagEl=$("race-diagram");
+  if(diagEl){
+   const diag=!feedback&&globalThis.MestoDiagramy?.create?globalThis.MestoDiagramy.create(q.id,q.prompt,q.subject):null;
+   diagEl.replaceChildren(...(diag?[diag]:[]));diagEl.hidden=!diag;
+  }
   shown("responses",!feedback);$("responses").classList.toggle("long",q.options.some(v=>v.length>24));
   $("responses").replaceChildren(...(feedback?[]:q.options).map((o,n)=>{
    const b=el("button",o);b.type="button";b.disabled=feedback||!gfx;

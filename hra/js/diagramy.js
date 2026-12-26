@@ -233,6 +233,18 @@ const MestoDiagramy = (() => {
     if ((m = /^mat-1-a-domino-(o+)-(o+)$/.exec(s))) {
       return { kind: "domino", left: m[1].length, right: m[2].length };
     }
+    // 4b. Grade 2 place value (tens & ones, zero spoiler)
+    if (s.startsWith("mat-2-desiatky-") && (m = /\b(\d{2})\b/.exec(s))) {
+      const n = Number(m[1]);
+      if (n >= 10 && n <= 99) return { kind: "place-tens", n };
+    }
+    // 4c. Grade 2 adding multiples of ten (base-10 rods, zero spoiler)
+    if (s.startsWith("mat-2-scitanie-desiatok-") && (m = /(\d+)\s*\+\s*(\d+)/.exec(s))) {
+      const a = Number(m[1]), b = Number(m[2]);
+      if (a >= 10 && b >= 10 && a % 10 === 0 && b % 10 === 0 && a + b <= 100) {
+        return { kind: "add-tens", a, b };
+      }
+    }
     // 5. Clock hours + minutes (minuty)
     if ((m = /^mat-3-a-minuty-(\d+)-(\d+)$/.exec(s))) {
       return { kind: "hour-min", h: Number(m[1]), m: Number(m[2]) };
@@ -709,6 +721,60 @@ const MestoDiagramy = (() => {
           svg.append(el("rect", { x: cx - step * 0.43, y: 36, width: step * 0.86, height: 40, rx: 8, fill: COL.goldSoft, stroke: COL.gold, "stroke-width": 2, "stroke-dasharray": "4 2" }));
           svg.append(txt(cx, 56, "?", { "font-size": 15, fill: "#7a5300" }));
         }
+        return;
+      }
+      case "place-tens": {
+        const n = spec.n;
+        const x1 = 26, x2 = 294, w = x2 - x1, y = 38;
+        const xn = x1 + (n / 100) * w;
+        svg.append(el("rect", { x: x1, y: y - 5, width: w, height: 10, rx: 5, fill: COL.cream, stroke: COL.ink, "stroke-width": 1.6 }));
+        svg.append(el("rect", { x: x1 + 1, y: y - 4, width: Math.max(4, xn - x1 - 1), height: 8, rx: 4, fill: COL.emeraldSoft }));
+        for (let t = 0; t <= 100; t += 10) {
+          const tx = x1 + (t / 100) * w;
+          const major = t % 20 === 0;
+          svg.append(el("line", { x1: tx, y1: y - (major ? 8 : 5), x2: tx, y2: y + (major ? 8 : 5), stroke: COL.ink, "stroke-width": major ? 1.6 : 1.1 }));
+          if (major) svg.append(txt(tx, 56, String(t), { "font-size": 10.5, fill: COL.inkSoft }));
+        }
+        svg.append(el("circle", { cx: xn, cy: y, r: 5.5, fill: COL.gold, stroke: COL.ink, "stroke-width": 1.6 }));
+        svg.append(txt(Math.max(x1 + 12, Math.min(x2 - 12, xn)), 17, String(n), { "font-size": 13, fill: "#8c5c00" }));
+        // Place-value boxes: tens digit hidden as "?", ones digit shown
+        svg.append(txt(96, 88, "10×", { "font-size": 10.5, "text-anchor": "end", fill: COL.inkSoft }));
+        svg.append(el("rect", { x: 104, y: 72, width: 52, height: 32, rx: 7, fill: COL.goldSoft, stroke: COL.gold, "stroke-width": 2 }));
+        svg.append(txt(130, 88, "?", { "font-size": 15, fill: "#6e4b00" }));
+        svg.append(el("rect", { x: 164, y: 72, width: 52, height: 32, rx: 7, fill: COL.cream, stroke: COL.ink, "stroke-width": 1.8 }));
+        svg.append(txt(190, 88, String(n % 10), { "font-size": 14, fill: COL.ink }));
+        svg.append(txt(224, 88, "1×", { "font-size": 10.5, "text-anchor": "start", fill: COL.inkSoft }));
+        return;
+      }
+      case "add-tens": {
+        const ta = spec.a / 10, tb = spec.b / 10;
+        const rw = Math.min(13, Math.floor(175 / (ta + tb)));
+        const rg = 3, rh = 50, ry = 38;
+        const wA = ta * rw + (ta - 1) * rg;
+        const wB = tb * rw + (tb - 1) * rg;
+        const plusW = 24, eqW = 38;
+        const totalW = wA + plusW + wB + eqW;
+        const startX = (320 - totalW) / 2;
+        const drawRod = (x, fillCol, strokeCol) => {
+          svg.append(el("rect", { x, y: ry, width: rw, height: rh, rx: 2, fill: fillCol, stroke: strokeCol, "stroke-width": 1.3 }));
+          for (let k = 1; k <= 4; k++) {
+            const ly = ry + (k * rh) / 5;
+            svg.append(el("line", { x1: x + 1, y1: ly, x2: x + rw - 1, y2: ly, stroke: strokeCol, "stroke-width": 0.7, opacity: 0.45 }));
+          }
+        };
+        for (let i = 0; i < ta; i++) drawRod(startX + i * (rw + rg), COL.goldSoft, "#9e6b00");
+        svg.append(el("line", { x1: startX, y1: 28, x2: startX + wA, y2: 28, stroke: "#9e6b00", "stroke-width": 1.6 }));
+        svg.append(el("line", { x1: startX, y1: 28, x2: startX, y2: 33, stroke: "#9e6b00", "stroke-width": 1.6 }));
+        svg.append(el("line", { x1: startX + wA, y1: 28, x2: startX + wA, y2: 33, stroke: "#9e6b00", "stroke-width": 1.6 }));
+        svg.append(txt(startX + wA / 2, 16, String(spec.a), { "font-size": 12.5, fill: "#805800" }));
+        svg.append(txt(startX + wA + plusW / 2, ry + rh / 2, "+", { "font-size": 18, fill: COL.ink }));
+        const xB = startX + wA + plusW;
+        for (let i = 0; i < tb; i++) drawRod(xB + i * (rw + rg), COL.emeraldSoft, COL.ink);
+        svg.append(el("line", { x1: xB, y1: 28, x2: xB + wB, y2: 28, stroke: COL.ink, "stroke-width": 1.6 }));
+        svg.append(el("line", { x1: xB, y1: 28, x2: xB, y2: 33, stroke: COL.ink, "stroke-width": 1.6 }));
+        svg.append(el("line", { x1: xB + wB, y1: 28, x2: xB + wB, y2: 33, stroke: COL.ink, "stroke-width": 1.6 }));
+        svg.append(txt(xB + wB / 2, 16, String(spec.b), { "font-size": 12.5, fill: COL.ink }));
+        svg.append(txt(xB + wB + eqW / 2 + 2, ry + rh / 2, "= ?", { "font-size": 15, fill: "#7a5300" }));
         return;
       }
       default:

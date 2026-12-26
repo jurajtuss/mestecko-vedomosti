@@ -1,4 +1,4 @@
-import {mountFootball} from './host.mjs?v=faza3-20261226-1';
+import {mountFootball} from './host.mjs?v=faza5-20261226-1';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';

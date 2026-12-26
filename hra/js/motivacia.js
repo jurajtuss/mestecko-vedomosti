@@ -401,6 +401,9 @@ const MestoMotivacia = (() => {
         if (taken >= 4) break;
         let prompt = "";
         let answer = "";
+        const disp = (s) => (s && typeof MestoPrekladUloh !== "undefined" && MestoPrekladUloh.display)
+          ? MestoPrekladUloh.display(task.idOtazky, s, code, conf.rocnik || 1)
+          : s;
         try {
           if (subject === "matematika") {
             if (task.texty) {
@@ -410,20 +413,18 @@ const MestoMotivacia = (() => {
               const m = MestoOdpovede.math(task, lang, task.idOtazky, conf.rocnik || 1);
               if (m) {
                 prompt = m.prompt || "";
-                answer = (m.answers || []).join(" · ");
+                answer = (m.answers || []).map(a => disp(String(a))).join(" · ");
               }
             }
-            if (!answer && task.spravnaOdpoved != null) answer = String(task.spravnaOdpoved);
+            if (!answer && task.spravnaOdpoved != null) answer = disp(String(task.spravnaOdpoved));
           } else if (typeof MestoUcivo !== "undefined" && MestoUcivo.view) {
             const v = MestoUcivo.view(task, code) || MestoUcivo.view(task, lang);
             if (v) {
               prompt = v.prompt || "";
-              answer = (v.answers || []).join(" · ");
+              answer = (v.answers || []).map(a => disp(String(a))).join(" · ");
             }
           }
-          if (prompt && typeof MestoPrekladUloh !== "undefined" && MestoPrekladUloh.display) {
-            prompt = MestoPrekladUloh.display(task.idOtazky, prompt, code, conf.rocnik || 1);
-          }
+          if (prompt) prompt = disp(prompt);
         } catch { /* fallback below */ }
         if (!prompt) prompt = readableSlug(task.idOtazky);
         if (!prompt) continue;

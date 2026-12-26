@@ -59,15 +59,22 @@ const MestoHlas = (() => {
     return LABELS[code] || LABELS.en;
   }
 
+  const OPS = Object.freeze({
+    sk: [" krát ", " deleno ", " mínus "],
+    en: [" times ", " divided by ", " minus "],
+    de: [" mal ", " geteilt durch ", " minus "],
+    ru: [" умножить на ", " разделить на ", " минус "],
+    "zh-Hans": [" 乘以 ", " 除以 ", " 减 "],
+    ja: [" かける ", " わる ", " ひく "],
+    hi: [" गुना ", " भाग ", " घटा "],
+  });
+  const CHOICE_LETTERS = Object.freeze(["A", "B", "C", "D", "E", "F"]);
+
   function cleanText(raw, langCode) {
     let text = String(raw || "").replace(/_{2,}/g, ", ").replace(/\s+/g, " ").trim();
-    if (langCode === "sk" || langCode === "en") {
-      const mul = langCode === "sk" ? " krát " : " times ";
-      const div = langCode === "sk" ? " deleno " : " divided by ";
-      const sub = langCode === "sk" ? " mínus " : " minus ";
-      if (text.length <= 42 || /[0-9]\s*[×÷−]\s*[0-9]/.test(text)) {
-        text = text.replace(/\s*×\s*/g, mul).replace(/\s*÷\s*/g, div).replace(/\s*−\s*/g, sub);
-      }
+    const ops = OPS[langCode];
+    if (ops && (text.length <= 48 || /[0-9]\s*[×÷−]\s*[0-9]/.test(text))) {
+      text = text.replace(/\s*×\s*/g, ops[0]).replace(/\s*÷\s*/g, ops[1]).replace(/\s*−\s*/g, ops[2]);
     }
     return text.replace(/\s+/g, " ").trim();
   }
@@ -76,7 +83,7 @@ const MestoHlas = (() => {
     if (!Array.isArray(options)) return "";
     const cleaned = options.map(o => String(o ?? "").trim()).filter(Boolean);
     if (cleaned.length < 2) return "";
-    return cleaned.map((o, i) => (i + 1) + ". " + o).join(". ");
+    return cleaned.map((o, i) => (CHOICE_LETTERS[i] || String(i + 1)) + ": " + o).join(". ");
   }
 
   function extractEnglish(text, subject) {

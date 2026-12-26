@@ -72,6 +72,7 @@ export async function mountFootball(input,root=document.getElementById('football
     fireworksTimer=w.setTimeout(clearFireworks,1500);
   }
   const ttsBox=root.querySelector('#prompt-tts');
+  const diagBox=root.querySelector('#prompt-diagram');
   function stopTts(){globalThis.MestoHlas?.stop();}
   function stop(message, returnOnFault=false){
     sound.dispose();
@@ -160,6 +161,7 @@ export async function mountFootball(input,root=document.getElementById('football
     stopTts();
     lastPanel=key;nodes.prompt.scrollTop=0;nodes.actions.replaceChildren();nodes.message.hidden=true;nodes.message.textContent='';
     if(ttsBox){ttsBox.replaceChildren();ttsBox.hidden=true;}
+    if(diagBox){diagBox.replaceChildren();diagBox.hidden=true;}
     if(!shown)return;
     const cmd=(type,props={})=>({type,roundId:v.roundId,revision:v.revision,promptId:p?.id,...props});
     const build=p?.kind==='freeKick'&&p.options.some(o=>o.id==='short');
@@ -185,6 +187,10 @@ export async function mountFootball(input,root=document.getElementById('football
       if(ttsBox&&globalThis.MestoHlas?.makeButtons){
         const tb=globalThis.MestoHlas.makeButtons({text:p.question.prompt,options:p.question.options,langCode:speechLocale,uiCode:speechLocale,subject:p.question.subject});
         ttsBox.replaceChildren(...tb);ttsBox.hidden=!tb.length;
+      }
+      if(diagBox&&globalThis.MestoDiagramy?.create){
+        const diag=globalThis.MestoDiagramy.create(p.question.id,p.question.prompt,p.question.subject);
+        if(diag){diagBox.replaceChildren(diag);diagBox.hidden=false;}
       }
     }else if(v.phase==='feedback'){
       headline=p.feedback.correct?t.correct:t.incorrect;

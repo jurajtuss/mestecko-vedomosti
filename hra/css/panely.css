@@ -823,3 +823,11 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 @media (orientation:landscape) and (max-height:500px){
   .otazka-diagram svg{max-height:90px;}
 }
+
+/* Fáza 5 · Zalomenie záložiek Pokroku (DE Abzeichen 25) a jednotná výška doku na mobile */
+@media(max-width:440px){
+  .pokrok-taby button{gap:.16rem;padding:.42rem .18rem;font-size:clamp(.68rem,2.85vw,.8rem);}
+  .pokrok-tab-ikona{font-size:.86rem;}
+  body[data-pohlad="hra"] .dok-pas .dok button{align-self:stretch;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;}
+}
+
