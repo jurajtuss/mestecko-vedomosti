@@ -7,7 +7,67 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   let carMarketHost=null,carMarket=null;
   let category="town",townPanel="",townCatalogue="",nameDraft,colorDraft,townFeedback="",townWallet=null;
   let preview,previewId=0;
+  let stadiumRole="keeper",stadiumPrice="",stadiumStatus="",stadiumCatalog=null,stadiumLoading=null;
+  const FIREWORKS_COST=2500,STADIUM_ROLES=["keeper","defense","midfield","attack"],STADIUM_PRICES=[300,600,1200,2400];
   const shopText=()=>MestoObchodText.get(kodRozhrania(read().nastavenia));
+  const stadiumText=()=>MestoObchodText.stadium(kodRozhrania(read().nastavenia));
+  function makeEpoch(){
+    return globalThis.crypto?.randomUUID?crypto.randomUUID():("st-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+  }
+  function stadiumRecord(priebeh){
+    const value=priebeh?.futbal3dV1;
+    if(value===undefined)return {version:1,epoch:null,clubRevision:0,owned:[],round:null,wins:{},last:null};
+    if(!value||typeof value!=="object"||Array.isArray(value)||value.version!==1
+      ||typeof value.epoch!=="string"||!value.epoch||value.epoch.length>120
+      ||!Array.isArray(value.owned)||value.clubRevision!==value.owned.length
+      ||(Object.hasOwn(value,"fireworksUnlocked")&&value.fireworksUnlocked!==true))return null;
+    return value;
+  }
+  function loadStadiumCatalog(){
+    if(stadiumCatalog)return Promise.resolve(stadiumCatalog);
+    if(!stadiumLoading){
+      const base=document.baseURI;
+      stadiumLoading=Promise.all([
+        import(new URL("../futbal/katalog-hracov.mjs",base).href),
+        import(new URL("../futbal/trener.mjs",base).href),
+      ]).then(([cat,trMod])=>{
+        stadiumCatalog={catalog:cat.CATALOG,portrait:trMod.portrait};
+        return stadiumCatalog;
+      }).catch(err=>{
+        stadiumLoading=null;
+        throw err;
+      });
+    }
+    return stadiumLoading;
+  }
+  async function commitStadium(kind,player){
+    if(saving)return;
+    const sw=stadiumText();
+    saving=true;stadiumStatus="";wallet();
+    try{
+      const saved=await writeTown(st=>{
+        const cur=stadiumRecord(st.priebeh);
+        if(!cur)return null;
+        const coins=st.priebeh.mince??0;
+        if(kind==="fireworks"){
+          if(cur.fireworksUnlocked===true||coins<FIREWORKS_COST)return null;
+          return {...st.priebeh,mince:coins-FIREWORKS_COST,futbal3dV1:{...cur,epoch:cur.epoch||makeEpoch(),fireworksUnlocked:true}};
+        }
+        if(kind==="player"&&player){
+          if(cur.owned.includes(player.id)||coins<player.price)return null;
+          const owned=[...cur.owned,player.id];
+          return {...st.priebeh,mince:coins-player.price,futbal3dV1:{...cur,epoch:cur.epoch||makeEpoch(),clubRevision:owned.length,owned}};
+        }
+        return null;
+      });
+      if(!saved)stadiumStatus=sw.saveError;
+    }catch(error){
+      console.error(error);stadiumStatus=sw.saveError;
+    }finally{
+      saving=false;
+      if(dialog.open && category==="stadium"){lastKey="";sync();}
+    }
+  }
   dialog.addEventListener("close",()=>{if(!dialog.open)carMarket?.reset();});
   const tr=(sk,en)=>hernyText(read().nastavenia,sk,en);
   function el(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
@@ -27,6 +87,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   function openShop(){
     if(!read()?.nastavenia?.vek)return;
     lastKey="";category="town";townPanel="";townCatalogue="";nameDraft=colorDraft=undefined;townFeedback="";
+    stadiumRole="keeper";stadiumPrice="";stadiumStatus="";
     setHelpOpen(false);
     if(!dialog.open)dialog.showModal();
     sync();
@@ -35,7 +96,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   function wallet(){
     if(!dialog.open)return;
     const p=read().priebeh,b=dialog.querySelector("[data-balance]");if(b)b.textContent=coin(p.mince || 0);
-    for(const a of dialog.querySelectorAll("button[data-cost]"))a.disabled=(p.mince || 0)<Number(a.dataset.cost);
+    for(const a of dialog.querySelectorAll("button[data-cost]"))a.disabled=saving||(p.mince || 0)<Number(a.dataset.cost);
     townWallet?.(p);
     if(category==="cars"&&carMarket){
       const st=read(),lang=kodRozhrania(st.nastavenia);
@@ -85,6 +146,112 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     }
     host.append(el("h3",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
   }
+  function stadiumStore(host,p){
+    const sw=stadiumText(),lang=kodRozhrania(read().nastavenia);
+    const fmt=new Intl.NumberFormat(lang);
+    const cur=stadiumRecord(p);
+    const unlocked=cur?.fireworksUnlocked===true;
+    const owned=cur?.owned??[];
+    const validSave=cur!==null;
+
+    // 1. Fireworks unlock card
+    const feature=el("article",undefined,"market-stadium-feature");
+    const fwCanvas=canvas("market-stadium-art");
+    MestoKresba.shopIcon(fwCanvas.getContext("2d"),"stadion_ohnostroj").catch(()=>{fwCanvas.hidden=true;});
+    const fwInfo=el("div",undefined,"market-stadium-feature-body");
+    fwInfo.append(el("h3",sw.fireworksTitle),el("p",sw.fireworksDesc));
+    if(unlocked){
+      fwInfo.append(el("strong",sw.fireworksUnlocked,"market-stadium-owned"));
+    }else{
+      const buyFw=btn(sw.buy,()=>commitStadium("fireworks"),"stadion-ohnostroj");
+      buyFw.dataset.cost=String(FIREWORKS_COST);
+      buyFw.setAttribute("aria-label",sw.buy+" · "+sw.fireworksTitle+" · "+coin(FIREWORKS_COST));
+      if(!validSave)buyFw.disabled=true;
+      fwInfo.append(el("small",coin(FIREWORKS_COST)),buyFw);
+    }
+    feature.append(fwCanvas,fwInfo);
+    host.append(feature);
+
+    // 2. Team players store (lazy-loaded 52-player catalog)
+    const wrap=el("div",undefined,"market-stadium-players-wrap");
+    const total=stadiumCatalog?stadiumCatalog.catalog.length:52;
+    wrap.append(el("h3",sw.playersTitle+" · "+owned.length+"/"+total));
+    const status=el("p",stadiumStatus,"market-stadium-status");
+    status.setAttribute("role","status");status.hidden=!stadiumStatus;
+    wrap.append(status);
+
+    const filters=el("div",undefined,"market-stadium-filters");
+    const roleLabel=el("label",undefined),roleSel=el("select");
+    roleLabel.append(el("span",sw.roleLabel),roleSel);
+    roleSel.dataset.stadiumRole="";
+    for(const r of STADIUM_ROLES){
+      const o=el("option",sw.roles[r]);o.value=r;roleSel.append(o);
+    }
+    roleSel.value=stadiumRole;
+    roleSel.onchange=()=>{stadiumRole=roleSel.value;stadiumStatus="";lastKey="";sync();};
+
+    const priceLabel=el("label",undefined),priceSel=el("select");
+    priceLabel.append(el("span",sw.priceLabel),priceSel);
+    priceSel.dataset.stadiumPrice="";
+    const allOpt=el("option",sw.allPrices);allOpt.value="";priceSel.append(allOpt);
+    for(const pr of STADIUM_PRICES){
+      const o=el("option",fmt.format(pr));o.value=String(pr);priceSel.append(o);
+    }
+    priceSel.value=stadiumPrice;
+    priceSel.onchange=()=>{stadiumPrice=priceSel.value;stadiumStatus="";lastKey="";sync();};
+    filters.append(roleLabel,priceLabel);
+    wrap.append(filters);
+
+    if(!stadiumCatalog){
+      wrap.append(el("p",sw.loading,"market-stadium-loading"));
+      loadStadiumCatalog().then(()=>{
+        if(dialog.open && category==="stadium"){lastKey="";sync();}
+      }).catch(()=>{
+        if(dialog.open && category==="stadium"){stadiumStatus=sw.saveError;lastKey="";sync();}
+      });
+      host.append(wrap);
+      return;
+    }
+
+    const filtered=stadiumCatalog.catalog.filter(pl=>pl.role===stadiumRole&&(!stadiumPrice||pl.price===Number(stadiumPrice)));
+    if(!filtered.length){
+      wrap.append(el("p",sw.noPlayers));
+      host.append(wrap);
+      return;
+    }
+
+    const grid=el("div",undefined,"market-grid market-stadium-players");
+    for(const pl of filtered){
+      const card=el("article",undefined,"market-player-card");
+      card.dataset.role=pl.role;
+      const portWrap=el("div",undefined,"market-player-portrait");
+      portWrap.append(stadiumCatalog.portrait(document,pl.id,pl.role));
+      const dl=el("dl",undefined,"market-player-stats");
+      const statKeys=pl.role==="keeper"?["stamina","passing","shot","reflex"]:["stamina","passing","shot"];
+      for(const sk of statKeys){
+        const val=pl[sk];
+        const dt=el("dt",sw.stats[sk]),dd=el("dd");
+        const bar=el("span",undefined,"market-player-bar");
+        const fill=el("i");fill.style.setProperty("--v",String(Math.round(val/5*100))+"%");
+        bar.append(fill);
+        dd.append(bar,el("span",val+"/5"));
+        dl.append(dt,dd);
+      }
+      card.append(portWrap,el("h4",pl.name),dl);
+      if(owned.includes(pl.id)){
+        card.append(el("strong",sw.inSquad,"market-stadium-owned"));
+      }else{
+        const buyBtn=btn(sw.buy,()=>commitStadium("player",pl),"stadion-hrac-"+pl.id);
+        buyBtn.dataset.cost=String(pl.price);
+        buyBtn.setAttribute("aria-label",sw.buy+" · "+pl.name+" · "+coin(pl.price));
+        if(!validSave)buyBtn.disabled=true;
+        card.append(el("small",coin(pl.price)),buyBtn);
+      }
+      grid.append(card);
+    }
+    wrap.append(grid);
+    host.append(wrap);
+  }
   function categoryArt(a,key){
     const iconKey=({town:"kat_mesto",cars:"kat_auta",character:"kat_postavicka",stadium:"kat_stadion"})[key];
     const url=iconKey && MestoKresba.shopIconUrl?.(iconKey);
@@ -103,12 +270,11 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     balance.setAttribute("aria-label",w.balance);host.append(balance);
     const nav=el("nav",undefined,"market-categories");
     nav.setAttribute("aria-label",w.categories);
-    const time=MestoCas.here();
     for(const key of ["town","cars","character","stadium"]){
       const a=btn(undefined,()=>{
         if(category===key)return;
         if(category==="cars")carMarket?.reset();
-        category=key;townCatalogue="";lastKey="";sync();
+        category=key;townCatalogue="";stadiumStatus="";lastKey="";sync();
       },"shop-"+key);
       a.dataset.shopCategory=key;a.setAttribute("aria-pressed",String(category===key));
       a.append(el("span",w[key]));categoryArt(a,key);nav.append(a);
@@ -131,16 +297,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     }else if(category==="character"){
       stock(section,p,[1]);
     }else{
-      const card=el("article",undefined,"market-stadium");
-      const c=canvas();c.width=480;c.height=320;
-      MestoKresba.shopIcon(c.getContext("2d"),"kat_stadion",{moonlight:time.night>=.5}).catch(()=>{c.hidden=true;});
-      const status=el("p");status.setAttribute("role","status");status.hidden=true;
-      const enter=btn(w.stadiumOpen,()=>{
-        const opened=globalThis.MestoFutbalVstup?.open(read());
-        status.hidden=Boolean(opened);status.textContent=opened?"":w.unavailable;
-      },"shop-stadium-open");
-      enter.className="hlavne";enter.dataset.shopStadiumOpen="";
-      card.append(c,el("p",w.stadiumHint),enter,status);section.append(card);
+      stadiumStore(section,p);
     }
     wallet();
   }
@@ -318,7 +475,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     const p=st.priebeh,sky=MestoCas.here();
     // Name and colour are live editor values. Saving them only updates the wallet,
     // the editor and its feedback, never the surrounding shop.
-    const key=JSON.stringify([category,st.nastavenia,p.ozdoby,townCatalogue,townCatalogue?[p.vystavba,p.mince]:null,sky.season,sky.night>=.5]);
+    const key=JSON.stringify([category,st.nastavenia,p.ozdoby,townCatalogue,townCatalogue?[p.vystavba,p.mince]:null,category==="stadium"?[p.futbal3dV1?.fireworksUnlocked===true,p.futbal3dV1?.clubRevision??0,stadiumRole,stadiumPrice,Boolean(stadiumCatalog),stadiumStatus]:null,sky.season,sky.night>=.5]);
     if(key===lastKey){wallet();return;}lastKey=key;
     const scroll=dialog.scrollTop,focused=document.activeElement?.dataset.key;
     title.textContent=shopText().shop;

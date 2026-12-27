@@ -373,7 +373,7 @@ const MestoKresba = (() => {
     balon:()=>art2k("ikony/obchod/balon.webp?v=ikony-b1-20261227-1"),
     plaz:()=>art2k("ikony/obchod/plaz.webp?v=ikony-b1-20261227-1"),
     lanovka:()=>art2k("ikony/obchod/lanovka.webp?v=ikony-b1-20261227-1"),
-    raketa:()=>art2k("ikony/obchod/raketa.webp?v=ikony-b1-20261227-1"),
+    raketa:()=>art2k("ikony/obchod/raketa.webp?v=ikony-b1-20261227-2"),
     sever:()=>art2k("ikony/obchod/sever.webp?v=ikony-b1-20261227-1"),
     juhozapad:()=>art2k("ikony/obchod/juhozapad.webp?v=ikony-b1-20261227-1"),
     juhovychod:()=>art2k("ikony/obchod/juhovychod.webp?v=ikony-b1-20261227-1"),
@@ -387,8 +387,9 @@ const MestoKresba = (() => {
     pristav:()=>art2k("ikony/obchod/pristav.webp?v=ikony-b1-20261227-1"),
     okruh:()=>art2k("ikony/obchod/okruh.webp?v=ikony-b1-20261227-1"),
     trening:()=>art2k("ikony/obchod/trening.webp?v=ikony-b1-20261227-1"),
+    stadion_ohnostroj:()=>art2k("ikony/obchod/stadion_ohnostroj.webp?v=ikony-b1-20261227-2"),
   };
-  const NIGHT_NATIVE_ICONS=new Set(["noc","lampa","kostym"]);
+  const NIGHT_NATIVE_ICONS=new Set(["noc","lampa","kostym","stadion_ohnostroj"]);
   function shopIconUrl(key){
     const getter=SHOP_ICON_MAP[key];
     return getter?getter():null;

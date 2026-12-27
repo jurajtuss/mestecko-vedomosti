@@ -149,11 +149,13 @@ def verify_browser(browser, url, errors):
         if save_dir and vp == (390, 844):
             p.locator("#mesto-dialog").screenshot(path=str(save_dir / "03_postavicka.png"))
 
-        # Stadium tab (480x320 hero card)
+        # Stadium tab (real store: fireworks unlock + 52-player catalog, zero redundant link)
         p.tap('[data-shop-category="stadium"]')
+        p.wait_for_function("()=>document.querySelectorAll('.market-player-card').length > 0", timeout=15000)
         wait_images_and_canvases(p)
-        st_info = p.evaluate("""() => {
-          const c = document.querySelector('.market-stadium canvas');
+        assert p.locator('[data-shop-stadium-open]').count() == 0, f"{name} {vp}: redundant stadium open link still present"
+        fw_info = p.evaluate("""() => {
+          const c = document.querySelector('.market-stadium-art');
           if (!c) return null;
           const ctx = c.getContext('2d');
           return {
@@ -162,10 +164,51 @@ def verify_browser(browser, url, errors):
             midA: ctx.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]
           };
         }""")
-        assert st_info and st_info["w"] == 480 and st_info["h"] == 320 and st_info["midA"] > 200 and st_info["cornerA"] == 0, (vp, st_info)
-        check_overflow(p, f"{name} {vp} stadium")
+        assert fw_info and fw_info["w"] == 288 and fw_info["h"] == 192 and fw_info["midA"] > 200 and fw_info["cornerA"] == 0, (vp, fw_info)
+        check_overflow(p, f"{name} {vp} stadium-before-buy")
         if save_dir and vp == (390, 844):
             p.locator("#mesto-dialog").screenshot(path=str(save_dir / "04_stadion.png"))
+
+        if vp == (390, 844):
+            # Buy fireworks (-2500)
+            read_js = "JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'))"
+            coins_before = p.evaluate(f"({read_js}).priebeh.mince")
+            p.tap('[data-key="stadion-ohnostroj"]')
+            p.wait_for_function(f"()=>({read_js})?.priebeh?.futbal3dV1?.fireworksUnlocked === true", timeout=10000)
+            assert p.evaluate(f"({read_js}).priebeh.mince") == coins_before - 2500
+            assert p.evaluate(f"platnyHernyStav({read_js}, 7)") is True
+            assert p.locator('[data-key="stadion-ohnostroj"]').count() == 0
+            assert "Odomknutý" in p.locator('.market-stadium-feature').inner_text()
+
+            # Filter keepers @ 300 & buy keeper-riko
+            p.select_option('[data-stadium-price]', '300')
+            p.wait_for_function("()=>document.querySelectorAll('.market-player-card').length >= 1")
+            p.tap('[data-key="stadion-hrac-keeper-riko"]')
+            p.wait_for_function(f"()=>({read_js})?.priebeh?.futbal3dV1?.owned?.includes('keeper-riko')", timeout=10000)
+
+            # Switch role to attack @ 300 & buy attack-rudo
+            p.select_option('[data-stadium-role]', 'attack')
+            p.wait_for_function("()=>document.querySelector('[data-key=\"stadion-hrac-attack-rudo\"]') !== null")
+            p.tap('[data-key="stadion-hrac-attack-rudo"]')
+            p.wait_for_function(f"()=>({read_js})?.priebeh?.futbal3dV1?.owned?.includes('attack-rudo')", timeout=10000)
+
+            check = p.evaluate(f"""() => {{
+              const s = {read_js}, f = s.priebeh.futbal3dV1;
+              return {{
+                valid: platnyHernyStav(s, 7),
+                mince: s.priebeh.mince,
+                rev: f.clubRevision,
+                owned: f.owned,
+                epochOk: typeof f.epoch === 'string' && f.epoch.length > 0,
+                fw: f.fireworksUnlocked === true,
+              }};
+            }}""")
+            assert check["valid"] and check["mince"] == coins_before - 3100 and check["rev"] == 2 and check["epochOk"] and check["fw"], check
+            assert check["owned"] == ["keeper-riko", "attack-rudo"], check
+            assert "V kádri" in p.locator('.market-stadium-players').inner_text()
+            if save_dir:
+                p.locator("#mesto-dialog").screenshot(path=str(save_dir / "04b_stadion_po_kupe.png"))
+        check_overflow(p, f"{name} {vp} stadium-after")
 
         # Buildings & Plots catalogue
         p.tap('[data-shop-category="town"]')
