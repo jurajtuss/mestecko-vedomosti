@@ -423,6 +423,15 @@ const MestoUlohyObyvatelov = (() => {
         stage = "result";
         activeTask = null;
         if (typeof MestoOdpovede.sound === "function") MestoOdpovede.sound(credit);
+        const odmenaInfo = typeof MestoOdmena !== "undefined"
+          ? MestoOdmena.recordAndPlay({
+            token: "resident/" + token,
+            correct: credit === 1,
+            partial: credit === 0.5,
+            lang: code,
+            soundEnabled: Boolean(window.MestoZvukStav?.()),
+          })
+          : null;
 
         let paid = 0;
         let saved = false;
@@ -465,6 +474,15 @@ const MestoUlohyObyvatelov = (() => {
         backBtn.addEventListener("click", () => box.close());
 
         host.replaceChildren(banner, sol, whyNode, backBtn);
+        if (odmenaInfo && typeof MestoOdmena !== "undefined") {
+          MestoOdmena.mount(host, banner, odmenaInfo, {
+            ozdoby: readState()?.priebeh?.ozdoby,
+            lang: code,
+            animate: odmenaInfo.fresh,
+            compact: true,
+          });
+          MestoOdmena.consumeFresh("resident/" + token);
+        }
         backBtn.focus({ preventScroll: true });
       }, code, conf.rocnik);
 

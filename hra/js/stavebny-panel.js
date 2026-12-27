@@ -146,6 +146,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const answer=async value=>{
           if(typeof MestoHlas!=="undefined")MestoHlas.stop();
           trackMessage="";
+          const wasRepair=Boolean(pending.zadanie?.navrat);
           const submit=()=>current(st=>MestoMix.submit(st,branch,pending.id,value));
           // Only one tab can queue this token for the shared save lock.
           // Under that lock, submit still rechecks the saved token and route.
@@ -153,6 +154,21 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           const f=snap?.stav.priebeh.mix?.feedback;
           if(f?.id===pending.id && ["ulozene","docasne"].includes(snap.vysledok)){
             document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:zvukOdpovede(f)}));
+            if(typeof MestoOdmena!=="undefined"){
+              MestoOdmena.recordAndPlay({
+                token:f.id,
+                correct:Boolean(f.spravna),
+                partial:Boolean(f.ciastocna),
+                repaired:Boolean(f.spravna && wasRepair),
+                step:Boolean(f.krok),
+                badge:Boolean(f.odznak),
+                itemOrPet:Boolean(f.vec || f.zvieratko),
+                bonusWin:Boolean(f.kind==="bonus" && f.zmenaMinci>0),
+                examResult:f.koniecSkusky || null,
+                lang:code,
+                soundEnabled:Boolean(window.MestoZvukStav?.()),
+              });
+            }
             MestoPocet.otazka(id, Boolean(f.spravna));
           }
         };
@@ -204,9 +220,32 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
         task.append(msg);
         const canContinue=!!MestoMix.route(state,branch);
-        if(f.spravna && f.kind!=="bonus" && !f.koniecSkusky) {
+        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky;
+        const odmenaInfo=typeof MestoOdmena!=="undefined"?MestoOdmena.peek({
+          token:f.id,
+          correct:Boolean(f.spravna),
+          partial:Boolean(f.ciastocna),
+          step:Boolean(f.krok),
+          badge:Boolean(f.odznak),
+          itemOrPet:Boolean(f.vec || f.zvieratko),
+          bonusWin:Boolean(f.kind==="bonus" && f.zmenaMinci>0),
+          examResult:f.koniecSkusky || null,
+          lang:code,
+        }):null;
+        const advanceNow=()=>{clearTimeout(timer);if(panel.mode==="school" && selection===choice){if(canContinue)ask(f.id);else panel.hide();}};
+        if(odmenaInfo && typeof MestoOdmena!=="undefined"){
+          MestoOdmena.mount(task,msg,odmenaInfo,{
+            ozdoby:state.priebeh?.ozdoby,
+            lang:code,
+            animate:odmenaInfo.fresh,
+            onTapSkip:autoAdvance?advanceNow:null,
+          });
+          MestoOdmena.consumeFresh(f.id);
+        }
+        if(autoAdvance) {
           hint="pokracovanie";
-          timer=setTimeout(()=>{if(panel.mode==="school" && selection===choice){if(canContinue)ask(f.id);else panel.hide();}},f.krok?2600:f.odznak?1400:850);
+          const waitMs=odmenaInfo?MestoOdmena.delayMs(odmenaInfo):(f.krok?2600:f.odznak?1400:850);
+          timer=setTimeout(advanceNow,waitMs);
         } else {
           const btn=canContinue
             ? action(tr("Ďalšia otázka","Next question"),()=>ask(f.id))
@@ -481,6 +520,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(typeof MestoHlas!=="undefined")MestoHlas.stop();
         graded=true;
         MestoOdpovede.sound(credit);
+        const odmenaInfo=typeof MestoOdmena!=="undefined"?MestoOdmena.recordAndPlay({
+          token:"practice/"+token,
+          correct:credit===1,
+          partial:credit===0.5,
+          lang:code,
+          soundEnabled:Boolean(window.MestoZvukStav?.()),
+        }):null;
         const prefix=credit===1?"✓ ":q.kind==="chyba"?"":(credit===0.5?"½ ":"")+
           (q.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer"))+" · ";
         const result=node("p",prefix+MestoOdpovede.solution({...q,answers:q.answers.map(display)},code));
@@ -490,6 +536,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const whyNode=whyText && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(whyEl,whyText,q.sourceLang||code,code):whyEl;
         const more=action(tr("Ďalšia otázka","Next question"),next);
         answers.replaceChildren(result,whyNode,more);
+        if(odmenaInfo && typeof MestoOdmena!=="undefined"){
+          MestoOdmena.mount(answers,result,odmenaInfo,{
+            ozdoby:read()?.priebeh?.ozdoby,
+            lang:code,
+            animate:odmenaInfo.fresh,
+            compact:true,
+          });
+          MestoOdmena.consumeFresh("practice/"+token);
+        }
         more.focus({preventScroll:true});
       },code,conf.rocnik);
       if(await MestoHistoria.observe({...q.task,subject:id,prompt:prompt.textContent},token,"trening",null,answers))answers.inert=false;

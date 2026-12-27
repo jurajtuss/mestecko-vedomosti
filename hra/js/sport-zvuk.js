@@ -2,7 +2,7 @@
 // Each sports window owns its players. Arm them during a gesture in that window.
 globalThis.MestoSportZvuk=enabled=>{
  const voices=new Map();
- let ctx=null,noiseBuf=null;
+ let ctx=null,noiseBuf=null,streak=0;
  function getCtx(){
   if(!ctx){
    const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
@@ -101,10 +101,31 @@ globalThis.MestoSportZvuk=enabled=>{
    try{
     if(document.hidden||!enabled())return;
     const voice=voices.get(correct?"spravne":"chyba");
-    if(!voice)return;
-    if(!voice.paused)voice.pause();
-    if(voice.currentTime!==0)voice.currentTime=0;
-    voice.play().catch(()=>{});
+    if(voice){
+     if(!voice.paused)voice.pause();
+     if(voice.currentTime!==0)voice.currentTime=0;
+     voice.play().catch(()=>{});
+    }
+    const c=getCtx();
+    if(c){
+     const t=c.currentTime+.01;
+     if(correct){
+      streak+=1;
+      if(streak>=5 && streak%5===0){
+       [[.06,523.25,.16],[.20,659.25,.16],[.34,783.99,.18],[.50,880,.18],[.66,1046.5,.48]]
+        .forEach(([d,f,dur])=>tone(c,t+d,dur,f,f,"triangle",.048));
+      }else if(streak>=3){
+       [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(c,t+.08+i*.06,.30,f,f,"triangle",.042));
+      }else{
+       const seq=streak>=2?[587.33,783.99,880]:[523.25,659.25,783.99];
+       seq.forEach((f,i)=>tone(c,t+.10+i*.055,.22,f,f,"sine",.036));
+      }
+     }else{
+      streak=0;
+      tone(c,t+.08,.20,293.66,277.18,"sine",.038);
+      tone(c,t+.22,.24,261.63,246.94,"triangle",.032);
+     }
+    }
    }catch{/* Playback never blocks feedback. */}
   },
   sfx(name){
@@ -116,7 +137,7 @@ globalThis.MestoSportZvuk=enabled=>{
   },
   dispose(){
    for(const event of gestures)document.removeEventListener(event,unlock,true);
-   document.removeEventListener("visibilitychange",hide);silence();voices.clear();
+   document.removeEventListener("visibilitychange",hide);silence();voices.clear();streak=0;
    try{ctx?.close?.();}catch{}ctx=null;noiseBuf=null;
   }
  }

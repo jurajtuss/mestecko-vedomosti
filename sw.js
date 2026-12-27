@@ -7,7 +7,7 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v10";
+const CACHE_NAME = "mestecko-pwa-v11";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",

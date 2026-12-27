@@ -831,3 +831,132 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   body[data-pohlad="hra"] .dok-pas .dok button{align-self:stretch;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;}
 }
 
+/* Audiovizuálne odmeny a reakcie na odpovede (oslavné ódy + sklesnutie → aha!) */
+.odmena-scena{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:0 0 10px;
+  padding:8px 14px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#fffaf0,#f4f9f6);
+  border:1.5px solid rgba(23,73,62,.16);
+  overflow:hidden;
+  box-shadow:0 4px 14px rgba(17,50,56,.08);
+}
+.odmena-scena.odmena-preskocit{cursor:pointer;}
+.odmena-scena.odmena-kompakt{padding:6px 10px;gap:8px;margin:0 0 8px;border-radius:12px;}
+.odmena-scena.odmena-kompakt .odmena-maskot{width:48px;height:48px;}
+.odmena-maskot{width:68px;height:68px;flex:0 0 auto;display:block;overflow:visible;}
+.odmena-text{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;min-width:0;}
+.odmena-nadpis{font-size:1.05rem;line-height:1.2;color:#17493e;}
+.odmena-kompakt .odmena-nadpis{font-size:.94rem;}
+.odmena-pilulka{
+  align-self:flex-start;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:.8rem;
+  font-weight:700;
+  background:#fff3c4;
+  border:1px solid #d49f2a;
+  color:#5c4200;
+}
+.odmena-podtext{font-size:.82rem;color:#516462;line-height:1.25;}
+
+.odmena-mood-happy,.odmena-mood-streak,.odmena-mood-repaired{
+  background:linear-gradient(135deg,#edf9f2,#fffaf0);
+  border-color:rgba(34,139,94,.32);
+}
+.odmena-mood-ode{
+  background:linear-gradient(135deg,#fff6cf,#edf9f2 65%,#fff3e0);
+  border-color:#d49f2a;
+  box-shadow:0 6px 20px rgba(212,159,42,.26);
+}
+.odmena-mood-ode .odmena-nadpis{color:#6b4400;}
+.odmena-mood-partial{
+  background:linear-gradient(135deg,#fff9e6,#fffdf6);
+  border-color:rgba(212,159,42,.45);
+}
+.odmena-mood-wrong,.odmena-mood-examLow{
+  background:linear-gradient(135deg,#fff3e6,#fffaf3);
+  border-color:rgba(204,130,72,.38);
+}
+.odmena-mood-wrong .odmena-nadpis,.odmena-mood-examLow .odmena-nadpis{color:#7c471e;}
+
+/* Jemný akcent na pôvodnú kartu výsledku bez zásahu do jej textu */
+#vysledok.odmena-karta-dobre{box-shadow:0 0 0 2px rgba(36,120,90,.24);}
+#vysledok.odmena-karta-velka{box-shadow:0 0 0 2.5px rgba(212,159,42,.55),0 6px 18px rgba(212,159,42,.2);}
+#vysledok.odmena-karta-ciastocna{box-shadow:0 0 0 2px rgba(212,159,42,.38);}
+#vysledok.odmena-karta-chyba{background:#fff4e8;border-color:rgba(204,130,72,.45);color:#4f2e16;}
+
+/* 2-fázová reakcia nesprávnej odpovede: sklesnutie (☁️) → aha! (💡) */
+.odmena-scena.odmena-mood-wrong .odmena-mrak,
+.odmena-scena.odmena-mood-wrong .odmena-tvar-sad{opacity:1;transition:opacity .35s ease,transform .35s ease;}
+.odmena-scena.odmena-mood-wrong .odmena-ziarovka,
+.odmena-scena.odmena-mood-wrong .odmena-tvar-aha{opacity:0;transform:scale(.7);transform-origin:60px 14px;transition:opacity .35s ease,transform .35s ease;}
+.odmena-scena.odmena-mood-wrong.faza-aha .odmena-mrak,
+.odmena-scena.odmena-mood-wrong.faza-aha .odmena-tvar-sad{opacity:0;transform:translateY(-6px);}
+.odmena-scena.odmena-mood-wrong.faza-aha .odmena-ziarovka,
+.odmena-scena.odmena-mood-wrong.faza-aha .odmena-tvar-aha{opacity:1;transform:scale(1);}
+
+/* Častice (mince, hviezdičky, konfety, mráčik) */
+.odmena-castice{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+.odmena-c{position:absolute;left:var(--lx,50%);top:72%;opacity:0;}
+.odmena-c-minca{
+  width:11px;height:11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff59d,#f59e0b 65%,#b45309);
+  border:1px solid #92400e;
+  animation:odmenaMinca .95s ease-out var(--dl,0ms) forwards;
+}
+.odmena-c-hviezda{
+  width:10px;height:10px;background:#facc15;
+  clip-path:polygon(50% 0%,63% 35%,100% 50%,63% 65%,50% 100%,37% 65%,0% 50%,37% 35%);
+  animation:odmenaMinca 1.05s ease-out var(--dl,0ms) forwards;
+}
+.odmena-c-konfeta{
+  top:-10px;width:7px;height:12px;border-radius:2px;
+  background:var(--col,#f2b830);
+  animation:odmenaKonfeta 1.65s ease-in var(--dl,0ms) forwards;
+}
+.odmena-c-oblak{
+  top:14%;width:14px;height:9px;border-radius:999px;
+  background:rgba(148,163,184,.58);
+  animation:odmenaOblak 1.1s ease-out var(--dl,0ms) forwards;
+}
+
+/* Kľúčové snímky */
+@keyframes odmenaSkok{0%{transform:translateY(0) scale(1);}30%{transform:translateY(-8px) scale(1.06);}58%{transform:translateY(0) scale(.97);}80%{transform:translateY(-3px) scale(1.02);}100%{transform:translateY(0) scale(1);}}
+@keyframes odmenaVyskok{0%{transform:translateY(0) scale(1) rotate(0deg);}25%{transform:translateY(-11px) scale(1.09) rotate(-4deg);}50%{transform:translateY(0) scale(.97) rotate(3deg);}75%{transform:translateY(-6px) scale(1.05) rotate(-2deg);}100%{transform:translateY(0) scale(1) rotate(0deg);}}
+@keyframes odmenaKoruna{0%{transform:translateY(-10px) scale(.5);opacity:0;}45%{transform:translateY(0) scale(1.12);opacity:1;}100%{transform:translateY(0) scale(1);opacity:1;}}
+@keyframes odmenaStit{0%{transform:scale(.4) rotate(-18deg);opacity:0;}55%{transform:scale(1.14) rotate(4deg);opacity:1;}100%{transform:scale(1) rotate(0deg);opacity:1;}}
+@keyframes odmenaZatras{0%,100%{transform:translateX(0);}20%{transform:translateX(-5px);}45%{transform:translateX(5px);}70%{transform:translateX(-3px);}90%{transform:translateX(2px);}}
+@keyframes odmenaSklesnutie{0%{transform:translateY(0);}45%{transform:translateY(4px) scale(.96,0.92);}100%{transform:translateY(0) scale(1);}}
+@keyframes odmenaMinca{0%{opacity:0;transform:translate(0,0) scale(.6);}18%{opacity:1;}100%{opacity:0;transform:translate(var(--dx,0px),-62px) scale(1.08) rotate(220deg);}}
+@keyframes odmenaKonfeta{0%{opacity:0;transform:translate(0,0) rotate(0deg);}15%{opacity:1;}100%{opacity:0;transform:translate(var(--dx,12px),96px) rotate(340deg);}}
+@keyframes odmenaOblak{0%{opacity:0;transform:translate(0,0) scale(.7);}25%{opacity:.85;}100%{opacity:0;transform:translate(var(--dx,10px),-22px) scale(1.3);}}
+@keyframes odmenaHviezdaPulz{0%,100%{transform:scale(.9);opacity:.85;}50%{transform:scale(1.2);opacity:1;}}
+
+.odmena-ziva.odmena-mood-happy .odmena-telo{transform-origin:38px 65px;animation:odmenaSkok .65s ease-out;}
+.odmena-ziva.odmena-mood-streak .odmena-telo,
+.odmena-ziva.odmena-mood-ode .odmena-telo{transform-origin:38px 65px;animation:odmenaVyskok .95s ease-out;}
+.odmena-ziva.odmena-mood-repaired .odmena-telo{transform-origin:38px 65px;animation:odmenaSkok .75s ease-out;}
+.odmena-ziva .odmena-koruna{transform-origin:38px 10px;animation:odmenaKoruna .7s ease-out both;}
+.odmena-ziva .odmena-stit{transform-origin:58px 18px;animation:odmenaStit .65s ease-out both;}
+.odmena-ziva .odmena-hviezda{transform-origin:center;animation:odmenaHviezdaPulz .9s ease-in-out 2;}
+.odmena-ziva .odmena-hviezda-2{animation-delay:.22s;}
+.odmena-ziva.odmena-mood-wrong{animation:odmenaZatras .34s ease-out;}
+.odmena-ziva.odmena-mood-wrong.faza-sklesnutie .odmena-telo{transform-origin:38px 65px;animation:odmenaSklesnutie .65s ease-out;}
+.odmena-ziva.odmena-mood-partial .odmena-polhviezda{transform-origin:60px 15px;animation:odmenaHviezdaPulz .9s ease-in-out 1;}
+
+@media (orientation:landscape) and (max-height:500px){
+  .odmena-scena{padding:5px 10px;margin-bottom:6px;}
+  .odmena-maskot{width:46px;height:46px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .odmena-scena,.odmena-scena *,#vysledok.odmena-karta-dobre,#vysledok.odmena-karta-velka,#vysledok.odmena-karta-ciastocna,#vysledok.odmena-karta-chyba{
+    animation:none !important;
+    transition:none !important;
+  }
+  .odmena-castice{display:none !important;}
+}

@@ -291,6 +291,16 @@ const MestoGarazL1 = (() => {
           const fb=modelState()?.progress?.feedback;
           if(fb?.token===isAnswer){
             MestoOdpovede.sound(fb.correct?1:fb.partial?0.5:0);
+            if(typeof MestoOdmena!=="undefined"){
+              MestoOdmena.recordAndPlay({
+                token:"garage/"+fb.token,
+                correct:Boolean(fb.correct),
+                partial:Boolean(fb.partial),
+                garageUpgrade:Boolean(fb.added),
+                lang:ui.dialog.lang,
+                soundEnabled:Boolean(window.MestoZvukStav?.()),
+              });
+            }
             if(fb.added)document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:"wrench"}));
           }
         }
@@ -356,9 +366,30 @@ const MestoGarazL1 = (() => {
         reason.textContent=fb.why;
         ui.message.append(typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(reason,fb.why,fb.lang,kodRozhrania(u.conf)):reason);
       }
+      if(typeof MestoOdmena!=="undefined" && ui.message.parentElement){
+        const info=MestoOdmena.peek({
+          token:"garage/"+fb.token,
+          correct:Boolean(fb.correct),
+          partial:Boolean(fb.partial),
+          garageUpgrade:Boolean(fb.added),
+          lang:ui.dialog.lang,
+        });
+        MestoOdmena.mount(ui.message.parentElement,ui.message,info,{
+          ozdoby:state?.ozdoby||state?.priebeh?.ozdoby,
+          lang:ui.dialog.lang,
+          animate:info.fresh,
+          compact:true,
+        });
+        MestoOdmena.consumeFresh("garage/"+fb.token);
+      }
+    }else if(typeof MestoOdmena!=="undefined" && ui.message.parentElement){
+      MestoOdmena.clear(ui.message.parentElement);
     }
     ui.question.hidden=!!q||u.stupen===u.max;
-    if(questionNotice&&!q){ui.message.hidden=false;ui.message.textContent=questionNotice;}
+    if(questionNotice&&!q){
+      if(typeof MestoOdmena!=="undefined" && ui.message.parentElement)MestoOdmena.clear(ui.message.parentElement);
+      ui.message.hidden=false;ui.message.textContent=questionNotice;
+    }
     ui.question.disabled=busy||Boolean(questionFlight)||performance.now()<blockedTo;
     ui.question.textContent=fb||u.seria||u.stupen?t[3]:t[2];
   }

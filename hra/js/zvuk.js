@@ -3,6 +3,7 @@ function pripravitZvuk(music,enabled,musicEnabled=enabled){
   const src=file=>window.MESTO_AUDIO?.[file] || "assets/zvuk/"+file;
   const effects=new Map();let permitted=false;
   const ambient=typeof MestoMiestneZvuky!=="undefined" ? MestoMiestneZvuky.create(enabled) : null;
+  window.MestoZvukStav=()=>permitted && Boolean(enabled()) && !document.hidden;
   music.src=src("hudba.mp3");music.loop=true;music.volume=.61;
   function stop(){
     music.pause();
@@ -11,6 +12,7 @@ function pripravitZvuk(music,enabled,musicEnabled=enabled){
       sound.currentTime=0;
     }
     ambient?.stop();
+    if(typeof MestoOdmena!=="undefined")MestoOdmena.stopAudio();
   }
   function syncMusic(){
     if(!document.hidden && permitted && enabled() && musicEnabled()){
