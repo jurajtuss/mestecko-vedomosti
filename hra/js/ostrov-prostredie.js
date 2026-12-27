@@ -827,25 +827,27 @@ const MestoProstredie = (() => {
     }
   }
 
-  function drawCentralFountain(c, time, night, nf, view, envImg, envMeta, glow) {
+  function drawCentralFountain(c, time, night, nf, view, envImg, envMeta, glow, festiveNight = false) {
     const fnt = window.MESTO_DATA.fountain || { cx: 1360, cy: 826 };
     const cx = fnt.cx;
     const cy = 829; // Exact lower basin water center on 2K V0 plate
     if (!inViewBox(view, cx, cy - 16, 72, 62)) return;
+    const lit = Boolean(festiveNight && nf > 0.2);
 
     // 1. Night underwater glow strictly inside lower basin (pre-rendered sprite, ZERO c.clip()!)
     if (nf > 0.2 && glow) {
       const gAl = clamp((nf - 0.2) / 0.6, 0, 1);
+      const pulse = lit ? (0.88 + 0.12 * Math.sin(time * 2.1)) : 1;
       const prevAl = c.globalAlpha;
-      c.globalAlpha = 0.48 * gAl;
-      c.drawImage(glow, 64, 0, 64, 64, cx - 38, cy - 15, 76, 30);
-      c.globalAlpha = 0.26 * gAl;
-      c.drawImage(glow, 0, 0, 64, 64, cx - 28, cy - 12, 56, 24);
+      c.globalAlpha = (lit ? 0.78 : 0.48) * gAl * pulse;
+      c.drawImage(glow, 64, 0, 64, 64, cx - (lit ? 48 : 38), cy - (lit ? 19 : 15), lit ? 96 : 76, lit ? 38 : 30);
+      c.globalAlpha = (lit ? 0.48 : 0.26) * gAl * pulse;
+      c.drawImage(glow, 0, 0, 64, 64, cx - (lit ? 36 : 28), cy - (lit ? 15 : 12), lit ? 72 : 56, lit ? 30 : 24);
       c.globalAlpha = prevAl;
     }
 
     // 2. Mathematically bounded water caustic shimmer inside lower basin (max reach: 18+9=27 < 44 rx, 7+3.5=10.5 < 18 ry!)
-    c.strokeStyle = night ? "rgba(182, 240, 255, 0.26)" : "rgba(238, 254, 255, 0.30)";
+    c.strokeStyle = lit ? "rgba(182, 255, 238, 0.42)" : night ? "rgba(182, 240, 255, 0.26)" : "rgba(238, 254, 255, 0.30)";
     c.lineWidth = 1.5;
     c.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -863,14 +865,14 @@ const MestoProstredie = (() => {
     c.lineWidth = 1.5;
     for (let i = 0; i < 3; i++) {
       const p = (time * 0.56 + i / 3) % 1;
-      const al = (1 - p) * (night ? 0.44 : 0.60);
-      c.strokeStyle = night ? `rgba(188, 236, 255, ${al.toFixed(3)})` : `rgba(255, 255, 255, ${al.toFixed(3)})`;
+      const al = (1 - p) * (lit ? 0.62 : night ? 0.44 : 0.60);
+      c.strokeStyle = lit ? `rgba(218, 255, 244, ${al.toFixed(3)})` : night ? `rgba(188, 236, 255, ${al.toFixed(3)})` : `rgba(255, 255, 255, ${al.toFixed(3)})`;
       c.beginPath();
       c.ellipse(cx, cy + 1, 14 + p * 26, 5.5 + p * 10.5, 0, 0, TAU);
       c.stroke();
     }
     const mp = (time * 0.72) % 1;
-    c.strokeStyle = `rgba(244, 254, 255, ${((1 - mp) * (night ? 0.44 : 0.58)).toFixed(3)})`;
+    c.strokeStyle = lit ? `rgba(218, 255, 244, ${((1 - mp) * 0.62).toFixed(3)})` : `rgba(244, 254, 255, ${((1 - mp) * (night ? 0.44 : 0.58)).toFixed(3)})`;
     c.lineWidth = 1.3;
     c.beginPath();
     c.ellipse(cx, 810, 5 + mp * 12, 2 + mp * 5, 0, 0, TAU);
@@ -880,7 +882,7 @@ const MestoProstredie = (() => {
     c.lineCap = "round";
     const cascadeAngles = [-0.15, 0.35, 0.95, 2.18, 2.79, 3.29];
     const shim = 0.65 + 0.35 * Math.sin(time * 5.2);
-    c.strokeStyle = `rgba(224, 250, 255, ${(shim * (night ? 0.54 : 0.78)).toFixed(3)})`;
+    c.strokeStyle = lit ? `rgba(218, 255, 244, ${(shim * 0.76).toFixed(3)})` : `rgba(224, 250, 255, ${(shim * (night ? 0.54 : 0.78)).toFixed(3)})`;
     c.lineWidth = 2.0;
     c.beginPath();
     for (let i = 0; i < cascadeAngles.length; i++) {
@@ -895,7 +897,7 @@ const MestoProstredie = (() => {
     c.stroke();
 
     // Cascade foamy crowns & traveling highlights (batched fills)
-    c.fillStyle = `rgba(248, 254, 255, ${(0.60 * shim).toFixed(3)})`;
+    c.fillStyle = lit ? `rgba(232, 255, 244, ${(0.78 * shim).toFixed(3)})` : `rgba(248, 254, 255, ${(0.60 * shim).toFixed(3)})`;
     c.beginPath();
     for (let i = 0; i < cascadeAngles.length; i++) {
       const a = cascadeAngles[i];
@@ -915,7 +917,7 @@ const MestoProstredie = (() => {
     c.fill();
 
     // 5. Six outer parabolic jet arcs shooting inward from lower basin rim toward middle basin — batched!
-    c.strokeStyle = night ? "rgba(218, 248, 255, 0.36)" : "rgba(232, 252, 255, 0.54)";
+    c.strokeStyle = lit ? "rgba(218, 255, 244, 0.58)" : night ? "rgba(218, 248, 255, 0.36)" : "rgba(232, 252, 255, 0.54)";
     c.lineWidth = 1.6;
     c.beginPath();
     const beads = [];
@@ -940,7 +942,7 @@ const MestoProstredie = (() => {
       }
     }
     c.stroke();
-    c.fillStyle = night ? "rgba(255, 255, 255, 0.72)" : "rgba(255, 255, 255, 0.92)";
+    c.fillStyle = lit ? "rgba(244, 255, 240, 0.90)" : night ? "rgba(255, 255, 255, 0.72)" : "rgba(255, 255, 255, 0.92)";
     c.beginPath();
     for (const [bx, by, br] of beads) {
       c.moveTo(bx + br, by);
@@ -956,7 +958,7 @@ const MestoProstredie = (() => {
       const drawH = 30 * pulseH;
       const drawW = drawH * (sw / sh);
       const prevAl = c.globalAlpha;
-      c.globalAlpha = night ? 0.74 : 0.90;
+      c.globalAlpha = lit ? 0.92 : night ? 0.74 : 0.90;
       c.drawImage(envImg, sx, sy, sw, sh, cx - drawW * (ax / sw), 792 - drawH * (ay / sh), drawW, drawH);
       c.globalAlpha = prevAl;
     }
@@ -964,22 +966,22 @@ const MestoProstredie = (() => {
     if (glow) {
       const prevAl = c.globalAlpha;
       if (nf >= 0.25) {
-        c.globalAlpha = 0.42 * nf;
-        c.drawImage(glow, 0, 0, 64, 64, cx - 26, 758, 52, 52);
-        c.globalAlpha = 0.28 * nf;
-        c.drawImage(glow, 64, 0, 64, 64, cx - 20, 764, 40, 40);
+        c.globalAlpha = (lit ? 0.62 : 0.42) * nf;
+        c.drawImage(glow, 0, 0, 64, 64, cx - (lit ? 32 : 26), lit ? 752 : 758, lit ? 64 : 52, lit ? 64 : 52);
+        c.globalAlpha = (lit ? 0.50 : 0.28) * nf;
+        c.drawImage(glow, 64, 0, 64, 64, cx - (lit ? 26 : 20), lit ? 758 : 764, lit ? 52 : 40, lit ? 52 : 40);
       } else {
         c.globalAlpha = 0.30;
         c.drawImage(glow, 64, 0, 64, 64, cx - 18, 764, 36, 36);
       }
       c.globalAlpha = prevAl;
     }
-    c.fillStyle = "rgba(255, 255, 255, 0.88)";
+    c.fillStyle = lit ? "rgba(232, 255, 246, 0.94)" : "rgba(255, 255, 255, 0.88)";
     c.beginPath();
     c.ellipse(cx, 779, 3.4, 12.0 * pulseH, 0, 0, TAU);
     c.fill();
 
-    c.fillStyle = night ? "rgba(244, 253, 255, 0.68)" : "rgba(248, 254, 255, 0.90)";
+    c.fillStyle = lit ? "rgba(218, 255, 244, 0.90)" : night ? "rgba(244, 253, 255, 0.68)" : "rgba(248, 254, 255, 0.90)";
     c.beginPath();
     for (let i = 0; i < 12; i++) {
       const ph = (time * 1.95 + i * 0.27) % 1;
@@ -1096,7 +1098,7 @@ const MestoProstredie = (() => {
     c.save();
     c.imageSmoothingQuality = "low";
     drawSurfAndSea(c, active, time, reducedMotion, view, eImg, eMeta, glow);
-    drawCentralFountain(c, time, night, nf, view, eImg, eMeta, glow);
+    drawCentralFountain(c, time, night, nf, view, eImg, eMeta, glow, Boolean(active.festiveNight));
     drawGardenFountainAndPonds(c, active, time, night, view, animals);
     c.restore();
   }

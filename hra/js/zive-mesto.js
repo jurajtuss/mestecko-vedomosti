@@ -255,12 +255,32 @@ const MestoKresba = (() => {
     }
     return envPromise;
   }
+  let cableCabinImg=null,cableCabinPromise=null;
+  function loadCableCabin(){
+    if(cableCabinImg)return Promise.resolve(true);
+    if(!window.MESTO_DATA?.v2k)return Promise.resolve(false);
+    if(!cableCabinPromise){
+      cableCabinPromise=new Promise((resolve,reject)=>{
+        const im=new Image();
+        im.decoding="async";
+        im.onload=()=>{cableCabinImg=im;window.aktivnyOstrov?.paint?.();resolve(true);};
+        im.onerror=()=>reject(Error("Chýba lanovka_kabinka.webp"));
+        im.src=art2k("shop/lanovka_kabinka.webp?v=doplnky-20261227-1");
+      }).catch(()=>{cableCabinPromise=null;return false;});
+    }
+    return cableCabinPromise;
+  }
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
     if(sheet){
       const b=(sheet.naturalWidth||sheet.width)*(sheet.naturalHeight||sheet.height)*4;
       bytes+=b; list.push({name:"atlas:ozdoby",w:sheet.naturalWidth||sheet.width,h:sheet.naturalHeight||sheet.height,mib:Math.round(b/1048576*100)/100});
+    }
+    if(cableCabinImg){
+      const iw=cableCabinImg.naturalWidth||cableCabinImg.width, ih=cableCabinImg.naturalHeight||cableCabinImg.height;
+      const b=iw*ih*4; bytes+=b;
+      list.push({name:"shop:lanovka_kabinka",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
     }
     for(const [name,img] of groundAtlases){
       const w=img.naturalWidth,h=img.naturalHeight,b=w*h*4;
@@ -315,6 +335,7 @@ const MestoKresba = (() => {
     let fcBytes=grounds.size*168*70*4;
     for(const c of frameCache.values())fcBytes+=c.width*c.height*4;
     for(const c of cache.values())fcBytes+=c.width*c.height*4;
+    for(const c of shopThumbCache.values())fcBytes+=c.width*c.height*4;
     if(fcBytes){
       bytes+=fcBytes;
       list.push({name:"atlas:frameAndTileCache",w:frameCache.size,h:cache.size,mib:Math.round(fcBytes/1048576*100)/100});
@@ -323,6 +344,7 @@ const MestoKresba = (() => {
   }
   const cache=new Map();
   function load(){
+    if(window.MESTO_DATA?.v2k)return Promise.resolve();
     if (!loading) {
       loading = MestoOstrov.picture("ozdoby").then(image => { sheet = image; })
         .catch(error => { loading = null; throw error; });
@@ -985,11 +1007,11 @@ const MestoKresba = (() => {
     }
     c.restore();
   }
-  function drawGarland(c,x1,y1,x2,y2,sag,bulbs,time,alpha=1){
+  function drawGarland(c,x1,y1,x2,y2,sag,bulbs,time,alpha=1,scale=1){
     c.save();
     const mx=(x1+x2)/2, my=(y1+y2)/2+sag;
     c.strokeStyle=`rgba(54,48,46,${(.55*alpha).toFixed(3)})`;
-    c.lineWidth=.55;
+    c.lineWidth=.55*scale;
     c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(mx,my,x2,y2);c.stroke();
     c.globalCompositeOperation="screen";
     for(let i=1;i<bulbs;i++){
@@ -998,28 +1020,88 @@ const MestoKresba = (() => {
       const by=inv*inv*y1+2*inv*u*my+u*u*y2;
       const pulse=.72+.28*Math.sin(time*1.9+bx*.09+i*1.3);
       const warm=i%3===0?"255,232,162":i%3===1?"255,196,98":"255,214,126";
-      glow(c,bx,by,5.4*pulse,5.4*pulse,warm,.58*alpha*pulse);
-      oval(c,bx,by,1.05,1.05,`rgba(255,248,214,${(.92*alpha*pulse).toFixed(3)})`);
+      glow(c,bx,by,5.4*scale*pulse,5.4*scale*pulse,warm,.58*alpha*pulse);
+      oval(c,bx,by,1.05*scale,1.05*scale,`rgba(255,248,214,${(.92*alpha*pulse).toFixed(3)})`);
     }
     c.restore();
   }
+  const shopThumbCache=new Map();
+  const SHOP_PREVIEW_MAP={
+    lavicka:()=>art2k("shop/lavicka.webp?v=doplnky-20261227-1"),
+    lampa:()=>art2k("shop/lampa.webp?v=doplnky-20261227-1"),
+    zahon:()=>art2k("shop/zahon.webp?v=doplnky-20261227-1"),
+    ovocny_strom:()=>art2k("shop/ovocny_strom.webp?v=doplnky-20261227-1"),
+    ovocny_strom_zima:()=>art2k("shop/ovocny_strom_zima.webp?v=doplnky-20261227-1"),
+    fontana:()=>art2k("shop/fontana.webp?v=doplnky-20261227-1"),
+    socha:()=>art2k("shop/socha.webp?v=doplnky-20261227-1"),
+    balon:()=>art2k("shop/balon.webp?v=doplnky-20261227-1"),
+    plaz:()=>art2k("shop/plaz.webp?v=doplnky-20261227-1"),
+    lanovka:()=>art2k("shop/lanovka.webp?v=doplnky-20261227-1"),
+    lanovka_kabinka:()=>art2k("shop/lanovka_kabinka.webp?v=doplnky-20261227-1"),
+    raketa:()=>art2k("shop/raketa.webp?v=doplnky-20261227-1"),
+    ciapka:()=>art2k("shop/postava_ciapka.webp?v=doplnky-20261227-1"),
+    tricko:()=>art2k("shop/postava_tricko.webp?v=doplnky-20261227-1"),
+    okuliare:()=>art2k("shop/postava_okuliare.webp?v=doplnky-20261227-1"),
+    kostym:()=>art2k("shop/postava_kostym.webp?v=doplnky-20261227-1"),
+    jar:()=>art2k("shop/tema_jar.webp?v=doplnky-20261227-1"),
+    jesen:()=>art2k("shop/tema_jesen.webp?v=doplnky-20261227-1"),
+    zima:()=>art2k("shop/tema_zima.webp?v=doplnky-20261227-1"),
+  };
+  function loadTransientImg(src){
+    return new Promise((resolve,reject)=>{
+      const im=new Image();
+      im.decoding="async";
+      im.onload=()=>resolve(im);
+      im.onerror=()=>reject(Error("Chýba "+src));
+      im.src=src;
+    });
+  }
   async function nightLightsPreview(c){
     if(window.MESTO_DATA?.v2k){
-      const w=c.canvas.width,h=c.canvas.height;
-      c.save();
-      const sky=c.createLinearGradient(0,0,0,h);
-      sky.addColorStop(0,"#122036");sky.addColorStop(1,"#263c57");
-      c.fillStyle=sky;c.fillRect(0,0,w,h);
-      glow(c,w/2,h*.68,w*.38,h*.28,"255,196,104",.24);
-      oval(c,w/2,h*.72,w*.26,h*.14,"rgba(48,92,126,.72)");
-      oval(c,w/2,h*.70,w*.19,h*.10,"rgba(116,196,232,.55)");
-      const lx=w*.18,rx=w*.82,ly=h*.84;
-      for(const px of [lx,rx]){
-        lampLight(c,px,ly,20,true);
-        sprite(c,1,px,ly,20,{moonlight:true});
+      const key="noc:2k";
+      let thumb=shopThumbCache.get(key);
+      if(!thumb){
+        thumb=document.createElement("canvas");thumb.width=120;thumb.height=82;
+        const g=thumb.getContext("2d");
+        const sky=g.createLinearGradient(0,0,0,82);
+        sky.addColorStop(0,"#11203a");sky.addColorStop(1,"#203556");
+        g.fillStyle=sky;g.fillRect(0,0,120,82);
+        // Subtle cobblestone plaza floor wash
+        glow(g,60,62,48,22,"255,196,102",.28);
+        glow(g,60,62,28,12,"76,232,214",.42);
+        // Glowing central fountain basin
+        oval(g,60,62,26,11,"rgba(36,88,118,.85)");
+        oval(g,60,61,20,8,"rgba(96,234,218,.72)");
+        oval(g,60,59,6,3.5,"rgba(220,255,246,.82)");
+        glow(g,60,52,14,12,"188,255,242",.40);
+        // Load real 2K painted lamps & place on both sides of the fountain
+        try{
+          const lampImg=await loadTransientImg(SHOP_PREVIEW_MAP.lampa());
+          const lw=lampImg.naturalWidth||lampImg.width, lh=lampImg.naturalHeight||lampImg.height;
+          const drawH=54, drawW=drawH*lw/lh;
+          const dx=(120-drawW)/2, dy=22;
+          g.save();g.globalCompositeOperation="screen";
+          glow(g,dx+drawW*(12/lw),dy+drawH*(20/lh),15,15,"255,214,118",.78);
+          glow(g,dx+drawW*(133/lw),dy+drawH*(20/lh),15,15,"255,214,118",.78);
+          g.restore();
+          g.drawImage(lampImg,dx,dy,drawW,drawH);
+          drawGarland(g,dx+drawW*(12/lw),dy+drawH*(20/lh),dx+drawW*(133/lw),dy+drawH*(20/lh),15,11,0,.98);
+          drawGarland(g,dx+drawW*(12/lw),dy+drawH*(30/lh),dx+drawW*(133/lw),dy+drawH*(30/lh),22,9,1.2,.78);
+        }catch{
+          drawGarland(g,18,22,102,22,16,11,0,.96);
+        }
+        // Subtle plaza kerb lights
+        for(let i=0;i<6;i++){
+          const a=(i/6)*Math.PI*2+0.35;
+          const kx=60+Math.cos(a)*34, ky=62+Math.sin(a)*14;
+          glow(g,kx,ky,6,4,"255,218,124",.72);
+          oval(g,kx,ky,1.2,1.2,"rgba(255,248,216,.95)");
+        }
+        if(shopThumbCache.size>=32)shopThumbCache.delete(shopThumbCache.keys().next().value);
+        shopThumbCache.set(key,thumb);
       }
-      drawGarland(c,lx+4,ly-34,rx-4,ly-34,18,11,0,.96);
-      c.restore();
+      c.clearRect(0,0,c.canvas.width,c.canvas.height);
+      c.drawImage(thumb,0,0,c.canvas.width,c.canvas.height);
       return;
     }
     const f=window.MESTO_DATA.parts.fontana,atlas=await MestoOstrov.picture(f.bank+"-noc");
@@ -1073,8 +1155,79 @@ const MestoKresba = (() => {
     c.clearRect(0,0,w,h);
     c.drawImage(sample,(w-scale*f.w)/2,(h-scale*f.h)/2,scale*f.w,scale*f.h);
   }
+  async function preview2kItem(c,item,options={}){
+    const night=Boolean(options.moonlight);
+    const winter=options.winter || options.season==="zima";
+    const mapKey=(item.id==="ovocny_strom" && winter)?"ovocny_strom_zima":item.id;
+    const getter=SHOP_PREVIEW_MAP[mapKey];
+    if(!getter)return;
+    const cacheKey=`${mapKey}:${night?1:0}`;
+    let thumb=shopThumbCache.get(cacheKey);
+    if(!thumb){
+      const img=await loadTransientImg(getter());
+      thumb=document.createElement("canvas");thumb.width=120;thumb.height=82;
+      const g=thumb.getContext("2d");
+      const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+      if(MestoTovar.seasons.includes(item.id)){
+        // Cover-fill seasonal island card
+        const sc=Math.max(120/iw,82/ih);
+        const dw=iw*sc, dh=ih*sc;
+        g.drawImage(img,(120-dw)/2,(82-dh)/2,dw,dh);
+        if(night){
+          g.save();g.globalCompositeOperation="multiply";
+          g.fillStyle="rgba(34,54,104,.55)";g.fillRect(0,0,120,82);
+          g.restore();
+        }
+      }else{
+        const pad=4;
+        const sc=Math.min((120-pad*2)/iw,(82-pad*2)/ih);
+        const dw=iw*sc, dh=ih*sc;
+        const dx=(120-dw)/2, dy=(82-dh)/2;
+        if(night && (item.id==="lampa" || item.id==="plaz" || item.id==="raketa" || item.id==="balon")){
+          const bg=g.createLinearGradient(0,0,0,82);
+          bg.addColorStop(0,"#122038");bg.addColorStop(1,"#203454");
+          g.fillStyle=bg;g.fillRect(0,0,120,82);
+        }
+        g.drawImage(img,dx,dy,dw,dh);
+        if(item.id==="lanovka"){
+          try{
+            const cab=await loadTransientImg(SHOP_PREVIEW_MAP.lanovka_kabinka());
+            const cw=14, ch=20;
+            g.drawImage(cab,dx+dw*0.56-cw/2,dy+dh*0.44-4,cw,ch);
+          }catch{}
+        }
+        if(night){
+          g.save();g.globalCompositeOperation="source-atop";
+          g.fillStyle="rgba(30,48,96,.42)";g.fillRect(0,0,120,82);
+          g.restore();
+          g.save();g.globalCompositeOperation="screen";
+          if(item.id==="lampa"){
+            glow(g,dx+dw*(12/iw),dy+dh*(20/ih),14,14,"255,214,118",.82);
+            glow(g,dx+dw*(133/iw),dy+dh*(20/ih),14,14,"255,214,118",.82);
+          }else if(item.id==="plaz"){
+            glow(g,dx+dw*(71/iw),dy+dh*(31/ih),16,16,"255,232,148",.88);
+          }else if(item.id==="raketa"){
+            glow(g,dx+dw*(80/iw),dy+dh*(18/ih),7,7,"255,92,72",.82);
+            glow(g,dx+dw*(112/iw),dy+dh*((ih-32)/ih),18,16,"255,220,152",.65);
+          }else if(item.id==="balon"){
+            glow(g,dx+dw*0.5,dy+dh*0.64,12,12,"255,198,92",.68);
+          }
+          g.restore();
+        }
+      }
+      if(shopThumbCache.size>=32)shopThumbCache.delete(shopThumbCache.keys().next().value);
+      shopThumbCache.set(cacheKey,thumb);
+    }
+    c.clearRect(0,0,c.canvas.width,c.canvas.height);
+    c.drawImage(thumb,0,0,c.canvas.width,c.canvas.height);
+  }
   function preview(c,item,options={}){
-    c.clearRect(0,0,c.canvas.width,c.canvas.height);if(!sheet)return;
+    c.clearRect(0,0,c.canvas.width,c.canvas.height);
+    if(window.MESTO_DATA?.v2k){
+      if(item.id==="noc")return nightLightsPreview(c);
+      return preview2kItem(c,item,options);
+    }
+    if(!sheet)return;
     if(item.id==="noc")return nightLightsPreview(c);
     if(MestoTovar.seasons.includes(item.id))return seasonPreview(c,item.id,options.moonlight);
     const w=c.canvas.width,h=c.canvas.height,m={...options,[item.id]:true};
@@ -2727,37 +2880,45 @@ const MestoKresba = (() => {
         drawBuildReactions(c,reactions,active,view);
       }
 
-      // 4. Phase 5: Live 2K animated cable car cabin along NW mountain track (lanovka)
+      // 4. Phase 5: Live 2K painted cable car cabin along NW mountain track (lanovka)
       if(m.lanovka && window.MESTO_DATA.lanovkaTrack){
-        const tr=window.MESTO_DATA.lanovkaTrack;
-        const p=reducedMotion ? 0.5 : cableProgress(time);
-        const seg=p<0.5 ? p*2 : (p-0.5)*2;
-        const a=p<0.5 ? tr.lower : tr.mid;
-        const b=p<0.5 ? tr.mid : tr.upper;
-        const cx=a[0]+(b[0]-a[0])*seg;
-        const cy=a[1]+(b[1]-a[1])*seg;
-        const sway=reducedMotion ? 0 : Math.sin(time*2.2)*0.045;
-        c.save();
-        c.translate(cx,cy);
-        // Pulley trolley riding on steel cable
-        c.strokeStyle="#2d3840";c.lineWidth=1.6;
-        c.beginPath();c.moveTo(-4,-1);c.lineTo(4,-1);c.stroke();
-        c.rotate(sway);
-        // Hanger arm
-        c.strokeStyle="#3d4b56";c.lineWidth=1.5;
-        c.beginPath();c.moveTo(0,0);c.lineTo(0,8);c.stroke();
-        // Charming Mediterranean red-and-cream panoramic cable car cabin
-        c.fillStyle=night?"#9d3b2b":"#d64933";
-        c.beginPath();c.roundRect(-8,7,16,13,3);c.fill();
-        c.fillStyle=night?"#d8cfb4":"#f7eed8";
-        c.fillRect(-7.5,8,15,5.5);
-        // Panoramic cabin windows (warmly glowing at night!)
-        c.fillStyle=night?"rgba(255,222,126,.92)":"rgba(154,218,242,.92)";
-        c.fillRect(-6,9,4.5,4.2);
-        c.fillRect(1.5,9,4.5,4.2);
-        c.strokeStyle="rgba(42,30,22,.65)";c.lineWidth=1;
-        c.beginPath();c.roundRect(-8,7,16,13,3);c.stroke();
-        c.restore();
+        loadCableCabin();
+        if(cableCabinImg){
+          const tr=window.MESTO_DATA.lanovkaTrack;
+          const p=reducedMotion ? 0.5 : cableProgress(time);
+          const seg=p<0.5 ? p*2 : (p-0.5)*2;
+          const a=p<0.5 ? tr.lower : tr.mid;
+          const b=p<0.5 ? tr.mid : tr.upper;
+          const cx=a[0]+(b[0]-a[0])*seg;
+          const cy=a[1]+(b[1]-a[1])*seg;
+          const sway=reducedMotion ? 0 : Math.sin(time*2.2)*0.045;
+          const drawW=24, drawH=34;
+          c.save();
+          c.translate(cx,cy);
+          // Steel pulley & cable grip riding on track
+          c.strokeStyle=night?"#6d7c8a":"#2d3840";c.lineWidth=1.5;
+          c.beginPath();c.moveTo(-4,-1);c.lineTo(4,-1);c.stroke();
+          c.rotate(sway);
+          if(night){
+            c.save();c.globalCompositeOperation="screen";
+            glow(c,0,22,22,16,"255,198,104",.48);
+            c.restore();
+          }
+          if(night)c.globalAlpha=0.88;
+          c.drawImage(cableCabinImg,-drawW/2,-2,drawW,drawH);
+          if(night){
+            c.globalAlpha=1;
+            c.save();c.globalCompositeOperation="screen";
+            // Subtle warm amber window panes aligned inside the painted cabin
+            c.fillStyle="rgba(255,216,118,.82)";
+            c.fillRect(-7.5,18,4.2,5.5);
+            c.fillRect(-2.0,18.5,4.2,5.5);
+            c.fillRect(3.4,18,3.6,5.0);
+            glow(c,0,21,12,8,"255,206,102",.42);
+            c.restore();
+          }
+          c.restore();
+        }
       }
 
       // 5. Phase 5: Garden fountain spray is rendered by MestoProstredie.drawUnderActors
@@ -2829,18 +2990,101 @@ const MestoKresba = (() => {
         }
       }
 
-      // 7. Phase 5: Subtle sunlit venting cryo-steam wisps on SpaceX Starship (raketa)
+      // 7. Phase 5: Subtle venting cryo-steam + interactive 4.5s static fire test on SpaceX Starship (raketa)
       if(m.raketa && window.MESTO_DATA.shop?.raketa && !reducedMotion){
         const rk=window.MESTO_DATA.shop.raketa;
         const rx=rk.x+rk.w*0.58, ry=rk.y+rk.h*0.72;
+        const softPuff=(px,py,r,rgb,al)=>{
+          if(al<=0.004 || r<=0.5)return;
+          const pg=c.createRadialGradient(px,py,0,px,py,r);
+          pg.addColorStop(0,`rgba(${rgb},${al.toFixed(3)})`);
+          pg.addColorStop(0.45,`rgba(${rgb},${(al*0.62).toFixed(3)})`);
+          pg.addColorStop(1,`rgba(${rgb},0)`);
+          c.fillStyle=pg;
+          c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
+        };
         c.save();
         for(let i=0;i<3;i++){
           const ph=(time*0.38+i/3)%1;
-          const al=Math.sin(ph*Math.PI)*(night?0.14:0.26);
-          c.fillStyle=`rgba(245,250,255,${al.toFixed(3)})`;
-          c.beginPath();
-          c.arc(rx+ph*(10+windShift)+Math.sin(time+i)*3,ry-ph*22,4+ph*9,0,Math.PI*2);
-          c.fill();
+          const al=Math.sin(ph*Math.PI)*(night?0.20:0.34);
+          softPuff(rx+ph*(10+windShift)+Math.sin(time+i)*3,ry-ph*22,7+ph*12,"240,247,255",al);
+        }
+        const fireAge=active.rocketFireAt!=null ? time-active.rocketFireAt : -1;
+        if(fireAge>=0 && fireAge<=4.5){
+          const nx=rk.x+126, ny=rk.y+266;
+          if(fireAge<0.7){
+            // Phase 1: Rapid cryo-steam deluge + amber pad warning beacon
+            const k=fireAge/0.7;
+            const blink=Math.sin(fireAge*28)>0?1:0.35;
+            c.save();c.globalCompositeOperation="screen";
+            glow(c,nx,ny+12,26,14,"255,194,88",.55*blink);
+            c.restore();
+            for(let i=0;i<14;i++){
+              const dir=i%2?1:-1;
+              const u=((fireAge*1.7)+i*0.09)%1;
+              softPuff(
+                nx+dir*(6+u*48)+windShift*u*0.18,
+                ny+24-u*12+Math.sin(i*2.3)*5,
+                10+u*22,
+                "238,246,255",
+                (1-u)*0.58*k
+              );
+            }
+          }else if(fireAge<3.2){
+            // Phase 2: Full Raptor ignition flame inside launch table + feathered glowing exhaust billows
+            const env=fireAge<0.95?(fireAge-0.7)/0.25:fireAge>2.85?(3.2-fireAge)/0.35:1;
+            const flk=0.88+0.12*Math.sin(fireAge*47)*Math.cos(fireAge*31);
+            const pwr=Math.max(0,Math.min(1,env))*flk;
+            // Outer billowing white/cool steam clouds pushed horizontally out of flame trench
+            for(let i=0;i<22;i++){
+              const dir=i%2?1:-1;
+              const u=((fireAge*1.45)+i*0.145)%1;
+              const bx=nx+dir*(12+u*98)+windShift*u*0.35;
+              const by=ny+26-u*30+Math.sin(fireAge*5.2+i*1.7)*6;
+              const rr=14+u*32;
+              const al=(1-u*0.86)*(u<0.35?0.62:0.46)*env;
+              if(u<0.42){
+                softPuff(bx,by,rr,"255,214,148",al);
+              }else{
+                softPuff(bx,by,rr,"238,245,252",al);
+              }
+            }
+            // Bright Raptor plume core between launch-table legs & pad bounce glow
+            c.save();c.globalCompositeOperation="screen";
+            glow(c,nx,ny+24,78*pwr,34*pwr,"255,152,54",.72*env);
+            glow(c,nx,ny+16,34*pwr,24*pwr,"255,224,142",.88*env);
+            glow(c,nx,ny-30,44*pwr,64*pwr,"255,198,118",night?.48*env:.20*env);
+            const pg=c.createLinearGradient(nx,ny-4,nx,ny+30*pwr);
+            pg.addColorStop(0,`rgba(235,248,255,${(0.95*env).toFixed(3)})`);
+            pg.addColorStop(0.35,`rgba(255,212,118,${(0.92*env).toFixed(3)})`);
+            pg.addColorStop(1,`rgba(255,126,34,0)`);
+            c.fillStyle=pg;
+            c.beginPath();
+            c.moveTo(nx-8,ny-4);c.lineTo(nx+8,ny-4);
+            c.lineTo(nx+16*pwr,ny+30*pwr);c.lineTo(nx-16*pwr,ny+30*pwr);
+            c.closePath();c.fill();
+            // White-blue supersonic shock diamond core
+            const cg=c.createLinearGradient(nx,ny-4,nx,ny+20*pwr);
+            cg.addColorStop(0,`rgba(255,255,255,${(0.98*env).toFixed(3)})`);
+            cg.addColorStop(0.55,`rgba(210,238,255,${(0.90*env).toFixed(3)})`);
+            cg.addColorStop(1,`rgba(255,214,132,0)`);
+            c.fillStyle=cg;
+            c.beginPath();
+            c.moveTo(nx-4.5,ny-4);c.lineTo(nx+4.5,ny-4);
+            c.lineTo(nx+6.5*pwr,ny+20*pwr);c.lineTo(nx-6.5*pwr,ny+20*pwr);
+            c.closePath();c.fill();
+            c.restore();
+          }else{
+            // Phase 3: Post-burn rising soft steam plumes carried by wind
+            const u=(fireAge-3.2)/1.3;
+            const fade=1-u;
+            for(let i=0;i<16;i++){
+              const dir=i%2?1:-1;
+              const px=nx+dir*(12+i*5+u*44)+windShift*u*0.85;
+              const py=ny+18-u*(44+(i%4)*16)+Math.sin(i*1.9)*6;
+              softPuff(px,py,14+u*26+(i%3)*5,"240,247,255",fade*(0.40-0.012*i));
+            }
+          }
         }
         c.restore();
       }
@@ -2899,10 +3143,10 @@ const MestoKresba = (() => {
           }
         }
 
-        // Sweeping warm lighthouse beam over SW sea when "plaz" is active
+        // Sweeping warm lighthouse beam over SW sea when "plaz" is active (exact lantern chamber 71,31)
         if(m.plaz && window.MESTO_DATA.shop?.plaz){
           const pl=window.MESTO_DATA.shop.plaz;
-          const lx=pl.x+92, ly=pl.y+34;
+          const lx=pl.x+71, ly=pl.y+31;
           if(inView(lx,ly,270)){
             const ang=reducedMotion ? 2.15 : (2.05+0.72*Math.sin(time*0.55));
             c.save();
@@ -2917,20 +3161,89 @@ const MestoKresba = (() => {
           }
         }
 
-        // Gentle pulsing golden/coral festive sparkles around central plaza when "noc" is purchased
+        // Rich live 2K festive night lights when "noc" is purchased
         if(m.noc){
+          const tG=reducedMotion ? 0 : time;
+          const segSet=new Set((active.revealedSegments||[]).map(s=>s.id));
+          const garlands2k=[
+            // Terrace above central fountain
+            [1299,684,1420,684,22,11],
+            [1240,756,1299,690,12,6],
+            [1420,690,1480,756,12,6],
+            // Central southern promenade toward beach stairs
+            [1316,948,1404,948,14,8],
+            [1314,1018,1406,1018,14,8],
+            [1312,1086,1408,1086,14,8],
+          ];
+          if(segSet.has("sw_promenade")){
+            garlands2k.push([920,1094,1055,1096,12,8],[1055,1096,1190,1098,12,8],[1190,1098,1312,1102,12,8]);
+          }
+          if(segSet.has("se_promenade")){
+            garlands2k.push([1408,1102,1535,1096,12,8],[1535,1096,1670,1092,12,8],[1670,1092,1815,1088,12,8]);
+          }
+          c.save();
+          c.globalCompositeOperation="source-over";
+          for(const [x1,y1,x2,y2,sag,bulbs] of garlands2k){
+            const mx=(x1+x2)/2, my=(y1+y2)/2+sag*0.5;
+            if(!inView(mx,my,Math.abs(x2-x1)*0.55+28,Math.abs(y2-y1)*0.55+sag+28))continue;
+            drawGarland(c,x1,y1,x2,y2,sag,bulbs,tG,0.96*starAl,1.75);
+          }
+          c.restore();
+
+          // Subtle plaza kerb sparkle bulbs around central fountain
           const fnt=window.MESTO_DATA.fountain || {cx:1360,cy:826};
           if(inView(fnt.cx,fnt.cy,140,95)){
             for(let i=0;i<12;i++){
               const a=(i/12)*Math.PI*2;
-              const pulse=0.65+0.35*Math.sin(time*2.2+i*0.9);
-              const fx=fnt.cx+Math.cos(a)*118, fy=fnt.cy+Math.sin(a)*73;
-              if(!inView(fx,fy,18))continue;
-              const col=i%2===0?"255,222,126":"255,168,120";
-              const rg=c.createRadialGradient(fx,fy,1,fx,fy,16*pulse);
-              rg.addColorStop(0,`rgba(${col},${(0.48*starAl*pulse).toFixed(3)})`);
-              rg.addColorStop(1,`rgba(${col},0)`);
-              c.fillStyle=rg;c.beginPath();c.arc(fx,fy,16*pulse,0,Math.PI*2);c.fill();
+              const pulse=0.68+0.32*Math.sin(tG*2.2+i*0.9);
+              const fx=fnt.cx+Math.cos(a)*122, fy=fnt.cy+Math.sin(a)*74;
+              if(!inView(fx,fy,14))continue;
+              const col=i%2===0?"255,222,126":"255,176,120";
+              glow(c,fx,fy,10*pulse,10*pulse,col,0.46*starAl*pulse);
+            }
+          }
+
+          // Stadium floodlight sky beams (when STD is built beyond early site step 2)
+          const stdIt=active.facades?.get("STD");
+          if(stdIt && (!stdIt.buildStep || stdIt.buildStep>=3) && inView(stdIt.x+stdIt.w*0.5,stdIt.y+stdIt.h*0.3,stdIt.w*0.8,190)){
+            const breath=0.84+0.16*Math.sin(tG*0.85);
+            for(const [ux,uy,dx] of [[.18,.28,-54],[.82,.26,54],[.24,.60,-32],[.76,.58,32]]){
+              const sx=stdIt.x+stdIt.w*ux, sy=stdIt.y+stdIt.h*uy;
+              const beam=c.createLinearGradient(sx,sy,sx+dx,sy-150);
+              beam.addColorStop(0,`rgba(255,248,214,${(0.42*breath*starAl).toFixed(3)})`);
+              beam.addColorStop(0.45,`rgba(232,244,255,${(0.18*breath*starAl).toFixed(3)})`);
+              beam.addColorStop(1,"rgba(220,238,255,0)");
+              c.fillStyle=beam;
+              c.beginPath();c.moveTo(sx-5,sy);c.lineTo(sx+5,sy);
+              c.lineTo(sx+dx+34,sy-150);c.lineTo(sx+dx-34,sy-150);c.closePath();c.fill();
+              glow(c,sx,sy,14*breath,11*breath,"255,246,204",0.54*breath*starAl);
+            }
+          }
+
+          // Harbour quay lanterns + rippling water reflections (pristav >= 4)
+          if(active.harbourProgress>=4){
+            const hBreath=0.86+0.14*Math.sin(tG*1.1);
+            for(const [hx,hy] of [[2082,742],[2155,748],[2232,766],[2310,774]]){
+              if(!inView(hx,hy+10,44,44))continue;
+              glow(c,hx,hy,24*hBreath,14*hBreath,"255,206,108",0.48*hBreath*starAl);
+              oval(c,hx,hy-4,1.8,1.8,`rgba(255,250,224,${(0.92*starAl).toFixed(3)})`);
+              const drift=Math.sin(tG*1.6+hx*0.05)*2.5;
+              glow(c,hx+drift,hy+22,22,10,"255,186,84",0.28*hBreath*starAl);
+            }
+          }
+
+          // Subtle crown beacons on tall built towers (h >= 210)
+          if(active.drawnItems){
+            let ti=0;
+            for(const it of active.drawnItems){
+              if(it.isSite || it.isShop || it.isExtension || it.h<210)continue;
+              const tx=it.x+it.w*0.5, ty=it.y+12;
+              if(!inView(tx,ty,14))continue;
+              const blink=0.45+0.55*Math.pow(0.5+0.5*Math.sin(tG*1.7+ti*1.9),2);
+              const col=ti%3===0?"255,156,118":"255,222,138";
+              glow(c,tx,ty,10*blink,10*blink,col,0.48*blink*starAl);
+              oval(c,tx,ty,1.5,1.5,`rgba(255,244,218,${(0.88*blink*starAl).toFixed(3)})`);
+              ti++;
             }
           }
         }
@@ -2954,26 +3267,40 @@ const MestoKresba = (() => {
         MestoPocasie.drawWorldAtmosphere(c,active,time,reducedMotion,view,weather);
       }
 
-      // 9. Phase 5: Native crisp 2K painted hot-air balloon floating smoothly in front of distant sky clouds
+      // 9. Phase 5: Native crisp 2K painted hot-air balloon floating clearly in frame with tap flare
       if(m.balon && active.balonImg){
         const bImg=active.balonImg;
-        const bx=2240+135*Math.sin(time*0.13)+18*Math.sin(time*0.27+0.9);
-        const by=148+14*Math.sin(time*0.22+0.5);
-        const tilt=reducedMotion ? 0 : Math.cos(time*0.13)*0.025;
+        const flareAge=(active.balloonFlareAt!=null && !reducedMotion) ? time-active.balloonFlareAt : -1;
+        const flaring=flareAge>=0 && flareAge<=2.2;
+        const flareEnv=flaring ? Math.sin((flareAge/2.2)*Math.PI) : 0;
+        const flareLift=8*flareEnv;
+        const bx=2190+90*Math.sin(time*0.11)+14*Math.sin(time*0.24+0.9);
+        const by=218+12*Math.sin(time*0.20+0.5)-flareLift;
+        const tilt=reducedMotion ? 0 : Math.cos(time*0.11)*0.025;
         const bw=bImg.naturalWidth||bImg.width, bh=bImg.naturalHeight||bImg.height;
-        const sc=0.88;
+        const sc=0.78;
+        active.balonRect={x:bx-(bw*sc)/2,y:by-(bh*sc)/2,w:bw*sc,h:bh*sc};
         c.save();
         c.translate(bx,by);
         c.rotate(tilt);
-        if(night){
+        if(night || flaring){
           c.save();c.globalCompositeOperation="screen";
-          const g=c.createRadialGradient(0,bh*sc*0.12,3,0,bh*sc*0.12,42);
-          g.addColorStop(0,"rgba(255,198,92,.48)");g.addColorStop(1,"rgba(255,160,60,0)");
-          c.fillStyle=g;c.beginPath();c.arc(0,bh*sc*0.12,42,0,Math.PI*2);c.fill();
+          if(night){
+            const g=c.createRadialGradient(0,bh*sc*0.12,3,0,bh*sc*0.12,42);
+            g.addColorStop(0,"rgba(255,198,92,.48)");g.addColorStop(1,"rgba(255,160,60,0)");
+            c.fillStyle=g;c.beginPath();c.arc(0,bh*sc*0.12,42,0,Math.PI*2);c.fill();
+          }
+          if(flaring){
+            const ty=bh*sc*0.19;
+            glow(c,0,ty,34*flareEnv+6,34*flareEnv+6,"255,168,58",0.88*flareEnv);
+            glow(c,0,ty,14*flareEnv+3,14*flareEnv+3,"255,248,196",0.96*flareEnv);
+          }
           c.restore();
         }
         c.drawImage(bImg,-(bw*sc)/2,-(bh*sc)/2,bw*sc,bh*sc);
         c.restore();
+      }else{
+        active.balonRect=null;
       }
 
       // 10. Phase 6: Subtle live seasonal particles (Spring blossom petals, Autumn golden leaves; Winter snow handled by MestoPocasie 3-layer overlay!)

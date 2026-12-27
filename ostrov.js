@@ -510,20 +510,69 @@
     }
 
     const spr = imgByFile.get(it.file);
-    if (spr) drawSeasonalSprite(g, spr, it.x, it.y, it.w, it.h, season, it);
+    if (spr) {
+      if (it.id === "pristav" && it.progress >= 7 && it.shipModel >= 1 && it.shipModel <= 4) {
+        const colors = ["", "#1e8c5d", "#2772cc", "#d8383b", "#e8ad26"];
+        const hex = colors[clamp(it.shipModel, 1, 4)];
+        const tr = parseInt(hex.slice(1, 3), 16);
+        const tg = parseInt(hex.slice(3, 5), 16);
+        const tb = parseInt(hex.slice(5, 7), 16);
+        const tLum = Math.max(1, 0.299 * tr + 0.587 * tg + 0.114 * tb);
+        const sw = Math.max(1, Math.round(it.w)), sh = Math.max(1, Math.round(it.h));
+        const shipCanvas = document.createElement("canvas");
+        shipCanvas.width = sw;
+        shipCanvas.height = sh;
+        const shipCtx = shipCanvas.getContext("2d", { willReadFrequently: true });
+        shipCtx.drawImage(spr, 0, 0, sw, sh);
+        try {
+          const im = shipCtx.getImageData(0, 0, sw, sh);
+          const px = im.data;
+          const xMin = Math.max(0, 310), xMax = Math.min(sw, 464);
+          const yMin = Math.max(0, 66), yMax = Math.min(sh, 124);
+          for (let py = yMin; py < yMax; py++) {
+            for (let x = xMin; x < xMax; x++) {
+              const inFunnel = x >= 423 && x <= 440 && py >= 67 && py <= 79;
+              const hullTop = x < 425 ? 85 + (x - 312) * 0.175 : 105 - (x - 425) * 0.25;
+              const pierTop = 103 + (x - 300) * 0.128;
+              const inHull = x >= 312 && x <= 462 && py >= hullTop && py <= pierTop;
+              if (!inFunnel && !inHull) continue;
+              const i = (py * sw + x) * 4;
+              if (px[i + 3] < 24) continue;
+              const r = px[i], gr = px[i + 1], b = px[i + 2];
+              if (r > 110 && (r - gr) > 20 && (r - b) > 26) {
+                const lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+                const boost = it.shipModel === 4 ? 1.18 : 1.06;
+                const nr = clamp(lum * (tr / tLum) * boost, 0, 255);
+                const ng = clamp(lum * (tg / tLum) * boost, 0, 255);
+                const nb = clamp(lum * (tb / tLum) * boost, 0, 255);
+                const mix = clamp(((r - gr) - 18) / 18, 0, 1) * 0.92;
+                px[i] = Math.round(r * (1 - mix) + nr * mix);
+                px[i + 1] = Math.round(gr * (1 - mix) + ng * mix);
+                px[i + 2] = Math.round(b * (1 - mix) + nb * mix);
+              }
+            }
+          }
+          shipCtx.putImageData(im, 0, 0);
+          drawSeasonalSprite(g, shipCanvas, it.x, it.y, it.w, it.h, season, it);
+        } finally {
+          shipCanvas.width = 1;
+          shipCanvas.height = 1;
+        }
+      } else {
+        drawSeasonalSprite(g, spr, it.x, it.y, it.w, it.h, season, it);
+      }
+    }
 
-    // Subtle upgraded ship pennant badge when player owns cargo ship upgrade (growth.ship 1..4)
-    if (it.id === "pristav" && it.progress >= 7 && it.shipModel > 0) {
-      const colors = ["", "#f2b830", "#22b8cf", "#3b82f6", "#a855f7"];
-      const col = colors[clamp(it.shipModel, 1, 4)];
-      const mx = it.x + Math.round(it.w * 0.72), my = it.y + Math.round(it.h * 0.36);
+    // Crisp golden masthead pennant for the Royal Gold ship (shipModel === 4)
+    if (it.id === "pristav" && it.progress >= 7 && it.shipModel === 4) {
+      const mx = it.x + 346, my = it.y + 43;
       g.save();
-      g.fillStyle = col;
+      g.fillStyle = "#f2b830";
       g.beginPath();
-      g.moveTo(mx, my); g.lineTo(mx + 13, my + 3); g.lineTo(mx, my + 7); g.closePath();
+      g.moveTo(mx, my); g.lineTo(mx + 12, my + 2.5); g.lineTo(mx, my + 6); g.closePath();
       g.fill();
-      g.strokeStyle = "rgba(255,255,255,.75)";
-      g.lineWidth = 0.9;
+      g.strokeStyle = "rgba(255,248,214,.85)";
+      g.lineWidth = 0.8;
       g.stroke();
       g.restore();
     }
@@ -843,25 +892,71 @@
       const it = drawnItems[layer];
       if (it.isSite) continue;
       if (it.isShop && it.id === "lampa") {
-        for (const lx of [it.x + 18, it.x + it.w - 18]) {
-          glowPool(lx, it.y + 22, 58, 255, 224, 134, 0.78 * lampStrength);
+        // Exact glass lantern positions in assets2k/shop/lampa.webp (162x102)
+        for (const [lx, ly, bx] of [[it.x + 12, it.y + 20, it.x + 15], [it.x + 133, it.y + 20, it.x + 134]]) {
+          glowPool(lx, ly, 28, 255, 214, 118, 0.72 * lampStrength);
+          glowPool(lx, ly, 12, 255, 242, 186, 0.52 * lampStrength);
+          glowPool(bx, it.y + 92, 22, 255, 198, 108, 0.24 * lampStrength);
         }
         continue;
       }
       if (it.isShop && it.id === "plaz") {
-        glowPool(it.x + 92, it.y + 34, 72, 255, 232, 148, 0.82 * lampStrength);
+        // Exact lighthouse lantern chamber in assets2k/shop/plaz.webp (476x268)
+        glowPool(it.x + 71, it.y + 31, 56, 255, 232, 148, 0.80 * lampStrength);
+        glowPool(it.x + 71, it.y + 31, 16, 255, 248, 206, 0.72 * lampStrength);
+        // Warm keeper's cottage windows
+        if (effectiveNight > 0.22) {
+          for (const [wx, wy, ww, wh] of [[it.x + 97, it.y + 108, 4, 6], [it.x + 114, it.y + 104, 4, 6]]) {
+            glowPool(wx + ww * 0.5, wy + wh * 0.5, 13, 255, 198, 92, 0.42 * lampStrength);
+            g.fillStyle = `rgba(255,232,148,${(0.68 * lampStrength).toFixed(3)})`;
+            g.fillRect(wx, wy, ww, wh);
+          }
+          glowPool(it.x + 106, it.y + 111, 14, 255, 206, 110, 0.22 * lampStrength);
+        }
+        continue;
+      }
+      if (it.isShop && it.id === "lanovka") {
+        // Upper mountain chalet warm windows
+        if (effectiveNight > 0.22) {
+          for (const [wx, wy] of [[it.x + 64, it.y + 24], [it.x + 89, it.y + 24]]) {
+            glowPool(wx, wy, 16, 255, 206, 108, 0.58 * lampStrength);
+            g.fillStyle = `rgba(255,234,156,${(0.72 * lampStrength).toFixed(3)})`;
+            g.fillRect(wx - 2, wy - 2, 4, 4);
+          }
+        }
+        // Lower station shelter warm lantern pools
+        glowPool(it.x + 46, it.y + 253, 28, 255, 208, 114, 0.56 * lampStrength);
+        glowPool(it.x + 28, it.y + 254, 18, 255, 202, 108, 0.42 * lampStrength);
         continue;
       }
       if (it.isShop && it.id === "raketa") {
-        // Aviation red beacon at top of Mechazilla tower + warm launchpad floodlights
-        glowPool(it.x + 80, it.y + 18, 22, 255, 92, 72, 0.65 * lampStrength);
-        glowPool(it.x + 112, it.y + it.h - 32, 54, 255, 220, 152, 0.42 * lampStrength);
+        // Aviation red beacon at top of Mechazilla tower + warm launchpad & Starship uplighting
+        glowPool(it.x + 80, it.y + 18, 22, 255, 92, 72, 0.68 * lampStrength);
+        glowPool(it.x + 112, it.y + it.h - 32, 64, 255, 220, 152, 0.56 * lampStrength);
+        glowPool(it.x + 118, it.y + 150, 56, 214, 232, 255, 0.28 * lampStrength);
+        glowPool(it.x + 118, it.y + 82, 42, 214, 232, 255, 0.24 * lampStrength);
         continue;
       }
-      if (it.isExtension && it.id === "pristav" && it.progress >= 4) {
-        // Warm cabin light on harbor crane + docked cargo ship bridge
-        glowPool(it.x + it.w * 0.24, it.y + it.h * 0.48, 36, 255, 214, 128, 0.45 * lampStrength);
-        if (it.progress >= 7) glowPool(it.x + it.w * 0.76, it.y + it.h * 0.50, 44, 255, 224, 142, 0.52 * lampStrength);
+      if (it.isExtension && it.id === "pristav" && it.progress >= 2) {
+        // Harbour office cottage warm windows (already built at progress >= 2)
+        if (effectiveNight > 0.22) {
+          for (const [wx, wy] of [[it.x + 45, it.y + 45], [it.x + 63, it.y + 47], [it.x + 72, it.y + 43]]) {
+            glowPool(wx, wy, 15, 255, 206, 108, 0.52 * lampStrength);
+            g.fillStyle = `rgba(255,232,150,${(0.62 * lampStrength).toFixed(3)})`;
+            g.fillRect(wx - 2, wy - 2, 4, 4);
+          }
+        }
+        // Crane cabin light (progress >= 4)
+        if (it.progress >= 4) {
+          glowPool(it.x + 152, it.y + 57, 24, 255, 214, 128, 0.55 * lampStrength);
+        }
+        // Moored cargo ship bridge, upper wheelhouse & front masthead light (progress >= 7)
+        if (it.progress >= 7) {
+          glowPool(it.x + 415, it.y + 76, 24, 255, 222, 138, 0.62 * lampStrength);
+          glowPool(it.x + 428, it.y + 78, 24, 255, 216, 132, 0.52 * lampStrength);
+          glowPool(it.x + 346, it.y + 56, 14, 255, 238, 174, 0.45 * lampStrength);
+          glowPool(it.x + 425, it.y + 46, 12, 255, 212, 126, 0.48 * lampStrength);
+        }
         continue;
       }
       if (it.isShop && it.id === "fontana") {
@@ -931,27 +1026,30 @@
       }
     }
 
-    // 4. Purchased "noc" (Nočné osvetlenie z obchodu): festive golden plaza ring, promenade lamps & skyline crowns!
+    // 4. Purchased "noc" (Nočné osvetlenie z obchodu): clean plaza wash, turquoise-gold fountain basin & subtle edge kerbs
+    // (Hanging garlands, stadium beams, harbour reflections & tower crowns render live in zive-mesto.js!)
     if (festiveNight && lampStrength > 0.12) {
       const fnt = data.fountain || { cx: 1360, cy: 826 };
-      // Warm festive wash on circular cobble plaza + 8 golden flush plaza lights around fountain
-      glowPool(fnt.cx, fnt.cy, 155, 255, 198, 96, 0.32 * lampStrength);
+      glowPool(fnt.cx, fnt.cy, 152, 255, 198, 102, 0.26 * lampStrength);
+      glowPool(fnt.cx, fnt.cy + 2, 68, 76, 232, 214, 0.34 * lampStrength);
       for (let i = 0; i < 8; i++) {
         const ang = (i / 8) * Math.PI * 2 + 0.2;
-        const lx = fnt.cx + Math.cos(ang) * 116;
-        const ly = fnt.cy + Math.sin(ang) * 72;
-        glowPool(lx, ly, 34, 255, 214, 112, 0.68 * lampStrength);
-        g.fillStyle = `rgba(255, 246, 208, ${(0.92 * lampStrength).toFixed(3)})`;
-        g.beginPath(); g.arc(lx, ly, 2.4, 0, Math.PI * 2); g.fill();
+        const lx = fnt.cx + Math.cos(ang) * 122;
+        const ly = fnt.cy + Math.sin(ang) * 74;
+        glowPool(lx, ly, 24, 255, 214, 112, 0.50 * lampStrength);
+        g.fillStyle = `rgba(255, 246, 208, ${(0.88 * lampStrength).toFixed(3)})`;
+        g.beginPath(); g.arc(lx, ly, 2.0, 0, Math.PI * 2); g.fill();
       }
-      // Festive warm golden boulevard fairy lights along revealed roads!
-      for (const seg of revealed?.segments || []) {
-        const pts = seg.pts || [];
-        for (let i = 0; i < pts.length; i += 2) {
-          const [px, py] = pts[i];
-          glowPool(px, py, 24, 255, 196, 102, 0.34 * lampStrength);
-          g.fillStyle = `rgba(255, 238, 178, ${(0.80 * lampStrength).toFixed(3)})`;
-          g.beginPath(); g.arc(px, py, 1.7, 0, Math.PI * 2); g.fill();
+      // Subtle warm edge pools along southern promenade balustrade (off the roadway centre!)
+      const segSet = new Set((revealed?.segments || []).map(s => s.id));
+      if (segSet.has("sw_promenade")) {
+        for (const [px, py] of [[985, 1098], [1125, 1102], [1258, 1106]]) {
+          glowPool(px, py + 12, 26, 255, 198, 106, 0.22 * lampStrength);
+        }
+      }
+      if (segSet.has("se_promenade")) {
+        for (const [px, py] of [[1465, 1104], [1602, 1100], [1742, 1094]]) {
+          glowPool(px, py + 12, 26, 255, 198, 106, 0.22 * lampStrength);
         }
       }
     }
@@ -1260,7 +1358,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); stadiumFireworksAt = null; }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); stadiumFireworksAt = null; rocketFireAt = null; balloonFlareAt = null; if (active) { active.rocketFireAt = null; active.balloonFlareAt = null; } }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1281,6 +1379,26 @@
 
     let houseFinishedAt = null;
     let stadiumFireworksAt = null;
+    let rocketFireAt = null;
+    let balloonFlareAt = null;
+    function triggerRocketFire(playSound = true) {
+      if (motion.matches || !active?.options?.items?.raketa) return false;
+      rocketFireAt = clock;
+      active.rocketFireAt = clock;
+      if (playSound) document.dispatchEvent(new CustomEvent("mesto:zvuk", { detail: "rocketFire" }));
+      if (moving() && !frame) frame = requestAnimationFrame(animate);
+      paint();
+      return true;
+    }
+    function triggerBalloonFlame(playSound = true) {
+      if (motion.matches || !active?.options?.items?.balon) return false;
+      balloonFlareAt = clock;
+      active.balloonFlareAt = clock;
+      if (playSound) document.dispatchEvent(new CustomEvent("mesto:zvuk", { detail: "balloonBurner" }));
+      if (moving() && !frame) frame = requestAnimationFrame(animate);
+      paint();
+      return true;
+    }
     function stadiumSkyTarget() {
       const a = objects["STD"]?.anchor || [2105, 960];
       return [a[0] + 140, a[1] + 20];
@@ -1586,6 +1704,16 @@
       if (stadiumFireworksAt !== null && (motion.matches || clock - stadiumFireworksAt >= (globalThis.MestoOhnostroj?.ISLAND_DURATION || 6.0))) {
         stadiumFireworksAt = null;
       }
+      if (rocketFireAt !== null && (motion.matches || clock - rocketFireAt >= 4.5 || !active?.options?.items?.raketa)) {
+        rocketFireAt = null;
+      }
+      if (balloonFlareAt !== null && (motion.matches || clock - balloonFlareAt >= 2.2 || !active?.options?.items?.balon)) {
+        balloonFlareAt = null;
+      }
+      if (active) {
+        active.rocketFireAt = rocketFireAt;
+        active.balloonFlareAt = balloonFlareAt;
+      }
       if (stadiumFireworksAt !== null && active?.options && typeof MestoOhnostroj !== "undefined") {
         const [sx, sy] = stadiumSkyTarget();
         ctx.save();
@@ -1687,6 +1815,10 @@
           if (it.isPark) continue;
           if (hit(it, wx, wy)) return it.pickId || it.id;
         }
+      }
+      if (model.options?.items?.balon && model.balonRect) {
+        const b = model.balonRect;
+        if (wx >= b.x && wx < b.x + b.w && wy >= b.y && wy < b.y + b.h) return "ozdoba/balon";
       }
       return null;
     }
@@ -2419,6 +2551,7 @@
     }
 
     function walkTo(wx, wy, id) {
+      if (id === "ozdoba/balon") return;
       if (!walker || !active?.streets || screen !== "hra") return;
       const cleanId = id?.startsWith("stavba/") ? id.slice(7) : id?.startsWith("ozdoba/") ? id.slice(7) : id;
       // The public basin and the garden decoration share a name, not a location.
@@ -2624,6 +2757,8 @@
       resetPeakRam,
       walkTo,
       triggerStadiumFireworks,
+      triggerRocketFire,
+      triggerBalloonFlame,
       isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
       animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       carOnRoad: (px, py) => Boolean(cars?.onRoad(px, py)),

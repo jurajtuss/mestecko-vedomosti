@@ -13,6 +13,7 @@ const MestoMinihrySfx = (() => {
     "truck", "turntable", "crane", "shipHorn",
     "spray", "wrench",
     "machine", "dispatch", "fireworks",
+    "rocketFire", "balloonBurner",
   ]);
 
   function getCtx() {
@@ -164,6 +165,15 @@ const MestoMinihrySfx = (() => {
         }
         break;
       }
+      case "rocketFire":
+        noise(c, t, 0.65, 140, 0.9, 0.04, 340);
+        noise(c, t + 0.55, 1.25, 220, 0.7, 0.075, 520);
+        tone(c, t + 0.55, 1.15, 75, 42, "triangle", 0.06);
+        break;
+      case "balloonBurner":
+        noise(c, t, 0.65, 380, 1.0, 0.05, 920);
+        tone(c, t, 0.55, 140, 185, "sine", 0.025);
+        break;
     }
   }
 

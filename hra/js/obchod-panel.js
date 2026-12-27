@@ -51,9 +51,9 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     const c=el("canvas",undefined,cls);c.width=120;c.height=82;c.setAttribute("aria-hidden","true");return c;
   }
   function stockPreview(c,item,time,p){
-    return MestoKresba.load().then(()=>MestoKresba.preview(c.getContext("2d"),item,{
+    return MestoKresba.load().then(()=>Promise.resolve(MestoKresba.preview(c.getContext("2d"),item,{
       moonlight:time.night>=.5,winter:time.season==="zima",season:MestoCas.theme(p.ozdoby,time.season)
-    })).catch(()=>{c.hidden=true;});
+    }))).catch(()=>{c.hidden=true;});
   }
   function stock(host,p,groups){
     const time=MestoCas.here();
@@ -197,7 +197,25 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       trace("#f6e5bb",[[25,31],[35,25],[43,31],[43,40],[25,40]]);
       trace("#ac6655",[[22,31],[35,21],[46,31]]);
     }
-    if(!plot&&!district)MestoOstrov.sitePicture(overview?"06":id).then(icon=>{
+    const thumb2k={
+      breh:"extensions/breh_full.webp",
+      pristav:"extensions/pristav_s4.webp",
+      okruh:"extensions/okruh_full.webp",
+      trening:"extensions/trening_full.webp",
+      sever:"parcels/01_L4.webp",
+      juhozapad:"parcels/15_L3.webp",
+      juhovychod:"parcels/25_L3.webp",
+    }[id];
+    if(thumb2k && window.MESTO_DATA?.v2k && MestoOstrov.picture2k){
+      MestoOstrov.picture2k(thumb2k,false).then(icon=>{
+        if(!icon)return;
+        const iw=icon.naturalWidth||icon.width, ih=icon.naturalHeight||icon.height;
+        const sc=Math.min(82/iw,52/ih);
+        const dw=iw*sc, dh=ih*sc;
+        ctx.clearRect(0,0,88,58);
+        ctx.drawImage(icon,(88-dw)/2,(58-dh)/2,dw,dh);
+      }).catch(()=>{});
+    }else if(!plot&&!district)MestoOstrov.sitePicture(overview?"06":id).then(icon=>{
       if(!icon)return;
       if(overview)ctx.drawImage(icon,0,-1,50,43);
       else {ctx.clearRect(0,0,88,58);ctx.drawImage(icon,0,0);}

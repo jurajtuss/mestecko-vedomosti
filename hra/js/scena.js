@@ -74,6 +74,8 @@
         return;
       }
       if(id==="plaz" || id.startsWith("ozdoba/")){
+        if(id==="ozdoba/raketa")window.aktivnyOstrov?.triggerRocketFire?.(true);
+        else if(id==="ozdoba/balon")window.aktivnyOstrov?.triggerBalloonFlame?.(true);
         label.textContent=title+" · "+preklad(current.jazyk==="en"?"Shop decoration":"Ozdoba z obchodu");
         return;
       }
