@@ -14,6 +14,7 @@ const MestoMinihrySfx = (() => {
     "spray", "wrench",
     "machine", "dispatch", "fireworks",
     "rocketFire", "balloonBurner",
+    "petDog", "petCat", "petHamster", "petParrot", "petFish",
   ]);
 
   function getCtx() {
@@ -173,6 +174,29 @@ const MestoMinihrySfx = (() => {
       case "balloonBurner":
         noise(c, t, 0.65, 380, 1.0, 0.05, 920);
         tone(c, t, 0.55, 140, 185, "sine", 0.025);
+        break;
+      case "petDog":
+        tone(c, t, 0.09, 420, 610, "triangle", 0.055);
+        tone(c, t + 0.11, 0.10, 460, 670, "triangle", 0.055);
+        break;
+      case "petCat":
+        tone(c, t, 0.24, 95, 112, "sine", 0.032);
+        tone(c, t + 0.04, 0.14, 520, 690, "sine", 0.04);
+        tone(c, t + 0.18, 0.14, 690, 560, "sine", 0.036);
+        break;
+      case "petHamster":
+        tone(c, t, 0.055, 1580, 1920, "sine", 0.035);
+        tone(c, t + 0.08, 0.06, 1660, 2040, "sine", 0.035);
+        break;
+      case "petParrot":
+        tone(c, t, 0.09, 1240, 1860, "triangle", 0.05);
+        tone(c, t + 0.11, 0.075, 1480, 2180, "triangle", 0.05);
+        tone(c, t + 0.185, 0.055, 2180, 1650, "triangle", 0.042);
+        break;
+      case "petFish":
+        tone(c, t, 0.055, 420, 720, "sine", 0.04);
+        tone(c, t + 0.08, 0.055, 520, 880, "sine", 0.04);
+        tone(c, t + 0.16, 0.055, 640, 1040, "sine", 0.04);
         break;
     }
   }

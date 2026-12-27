@@ -1,6 +1,8 @@
 "use strict";
 // A single local clock drives distance, gait and the exercise wheel. No profile writes.
 const HousePets=(()=>{
+  const PET_SFX={psik:"petDog",macka:"petCat",skrecok:"petHamster",papagaj:"petParrot",rybicky:"petFish"};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function plan(room,items=[]){
     const path=PET_ROUTES[room.pozadie];
     if(!path || room.zvieratko?.id!==path.id)return;
@@ -18,45 +20,139 @@ const HousePets=(()=>{
   function aquarium(path,art,random){
     const [left,top,right,bottom]=path.water;
     const parts=[];
+    const bubbles=[];
     const smooth=u=>u*u*(3-2*u);
-    function start(f){
+    let chaseTimer=10+random()*4, chaseLeft=0, chaserA=0, chaserB=1, bubbleTimer=.4;
+    function boundsFor(f){
+      const minX=Math.min((left+right)/2,left+Math.max(art.w*f.scale*.44,40*f.scale+1));
+      const maxX=Math.max((left+right)/2,right-Math.max(art.w*f.scale*.44,40*f.scale+1));
+      const minY=Math.min((top+bottom)/2,top+26*f.scale+1);
+      const maxY=Math.max((top+bottom)/2,bottom-18*f.scale-1);
+      return {minX,maxX,minY,maxY};
+    }
+    function pickY(f,idx){
+      const {minY,maxY}=boundsFor(f);
+      const span=Math.max(0,maxY-minY);
+      if(span<1)return minY;
+      let best=minY+random()*span;
+      for(let attempt=0;attempt<4;attempt++){
+        const cand=minY+random()*span;
+        const tooClose=parts.some((o,j)=>j!==idx && Math.abs((o.toY??o.y)-cand)<span*.24);
+        best=cand;
+        if(!tooClose)break;
+      }
+      return best;
+    }
+    function start(f,idx,override=null){
+      const b=boundsFor(f);
       f.from=f.x;f.oldY=f.y;
-      f.to=f.right?right-f.pad-random()*6:left+f.pad+random()*6;
-      // The turning tail rises higher than the cruising tail (25 atlas pixels).
-      f.toY=Math.max(top+26*f.scale,Math.min(bottom-18*f.scale,f.mid+(random()-.5)*2));
-      f.duration=Math.abs(f.to-f.x)/(12+random()*7);
-      f.time=0;f.spin=false;
+      f.leg=(f.leg||0)+1;
+      if(override){
+        f.to=clamp(override.x,b.minX,b.maxX);
+        f.toY=clamp(override.y,b.minY,b.maxY);
+        f.waveAmp=1.4+random()*1.2;
+        const dist=Math.hypot(f.to-f.x,f.toY-f.y);
+        f.duration=Math.max(.55,dist/(override.speed||28));
+      }else{
+        const targetSpan=Math.max(4,b.maxX-b.minX);
+        const edge=f.right?b.maxX-random()*Math.min(6,targetSpan*.25):b.minX+random()*Math.min(6,targetSpan*.25);
+        f.to=clamp(edge,b.minX,b.maxX);
+        f.toY=f.leg<=1?clamp(f.mid+(random()-.5)*3,b.minY,b.maxY):pickY(f,idx);
+        f.waveAmp=1.8+random()*1.6;
+        const chasing=chaseLeft>0 && (idx===chaserA || idx===chaserB);
+        const spd=(12+random()*7)*(chasing?1.5:1);
+        f.duration=Math.max(.65,Math.abs(f.to-f.x)/spd);
+      }
+      f.time=0;f.spin=false;f.pendingTarget=null;
     }
     function reset(){
-      parts.length=0;
+      parts.length=0;bubbles.length=0;
+      chaseTimer=10+random()*4;chaseLeft=0;bubbleTimer=.4;
       for(let i=0;i<3;i++){
         const size=path.scale*[.94,1,.91][i],mid=top+(bottom-top)*(i+.5)/3;
         const f={x:left+(right-left)*[.64,.32,.54][i],mid,y:mid,right:i!==1,scale:size,
-          pad:art.w*size*.44,cell:i*32,offset:i*32,clock:0,tempo:1.55+i*.19};
-        parts.push(f);start(f);
+          pad:art.w*size*.44,cell:i*32,offset:i*32,clock:0,tempo:1.55+i*.19,waveAmp:1.8,leg:0,pendingTarget:null};
+        const b=boundsFor(f);
+        f.x=clamp(f.x,b.minX,b.maxX);
+        f.y=clamp(f.y,b.minY,b.maxY);
+        f.toY=f.y;
+        parts.push(f);
+      }
+      for(let i=0;i<3;i++)start(parts[i],i);
+    }
+    function attract(px,py){
+      const order=parts.map((f,i)=>({i,d:Math.hypot(f.x-px,f.y-py)})).sort((a,b)=>a.d-b.d);
+      const count=Math.min(2,order.length);
+      for(let k=0;k<count;k++){
+        const idx=order[k].i,f=parts[idx],b=boundsFor(f);
+        const spread=(k===0?-1:1)*6;
+        const tx=clamp(px+spread,b.minX,b.maxX);
+        const ty=clamp(py+(k===0?-4:5),b.minY,b.maxY);
+        if(Math.abs(tx-f.x)<3 && Math.abs(ty-f.y)<3)continue;
+        const wantRight=tx>f.x;
+        if(wantRight!==f.right && !f.spin){
+          f.spin=true;f.time=0;f.duration=.42;
+          f.pendingTarget={x:tx,y:ty,speed:30};
+        }else if(f.spin){
+          f.pendingTarget={x:tx,y:ty,speed:30};
+        }else{
+          start(f,idx,{x:tx,y:ty,speed:30});
+        }
       }
     }
     reset();
     function advance(dt){
-      for(const f of parts){
+      if(chaseLeft>0){
+        chaseLeft=Math.max(0,chaseLeft-dt);
+      }else{
+        chaseTimer-=dt;
+        if(chaseTimer<=0){
+          chaseLeft=3.2;
+          chaseTimer=10+random()*4;
+          chaserA=Math.floor(random()*3);
+          chaserB=(chaserA+1+Math.floor(random()*2))%3;
+        }
+      }
+      bubbleTimer-=dt;
+      if(bubbleTimer<=0 && bubbles.length<4){
+        const bx=left+10+random()*Math.max(4,right-left-20);
+        const by=bottom-6-random()*6;
+        bubbles.push({x:bx,y:by,r:1.4+random()*1.4,vy:12+random()*9,wobble:random()*Math.PI*2,age:0,life:2.2+random()*1.4});
+        bubbleTimer=.55+random()*.75;
+      }
+      for(let i=bubbles.length-1;i>=0;i--){
+        const b=bubbles[i];
+        b.age+=dt;b.y-=b.vy*dt;b.x+=Math.sin(b.age*3.2+b.wobble)*5*dt;
+        if(b.age>=b.life || b.y<=top+2)bubbles.splice(i,1);
+      }
+      for(let idx=0;idx<parts.length;idx++){
+        const f=parts[idx],b=boundsFor(f);
         f.time+=dt;
         const u=Math.min(1,f.time/f.duration);
         if(f.spin){
           f.cell=f.offset+16+Math.min(15,Math.floor(16*u));
-          if(u===1){f.right=!f.right;f.cell=f.offset;f.clock=0;start(f);}
+          if(u===1){
+            f.right=!f.right;f.cell=f.offset;f.clock=0;
+            const pend=f.pendingTarget;
+            start(f,idx,pend);
+          }
         }else{
           // A short drift at the end of the arc gives each fish a separate rest.
           const t=smooth(Math.min(1,u/.86));
-          f.x=f.from+(f.to-f.from)*t;
-          const y=f.oldY+(f.toY-f.oldY)*t+1.25*Math.sin(t*Math.PI)*(f.right?1:-1);
-          f.y=Math.max(top+18*f.scale,Math.min(bottom-18*f.scale,y));
-          f.clock+=dt*f.tempo*(.35+.8*Math.sin(t*Math.PI));
+          f.x=clamp(f.from+(f.to-f.from)*t,b.minX,b.maxX);
+          const y=f.oldY+(f.toY-f.oldY)*t+(f.waveAmp||1.8)*Math.sin(t*Math.PI)*(f.right?1:-1);
+          f.y=clamp(y,b.minY,b.maxY);
+          const chasing=chaseLeft>0 && (idx===chaserA || idx===chaserB);
+          f.clock+=dt*f.tempo*(chasing?1.35:1)*(.35+.8*Math.sin(t*Math.PI));
           f.cell=f.offset+Math.floor(f.clock*16)%16;
-          if(u===1){f.spin=true;f.time=0;f.duration=.57+random()*.33;}
+          if(u===1){
+            f.y=clamp(f.y,b.minY,b.maxY);
+            f.spin=true;f.time=0;f.duration=chasing?.45:(.57+random()*.33);
+          }
         }
       }
     }
-    return {parts,advance,reset};
+    return {parts,bubbles,advance,reset,attract};
   }
   function create({path,art,house,exclusions=[]},atlas,seed=crypto.getRandomValues(new Uint32Array(1))[0]){
     const {w,h,base,cells}=art, {home,scale,wheel,cycles,landing=home}=path;
@@ -64,7 +160,9 @@ const HousePets=(()=>{
     const fish=path.water && aquarium(path,art,random),bird=path.perch,cat=path.id==='macka';
     const stride=art.stride*scale, rimScale=.93;
     let x=home[0],y=home[1],right=!!wheel,angle=0,cell=0,previous=-1,lift=0;
-    let action=null,elapsed=0,queue=[],reduced=false;
+    let action=null,elapsed=0,queue=[],reduced=false,cycleCount=0,lastScenario=-1;
+    let pendingReact=null,clock=0,lastSfxAt=-1,noteSpawn=0;
+    const particles=[];
     const bounds=[0,0,w*scale,h*scale];
     function clear(steps){
       if(!path.ground)return true;
@@ -76,44 +174,220 @@ const HousePets=(()=>{
         b>=Math.min(y0,home[1])-7 && t<=Math.max(y0,home[1])+7);
     }
     const available=cycles?.filter(clear);
+    function pushParticle(kind,px,py,vx,vy,life,size,color){
+      if(particles.length>=16)particles.shift();
+      particles.push({kind,x:px,y:py,vx,vy,age:0,life,size,color});
+    }
+    function spawnReactionParticles(px,py){
+      if(fish){
+        const [l,t,r,b]=path.water;
+        const bx=clamp(px,l+4,r-4),by=clamp(py,t+10,b-4);
+        for(let i=0;i<6;i++){
+          pushParticle('bubble',bx+(random()-.5)*12,by+(random()-.5)*6,(random()-.5)*10,-(18+random()*16),.9+random()*.6,1.8+random()*1.8,'#e8f9ff');
+        }
+        return;
+      }
+      if(bird){
+        const sy=y-scale*base*.42;
+        for(let i=0;i<3;i++){
+          pushParticle('note',x+(random()-.5)*18,sy-6,(random()-.5)*16,-(20+random()*10),1.1+random()*.4,10+random()*2,i%2?'#ffd166':'#ff9f43');
+        }
+        pushParticle('star',x+(random()-.5)*22,sy-12,(random()-.5)*14,-14,.75,5,'#fff2b2');
+        return;
+      }
+      const sy=y-scale*base*(wheel?.55:.52);
+      const heartColors=['#ff5f7e','#ff85a1','#ffa6b8'];
+      for(let i=0;i<3;i++){
+        pushParticle('heart',x+(random()-.5)*24,sy-i*3,(random()-.5)*18,-(22+random()*12),1.0+random()*.35,5.5+random()*2.5,heartColors[i%3]);
+      }
+      pushParticle('star',x+(random()-.5)*30,sy-4,(random()-.5)*16,-16,.75,5,'#ffe680');
+    }
+    function emitSfx(){
+      if(clock-lastSfxAt<.25 && lastSfxAt>=0)return;
+      lastSfxAt=clock;
+      const sfx=PET_SFX[path.id];
+      if(sfx && typeof document!=="undefined" && typeof CustomEvent!=="undefined"){
+        try{document.dispatchEvent(new CustomEvent("mesto:zvuk",{detail:sfx}));}catch{}
+      }
+    }
+    function pickScenario(count){
+      if(cycleCount===0)return 0;
+      let s=Math.floor(random()*count);
+      if(count>1 && s===lastScenario)s=(s+1)%count;
+      return s;
+    }
     function route(){
       if(bird){
-        const side=random()<.5?-1:1;
-        const dx=bird*(.67+.33*random())*side;
-        const target=[home[0]+dx,home[1]];
+        const sc=pickScenario(5);
+        lastScenario=sc;cycleCount++;
         const hop=(from,to)=>queue.push({key:'prelet',duration:.34,from,to});
-        queue.push({key:'pokoj',duration:1.13+random()*.67});
-        hop(home,target);
-        queue.push({key:'hlada',duration:1.65+random()*.7},{key:'kridla',duration:1.11});
-        hop(target,home);
-        queue.push({key:'pokoj',duration:1.18+random()*2});
+        const spot=frac=>[home[0]+bird*frac,home[1]];
+        if(sc===0){
+          const side=random()<.5?-1:1;
+          const target=spot((.67+.33*random())*side);
+          queue.push({key:'pokoj',duration:1.13+random()*.67});
+          hop(home,target);
+          queue.push({key:'hlada',duration:1.65+random()*.7},{key:'kridla',duration:1.11});
+          hop(target,home);
+          queue.push({key:'pokoj',duration:1.18+random()*2});
+        }else if(sc===1){
+          const pL=spot(-(.72+.22*random())),pR=spot(.72+.22*random());
+          queue.push({key:'pokoj',duration:.9+random()*.5});
+          hop(home,pL);
+          queue.push({key:'hlada',duration:1.2+random()*.5});
+          hop(pL,pR);
+          queue.push({key:'kridla',duration:1.15},{key:'hlada',duration:.9+random()*.4});
+          hop(pR,home);
+          queue.push({key:'pokoj',duration:1.4+random()*1.5});
+        }else if(sc===2){
+          const side=random()<.5?-1:1;
+          const target=spot((.6+.3*random())*side);
+          queue.push({key:'pokoj',duration:.8+random()*.4});
+          hop(home,target);
+          queue.push({key:'hlada',duration:1.0+random()*.4});
+          queue.push({key:'sing',duration:1.9+random()*.6});
+          queue.push({key:'hlada',duration:.85});
+          hop(target,home);
+          queue.push({key:'pokoj',duration:1.5+random()*1.5});
+        }else if(sc===3){
+          const side=random()<.5?-1:1;
+          const target=spot((.68+.26*random())*side);
+          queue.push({key:'turn',faceRight:side>0,duration:.08});
+          queue.push({key:'hlada',duration:1.25+random()*.5});
+          queue.push({key:'kridla',duration:1.0},{key:'kridla',duration:1.0});
+          hop(home,target);
+          queue.push({key:'pokoj',duration:1.1+random()*.6});
+          hop(target,home);
+          queue.push({key:'pokoj',duration:1.3+random()*1.4});
+        }else{
+          const side=random()<.5?-1:1;
+          const t1=spot(.5*side),t2=spot(-(.72+.22*random())*side);
+          queue.push({key:'pokoj',duration:.85+random()*.4});
+          hop(home,t1);
+          queue.push({key:'hlada',duration:1.8+random()*.6});
+          queue.push({key:'turn',faceRight:side<0,duration:.08});
+          hop(t1,t2);
+          queue.push({key:'kridla',duration:1.1});
+          hop(t2,home);
+          queue.push({key:'pokoj',duration:1.4+random()*1.6});
+        }
         return;
       }
       if(!available.length){queue.push({key:'pokoj',duration:3});return;}
       let n=Math.floor(random()*available.length);
       if(n===previous)n=(n+1)%available.length;
       previous=n;
-      const steps=available[n],speed=(wheel?47:cat?88:94)*(.9+.20*random());
+      const steps=available[n],baseSpeed=(wheel?47:cat?88:94)*(.9+.20*random());
       const goal=[landing[0]+(wheel?1:-1)*stride*steps,landing[1]];
-      const walk=from=>queue.push({key:'krok',from,steps,duration:stride*steps/speed});
-      const jump=(from,to)=>queue.push({key:'skok',from,to,duration:wheel ? .30 : .56});
+      const walk=(from,cnt,spd=baseSpeed)=>queue.push({key:'krok',from,steps:cnt,duration:stride*cnt/spd});
+      const jump=(from,to)=>queue.push({key:'skok',from,to,duration:wheel?.30:.56});
+      const hop=liftPx=>queue.push({key:'hop',duration:wheel?.32:.42,hopLift:liftPx});
+      const kuk=dur=>queue.push({key:'kuk',duration:dur});
       const add=(key,duration,reverse=false)=>queue.push({key,duration,reverse});
-      add('pokoj',1.40+random()*.50);
+
       if(wheel){
-        walk(home);
-        jump(goal,path.rim);
-        const turns=8+Math.floor(random()*4);
-        queue.push({key:'krok',duration:turns/2.7,run:true,steps:turns,initial:angle});
-        add('obrat',.57);jump(path.rim,goal);walk(goal);
-        add('cuch',1.18);add('cisti',1.46);add('obrat',.56);
-      }else{
-        add('vstan',cat ? .94 : .58);
-        if(path.bed)jump(home,landing);
-        walk(landing);add('cuch',(cat?1.88:1.1)+random()*.45);add('obrat',.88);
-        walk(goal);
-        if(path.bed)jump(landing,home);
-        add('obrat',.88);add('vstan',cat?1.04:.65,true);
+        const sc=pickScenario(4);
+        lastScenario=sc;cycleCount++;
+        add('pokoj',1.40+random()*.50);
+        if(sc===0){
+          walk(home,steps);
+          jump(goal,path.rim);
+          const turns=8+Math.floor(random()*4);
+          queue.push({key:'krok',duration:turns/2.7,run:true,steps:turns,initial:angle});
+          add('obrat',.57);jump(path.rim,goal);walk(goal,steps);
+          add('cuch',1.18);add('cisti',1.46);add('obrat',.56);
+        }else if(sc===1){
+          walk(home,steps,baseSpeed*1.18);
+          jump(goal,path.rim);
+          const turns=13+Math.floor(random()*5);
+          queue.push({key:'krok',duration:turns/3.8,run:true,turbo:true,steps:turns,initial:angle});
+          add('pokoj',.42);
+          queue.push({key:'krok',duration:4/3.6,run:true,turbo:true,steps:4});
+          add('obrat',.57);jump(path.rim,goal);walk(goal,steps);
+          add('cisti',1.46);add('obrat',.56);
+        }else if(sc===2){
+          add('cuch',1.15);hop(11);kuk(1.35);
+          add('cisti',1.45);add('cisti',1.35);add('pokoj',1.2+random()*.6);
+        }else{
+          walk(home,steps);
+          add('cuch',1.05);
+          jump(goal,path.rim);
+          const turns=5+Math.floor(random()*3);
+          queue.push({key:'krok',duration:turns/2.35,run:true,steps:turns,initial:angle});
+          add('obrat',.57);jump(path.rim,goal);walk(goal,steps);
+          kuk(1.25);add('cisti',1.42);add('obrat',.56);
+        }
+        add('pokoj',2+random()*4);
+        return;
       }
+
+      const sc=pickScenario(5);
+      lastScenario=sc;cycleCount++;
+      const hopLift=cat?34:24;
+      const startWalk=sc===4?(2.6+random()*.6):(1.40+random()*.50);
+      add('pokoj',startWalk);
+      add('vstan',cat?.94:.58);
+      if(path.bed)jump(home,landing);
+      if(sc===0){
+        walk(landing,steps,baseSpeed);
+        add('cuch',(cat?1.88:1.1)+random()*.45);
+        add('obrat',.88);
+        walk(goal,steps,baseSpeed);
+      }else if(sc===1){
+        const outSpd=cat?baseSpeed*.78:baseSpeed*1.22;
+        const backSpd=cat?baseSpeed*1.12:baseSpeed*1.18;
+        walk(landing,steps,outSpd);
+        if(cat){add('cuch',1.1);hop(hopLift);}
+        else{hop(hopLift);add('cuch',.95);add('cuch',.95);}
+        add('obrat',.88);
+        walk(goal,steps,backSpd);
+      }else if(sc===2){
+        if(steps>=2){
+          const s1=Math.floor(steps/2),s2=steps-s1;
+          const mid=[landing[0]-stride*s1,landing[1]];
+          walk(landing,s1,baseSpeed);
+          kuk(cat?1.45:1.35);
+          walk(mid,s2,baseSpeed);
+        }else{
+          walk(landing,steps,baseSpeed);
+          kuk(cat?1.45:1.35);
+        }
+        add('cuch',cat?1.2:1.05);add('cuch',cat?1.1:.95);
+        add('obrat',.88);
+        walk(goal,steps,baseSpeed);
+      }else if(sc===3){
+        if(steps>=4){
+          const s1=Math.floor(steps/2),s2=steps-s1;
+          const mid=[landing[0]-stride*s1,landing[1]];
+          walk(landing,s1,baseSpeed);
+          add('cuch',1.05);
+          walk(mid,s2,baseSpeed);
+          if(!cat)hop(hopLift);
+          add('obrat',.88);
+          if(cat){
+            walk(goal,s2,baseSpeed);
+            kuk(1.3);
+            walk(mid,s1,baseSpeed);
+          }else{
+            walk(goal,steps,baseSpeed);
+          }
+        }else{
+          walk(landing,steps,baseSpeed);
+          add('cuch',1.15);hop(hopLift);
+          add('obrat',.88);
+          walk(goal,steps,baseSpeed);
+        }
+      }else{
+        const sShort=Math.min(steps,available[0]||steps);
+        const shortGoal=[landing[0]-stride*sShort,landing[1]];
+        walk(landing,sShort,baseSpeed*.92);
+        if(!cat)kuk(1.25);
+        add('cuch',1.2+random()*.35);
+        add('obrat',.88);
+        walk(shortGoal,sShort,baseSpeed*.92);
+      }
+      if(path.bed)jump(landing,home);
+      add('obrat',.88);add('vstan',cat?1.04:.65,true);
       add('pokoj',2+random()*4);
     }
     // Integrated trapezoidal speed. Quantize the root AND gait to the same contact.
@@ -129,27 +403,115 @@ const HousePets=(()=>{
       else if(i>=total-cells.zastav[1])cell=cells.zastav[0]+i-total+cells.zastav[1];
       else cell=start+i%count;
     }
-    function advance(dt,reduce){
+    function handlePendingReact(){
+      const pr=pendingReact;
+      pendingReact=null;
+      if(!pr || reduced)return;
       if(fish){
-        if(reduce && !reduced)fish.reset();
-        if(!reduce)fish.advance(dt);
+        fish.attract(pr.px,pr.py);
+        return;
+      }
+      if(bird){
+        if(!action || action.key==='pokoj' || action.key==='hlada'){
+          queue.unshift({key:'sing',duration:1.35});
+          queue.unshift({key:'kridla',duration:.95});
+          elapsed=0;action=null;
+        }
+        return;
+      }
+      if(wheel){
+        if(action?.run){
+          action.turbo=true;
+        }else if(!action || action.key==='pokoj' || action.key==='cuch' || action.key==='cisti'){
+          queue.unshift({key:'hop',duration:.32,hopLift:11});
+          elapsed=0;action=null;
+        }
+        return;
+      }
+      if(!action || action.key==='pokoj'){
+        queue.unshift({key:'perk',duration:.65});
+        elapsed=0;action=null;
+      }else if(action.key==='cuch'){
+        queue.unshift({key:'hop',duration:.42,hopLift:cat?34:24});
+        elapsed=0;action=null;
+      }else if(action.key==='krok'){
+        if(queue[0]?.key!=='hop')queue.unshift({key:'hop',duration:.40,hopLift:cat?34:24});
+      }
+    }
+    function advanceParticles(dt){
+      for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];
+        p.age+=dt;
+        p.x+=p.vx*dt;p.y+=p.vy*dt;
+        if(p.kind==='heart'||p.kind==='note')p.x+=Math.sin(p.age*5.5+i)*8*dt;
+        if(p.kind==='bubble')p.x+=Math.sin(p.age*4+i)*6*dt;
+        if(p.age>=p.life)particles.splice(i,1);
+      }
+    }
+    function react(px,py){
+      if(reduced)return;
+      pendingReact={px,py};
+      spawnReactionParticles(px,py);
+      emitSfx();
+    }
+    function advance(dt,reduce){
+      clock+=dt;
+      if(fish){
+        if(reduce && !reduced){fish.reset();pendingReact=null;particles.length=0;x=home[0];y=home[1];}
+        if(!reduce){
+          if(pendingReact && dt>0)handlePendingReact();
+          if(dt>0){fish.advance(dt);advanceParticles(dt);x=fish.parts[0].x;y=fish.parts[0].y;}
+        }
         cell=fish.parts[0].cell;reduced=reduce;return;
       }
       if(reduce){
-        if(!reduced){queue=[];action=null;elapsed=lift=0;right=!!wheel;x=home[0];y=home[1];cell=0;reduced=true;}
+        if(!reduced){
+          queue=[];action=null;elapsed=lift=0;right=!!wheel;x=home[0];y=home[1];cell=0;
+          cycleCount=0;lastScenario=-1;pendingReact=null;particles.length=0;reduced=true;
+        }
         return;
       }
       reduced=false;
+      if(pendingReact && dt>0)handlePendingReact();
+      if(dt>0)advanceParticles(dt);
       do {
         if(!action){
           if(!queue.length)route();
           action=queue.shift();
+          if(action.run && action.initial===undefined)action.initial=angle;
+          if(action.key==='prelet' && action.to[0]!==action.from[0])right=action.to[0]>action.from[0];
+          if(action.key==='turn')right=action.faceRight;
         }
         const {key,duration,from,to,reverse}=action;
         const t=Math.min(dt,duration-elapsed),u=Math.min(1,(elapsed+t)/duration);
-        const [start,count]=cells[key];
-        if(key==='krok')stepPose(u);
-        else {
+        if(key==='krok'){
+          stepPose(u);
+        }else if(key==='kuk'){
+          const [start,count]=cells.obrat;
+          const p=u<.28?(u/.28)*.48:u>.72?((1-u)/.28)*.48:.48;
+          cell=start+Math.min(count-1,Math.floor(count*p));
+        }else if(key==='hop'){
+          const [start,count]=cells.skok;
+          cell=start+Math.min(count-1,Math.floor(count*u));
+          lift=4*u*(1-u)*(action.hopLift||24);
+          y=action.baseY!==undefined?action.baseY-lift:y;
+          if(action.baseY===undefined){action.baseY=y+lift;y=action.baseY-lift;}
+        }else if(key==='sing'){
+          const [start,count]=cells.kridla;
+          cell=start+Math.min(count-1,Math.floor(count*((u*2)%1)));
+          noteSpawn-=t;
+          if(noteSpawn<=0){
+            pushParticle('note',x+(random()-.5)*14,y-scale*base*.46,(random()-.5)*14,-22,1.1,10,random()<.5?'#ffd166':'#ff9f43');
+            noteSpawn=.52;
+          }
+        }else if(key==='perk'){
+          const [start,count]=cells.vstan;
+          const p=u<.5?(u/.5)*.75:((1-u)/.5)*.75;
+          cell=start+Math.min(count-1,Math.floor(count*p));
+        }else if(key==='turn'){
+          cell=cells.pokoj[0];
+        }else{
+          const [start,count]=cells[key];
           const phase=reverse?1-u:u;
           cell=start+Math.min(count-1,Math.floor(count*phase));
           if(key==='skok'||key==='prelet'){
@@ -160,8 +522,9 @@ const HousePets=(()=>{
         }
         elapsed+=t;dt-=t;
         if(elapsed+1e-8>=duration){
-          if(key==='obrat'){right=!right;cell=start;}
+          if(key==='obrat'){right=!right;cell=cells.obrat[0];}
           if(key==='skok'||key==='prelet'){[x,y]=to;lift=0;}
+          if(key==='hop'){y=action.baseY;lift=0;}
           elapsed=0;action=null;
         }
       } while(dt>1e-8);
@@ -214,6 +577,46 @@ const HousePets=(()=>{
       }
       ctx.restore();
     }
+    function drawParticle(ctx,p){
+      const fade=Math.max(0,1-p.age/p.life);
+      ctx.save();
+      ctx.globalAlpha=fade*(p.kind==='bubble'?.78:.95);
+      ctx.translate(p.x,p.y);
+      if(p.kind==='heart'){
+        const s=p.size*(.75+.35*Math.sin(Math.min(1,p.age*4)*Math.PI/2));
+        ctx.fillStyle=p.color;
+        ctx.beginPath();
+        ctx.moveTo(0,s*.45);
+        ctx.bezierCurveTo(-s*1.0,-s*.1,-s*.9,-s*.95,0,-s*.3);
+        ctx.bezierCurveTo(s*.9,-s*.95,s*1.0,-s*.1,0,s*.45);
+        ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.55)';
+        ctx.beginPath();ctx.arc(-s*.28,-s*.34,s*.16,0,Math.PI*2);ctx.fill();
+      }else if(p.kind==='note'){
+        ctx.font='bold '+Math.round(p.size)+'px sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.strokeStyle='rgba(40,28,12,.55)';ctx.lineWidth=2;
+        ctx.strokeText(p.age>.4?'♫':'♪',0,0);
+        ctx.fillStyle=p.color;
+        ctx.fillText(p.age>.4?'♫':'♪',0,0);
+      }else if(p.kind==='bubble'){
+        ctx.strokeStyle=p.color;ctx.lineWidth=1.1;
+        ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='rgba(255,255,255,.65)';
+        ctx.beginPath();ctx.arc(-p.size*.32,-p.size*.32,p.size*.26,0,Math.PI*2);ctx.fill();
+      }else{
+        const s=p.size*(.8+.2*Math.sin(p.age*12));
+        ctx.fillStyle=p.color;
+        ctx.beginPath();
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4,rr=i%2?s*.32:s;
+          if(i)ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);
+          else ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);
+        }
+        ctx.closePath();ctx.fill();
+      }
+      ctx.restore();
+    }
     function solid(px,py,c,xx,yy,flip,k){
       let i=Math.floor((px-xx)/k+w/2),j=Math.floor((py-yy)/k+base);
       if(i<0||i>=w||j<0||j>=h)return false;
@@ -259,6 +662,14 @@ const HousePets=(()=>{
       const [cx,cy,r]=wheel;
       ctx.save();ctx.translate(cx,cy);ctx.scale(rimScale*r/23,r/23);ctx.rotate(angle);
       ctx.drawImage(rim,-26,-26,52,52);
+      if(action?.turbo && !reduced){
+        ctx.strokeStyle='rgba(255,246,196,.42)';
+        ctx.lineWidth=1.6;
+        for(let k=0;k<3;k++){
+          const a0=k*(Math.PI*2/3);
+          ctx.beginPath();ctx.arc(0,0,18,a0,a0+.85);ctx.stroke();
+        }
+      }
       if(night){
         ctx.fillStyle='rgba(12,24,47,'+(.55*night)+')';
         ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill();
@@ -292,7 +703,11 @@ const HousePets=(()=>{
       if(fish){
         bounds[0]=l;bounds[1]=t;bounds[2]=r-l;bounds[3]=b-t;
         ctx.save();ctx.beginPath();ctx.rect(l,t,r-l,b-t);ctx.clip();
+        for(const bub of fish.bubbles){
+          drawParticle(ctx,{kind:'bubble',x:bub.x,y:bub.y,size:bub.r,age:bub.age,life:bub.life,color:'#d8f5ff'});
+        }
         for(const f of fish.parts)paintPose(ctx,map,night,room,f.x,f.y,f.cell,f.right,f.scale);
+        for(const p of particles)drawParticle(ctx,p);
         ctx.restore();
         return;
       }
@@ -321,6 +736,7 @@ const HousePets=(()=>{
         ctx.lineTo(hi,end);ctx.lineTo(lo,end);ctx.clip();
         ctx.drawImage(bed,house.x,house.y,house.w,house.h);ctx.restore();
       }
+      for(const p of particles)drawParticle(ctx,p);
     }
     function debug(ctx){
       ctx.save();ctx.lineWidth=2;
@@ -331,9 +747,9 @@ const HousePets=(()=>{
       ctx.strokeStyle='#ffbb00';ctx.strokeRect(...bounds);
       ctx.restore();
     }
-    return {draw,advance,hit,near,debug,bounds,get x(){return x;},get y(){return y;},get angle(){return angle;},get cell(){return cell;},
+    return {draw,advance,hit,near,react,debug,bounds,get x(){return x;},get y(){return y;},get angle(){return angle;},get cell(){return cell;},
       get right(){return right;},get running(){return !!action?.run;},get fish(){return fish?.parts;},
-      get depth(){return y+lift;},get phase(){return action?.key;}};
+      get depth(){return y+lift;},get phase(){return action?.key;},get particles(){return particles;}};
   }
   return {plan,create};
 })();

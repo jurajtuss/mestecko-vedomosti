@@ -387,7 +387,9 @@ function prepareHouse({read,write,goHome}) {
         cx>=0 && cy>=0 && cx<o.w && cy<o.h && (l.bits[i>>3]&(1<<(i%8)));
       if(exact){
         if(!actor && o===pet?.domov && pet.id==="papagaj")continue;
+        const hitPet=(isPet && actor) || (o===pet?.domov && fishPixel && actor);
         caption.textContent=o===pet?.domov?(fishPixel?name(pet.zviera):""):name(o);
+        if(hitPet && !media.matches)actor.react?.(px,py);
         return;
       }
       if(isPet && actor && finger){
@@ -404,7 +406,12 @@ function prepareHouse({read,write,goHome}) {
         }
       }
     }
-    caption.textContent=near||fishPixel?name(pet.zviera):"";
+    if(near||fishPixel){
+      caption.textContent=name(pet.zviera);
+      if(actor && !media.matches)actor.react?.(px,py);
+    }else{
+      caption.textContent="";
+    }
   };
   function open(title,type,helpText) {
     mode=type;
