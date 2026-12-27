@@ -17,6 +17,127 @@
   const shopItems = data.shop || {};
   const SQUARE_ITEMS = ["ovocny_strom", "socha", "lampa", "zahon", "lavicka"];
   const SHOP_STATIC_ORDER = ["raketa", "lanovka", "plaz", "fontana", ...SQUARE_ITEMS];
+  const EXTRA_LAMP_SPECS = [
+    // Always present when shop item "lampa" is active (flanking terrace & beach stairs)
+    { id: "PL", footX: 1254, footY: 756, scale: 0.88, side: "L", foreground: false, seg: null },
+    { id: "PR", footX: 1466, footY: 756, scale: 0.88, side: "R", foreground: false, seg: null },
+    { id: "SL", footX: 1306, footY: 1114, scale: 0.78, side: "R", foreground: true, seg: null },
+    { id: "SR", footX: 1414, footY: 1114, scale: 0.78, side: "L", foreground: true, seg: null },
+    // Coastal promenade lamps gated on their revealed road segments
+    { id: "SW1", footX: 916, footY: 1104, scale: 0.76, side: "L", foreground: true, seg: "sw_promenade" },
+    { id: "SW2", footX: 1046, footY: 1107, scale: 0.76, side: "R", foreground: true, seg: "sw_promenade" },
+    { id: "SW3", footX: 1176, footY: 1111, scale: 0.76, side: "L", foreground: true, seg: "sw_promenade" },
+    { id: "SE1", footX: 1542, footY: 1110, scale: 0.76, side: "R", foreground: true, seg: "se_promenade" },
+    { id: "SE2", footX: 1666, footY: 1106, scale: 0.76, side: "L", foreground: true, seg: "se_promenade" },
+    { id: "SE3", footX: 1804, footY: 1103, scale: 0.76, side: "R", foreground: true, seg: "se_promenade" },
+  ];
+  function computeExtraLamps(itemsObj, revealed) {
+    if (!itemsObj?.lampa) return [];
+    const segSet = new Set((revealed?.segments || []).map(s => s.id));
+    const out = [];
+    for (const spec of EXTRA_LAMP_SPECS) {
+      if (spec.seg && !segSet.has(spec.seg)) continue;
+      const isLeft = spec.side === "L";
+      const fx = isLeft ? 12 : 23;
+      const sw = isLeft ? 44 : 52;
+      const sx = isLeft ? 0 : 44;
+      const sc = spec.scale;
+      out.push({
+        id: spec.id,
+        footX: spec.footX,
+        footY: spec.footY,
+        scale: sc,
+        side: spec.side,
+        foreground: spec.foreground,
+        sx, sw,
+        dx: spec.footX - fx * sc,
+        dy: spec.footY - 93 * sc,
+        dw: sw * sc,
+        dh: 102 * sc,
+        lx: Math.round(spec.footX),
+        ly: Math.round(spec.footY - 73 * sc),
+        attachX: Math.round(spec.footX),
+        attachY: Math.round(spec.footY - 64 * sc),
+      });
+    }
+    return out;
+  }
+  function makeCleanLampSheet(rawLampImg) {
+    const c = document.createElement("canvas");
+    c.width = 96;
+    c.height = 102;
+    const g = c.getContext("2d");
+    g.drawImage(rawLampImg, 0, 0, 44, 102, 0, 0, 44, 102);
+    g.clearRect(24, 88, 20, 14);
+    g.drawImage(rawLampImg, 110, 0, 52, 102, 44, 0, 52, 102);
+    g.clearRect(44 + 34, 88, 18, 14);
+    return c;
+  }
+  function drawLampGroup(g, rawLampImg, it, season, extraLamps) {
+    drawSeasonalSprite(g, rawLampImg, it.x, it.y, it.w, it.h, season, it);
+    const bgLamps = (extraLamps || []).filter(lp => !lp.foreground);
+    if (!bgLamps.length) return;
+    const clean = makeCleanLampSheet(rawLampImg);
+    const tmp = document.createElement("canvas");
+    try {
+      for (const lp of bgLamps) {
+        g.save();
+        g.fillStyle = "rgba(18, 24, 22, 0.24)";
+        g.beginPath();
+        g.ellipse(lp.footX, lp.footY, 11 * lp.scale, 3.8 * lp.scale, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+        tmp.width = lp.sw;
+        tmp.height = 102;
+        const tg = tmp.getContext("2d");
+        tg.clearRect(0, 0, lp.sw, 102);
+        tg.drawImage(clean, lp.sx, 0, lp.sw, 102, 0, 0, lp.sw, 102);
+        drawSeasonalSprite(g, tmp, lp.dx, lp.dy, lp.dw, lp.dh, season, it);
+      }
+    } finally {
+      clean.width = 1; clean.height = 1;
+      tmp.width = 1; tmp.height = 1;
+    }
+  }
+  function buildGradedLampPostSprites(rawLampImg, season, phase, effectiveNight) {
+    const clean = makeCleanLampSheet(rawLampImg);
+    const out = document.createElement("canvas");
+    out.width = 96;
+    out.height = 102;
+    const og = out.getContext("2d", { willReadFrequently: true });
+    try {
+      drawSeasonalSprite(og, clean, 0, 0, 96, 102, season, { isShop: true, id: "lampa" });
+    } finally {
+      clean.width = 1; clean.height = 1;
+    }
+    if (effectiveNight > 0.01) {
+      const isDawn = phase === "svitanie" && effectiveNight < 0.96;
+      const isDusk = phase === "sumrak" && effectiveNight < 0.96;
+      let sr, sg, sb, sa;
+      if (isDawn) {
+        sr = 114; sg = 112; sb = 152; sa = clamp(0.45 * effectiveNight, 0, 1);
+      } else if (isDusk) {
+        sr = 116; sg = 94; sb = 124; sa = clamp(0.50 * effectiveNight, 0, 1);
+      } else if (season === "zima") {
+        sr = 31; sg = 54; sb = 107; sa = clamp(0.61 * effectiveNight, 0, 1);
+      } else {
+        sr = 27; sg = 48; sb = 102; sa = clamp(0.65 * effectiveNight, 0, 1);
+      }
+      const im = og.getImageData(0, 0, 96, 102);
+      const px = im.data;
+      const kr = 1 - sa * (1 - sr / 255);
+      const kg = 1 - sa * (1 - sg / 255);
+      const kb = 1 - sa * (1 - sb / 255);
+      for (let i = 0; i < px.length; i += 4) {
+        if (!px[i + 3]) continue;
+        px[i] = Math.round(px[i] * kr);
+        px[i + 1] = Math.round(px[i + 1] * kg);
+        px[i + 2] = Math.round(px[i + 2] * kb);
+      }
+      og.putImageData(im, 0, 0);
+    }
+    return out;
+  }
   const pilotSet = new Set(data.pilotIds || ["06", "01", "05", "GAR", "TR"]);
   const orderedKeys = [...main, ...Object.keys(data.neighbor || {})];
   const publicNames = { fontana: "Fontána" };
@@ -812,7 +933,7 @@
   }
 
   // Phase 6: 4-phase Day/Night atmospheric grading (svitanie / den / sumrak / noc) + purchased festive night lights ("noc")
-  function applyDayNightAtmosphere(g, phase, effectiveNight, drawnItems, revealed, festiveNight, season) {
+  function applyDayNightAtmosphere(g, phase, effectiveNight, drawnItems, revealed, festiveNight, season, extraLamps = []) {
     if (effectiveNight <= 0.02) return;
     const isDawn = phase === "svitanie" && effectiveNight < 0.96;
     const isDusk = phase === "sumrak" && effectiveNight < 0.96;
@@ -1040,16 +1161,15 @@
         g.fillStyle = `rgba(255, 246, 208, ${(0.88 * lampStrength).toFixed(3)})`;
         g.beginPath(); g.arc(lx, ly, 2.0, 0, Math.PI * 2); g.fill();
       }
-      // Subtle warm edge pools along southern promenade balustrade (off the roadway centre!)
-      const segSet = new Set((revealed?.segments || []).map(s => s.id));
-      if (segSet.has("sw_promenade")) {
-        for (const [px, py] of [[985, 1098], [1125, 1102], [1258, 1106]]) {
-          glowPool(px, py + 12, 26, 255, 198, 106, 0.22 * lampStrength);
-        }
-      }
-      if (segSet.has("se_promenade")) {
-        for (const [px, py] of [[1465, 1104], [1602, 1100], [1742, 1094]]) {
-          glowPool(px, py + 12, 26, 255, 198, 106, 0.22 * lampStrength);
+    }
+    if (extraLamps.length > 0 && lampStrength > 0) {
+      for (const lp of extraLamps) {
+        if (!lp.foreground) {
+          glowPool(lp.lx, lp.ly, 24, 255, 214, 118, 0.70 * lampStrength);
+          glowPool(lp.lx, lp.ly, 10, 255, 242, 186, 0.50 * lampStrength);
+          glowPool(lp.footX, lp.footY - 2, 20, 255, 198, 108, 0.24 * lampStrength);
+        } else {
+          glowPool(lp.footX, lp.footY - 2, 24, 255, 198, 108, (festiveNight ? 0.30 : 0.24) * lampStrength);
         }
       }
     }
@@ -1252,9 +1372,12 @@
         if (!tr?.img) continue;
         add(tr.name, tr.img.naturalWidth || tr.img.width, tr.img.naturalHeight || tr.img.height);
       }
-      // 6. Active tinted 06 house canvas cache
+      // 6. Active tinted 06 house canvas cache & graded foreground lamp sprites
       for (const [k, c] of tintedHomeCache.entries()) {
         add("tinted06", c.width, c.height);
+      }
+      if (active?.lampPostSprites) {
+        add("lampPostSprites", active.lampPostSprites.width, active.lampPostSprites.height);
       }
       // 7. Site thumbnail icons (88x58)
       if (sitePictures.size) {
@@ -2073,11 +2196,15 @@
         sceneCtx.clip();
         sceneCtx.drawImage(base, house.x, house.y);
         for (const { it, img } of layers) {
-          drawSeasonalSprite(sceneCtx, it === house ? tinted : img, it.x, it.y, it.w, it.h, active.season, it);
+          if (it.isShop && it.id === "lampa") {
+            drawLampGroup(sceneCtx, img, it, active.season, active.extraLamps);
+          } else {
+            drawSeasonalSprite(sceneCtx, it === house ? tinted : img, it.x, it.y, it.w, it.h, active.season, it);
+          }
           if (it === house) recordPeakRam("shop:colour", tinted === original ? [] : [{ name: "home:tint", img: tinted }]);
         }
         applyDayNightAtmosphere(sceneCtx, active.phase, active.nightFraction, active.drawnItems,
-          { segments: active.revealedSegments }, active.festiveNight, active.season);
+          { segments: active.revealedSegments }, active.festiveNight, active.season, active.extraLamps);
       } finally {
         sceneCtx.restore();
         releaseSeasonBuf();
@@ -2106,6 +2233,7 @@
       const tick = ++version;
       canvas.setAttribute("aria-busy", "true");
 
+      let lampPostSprites = null;
       pending = (async () => {
         const itemsObj = options?.items || {};
         const { kostym, tricko, ciapka, okuliare, ...mapItems } = itemsObj;
@@ -2198,6 +2326,8 @@
         }
         // Strict back-to-front draw order by footY (ties broken deterministically: site behind standing building!)
         drawnItems.sort((a, b) => (a.footY || a.z || 0) - (b.footY || b.z || 0) || (b.isSite ? 1 : 0) - (a.isSite ? 1 : 0) || a.key.localeCompare(b.key));
+        const extraLamps = computeExtraLamps(itemsObj, revealed);
+        lampPostSprites = null;
 
         // 1. Sequential low-RAM Stage A: Paint seasonal V0 wild island base, then release V0 reference before roads/parcels!
         const needBalon = Boolean(itemsObj.balon && shopItems.balon?.file);
@@ -2285,6 +2415,14 @@
             if (!it.file) continue;
             let spr = imgByFile.get(it.file);
             if (!spr) continue;
+            if (it.isShop && it.id === "lampa") {
+              drawLampGroup(sceneCtx, spr, it, season, extraLamps);
+              if (extraLamps.some(lp => lp.foreground)) {
+                if (lampPostSprites) { lampPostSprites.width = 1; lampPostSprites.height = 1; }
+                lampPostSprites = buildGradedLampPostSprites(spr, season, phase, effectiveNight);
+              }
+              continue;
+            }
             let tintedTmp = null;
             if (it.id === "06" && !it.isSite && homeColor) {
               spr = tintHome06(spr, homeColor, false);
@@ -2299,16 +2437,22 @@
         releaseSeasonBuf();
         // Keep ONLY animated floating hot-air balloon cached live (0.05 MiB) when owned!
         const balonImg = needBalon ? await picture2k(shopItems.balon.file, true) : null;
-        if (tick !== version) return;
+        if (tick !== version) {
+          if (lampPostSprites) { lampPostSprites.width = 1; lampPostSprites.height = 1; lampPostSprites = null; }
+          return;
+        }
         recordPeakRam("compose:after-parcels");
 
         // 5. Phase 6: 4-phase Day/Night atmospheric grading (svitanie / den / sumrak / noc) + festive night lights ("noc")
-        applyDayNightAtmosphere(sceneCtx, phase, effectiveNight, drawnItems, revealed, festiveNight, season);
+        applyDayNightAtmosphere(sceneCtx, phase, effectiveNight, drawnItems, revealed, festiveNight, season, extraLamps);
 
         const siteIcons = new Map(await Promise.all(
           sites.filter(s => s.id !== "06").map(async s => [s.id, await sitePicture(s.id)])
         ));
-        if (tick !== version) return;
+        if (tick !== version) {
+          if (lampPostSprites) { lampPostSprites.width = 1; lampPostSprites.height = 1; lampPostSprites = null; }
+          return;
+        }
 
         const facades = new Map();
         for (const it of drawnItems) {
@@ -2331,6 +2475,8 @@
           growth,
           harbourProgress,
           balonImg,
+          extraLamps,
+          lampPostSprites,
           usedWebPs: [...parcelFiles],
           revealedSegments: revealed.segments,
           revealedPlazas: revealed.plazas,
@@ -2439,12 +2585,22 @@
         }
 
         model.edgePalette = sampleEdgePalette(model.scene, model.night, model.season);
+        const prevLampSprites = active?.lampPostSprites;
         active = model;
+        if (prevLampSprites && prevLampSprites !== model.lampPostSprites) {
+          prevLampSprites.width = 1;
+          prevLampSprites.height = 1;
+        }
         syncAmbient(model);
         if (!needBalon && shopItems.balon) release2k(shopItems.balon.file);
         baking = false;
         finishCompose();
       })().catch(async err => {
+        if (lampPostSprites && lampPostSprites !== active?.lampPostSprites) {
+          lampPostSprites.width = 1;
+          lampPostSprites.height = 1;
+          lampPostSprites = null;
+        }
         if (version !== tick) return;
         roadStrip.width = 1; roadStrip.height = 1;
         roadMaskStrip.width = 1; roadMaskStrip.height = 1;

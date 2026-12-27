@@ -2866,13 +2866,45 @@ const MestoKresba = (() => {
           actors.push({y:pk.y,kind:4,pose:pk});
         }
       }
+      if(m.lampa && active.lampPostSprites && active.extraLamps?.length){
+        for(const lp of active.extraLamps){
+          if(!lp.foreground)continue;
+          if(view && (lp.footX+44<view.left || lp.footX-44>view.right || lp.footY+12<view.top || lp.footY-96>view.bottom))continue;
+          actors.push({y:lp.footY,kind:5,lamp:lp});
+        }
+      }
       actors.sort((a,b)=>a.y-b.y);
       for(const a of actors){
         if(a.kind===0)pedestrian(c,a.pose,m,active,view?.scale,weather);
         else if(a.kind===1)drawResident(c,a.pose,active,weather);
         else if(a.kind===2)drawAnimal(c,a.pose,active);
         else if(a.kind===3)drawCar(c,a.pose,active);
+        else if(a.kind===5){
+          const lp=a.lamp;
+          c.save();
+          c.fillStyle=night?"rgba(16,22,20,0.16)":"rgba(16,22,20,0.24)";
+          c.beginPath();
+          c.ellipse(lp.footX,lp.footY,11*lp.scale,3.6*lp.scale,0,0,Math.PI*2);
+          c.fill();
+          c.drawImage(active.lampPostSprites,lp.sx,0,lp.sw,102,lp.dx,lp.dy,lp.dw,lp.dh);
+          c.restore();
+        }
         else drawPlayItem(c,a.pose,active);
+      }
+      if(m.lampa && active.extraLamps?.length){
+        const nfL=active.nightFraction || (night?1:0);
+        const lampStr=active.phase==="svitanie" ? nfL*0.55 : active.phase==="sumrak" ? Math.max(nfL,0.45) : nfL;
+        if(lampStr>0.08){
+          c.save();
+          c.globalCompositeOperation="screen";
+          for(const lp of active.extraLamps){
+            if(!lp.foreground)continue;
+            if(view && (lp.lx+28<view.left || lp.lx-28>view.right || lp.ly+28<view.top || lp.ly-28>view.bottom))continue;
+            glow(c,lp.lx,lp.ly,24,24,"255,214,118",0.72*lampStr);
+            glow(c,lp.lx,lp.ly,10,10,"255,242,186",0.54*lampStr);
+          }
+          c.restore();
+        }
       }
 
       // 3b. Z06 · Reakcie na stavbu — Brief joyful sparkle/confetti shimmer over newly built/upgraded structures
@@ -3164,22 +3196,31 @@ const MestoKresba = (() => {
         // Rich live 2K festive night lights when "noc" is purchased
         if(m.noc){
           const tG=reducedMotion ? 0 : time;
-          const segSet=new Set((active.revealedSegments||[]).map(s=>s.id));
-          const garlands2k=[
-            // Terrace above central fountain
-            [1299,684,1420,684,22,11],
-            [1240,756,1299,690,12,6],
-            [1420,690,1480,756,12,6],
-            // Central southern promenade toward beach stairs
-            [1316,948,1404,948,14,8],
-            [1314,1018,1406,1018,14,8],
-            [1312,1086,1408,1086,14,8],
-          ];
-          if(segSet.has("sw_promenade")){
-            garlands2k.push([920,1094,1055,1096,12,8],[1055,1096,1190,1098,12,8],[1190,1098,1312,1102,12,8]);
+          const garlands2k=[];
+          const link=(a,b,sag,bulbs)=>{ if(a && b) garlands2k.push([a[0],a[1],b[0],b[1],sag,bulbs]); };
+          if(m.lampa){
+            const lampById=new Map((active.extraLamps || []).map(lp=>[lp.id,lp]));
+            const pt=id=>{ const lp=lampById.get(id); return lp ? [lp.attachX,lp.attachY] : null; };
+            const TL=[1299,691], TR=[1420,691];
+            // Terrace & plaza flank lamp-to-lamp garlands
+            link(TL,TR,20,11);
+            link(pt("PL"),TL,10,5);
+            link(TR,pt("PR"),10,5);
+            // Beach stairs & revealed coastal promenade lamp-to-lamp garlands
+            link(pt("SL"),pt("SR"),14,8);
+            link(pt("SW1"),pt("SW2"),14,8);
+            link(pt("SW2"),pt("SW3"),14,8);
+            link(pt("SW3"),pt("SL"),14,8);
+            link(pt("SR"),pt("SE1"),14,8);
+            link(pt("SE1"),pt("SE2"),14,8);
+            link(pt("SE2"),pt("SE3"),14,8);
           }
-          if(segSet.has("se_promenade")){
-            garlands2k.push([1408,1102,1535,1096,12,8],[1535,1096,1670,1092,12,8],[1670,1092,1815,1088,12,8]);
+          // House-to-house garlands across central promenade (stay as-is without extra lamps, gated on built houses)
+          if((active.levels?.["15"] || 0)>0 && (active.levels?.["21"] || 0)>0){
+            garlands2k.push([1316,948,1404,948,14,8]);
+          }
+          if((active.levels?.["20"] || 0)>0 && (active.levels?.["26"] || 0)>0){
+            garlands2k.push([1314,1018,1406,1018,14,8]);
           }
           c.save();
           c.globalCompositeOperation="source-over";
