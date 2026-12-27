@@ -142,7 +142,6 @@
   const orderedKeys = [...main, ...Object.keys(data.neighbor || {})];
   const publicNames = { fontana: "Fontána" };
 
-  const art = new Map();
   const art2k = new Map();
   const art2kLoaded = new Map(); // relPath -> decoded HTMLImageElement (for exact byte accounting & eviction)
   const tintedHomeCache = new Map();
@@ -150,48 +149,6 @@
   const sitePictures = new Map();
   const trackSpans = new Map();
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-
-  // Legacy script-based loader preserved 100% for ozdoby.webp.js and fallback assets
-  const waitingAtlases = new Map();
-  function atlasData(key, source, frames) {
-    const image = waitingAtlases.get(key);
-    if (image) {
-      if (frames) image.frames = frames;
-      image.src = source;
-    }
-  }
-  function picture(key) {
-    if (art.has(key)) return art.get(key);
-    const promise = new Promise((resolve, reject) => {
-      const image = new Image();
-      let script;
-      function finish(error) {
-        if (script) script.remove();
-        waitingAtlases.delete(key);
-        if (error) {
-          art.delete(key);
-          reject(new Error("Nepodarilo sa načítať kresbu " + key));
-        } else {
-          if (key.startsWith("chodec-")) art.delete(key);
-          resolve(image);
-        }
-      }
-      image.onload = () => finish(false);
-      image.onerror = () => finish(true);
-      if (window.MESTO_IMAGES?.[key]) {
-        image.src = window.MESTO_IMAGES[key];
-        return;
-      }
-      waitingAtlases.set(key, image);
-      script = document.createElement("script");
-      script.src = (window.MESTO_ASSET_ROOT || "assets/") + encodeURIComponent(key) + ".webp.js";
-      script.onerror = () => finish(true);
-      script.onload = () => { if (!image.src) finish(true); };
-      document.head.append(script);
-    });
-    art.set(key, promise);
-    return promise;
-  }
 
   function assetRoot2k() {
     const legacy = window.MESTO_ASSET_ROOT || "assets/";
@@ -2931,5 +2888,5 @@
     };
   }
 
-  window.MestoOstrov = { create, entries, picture, picture2k, release2k, tintHome06, atlasData, sitePicture };
+  window.MestoOstrov = { create, entries, picture2k, release2k, tintHome06, sitePicture };
 })();
