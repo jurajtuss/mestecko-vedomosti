@@ -389,9 +389,19 @@ const MestoKresba = (() => {
     trening:()=>art2k("ikony/obchod/trening.webp?v=ikony-b1-20261227-1"),
     stadion_ohnostroj:()=>art2k("ikony/obchod/stadion_ohnostroj.webp?v=ikony-b1-20261227-2"),
   };
+  const DOCK_ICON_MAP={
+    dok_pokrok:()=>art2k("ikony/dok/dok_pokrok.webp?v=ikony-b2-20261227-1"),
+    dok_obchod:()=>art2k("ikony/dok/dok_obchod.webp?v=ikony-b2-20261227-1"),
+    dok_rodicia:()=>art2k("ikony/dok/dok_rodicia.webp?v=ikony-b2-20261227-1"),
+    dok_dom:()=>art2k("ikony/dok/dok_dom.webp?v=ikony-b2-20261227-1"),
+    dok_stavba:()=>art2k("ikony/dok/dok_stavba.webp?v=ikony-b2-20261227-1"),
+    park:()=>art2k("ikony/dok/park.webp?v=ikony-b2-20261227-1"),
+    uloha_pekar:()=>art2k("ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1"),
+    uloha_kapitan:()=>art2k("ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1"),
+  };
   const NIGHT_NATIVE_ICONS=new Set(["noc","lampa","kostym","stadion_ohnostroj"]);
   function shopIconUrl(key){
-    const getter=SHOP_ICON_MAP[key];
+    const getter=SHOP_ICON_MAP[key] || DOCK_ICON_MAP[key];
     return getter?getter():null;
   }
   function loadTransientImg(src){

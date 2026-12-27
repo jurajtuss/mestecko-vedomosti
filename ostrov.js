@@ -147,6 +147,8 @@
   const tintedHomeCache = new Map();
   const masks = new Map();
   const sitePictures = new Map();
+  const taskBadgeIcons = new Map();
+  const taskBadgeLoading = new Set();
   const trackSpans = new Map();
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -310,31 +312,190 @@
     return false;
   }
 
+  const SITE_MEDALLION_FILES = {
+    "06": "ikony/dok/dok_dom.webp?v=ikony-b2-20261227-1",
+    P1: "ikony/dok/park.webp?v=ikony-b2-20261227-1",
+    P2: "ikony/dok/park.webp?v=ikony-b2-20261227-1",
+    P3: "ikony/dok/park.webp?v=ikony-b2-20261227-1",
+    STD: "ikony/obchod/kat_stadion.webp?v=ikony-b1-20261227-1",
+    GAR: "ikony/obchod/GAR.webp?v=ikony-b1-20261227-1",
+    TR: "ikony/obchod/TR.webp?v=ikony-b1-20261227-1",
+    F1: "ikony/obchod/F1.webp?v=ikony-b1-20261227-1",
+    F2: "ikony/obchod/F2.webp?v=ikony-b1-20261227-1",
+    F3: "ikony/obchod/F3.webp?v=ikony-b1-20261227-1",
+    F4: "ikony/obchod/F4.webp?v=ikony-b1-20261227-1",
+    breh: "ikony/obchod/breh.webp?v=ikony-b1-20261227-1",
+    pristav: "ikony/obchod/pristav.webp?v=ikony-b1-20261227-1",
+    okruh: "ikony/obchod/okruh.webp?v=ikony-b1-20261227-1",
+    trening: "ikony/obchod/trening.webp?v=ikony-b1-20261227-1",
+  };
+  const TASK_BADGE_FILES = {
+    pekar: "ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1",
+    kapitan: "ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1",
+  };
+  function drawRoundPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h - rr);
+    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    c.lineTo(x + rr, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+  function zeroCanvasBorder(c, w, h) {
+    c.clearRect(0, 0, w, 1);
+    c.clearRect(0, h - 1, w, 1);
+    c.clearRect(0, 0, 1, h);
+    c.clearRect(w - 1, 0, 1, h);
+  }
+  function tightCropBounds(img) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    try {
+      const k = Math.min(1, 192 / Math.max(iw, ih));
+      const sw = Math.max(1, Math.round(iw * k));
+      const sh = Math.max(1, Math.round(ih * k));
+      const probe = document.createElement("canvas");
+      probe.width = sw; probe.height = sh;
+      const g = probe.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, sw, sh);
+      const d = g.getImageData(0, 0, sw, sh).data;
+      let minX = sw, minY = sh, maxX = -1, maxY = -1;
+      for (let py = 0; py < sh; py++) {
+        const row = py * sw * 4;
+        for (let px = 0; px < sw; px++) {
+          if (d[row + px * 4 + 3] > 24) {
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+      probe.width = 1; probe.height = 1;
+      if (maxX >= minX && maxY >= minY) {
+        const pad = 2;
+        const x0 = Math.max(0, Math.floor((minX - pad) / k));
+        const y0 = Math.max(0, Math.floor((minY - pad) / k));
+        const x1 = Math.min(iw, Math.ceil((maxX + 1 + pad) / k));
+        const y1 = Math.min(ih, Math.ceil((maxY + 1 + pad) / k));
+        if (x1 - x0 > 4 && y1 - y0 > 4) return [x0, y0, x1 - x0, y1 - y0];
+      }
+    } catch { /* fall back to full image bounds */ }
+    return [0, 0, iw, ih];
+  }
+  function drawVariantBMedallion(img, sx, sy, sw, sh, fallbackDraw) {
+    const w = 144, h = 96, sc = 0.5;
+    const rx = 2, ry = 1, rw = 140, rh = 92, rad = 13;
+    const icon = document.createElement("canvas");
+    icon.width = w; icon.height = h;
+    const c = icon.getContext("2d");
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.save();
+    c.shadowColor = "rgba(42,30,14,.22)";
+    c.shadowBlur = 2.2;
+    c.shadowOffsetX = 0;
+    c.shadowOffsetY = 1.5;
+    drawRoundPath(c, rx, ry, rw, rh, rad);
+    c.fillStyle = "#efe3c8";
+    c.fill();
+    c.restore();
+
+    c.save();
+    drawRoundPath(c, rx, ry, rw, rh, rad);
+    c.clip();
+    const sky = c.createLinearGradient(0, ry, 0, ry + rh * 0.56);
+    sky.addColorStop(0, "#c9e4ee"); sky.addColorStop(1, "#eef0dc");
+    c.fillStyle = sky; c.fillRect(rx, ry, rw, rh);
+    c.fillStyle = "rgba(154,179,112,.55)";
+    c.beginPath(); c.ellipse(rx + rw * 0.16, ry + rh * 0.44, rw * 0.50, rh * 0.22, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "rgba(138,168,96,.52)";
+    c.beginPath(); c.ellipse(rx + rw * 0.84, ry + rh * 0.46, rw * 0.48, rh * 0.21, 0, 0, Math.PI * 2); c.fill();
+    const meadow = c.createLinearGradient(0, ry + rh * 0.42, 0, ry + rh);
+    meadow.addColorStop(0, "#aec46a"); meadow.addColorStop(0.55, "#96b252"); meadow.addColorStop(1, "#829f46");
+    c.fillStyle = meadow;
+    c.beginPath(); c.ellipse(rx + rw * 0.5, ry + rh * 0.92, rw * 0.95, rh * 0.56, 0, 0, Math.PI * 2); c.fill();
+
+    if (img) {
+      const innerPad = 2;
+      const scale = Math.min((rw - innerPad * 2) / sw, (rh - innerPad * 2) / sh);
+      const dw = scale * sw, dh = scale * sh;
+      const tw = Math.max(1, Math.round(dw)), th = Math.max(1, Math.round(dh));
+      const tmp = document.createElement("canvas");
+      tmp.width = tw; tmp.height = th;
+      const tg = tmp.getContext("2d");
+      tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+      tg.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+      tg.save();
+      tg.globalCompositeOperation = "destination-in";
+      tg.translate(tw * 0.5, th * 0.44);
+      tg.scale(tw * 0.52, th * 0.55);
+      const radMask = tg.createRadialGradient(0, 0, 0.58, 0, 0, 1.0);
+      radMask.addColorStop(0, "rgba(0,0,0,1)");
+      radMask.addColorStop(1, "rgba(0,0,0,0)");
+      tg.fillStyle = radMask;
+      tg.fillRect(-1.2, -1.2, 2.4, 2.4);
+      tg.restore();
+      c.drawImage(tmp, rx + (rw - dw) / 2, ry + (rh - dh) / 2 + 1, dw, dh);
+      tmp.width = 1; tmp.height = 1;
+    } else if (fallbackDraw) {
+      fallbackDraw(c, rx, ry, rw, rh);
+    }
+    c.restore();
+
+    const borderOuter = 3.5 * sc, borderInner = 1.5 * sc;
+    c.save();
+    drawRoundPath(c, rx + borderOuter - sc * 0.5, ry + borderOuter - sc * 0.5, rw - (borderOuter - sc * 0.5) * 2, rh - (borderOuter - sc * 0.5) * 2, Math.max(1, rad - borderOuter + sc * 0.5));
+    c.lineWidth = borderInner;
+    c.strokeStyle = "rgba(255,249,234,.72)";
+    c.stroke();
+    const rim = c.createLinearGradient(0, ry, 0, ry + rh);
+    rim.addColorStop(0, "#dfbe82"); rim.addColorStop(1, "#b38c52");
+    drawRoundPath(c, rx + borderOuter / 2, ry + borderOuter / 2, rw - borderOuter, rh - borderOuter, Math.max(1, rad - borderOuter / 2));
+    c.lineWidth = borderOuter;
+    c.strokeStyle = rim;
+    c.stroke();
+    c.restore();
+    zeroCanvasBorder(c, w, h);
+    return icon;
+  }
+
   function sitePicture(id) {
     if (!sitePictures.has(id)) {
+      const medRel = SITE_MEDALLION_FILES[id];
       const p1 = parts[`${id}/1/body`];
-      if (p1?.file) {
-        // Load transiently so thumbnails never keep full parcel sprites pinned in RAM!
-        sitePictures.set(id, picture2k(p1.file, false).then(img => {
+      if (medRel) {
+        sitePictures.set(id, picture2k(medRel, false, assetRoot2k() + medRel).then(img => {
           const icon = document.createElement("canvas");
-          icon.width = 88; icon.height = 58;
-          const s = Math.min(84 / img.width, 54 / img.height);
+          icon.width = 144; icon.height = 96;
           const c = icon.getContext("2d");
-          c.imageSmoothingQuality = "high";
-          c.drawImage(img, (88 - img.width * s) / 2, (58 - img.height * s) / 2, img.width * s, img.height * s);
+          c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+          c.drawImage(img, 0, 0, 144, 96);
+          zeroCanvasBorder(c, 144, 96);
           return icon;
         }).catch(() => { sitePictures.delete(id); return null; }));
+      } else if (p1?.file) {
+        // Load transiently so thumbnails never keep full parcel sprites pinned in RAM!
+        sitePictures.set(id, picture2k(p1.file, false).then(img => {
+          const [sx, sy, sw, sh] = tightCropBounds(img);
+          return drawVariantBMedallion(img, sx, sy, sw, sh);
+        }).catch(() => { sitePictures.delete(id); return null; }));
       } else {
-        const icon = document.createElement("canvas");
-        icon.width = 88; icon.height = 58;
-        const c = icon.getContext("2d");
-        c.fillStyle = "#e8dfc8";
-        c.beginPath(); c.roundRect(14, 14, 60, 34, 8); c.fill();
-        c.strokeStyle = "#8a7250"; c.lineWidth = 2; c.stroke();
-        c.fillStyle = "#c96f40";
-        c.beginPath(); c.moveTo(12, 24); c.lineTo(44, 6); c.lineTo(76, 24); c.closePath(); c.fill();
-        c.fillStyle = "#3a6b6e";
-        c.fillRect(38, 30, 12, 18);
+        const icon = drawVariantBMedallion(null, 0, 0, 1, 1, c => {
+          c.fillStyle = "#efe5cf";
+          c.strokeStyle = "#8a7250"; c.lineWidth = 2;
+          c.beginPath(); c.roundRect(40, 38, 64, 38, 6); c.fill(); c.stroke();
+          c.fillStyle = "#c96f40";
+          c.beginPath(); c.moveTo(34, 42); c.lineTo(72, 18); c.lineTo(110, 42); c.closePath(); c.fill();
+          c.fillStyle = "#3a6b6e";
+          c.fillRect(65, 55, 14, 21);
+        });
         sitePictures.set(id, Promise.resolve(icon));
       }
     }
@@ -1336,9 +1497,12 @@
       if (active?.lampPostSprites) {
         add("lampPostSprites", active.lampPostSprites.width, active.lampPostSprites.height);
       }
-      // 7. Site thumbnail icons (88x58)
+      // 7. Site thumbnail icons (144x96) and circular resident task medallions (64x64)
       if (sitePictures.size) {
-        add("siteIcons(" + sitePictures.size + ")", 88 * sitePictures.size, 58);
+        add("siteIcons(" + sitePictures.size + ")", 144 * sitePictures.size, 96);
+      }
+      if (taskBadgeIcons.size) {
+        add("taskBadgeIcons(" + taskBadgeIcons.size + ")", 64 * taskBadgeIcons.size, 64);
       }
       // 8. Active atlases in MestoKresba (ozdoby, chodec-*, frameCache, tile cache)
       const km = typeof MestoKresba !== "undefined" && MestoKresba.bitmapMetrics ? MestoKresba.bitmapMetrics() : { bytes: 0, list: [] };
@@ -1596,15 +1760,36 @@
       return out;
     }
 
+    function ensureTaskBadgeIcon(role) {
+      if (taskBadgeIcons.has(role) || taskBadgeLoading.has(role)) return;
+      const rel = TASK_BADGE_FILES[role];
+      if (!rel) return;
+      taskBadgeLoading.add(role);
+      picture2k(rel, false, assetRoot2k() + rel).then(img => {
+        const c = document.createElement("canvas");
+        c.width = 64; c.height = 64;
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+        g.drawImage(img, 0, 0, 64, 64);
+        zeroCanvasBorder(g, 64, 64);
+        taskBadgeIcons.set(role, c);
+        schedulePaint();
+      }).catch(() => {}).finally(() => {
+        taskBadgeLoading.delete(role);
+      });
+    }
+
     function residentTaskBadges(cw, ch, s, cx = x, cy = y) {
       const list = [];
-      const r = 13;
+      const r = 14;
       for (const [id, pt] of residentTaskTargets()) {
         const bx = cw / 2 + (pt[0] - cx) * s;
         // Lift bubble center strictly above the head/crates in screen pixels so the sprite stays 100% visible at any zoom.
         const by = ch / 2 + (pt[1] - cy) * s - (r + 9);
-        if (bx < -24 || bx > cw + 24 || by < -24 || by > ch + 24) continue;
-        list.push({ role: id.slice(6), id, wx: pt[0], wy: pt[1], x: bx, y: by, r });
+        if (bx < -28 || bx > cw + 28 || by < -28 || by > ch + 28) continue;
+        const role = id.slice(6);
+        ensureTaskBadgeIcon(role);
+        list.push({ role, id, wx: pt[0], wy: pt[1], x: bx, y: by, r });
       }
       return list;
     }
@@ -1612,64 +1797,92 @@
     function drawResidentTaskBadge(b, idx, dpr) {
       const bob = motion.matches ? 0 : Math.sin(clock * 2.6 + idx * 1.9) * 2.0;
       const r = b.r;
+      const rimCol = active?.night ? "#e8b85c" : "#c79645";
+      const med = taskBadgeIcons.get(b.role);
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.translate(b.x, b.y + bob);
-      // Soft drop shadow
-      ctx.fillStyle = "rgba(18, 36, 34, 0.20)";
+      // Soft ground shadow
+      ctx.fillStyle = "rgba(18, 36, 34, 0.22)";
       ctx.beginPath();
-      ctx.ellipse(0, r + 4, 7.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, r + 4.5, 8.0, 2.6, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Cream bubble circle + downward pointer tip
-      ctx.fillStyle = "#fff9eb";
-      ctx.strokeStyle = active?.night ? "#e8b85c" : "#d49a3a";
-      ctx.lineWidth = 1.9;
+      if (active?.night) {
+        const halo = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r + 6);
+        halo.addColorStop(0, "rgba(255, 214, 128, 0.36)");
+        halo.addColorStop(1, "rgba(255, 214, 128, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Seamless pointer tip below circle
+      ctx.fillStyle = "#f5e7ca";
       ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-4.5, r - 2);
-      ctx.lineTo(0, r + 4.5);
-      ctx.lineTo(4.5, r - 2);
+      ctx.moveTo(-4.8, r - 2.5);
+      ctx.lineTo(0, r + 5.0);
+      ctx.lineTo(4.8, r - 2.5);
       ctx.closePath();
       ctx.fill();
-      if (b.role === "pekar") {
-        // Warm painted bakery loaf + tiny maths plus sign
-        ctx.fillStyle = "#d98b34";
-        ctx.strokeStyle = "#8a4b14";
-        ctx.lineWidth = 1.15;
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.65;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-4.6, r - 1.5);
+      ctx.lineTo(0, r + 5.0);
+      ctx.lineTo(4.6, r - 1.5);
+      ctx.stroke();
+
+      if (med) {
+        // Painted circular Variant B medallion (64x64 downsampled with high smoothing)
+        const d = (r + 1.5) * 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(med, -d / 2, -d / 2, d, d);
+      } else {
+        // Instant fallback while medallion WebP loads
+        ctx.fillStyle = "#fff9eb";
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.ellipse(-0.8, 1.3, 6.4, 4.0, -0.22, 0, Math.PI * 2);
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = "#f7cf86";
-        ctx.lineWidth = 1.0;
-        ctx.beginPath();
-        ctx.moveTo(-3.8, 0); ctx.lineTo(-2.1, 2.6);
-        ctx.moveTo(-0.8, -0.9); ctx.lineTo(0.8, 1.9);
-        ctx.moveTo(2.1, -1.4); ctx.lineTo(3.6, 1.0);
-        ctx.stroke();
-        ctx.strokeStyle = "#17594b";
-        ctx.lineWidth = 1.65;
-        ctx.beginPath();
-        ctx.moveTo(4.0, -6.3); ctx.lineTo(4.0, -2.3);
-        ctx.moveTo(2.0, -4.3); ctx.lineTo(6.0, -4.3);
-        ctx.stroke();
-      } else {
-        // Crisp maritime anchor icon for the harbour captain
-        ctx.strokeStyle = "#1c4e6b";
-        ctx.lineWidth = 1.65;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.arc(0, -5.4, 1.9, 0, Math.PI * 2);
-        ctx.moveTo(0, -3.5); ctx.lineTo(0, 5.4);
-        ctx.moveTo(-4.0, -1.4); ctx.lineTo(4.0, -1.4);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 1.2, 4.7, 0.25 * Math.PI, 0.75 * Math.PI);
-        ctx.stroke();
+        if (b.role === "pekar") {
+          ctx.fillStyle = "#d98b34";
+          ctx.strokeStyle = "#8a4b14";
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          ctx.ellipse(-0.8, 1.3, 6.4, 4.0, -0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = "#f7cf86";
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(-3.8, 0); ctx.lineTo(-2.1, 2.6);
+          ctx.moveTo(-0.8, -0.9); ctx.lineTo(0.8, 1.9);
+          ctx.moveTo(2.1, -1.4); ctx.lineTo(3.6, 1.0);
+          ctx.stroke();
+          ctx.strokeStyle = "#17594b";
+          ctx.lineWidth = 1.65;
+          ctx.beginPath();
+          ctx.moveTo(4.0, -6.3); ctx.lineTo(4.0, -2.3);
+          ctx.moveTo(2.0, -4.3); ctx.lineTo(6.0, -4.3);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#1c4e6b";
+          ctx.lineWidth = 1.65;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.arc(0, -5.4, 1.9, 0, Math.PI * 2);
+          ctx.moveTo(0, -3.5); ctx.lineTo(0, 5.4);
+          ctx.moveTo(-4.0, -1.4); ctx.lineTo(4.0, -1.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 1.2, 4.7, 0.25 * Math.PI, 0.75 * Math.PI);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -1813,24 +2026,48 @@
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
         const badge = siteLabel(site, cw, ch, s);
+        const rimCol = active?.night ? "#e8b85c" : "#c79645";
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.translate(badge.x, badge.y);
-        ctx.fillStyle = "#fff8e9";
-        ctx.strokeStyle = "#25594f";
-        ctx.lineWidth = 2;
+        // Soft shadow under pill matching resident bubbles
+        ctx.save();
+        ctx.shadowColor = active?.night ? "rgba(8, 16, 28, 0.45)" : "rgba(18, 36, 34, 0.22)";
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 2;
+        const bg = ctx.createLinearGradient(0, -badge.h / 2, 0, badge.h / 2);
+        bg.addColorStop(0, "#fffcf4");
+        bg.addColorStop(1, "#f5e7ca");
+        ctx.fillStyle = bg;
         ctx.beginPath();
         ctx.roundRect(-badge.w / 2, -badge.h / 2, badge.w, badge.h, 9);
         ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.85;
+        ctx.beginPath();
+        ctx.roundRect(-badge.w / 2, -badge.h / 2, badge.w, badge.h, 9);
         ctx.stroke();
+        // Seamless pointer tip matching the bottom parchment tone
         ctx.save();
         if (badge.side) ctx.rotate(-badge.side * Math.PI / 2);
         const edge = (badge.side ? badge.w : badge.h) / 2;
+        ctx.fillStyle = "#f5e7ca";
         ctx.beginPath();
-        ctx.moveTo(badge.tip - 5, edge - 1);
+        ctx.moveTo(badge.tip - 5, edge - 2);
         ctx.lineTo(badge.tip, edge + 6);
-        ctx.lineTo(badge.tip + 5, edge - 1);
+        ctx.lineTo(badge.tip + 5, edge - 2);
+        ctx.closePath();
         ctx.fill();
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.65;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(badge.tip - 4.8, edge - 0.5);
+        ctx.lineTo(badge.tip, edge + 6);
+        ctx.lineTo(badge.tip + 4.8, edge - 0.5);
+        ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#17493e";
         ctx.font = "bold 15px system-ui, sans-serif";
@@ -1838,10 +2075,14 @@
         ctx.textBaseline = "middle";
         const icon = active.siteIcons?.get(site.id);
         if (icon) {
-          ctx.drawImage(icon, -badge.w / 2 + 3, -12, 34, 24);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           if (site.postup) {
+            ctx.drawImage(icon, -badge.w / 2 + 4, -12, 36, 24);
             ctx.font = "bold 12px system-ui, sans-serif";
-            ctx.fillText(site.postup + "/" + site.prah, 16, 1);
+            ctx.fillText(site.postup + "/" + site.prah, 19.5, 0.5);
+          } else {
+            ctx.drawImage(icon, -18, -12, 36, 24);
           }
         } else {
           ctx.fillText(site.postup + " / " + site.prah, 0, 1);

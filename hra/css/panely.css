@@ -636,8 +636,47 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   justify-content:center;
 }
 #island-subjects .ciel-volby button{
+  grid-template-columns:2.64rem minmax(0,1fr);
   min-height:44px;
   padding:.18rem .32rem;
+}
+#island-subjects .ciel-volby canvas{
+  width:2.64rem;
+  height:1.76rem;
+  object-fit:contain;
+}
+@media (max-width:600px) and (orientation:portrait){
+  #island-subjects .ciel-volby button{
+    grid-template-columns:2.04rem minmax(0,1fr);
+    gap:.08rem .18rem;
+  }
+  #island-subjects .ciel-volby canvas{
+    width:2.04rem;
+    height:1.36rem;
+  }
+}
+@media (max-width:359px) and (orientation:portrait){
+  #island-subjects .ciel-volby button{
+    grid-template-columns:1.86rem minmax(0,1fr);
+  }
+  #island-subjects .ciel-volby canvas{
+    width:1.86rem;
+    height:1.24rem;
+  }
+}
+@media (min-width:601px) and (max-width:800px) and (orientation:portrait){
+  #island-subjects .ciel-volby button{
+    grid-template-columns:minmax(0,1fr);
+  }
+  #island-subjects .ciel-volby canvas{
+    width:2.4rem;
+    height:1.6rem;
+  }
+}
+.dok .fw-picture{
+  width:2.34rem;
+  height:1.56rem;
+  margin:auto;
 }
 #island-subjects .ciel-dalsia{
   grid-column:1/-1;
@@ -674,16 +713,17 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   flex:0 0 auto;
   display:inline-grid;
   place-items:center;
-  width:48px;
-  height:46px;
+  width:54px;
+  height:44px;
   min-width:44px;
   min-height:44px;
-  padding:0;
+  padding:2px;
+  border-color:#c9ab78;
   border-radius:.62rem;
 }
 #island-subjects .mini-tile .fw-picture{
-  width:2rem;
-  height:2rem;
+  width:46px;
+  height:31px;
   flex:none;
 }
 @media (max-width:420px) and (orientation:portrait){
@@ -702,19 +742,20 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile{
     width:44px;
     height:44px;
+    padding:1px;
   }
   #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile .fw-picture{
-    width:1.85rem;
-    height:1.85rem;
+    width:39px;
+    height:26px;
   }
 }
 @media (max-width:379px) and (orientation:portrait){
   #island-subjects .mini-tiles{gap:.22rem;}
-  #island-subjects .mini-tile{width:44px;height:44px;}
-  #island-subjects .mini-tile .fw-picture{width:1.75rem;height:1.75rem;}
+  #island-subjects .mini-tile{width:52px;height:44px;}
+  #island-subjects .mini-tile .fw-picture{width:44px;height:30px;}
   #island-subjects .mini-tiles:has(> :nth-child(7)){
     display:grid;
-    grid-template-columns:repeat(4,44px);
+    grid-template-columns:repeat(4,52px);
     justify-content:center;
     gap:.24rem;
   }
@@ -734,6 +775,7 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   #island-subjects .pata-nadpis{font-size:.8rem;}
 }
 @media (orientation:landscape) and (max-height:550px){
+  .dok .fw-picture{width:2.04rem;height:1.36rem;}
   body[data-prvy-dom=""]:not(.math-open) #island-subjects:not(:empty){
     grid-template-columns:minmax(0,1fr);
     gap:.16rem;
@@ -742,13 +784,20 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   #island-subjects .mini-section{display:block;width:100%;}
   #island-subjects .mini-tiles{flex-wrap:nowrap;gap:.3rem;}
   #island-subjects .mini-tile{
-    width:46px;
+    width:52px;
     height:44px;
     min-height:44px;
-    padding:0;
+    padding:2px;
   }
-  #island-subjects .mini-tile .fw-picture{width:1.85rem;height:1.85rem;}
-  #island-subjects .ciel-volby button{min-height:44px;}
+  #island-subjects .mini-tile .fw-picture{width:44px;height:30px;}
+  #island-subjects .ciel-volby button{
+    grid-template-columns:1.98rem minmax(0,1fr);
+    min-height:44px;
+  }
+  #island-subjects .ciel-volby canvas{
+    width:1.98rem;
+    height:1.32rem;
+  }
   #island-subjects .ciel-dalsia{font-size:.7rem;padding:.1rem .48rem;}
 }
 @media (orientation:landscape) and (max-height:360px) and (min-width:480px){
@@ -770,8 +819,8 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   #island-subjects .pata-tab{flex:0 1 13.5rem;padding:.16rem .85rem;}
 }
 @media (min-width:600px){
-  #island-subjects .mini-tile{width:50px;height:46px;}
-  #island-subjects .mini-tile .fw-picture{width:2.05rem;height:2.05rem;}
+  #island-subjects .mini-tile{width:58px;height:46px;}
+  #island-subjects .mini-tile .fw-picture{width:50px;height:34px;}
 }
 
 /* Oslavná kartička pri odomknutí novej stavby/kapitoly */
@@ -782,10 +831,10 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   gap:.55rem;
 }
 .kapitola-toast-obr{
-  display:grid;place-items:center;flex:none;width:48px;height:36px;
-  border-radius:.6rem;background:#f4e6c6;border:1.5px solid #d5bc8f;overflow:hidden;
+  display:grid;place-items:center;flex:none;width:54px;height:36px;
+  border-radius:0;background:transparent;border:0;overflow:visible;
 }
-.kapitola-toast-obr canvas{width:44px;height:29px;object-fit:contain;display:block;}
+.kapitola-toast-obr canvas{width:54px;height:36px;object-fit:contain;display:block;}
 .odznak-toast.kapitola-toast .odznak-toast-text small{color:#8c5a11;}
 .odznak-toast.kapitola-toast .odznak-toast-text strong{color:#154a3f;font-size:.98rem;}
 .odznak-toast.kapitola-toast em{

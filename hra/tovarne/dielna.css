@@ -102,21 +102,20 @@
 .fw-pic-rotate{background-position:0% 80%}
 .fw-pic-move{background-position:14.285714% 80%}
 .fw-pic-remove{background-position:28.571429% 80%}
-.fw-pic-F1{background-position:42.857143% 80%}
-.fw-pic-F2{background-position:57.142857% 80%}
-.fw-pic-F3{background-position:71.428571% 80%}
-.fw-pic-F4{background-position:85.714286% 80%}
-.fw-pic-GAR{background-position:100% 80%}
-.fw-pic-TR{background-position:0% 100%}
-.fw-pic-STD{background-position:14.285714% 100%}
-.fw-pic-startBuilding{background-position:42.857143% 100%}
-.fw-pic-progress{background-position:57.142857% 100%}
-.fw-pic-shop{background:url("../../assets2k/shop/ikona_obchod.webp") center/contain no-repeat}
-.fw-pic-parents{background-position:85.714286% 100%}
-.fw-pic-home{background-position:100% 100%}
+.fw-pic-F1{background:url("../../assets2k/ikony/obchod/F1.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-F2{background:url("../../assets2k/ikony/obchod/F2.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-F3{background:url("../../assets2k/ikony/obchod/F3.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-F4{background:url("../../assets2k/ikony/obchod/F4.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-GAR{background:url("../../assets2k/ikony/obchod/GAR.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-TR{background:url("../../assets2k/ikony/obchod/TR.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-STD{background:url("../../assets2k/ikony/obchod/kat_stadion.webp?v=ikony-b1-20261227-1") center/contain no-repeat}
+.fw-pic-startBuilding{background:url("../../assets2k/ikony/dok/dok_stavba.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
+.fw-pic-progress{background:url("../../assets2k/ikony/dok/dok_pokrok.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
+.fw-pic-shop{background:url("../../assets2k/ikony/dok/dok_obchod.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
+.fw-pic-parents{background:url("../../assets2k/ikony/dok/dok_rodicia.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
+.fw-pic-home{background:url("../../assets2k/ikony/dok/dok_dom.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
 
-.dok .fw-picture{width:1.55rem;height:1.55rem;margin:auto}
-.dok .fw-pic-shop{transform:scale(1.18)}
+.dok .fw-picture{width:2.34rem;height:1.56rem;margin:auto}
 #island-subjects .mini-section{min-width:0}
 .mini-section .ciel-pokyn{margin:.12rem 0}
 #island-subjects .mini-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:.22rem}

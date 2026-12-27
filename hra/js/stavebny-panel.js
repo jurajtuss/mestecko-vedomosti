@@ -945,9 +945,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       puzzle.setAttribute("aria-hidden","true");return puzzle;
     }
     const preview=document.createElement("canvas");
-    preview.width=88;preview.height=58;preview.setAttribute("aria-hidden","true");
+    preview.width=144;preview.height=96;preview.setAttribute("aria-hidden","true");
     MestoOstrov.sitePicture(id).then(icon=>{
-      if(icon)preview.getContext("2d").drawImage(icon,0,0);
+      if(!icon)return;
+      const g=preview.getContext("2d");
+      g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+      g.clearRect(0,0,144,96);
+      g.drawImage(icon,0,0,144,96);
     }).catch(()=>{preview.hidden=true;});
     return preview;
   }
