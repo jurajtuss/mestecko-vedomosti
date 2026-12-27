@@ -1,4 +1,4 @@
-import {mountFootball} from './host.mjs?v=faza5-20261226-1';
+import {mountFootball} from './host.mjs?v=ohnostroj-20261226-1';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
@@ -31,7 +31,7 @@ const player=(id,role)=>({id,role,stamina:3,passing:3,shot:3,...(role==='keeper'
 const def=['Tobi','Max','Filip'], att=['Leo','Ela'];
 let native,nativeHooks,club,clubUI,fireworksUI;
 let cfg=null,t=null,busy=false,generation=0,live=null,cancelLease=null;
-function tell(type){parent.postMessage({protocol:PROTO,type,token:cfg.token},location.origin);}
+function tell(type, extra){parent.postMessage({protocol:PROTO,type,token:cfg.token,...(extra||{})},location.origin);}
 function read(){
  const info=native.view(), r=info.record;
  if(r&&(!legalPicks(r.picks,r.launch)||r.launch.home?.kit!==r.picks.kit||r.launch.away?.kit!==KIT[r.picks.kit][1]))throw new Error('Invalid kickoff in native football checkpoint');
@@ -156,7 +156,8 @@ async function begin(wantsResume){
     live=await mountFootball({...launch,night:cfg.night,season:cfg.season,
       soundEnabled:()=>nativeHooks.active()&&nativeHooks.context(JSON.parse(localStorage.getItem(nativeHooks.key)))?.sound===true,...(open?{savedRound:old.record.snapshot}:{}),onCheckpoint:checkpt,formatAward:awardText,
       onShown,
-      onExit:()=>{endLease();if(epoch===generation)tell('close');}},play);
+      onFireworks:()=>{if(epoch===generation)tell('fireworks');},
+      onExit:payload=>{endLease();if(epoch===generation)tell('close',{fireworks:payload?.fireworks===true});}},play);
     if(!held||epoch!==generation){live.dispose();return;}
     if(!live.getSnapshot()){live.dispose();paintSetup(t[11]);return;}
     await untilClosed;

@@ -21,21 +21,9 @@ button:focus-visible,h1:focus-visible{outline:3px solid #337db0;outline-offset:2
 @media(max-width:370px){.team-symbol span{display:none}.hud{gap:3px}#score{padding-inline:7px}}
 .field{grid-row:2;min-height:0;min-width:0;position:relative;overflow:hidden;background:#d9e3be}
 #pitch{position:absolute;inset:0;display:block;width:100%;height:100%;outline:0}
-/* Three brief bursts in the field only. Score, controls and screen-reader output stay untouched. */
-.victory-fireworks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.victory-fireworks i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;border-radius:50%;
-  color:var(--spark);background:currentColor;opacity:0;animation:football-sparks 890ms ease-out var(--delay) both;
-  box-shadow:0 -24px 0,17px -17px 0,24px 0 0,17px 17px 0,0 24px 0,-17px 17px 0,-24px 0 0,-17px -17px 0}
-.victory-fireworks i::after{content:"";position:absolute;inset:0;border-radius:50%;color:#fff3ce;
-  box-shadow:7px -11px 0,14px 5px 0,4px 14px 0,-11px 7px 0,-14px -5px 0,-4px -14px 0}
-.victory-fireworks i:nth-child(1){--x:23%;--y:31%;--spark:#ffcc72;--delay:0ms}
-.victory-fireworks i:nth-child(2){--x:77%;--y:34%;--spark:#ffd7a3;--delay:180ms}
-.victory-fireworks i:nth-child(3){--x:55%;--y:20%;--spark:#9eead8;--delay:355ms}
-@keyframes football-sparks{
-  0%{opacity:0;transform:scale(.18)}
-  18%{opacity:.94}
-  100%{opacity:0;transform:scale(1.7)}
-}
+/* Procedural fireworks canvas overlay inside the field only. Score, controls and screen-reader output stay untouched. */
+.victory-fireworks{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.victory-fireworks .fireworks-canvas{display:block;width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.victory-fireworks{display:none}}
 .status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem;margin:0;color:#284436;background:#e6ecd9;font-weight:650}
 .prompt{grid-row:3;max-height:58dvh;overflow:auto;min-width:0;padding:9px 12px 12px;background:var(--cream);border-radius:12px 12px 0 0;box-shadow:0 -4px 18px #283e2c26;z-index:1}

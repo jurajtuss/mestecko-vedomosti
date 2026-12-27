@@ -71,6 +71,17 @@ globalThis.MestoSportZvuk=enabled=>{
    case "finish":
     tone(c,t,.22,523.25,523.25,"triangle",.075);tone(c,t+.11,.24,659.25,659.25,"triangle",.075);
     tone(c,t+.22,.42,1046.5,1046.5,"triangle",.085);break;
+   case "fireworks":{
+    const pops=[0,.45,.95,1.55,2.15];
+    for(let i=0;i<pops.length;i++){
+     const p=t+pops[i];
+     noise(c,p,.22,950,1.6,.025,2300);
+     tone(c,p+.22,.16,125,42,"sine",.075);
+     noise(c,p+.23,.36,2400+i*350,1.1,.038,1400);
+     noise(c,p+.32,.22,3600,1.4,.024,1800);
+    }
+    break;
+   }
   }
  }
  function unlock(){

@@ -29,7 +29,7 @@
   const cfg=context(st,minimum),wrap=document.createElement('dialog');
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
   const token=crypto.randomUUID(), opener=document.activeElement,frame=document.createElement('iframe');
-  const s={token,wrap,frame,minimum};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
+  const s={token,wrap,frame,minimum,fireworks:false};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
   Object.assign(wrap.style,{margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
   function onMessage(e){
@@ -38,16 +38,21 @@
     const {questionScope,...view}=cfg;
     frame.contentWindow.postMessage({protocol:PROTO,type:'config',token,...view},location.origin);
    }
-   if(e.data.type==='close'&&e.data.token===token)wrap.close();
+   if(e.data.type==='fireworks'&&e.data.token===token)s.fireworks=true;
+   if(e.data.type==='close'&&e.data.token===token){if(e.data.fireworks===true)s.fireworks=true;wrap.close();}
   }
   function onStorage(e){
    if(e.key!==null&&e.key!==KLUC_ULOZENIA_HRY)return;
    let next;try{const p=JSON.parse(e.newValue);if(platnyHernyStav(p,7))next=context(p,minimum);}catch{}
    if(!next||next.grade!==cfg.grade||next.locale!==cfg.locale||next.available!==cfg.available)wrap.close();
   }
-  function dispose(){window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});}
+  function dispose(){
+   window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();
+   if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});
+   if(s.fireworks)document.dispatchEvent(new CustomEvent('mesto:stadion-ohnostroj',{detail:{sound:cfg.sound===true}}));
+  }
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=faza5-20261226-1',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=ohnostroj-20261226-1',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

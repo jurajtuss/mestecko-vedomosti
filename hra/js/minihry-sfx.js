@@ -12,7 +12,7 @@ const MestoMinihrySfx = (() => {
     "raceStart", "engine", "nitro", "finish",
     "truck", "turntable", "crane", "shipHorn",
     "spray", "wrench",
-    "machine", "dispatch",
+    "machine", "dispatch", "fireworks",
   ]);
 
   function getCtx() {
@@ -154,6 +154,16 @@ const MestoMinihrySfx = (() => {
         tone(c, t, 0.18, 493.88, 493.88, "triangle", 0.07);
         tone(c, t + 0.13, 0.32, 739.99, 739.99, "triangle", 0.08);
         break;
+      case "fireworks": {
+        const pops = [0.08, 0.72, 1.48];
+        for (let i = 0; i < pops.length; i++) {
+          const p = t + pops[i];
+          noise(c, p, 0.22, 920, 1.6, 0.02, 2200);
+          tone(c, p + 0.22, 0.16, 118, 40, "sine", 0.06);
+          noise(c, p + 0.23, 0.38, 2200 + i * 320, 1.1, 0.03, 1300);
+        }
+        break;
+      }
     }
   }
 

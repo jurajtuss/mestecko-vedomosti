@@ -1260,7 +1260,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); }
+      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); stadiumFireworksAt = null; }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -1280,6 +1280,30 @@
     else if (motion.addListener) motion.addListener(onMotionChange);
 
     let houseFinishedAt = null;
+    let stadiumFireworksAt = null;
+    function stadiumSkyTarget() {
+      const a = objects["STD"]?.anchor || [2105, 960];
+      return [a[0] + 140, a[1] + 20];
+    }
+    function triggerStadiumFireworks(playSound = false) {
+      if (motion.matches || !active) return false;
+      stadiumFireworksAt = clock;
+      const [sx, sy] = stadiumSkyTarget();
+      const { cw, ch, s } = geometry();
+      if (s && (Math.abs(sx - x) * s > cw * 0.34 || Math.abs((sy - 70) - y) * s > ch * 0.32)) {
+        automaticView = false;
+        x = sx;
+        y = sy - 70;
+        clampView();
+      }
+      if (playSound && typeof MestoMinihrySfx !== "undefined" && typeof MestoMinihrySfx.play === "function") {
+        MestoMinihrySfx.play("fireworks");
+      }
+      if (moving() && !frame) frame = requestAnimationFrame(animate);
+      paint();
+      return true;
+    }
+    document.addEventListener("mesto:stadion-ohnostroj", e => triggerStadiumFireworks(Boolean(e.detail?.sound)));
     const question = document.getElementById("otazkovy-dialog");
     const welcome = document.getElementById("uvitanie-dom");
     const dock = document.querySelector(".dok-pas .dok");
@@ -1557,6 +1581,20 @@
         ctx.save();
         ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - x * s), dpr * (ch / 2 - y * s));
         MestoUvodnyDom.celebrate(ctx, clock - houseFinishedAt, ...objects["06"].anchor);
+        ctx.restore();
+      }
+      if (stadiumFireworksAt !== null && (motion.matches || clock - stadiumFireworksAt >= (globalThis.MestoOhnostroj?.ISLAND_DURATION || 6.0))) {
+        stadiumFireworksAt = null;
+      }
+      if (stadiumFireworksAt !== null && active?.options && typeof MestoOhnostroj !== "undefined") {
+        const [sx, sy] = stadiumSkyTarget();
+        ctx.save();
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - x * s), dpr * (ch / 2 - y * s));
+        MestoOhnostroj.draw(ctx, clock - stadiumFireworksAt, {
+          cx: sx, cy: sy, spreadX: 185, spreadY: 112, scale: 1.32,
+          night: Boolean(active.night || (active.nightFraction || 0) > 0.35),
+          mode: "island",
+        });
         ctx.restore();
       }
 
@@ -2585,6 +2623,7 @@
       metrics,
       resetPeakRam,
       walkTo,
+      triggerStadiumFireworks,
       isWalkable: (px, py) => MestoChodza.isWalkable(active?.streets, px, py),
       animalInZone: (uid, px, py) => Boolean(animals?.inOwnZone(uid, px, py)),
       carOnRoad: (px, py) => Boolean(cars?.onRoad(px, py)),

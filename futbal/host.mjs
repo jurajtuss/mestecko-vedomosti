@@ -17,7 +17,7 @@ function icon(doc,key){
 }
 
 /** Explicit host entry. Importing this page does not choose a profile or start a match. */
-import '../hra/js/sport-zvuk.js?v=vlna-c-20261226-1';
+import '../hra/js/sport-zvuk.js?v=ohnostroj-20261226-1';
 import {explanations} from '../hra/js/sport-riesenia.mjs?v=vlna4-b2';
 async function savedFeedBuilder(input){
  const pack=input.questionPack;
@@ -40,6 +40,7 @@ export async function mountFootball(input,root=document.getElementById('football
   const doc=root.ownerDocument, w=doc.defaultView;
   const nodes=Object.fromEntries(required.map(id=>[id,root.querySelector('#'+id)]));
   const fireworks=root.querySelector('#victory-fireworks');
+  const fireworksCanvas=fireworks?.querySelector('canvas')||null;
   if(required.some(id=>!nodes[id]))throw new TypeError('Football shell incomplete');
   OWNERS.get(root)?.dispose();
   const validLocale=typeof input?.locale==='string'&&Object.hasOwn(UI,input.locale);
@@ -53,7 +54,7 @@ export async function mountFootball(input,root=document.getElementById('football
   let why,core, scene=null, state=null, feed=null, active=true, raf=0, lastFrame=null, budget=0, lastCommand=-Infinity, lastPanel='';
   let failedReturn=false;
   let lastCheckpointMs=-1,lastCheckpointRevision=-1,writing=false,settlement=null,freshWin=false,celebrateFireworks=false;
-  let victoryCelebrated=false,fireworksTimer=0;
+  let victoryCelebrated=false,fireworksRaf=0,fireworksStart=0;
   const api=Object.freeze({getSnapshot:()=>state&&core.saveMatch(state),dispose:()=>stop(t.returned)});
   OWNERS.set(root,api);
   function slate(message,phase){
@@ -62,14 +63,44 @@ export async function mountFootball(input,root=document.getElementById('football
   }
   function resetClock(){lastFrame=null;budget=0;}
   function clearFireworks(){
-    if(fireworksTimer)w.clearTimeout(fireworksTimer);
-    fireworksTimer=0;if(fireworks)fireworks.hidden=true;
+    if(fireworksRaf)w.cancelAnimationFrame(fireworksRaf);
+    fireworksRaf=0;fireworksStart=0;
+    if(fireworksCanvas){
+      const ctx=fireworksCanvas.getContext('2d');
+      ctx?.clearRect(0,0,fireworksCanvas.width,fireworksCanvas.height);
+    }
+    if(fireworks)fireworks.hidden=true;
+  }
+  function stepFireworks(now){
+    fireworksRaf=0;
+    if(!active||doc.hidden||!fireworks||fireworks.hidden||!fireworksCanvas||!globalThis.MestoOhnostroj){
+      clearFireworks();return;
+    }
+    const elapsed=(now-fireworksStart)/1000;
+    const dur=globalThis.MestoOhnostroj.STADIUM_DURATION||4.9;
+    if(elapsed>=dur){clearFireworks();return;}
+    const rect=fireworksCanvas.getBoundingClientRect();
+    const dpr=Math.min(2,w.devicePixelRatio||1);
+    const pw=Math.max(1,Math.round(rect.width*dpr)), ph=Math.max(1,Math.round(rect.height*dpr));
+    if(fireworksCanvas.width!==pw||fireworksCanvas.height!==ph){
+      fireworksCanvas.width=pw;fireworksCanvas.height=ph;
+    }
+    const ctx=fireworksCanvas.getContext('2d');
+    if(ctx){
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,pw,ph);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      globalThis.MestoOhnostroj.draw(ctx,elapsed,{width:rect.width,height:rect.height,night:Boolean(input?.night),mode:'stadium3d'});
+    }
+    fireworksRaf=w.requestAnimationFrame(stepFireworks);
   }
   function celebrateVictory(){
     if(victoryCelebrated||!fireworks||!active||doc.hidden||
       w.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-    victoryCelebrated=true;fireworks.hidden=false;
-    fireworksTimer=w.setTimeout(clearFireworks,1500);
+    victoryCelebrated=true;fireworks.hidden=false;fireworksStart=w.performance.now();
+    sound.sfx?.('fireworks');
+    if(typeof input?.onFireworks==='function')input.onFireworks();
+    fireworksRaf=w.requestAnimationFrame(stepFireworks);
   }
   const ttsBox=root.querySelector('#prompt-tts');
   const diagBox=root.querySelector('#prompt-diagram');
@@ -110,7 +141,7 @@ export async function mountFootball(input,root=document.getElementById('football
     if(writing||(!active&&!failedReturn))return;
     if(active&&state&&state.revision!==lastCheckpointRevision&&!await checkpoint(state)){fault();return;}
     if(!active&&!failedReturn)return;
-    const payload={snapshot:api.getSnapshot(),view:state&&core.viewMatch(state)};
+    const payload={snapshot:api.getSnapshot(),view:state&&core.viewMatch(state),fireworks:victoryCelebrated};
     stop(t.returned);
     if(typeof input?.onExit==='function')input.onExit(payload);
   }
