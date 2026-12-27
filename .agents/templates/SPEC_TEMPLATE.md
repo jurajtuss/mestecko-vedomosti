@@ -12,11 +12,20 @@
 - Všetkých 7 jazykov (`SK, EN, DE, RU, zh-Hans, JA, HI`) bez miešania jazykov.
 - Vizuál zostáva verný 2K maľovanému B1 štýlu (bez halo obrysov a vektorových skratiek).
 - Limity Z08: RAM `< 95,0 MiB`, emulované `FPS >= 30,0`, `rmDiff = 0`, `errors = 0`.
-- Cache-bustery `?v=` (+ prípadne `hits`/`parcelRevisions` v `katalog.js`).
+- Cache-bustery `?v=` + `CACHE_NAME` v `sw.js` (+ prípadne `hits`/`parcelRevisions` v `katalog.js`).
 
-## 4. Kritériá hotovosti a testovací plán
+## 4. Kritériá hotovosti (`done_when`) a testovací plán
 - **Režim:** ľahký (cielený Chromium + `tests/ostrov-2k.py`) / plný (sekvenčne Chromium + WebKit + Z08).
-- **Merateľné dôkazy:** (konkrétne asercie, `skontroluj-balik.py`, PNG/GIF náhľad, voliteľne `vizualna-kontrola.py`).
+- **`done_when` (dôkaz, ktorý môže zlyhať):**
+  - [ ] `python3 tools/qa/skontroluj-balik.py --base main` = `PASS`
+  - [ ] `python3 tools/qa/spusti-node-testy.py` = `PASS` (ak sa dotýka pravidiel/dát)
+  - [ ] (Konkrétny cielený Playwright test / asercia + `tests/ostrov-2k.py` = `PASS`)
+  - [ ] PNG/GIF náhľad skontrolovaný cez `view_file` (voliteľne `vizualna-kontrola.py`)
+  - [ ] Po „Schvaľujem“: `python3 tools/qa/over-nasadenie.py --commit <hash>` = `PASS`
 
-## 5. Otvorené rozhodnutia pre Juraja (pred kódovaním)
+## 5. Stop-pravidlo (Exits)
+- **2× rovnaká chyba bez nového faktu → stop**, zapíš príčinu do `.agents/PASCE_A_STAV.md`, zmeň prístup alebo eskaluj Jurajovi.
+- Test ani QA skript sa neupravujú na zamaskovanie chyby produkčného kódu.
+
+## 6. Otvorené rozhodnutia pre Juraja (pred kódovaním)
 - [ ] (Otázka / voľba A vs. B, ak existuje.)

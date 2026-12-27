@@ -6,8 +6,11 @@ Overuje oproti základnej vetve (--base main):
 1. Chránené cesty (`game/`, `hra/css/styl.css` bez --povolit-chranene) a priečinok `-`.
 2. Aktualizované cache-bustery `?v=` v `hra/index.html`, `hra/js/zive-mesto.js`,
    `hra/js/futbal-most.js`, `futbal/index.html` a synchronizáciu `katalog.js` pre parcely.
-3. Syntax JS/MJS/CJS súborov cez `node --check`.
-4. Prehľadný zoznam všetkých dotknutých súborov (staged, unstaged, untracked, vetva).
+   (Zmazané súbory sa z `?v=` kontroly automaticky vynechávajú.)
+3. Zvýšenie `CACHE_NAME` v `sw.js` pri zmene herných súborov (obchádza iba `--bez-sw`).
+4. Žiadny balast v zozname zmien (`__pycache__/`, `*.pyc`/`*.pyo`, zatúlané `--*` priečinky).
+5. Ochrana pred opätovným zavlečením mŕtvych pre-2K odkazov do herného kódu.
+6. Syntax JS/MJS/CJS súborov cez `node --check`.
 """
 from __future__ import annotations
 
@@ -29,9 +32,39 @@ LOADERS = (
     "futbal/index.html",
 )
 
+RUNTIME_PREFIXES = (
+    "hra/index.html",
+    "hra/js/",
+    "hra/css/",
+    "hra/data/",
+    "hra/lang/",
+    "hra/dom/",
+    "hra/tovarne/",
+    "hra/pristav/",
+    "hra/garaz-l1/",
+    "hra/garaz-kos/",
+    "hra/assets/",
+    "ostrov.js",
+    "katalog.js",
+    "assets2k/",
+    "futbal/",
+    "preteky/",
+)
+
+LEGACY_PATTERNS = (
+    "assets/ozdoby.webp.js",
+    "assets/rozsirenia-den.webp.js",
+    "assets/rozsirenia-noc.webp.js",
+    "assets/garaz-l5-prazdny-box.js",
+    "MestoGarazL5PrazdnyBox",
+    "MestoOstrov.picture(",
+    "MestoOstrov.atlasData(",
+)
+
 HREF_SRC_RE = re.compile(r"""(?:src|href)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 ART2K_RE = re.compile(r"""art2k\(\s*["']([^"']+)["']\s*\)""")
 NEW_URL_RE = re.compile(r"""new\s+URL\(\s*["']([^"']+)["']""")
+SW_CACHE_RE = re.compile(r"""const\s+CACHE_NAME\s*=\s*["']([^"']+)["']""")
 
 
 def run_git(repo: Path, args: List[str], check: bool = False) -> subprocess.CompletedProcess:
@@ -149,6 +182,25 @@ def check_protected(files: List[str], allow_protected: bool) -> List[str]:
     return issues
 
 
+def check_junk(repo: Path, files: List[str]) -> List[str]:
+    issues: List[str] = []
+    for f in files:
+        if "__pycache__/" in f or f.endswith((".pyc", ".pyo")):
+            issues.append(f"Python cache súbor v zmenách: `{f}`")
+        elif f.startswith("--"):
+            issues.append(f"Zatúlaný priečinok/súbor pripomínajúci CLI prepínač: `{f}`")
+    # Also catch stray top-level --* dirs even if empty/ignored
+    if repo.is_dir():
+        for entry in sorted(repo.iterdir()):
+            if entry.name.startswith("--") and entry.name != "--":
+                issues.append(f"Zatúlaný koreňový priečinok/súbor: `{entry.name}`")
+    return issues
+
+
+def is_runtime_file(f: str) -> bool:
+    return any(f == p or f.startswith(p) for p in RUNTIME_PREFIXES)
+
+
 def needs_cache_buster(f: str) -> bool:
     if f in ("katalog.js", "ostrov.js"):
         return True
@@ -183,6 +235,9 @@ def check_cache_busters(
     file_set = set(files)
     for f in files:
         if not needs_cache_buster(f):
+            continue
+        # Deleted files don't exist in worktree and must not force artificial ?v= bumps.
+        if not (repo / f).exists():
             continue
         if f.startswith("assets2k/parcels/"):
             if "katalog.js" not in file_set:
@@ -227,6 +282,47 @@ def check_cache_busters(
     return issues, warnings
 
 
+def check_sw_cache(
+    repo: Path, base_ref: str, base_ok: bool, files: List[str], skip_sw: bool
+) -> Tuple[List[str], List[str]]:
+    issues: List[str] = []
+    warnings: List[str] = []
+    if skip_sw or not base_ok:
+        return issues, warnings
+    if not any(is_runtime_file(f) for f in files):
+        return issues, warnings
+
+    b_txt = read_git_file(repo, base_ref, "sw.js")
+    c_txt = read_worktree_file(repo, "sw.js")
+    if b_txt is None or c_txt is None:
+        warnings.append("`sw.js` sa nepodarilo načítať pre kontrolu `CACHE_NAME`.")
+        return issues, warnings
+
+    bm = SW_CACHE_RE.search(b_txt)
+    cm = SW_CACHE_RE.search(c_txt)
+    if not cm:
+        issues.append("V `sw.js` chýba definícia `const CACHE_NAME = \"...\";`.")
+    elif bm and cm.group(1) == bm.group(1):
+        issues.append(
+            f"Zmenené herné súbory, ale `CACHE_NAME` v `sw.js` nebolo zvýšené (stále `{cm.group(1)}`)."
+        )
+    return issues, warnings
+
+
+def check_legacy_refs(repo: Path, files: List[str]) -> List[str]:
+    issues: List[str] = []
+    for f in files:
+        if not is_runtime_file(f) or not f.endswith((".js", ".mjs", ".html")):
+            continue
+        txt = read_worktree_file(repo, f)
+        if txt is None:
+            continue
+        for pat in LEGACY_PATTERNS:
+            if pat in txt:
+                issues.append(f"Zavlečený mŕtvy pre-2K odkaz `{pat}` v `{f}`.")
+    return issues
+
+
 def check_js_syntax(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]:
     issues: List[str] = []
     warnings: List[str] = []
@@ -255,13 +351,18 @@ def check_js_syntax(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Rýchla QA kontrola balíka (chránené cesty, `?v=` cache-bustery, JS syntax, git zoznam)."
+        description="Rýchla QA kontrola balíka (chránené cesty, `?v=`, `sw.js`, balast, pre-2K odkazy, JS syntax)."
     )
     parser.add_argument("--base", default="main", help="Základná git vetva/commit (predvolene: main).")
     parser.add_argument(
         "--povolit-chranene",
         action="store_true",
         help="Povolí úpravy `game/` alebo `hra/css/styl.css` (iba na výslovný pokyn Juraja).",
+    )
+    parser.add_argument(
+        "--bez-sw",
+        action="store_true",
+        help="Preskočí kontrolu zvýšenia `CACHE_NAME` v `sw.js`.",
     )
     parser.add_argument("--json", action="store_true", help="Vypíše výsledok vo formáte JSON.")
     args = parser.parse_args()
@@ -271,11 +372,14 @@ def main() -> int:
     files, base_ok = collect_changed_files(repo, args.base)
 
     prot_issues = check_protected(files, args.povolit_chranene)
+    junk_issues = check_junk(repo, files)
     cb_issues, cb_warns = check_cache_busters(repo, args.base, base_ok, files)
+    sw_issues, sw_warns = check_sw_cache(repo, args.base, base_ok, files, args.bez_sw)
+    leg_issues = check_legacy_refs(repo, files)
     js_issues, js_warns = check_js_syntax(repo, files)
 
-    all_issues = prot_issues + cb_issues + js_issues
-    all_warns = cb_warns + js_warns
+    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + leg_issues + js_issues
+    all_warns = cb_warns + sw_warns + js_warns
     passed = not all_issues
 
     report = {
@@ -286,7 +390,10 @@ def main() -> int:
         "files": files,
         "checks": {
             "protectedPaths": "PASS" if not prot_issues else "FAIL",
+            "junkFiles": "PASS" if not junk_issues else "FAIL",
             "cacheBusters": "PASS" if not cb_issues else "FAIL",
+            "swCache": "PASS" if not sw_issues else "FAIL",
+            "legacyRefs": "PASS" if not leg_issues else "FAIL",
             "jsSyntax": "PASS" if not js_issues else "FAIL",
         },
         "issues": all_issues,
@@ -298,7 +405,10 @@ def main() -> int:
     else:
         print(f"=== skontroluj-balik.py · {report['status']} (vetva: {branch}, základ: {args.base}) ===")
         print(f"Chránené cesty : {report['checks']['protectedPaths']}")
+        print(f"Balast/cache   : {report['checks']['junkFiles']}")
         print(f"Cache-bustery  : {report['checks']['cacheBusters']}")
+        print(f"SW CACHE_NAME  : {report['checks']['swCache']}")
+        print(f"Legacy odkazy  : {report['checks']['legacyRefs']}")
         print(f"JS syntax      : {report['checks']['jsSyntax']}")
         print(f"Dotknuté súbory ({len(files)}):")
         for f in files:

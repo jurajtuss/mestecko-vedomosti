@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BRANCH="$(git branch --show-current || true)"
+if [ "$BRANCH" = "main" ] && [ "${ALLOW_MAIN_COMMIT:-0}" != "1" ]; then
+  echo "[WALL] Priamy commit na vetve 'main' je zablokovaný." >&2
+  echo "       Pracuj na lokálnej vetve (git checkout -b ...), po 'Schvaľujem' použi fast-forward merge." >&2
+  echo "       (Núdzové obídenie len vedome: ALLOW_MAIN_COMMIT=1 git commit ...)" >&2
+  exit 1
+fi
+
+ARGS=("--base" "main")
+if [ "${ALLOW_PROTECTED:-0}" = "1" ]; then
+  ARGS+=("--povolit-chranene")
+fi
+
+python3 tools/qa/skontroluj-balik.py "${ARGS[@]}"

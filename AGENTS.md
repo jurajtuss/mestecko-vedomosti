@@ -4,7 +4,7 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
 
 ## 1. Roly a schvaľovacia brána
 - **Juraj** je autor a jediný schvaľovateľ. **Gemini** vedie návrh, grafiku, kód, testy a nasadenie.
-- Vždy pracuj na novej lokálnej vetve (`git checkout -b ...`) → overenie → náhľad → čakaj na výslovné **„Schvaľujem“** → až potom fast-forward merge do `main`, `git push`, live SHA-256 parita a presne **1 stručný riadok** do checklistu na Google Drive.
+- Vždy pracuj na novej lokálnej vetve (`git checkout -b ...`) → overenie → náhľad → čakaj na výslovné **„Schvaľujem“** → až potom fast-forward merge do `main`, `git push`, živá parita (`tools/qa/over-nasadenie.py`) a presne **1 stručný riadok** do checklistu na Google Drive.
 - Nové okná / prompty pre spoluprácu ukladaj ako `.md` do priečinka na Disku iba na výslovnú žiadosť Juraja.
 
 ## 2. Tvrdé technické mantinely (2K ostrov)
@@ -17,13 +17,16 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
   - minihry (`futbal/`, `preteky/`, prístav, továrne), obchod, dom `06`, chôdza po cestách bez kĺzania a presný dotyk.
 - **Chránené cesty:**
   - bez výslovného pokynu Juraja **neupravuj** `game/` ani `hra/css/styl.css`,
-  - **nikdy** nestageuj nesúvisiaci koreňový priečinok `-` (`git add` vždy po konkrétnych súboroch).
-- **Cache-bustery `?v=`:** pri každej zmene JS/CSS/assetov zvýš `?v=` v `hra/index.html`, loaderoch v `hra/js/zive-mesto.js`, `hra/js/futbal-most.js` alebo `futbal/index.html`; pri zmene `assets2k/parcels/` aktualizuj aj `hits` a `parcelRevisions` v `katalog.js`.
+  - **nikdy** nestageuj nesúvisiaci koreňový priečinok `-` ani `__pycache__/` (`git add` vždy po konkrétnych súboroch).
+- **Cache-bustery `?v=` a `sw.js`:** pri každej zmene JS/CSS/assetov zvýš `?v=` v `hra/index.html`, loaderoch v `hra/js/zive-mesto.js`, `hra/js/futbal-most.js` alebo `futbal/index.html`, a zvýš `CACHE_NAME` v `sw.js`; pri zmene `assets2k/parcels/` aktualizuj aj `hits` a `parcelRevisions` v `katalog.js`. *(Vynucuje `skontroluj-balik.py` a `.githooks/pre-commit`.)*
 - **Stropy kvality:**
   - Z08 sledovaná bitmapová RAM **`< 95,0 MiB`**,
   - emulované **`FPS >= 30,0`** *(vždy výslovne uvádzaj, že ide o emulovaný prehliadač, nie fyzický telefón)*,
   - `rmDiff = 0`, `errors = 0` (JS aj HTTP),
   - Chromium a WebKit testy v Playwrighte spúšťaj **vždy sekvenčne**, nikdy paralelne.
+- **Zmluva (`done_when`) a stop-pravidlo (Exits):**
+  - Pred úpravou kódu definuj merateľné `done_when` (ktorý test / screenshot / SHA-256 dokáže povedať *nie*).
+  - **2× rovnaká chyba bez nového faktu → stop**, zapíš príčinu do `.agents/PASCE_A_STAV.md`, zmeň hypotézu alebo eskaluj Jurajovi. Nikdy neupravuj test len na zamaskovanie chyby kódu.
 
 ## 3. Mapa priečinkov a Google Drive ID
 | Cesta / ID | Účel |
@@ -33,7 +36,11 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
 | `katalog.js`, `ostrov.js` | Aktívny 2K katalóg budov/ciest/masiek a vykresľovač mapy |
 | `futbal/`, `preteky/` | Samostatné minihry napojené na hlavnú hru |
 | `tests/` | Playwright a Node regresné testy (`ostrov-2k.py` je hlavný strážca) |
-| `tools/qa/` | Automatické kontroly pred náhľadom (`skontroluj-balik.py`, `vizualna-kontrola.py`) |
+| `tools/qa/skontroluj-balik.py` | Statická QA brána (chránené cesty, balast, `?v=`, `sw.js`, pre-2K odkazy, JS syntax) |
+| `tools/qa/over-nasadenie.py` | Overenie živého nasadenia: HTTP `200` + SHA-256 a HTTP `404` na zmazané |
+| `tools/qa/spusti-node-testy.py` | Spúšťač aktívnych Node testov (oddeľuje historické testy) |
+| `.githooks/pre-commit` | Mechanická stena proti commitu na `main` a zlyhanému `skontroluj-balik.py` |
+| `.agents/PASCE_A_STAV.md` | Aktuálny stav a overené slepé uličky mimo chatu (čítaj po kompaktovaní) |
 | `1lLvwJajw1UwjNs-gVHYRbuVXAgLYJdXf` | Projektový priečinok na Google Disku |
 | `1ZS187NBJo11qgXfooeikUDp7bRAtTQH0` | Hlavný checklist (`gdrive mutate update <id> <cesta>` bez `--file`) |
 | `1j8oKaCChSW03NToH7an4OHXaphECW8if` | Dokument hernej mechaniky |
@@ -50,4 +57,4 @@ Načítaj len skill potrebný pre aktuálnu úlohu (Progressive Disclosure):
 - **`mesto-lahky-hotfix`** — zlučovanie drobných opráv do 1 balíka, cielené testy a 1 PNG náhľad.
 - **`mesto-plna-etapa`** — návrh `SPEC.md` (`.agents/templates/SPEC_TEMPLATE.md`), plné sekvenčné testy a vydanie.
 - **`mesto-grafika-2k`** — tvorba/oprava 2K B1 assetov, atlasov, masiek a postupy pre `gemini-nano-banana-3`.
-- **`mesto-qa-gate`** — povinná 4-kroková pred-náhľadová kontrola (`skontroluj-balik.py`, limity, `vizualna-kontrola.py`).
+- **`mesto-qa-gate`** — povinná pred-náhľadová QA brána (`skontroluj-balik.py`, `spusti-node-testy.py`, Playwright, `vizualna-kontrola.py`, `over-nasadenie.py`).

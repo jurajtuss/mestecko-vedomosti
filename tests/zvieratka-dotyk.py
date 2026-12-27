@@ -1,4 +1,5 @@
 """Run from the root with chromium or webkit, using a temporary profile."""
+import re
 from zvieratka_podklady import cases, click, enter, mode, race, srv, sync_playwright
 
 
@@ -74,7 +75,7 @@ def parent_test(b):
    dlg.querySelector('form').requestSubmit();
  }""")
  def button(txt):
-  p.get_by_role('button',name=txt,exact=True).click(timeout=10000)
+  p.get_by_role('button',name=re.compile(r'^(?:\S+\s+)?' + re.escape(txt) + r'$')).click(timeout=10000)
  for i in [0,1]:
   if i:button('Spravovať PIN')
   p.wait_for_function("document.querySelectorAll('#rodic-dialog input[type=password]').length===2")
