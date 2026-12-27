@@ -347,27 +347,52 @@ const MestoKresba = (() => {
     c.restore();
   }
   const shopThumbCache=new Map();
-  const SHOP_PREVIEW_MAP={
-    lavicka:()=>art2k("shop/lavicka.webp?v=doplnky-20261227-1"),
-    lampa:()=>art2k("shop/lampa.webp?v=doplnky-20261227-1"),
-    zahon:()=>art2k("shop/zahon.webp?v=doplnky-20261227-1"),
-    ovocny_strom:()=>art2k("shop/ovocny_strom.webp?v=doplnky-20261227-1"),
-    ovocny_strom_zima:()=>art2k("shop/ovocny_strom_zima.webp?v=doplnky-20261227-1"),
-    fontana:()=>art2k("shop/fontana.webp?v=doplnky-20261227-1"),
-    socha:()=>art2k("shop/socha.webp?v=doplnky-20261227-1"),
-    balon:()=>art2k("shop/balon.webp?v=doplnky-20261227-1"),
-    plaz:()=>art2k("shop/plaz.webp?v=doplnky-20261227-1"),
-    lanovka:()=>art2k("shop/lanovka.webp?v=doplnky-20261227-1"),
-    lanovka_kabinka:()=>art2k("shop/lanovka_kabinka.webp?v=doplnky-20261227-1"),
-    raketa:()=>art2k("shop/raketa.webp?v=doplnky-20261227-1"),
-    ciapka:()=>art2k("shop/postava_ciapka.webp?v=doplnky-20261227-1"),
-    tricko:()=>art2k("shop/postava_tricko.webp?v=doplnky-20261227-1"),
-    okuliare:()=>art2k("shop/postava_okuliare.webp?v=doplnky-20261227-1"),
-    kostym:()=>art2k("shop/postava_kostym.webp?v=doplnky-20261227-1"),
-    jar:()=>art2k("shop/tema_jar.webp?v=doplnky-20261227-1"),
-    jesen:()=>art2k("shop/tema_jesen.webp?v=doplnky-20261227-1"),
-    zima:()=>art2k("shop/tema_zima.webp?v=doplnky-20261227-1"),
+  const SHOP_ICON_MAP={
+    kat_mesto:()=>art2k("ikony/obchod/kat_mesto.webp?v=ikony-b1-20261227-1"),
+    kat_auta:()=>art2k("ikony/obchod/kat_auta.webp?v=ikony-b1-20261227-1"),
+    kat_postavicka:()=>art2k("ikony/obchod/kat_postavicka.webp?v=ikony-b1-20261227-1"),
+    kat_stadion:()=>art2k("ikony/obchod/kat_stadion.webp?v=ikony-b1-20261227-1"),
+    kat_stavby:()=>art2k("ikony/obchod/kat_stavby.webp?v=ikony-b1-20261227-1"),
+    town_meno:()=>art2k("ikony/obchod/town_meno.webp?v=ikony-b1-20261227-1"),
+    town_farba:()=>art2k("ikony/obchod/town_farba.webp?v=ikony-b1-20261227-1"),
+    lavicka:()=>art2k("ikony/obchod/lavicka.webp?v=ikony-b1-20261227-1"),
+    lampa:()=>art2k("ikony/obchod/lampa.webp?v=ikony-b1-20261227-1"),
+    zahon:()=>art2k("ikony/obchod/zahon.webp?v=ikony-b1-20261227-1"),
+    ovocny_strom:()=>art2k("ikony/obchod/ovocny_strom.webp?v=ikony-b1-20261227-1"),
+    ovocny_strom_zima:()=>art2k("ikony/obchod/ovocny_strom_zima.webp?v=ikony-b1-20261227-1"),
+    fontana:()=>art2k("ikony/obchod/fontana.webp?v=ikony-b1-20261227-1"),
+    socha:()=>art2k("ikony/obchod/socha.webp?v=ikony-b1-20261227-1"),
+    ciapka:()=>art2k("ikony/obchod/ciapka.webp?v=ikony-b1-20261227-1"),
+    tricko:()=>art2k("ikony/obchod/tricko.webp?v=ikony-b1-20261227-1"),
+    okuliare:()=>art2k("ikony/obchod/okuliare.webp?v=ikony-b1-20261227-1"),
+    kostym:()=>art2k("ikony/obchod/kostym.webp?v=ikony-b1-20261227-1"),
+    noc:()=>art2k("ikony/obchod/noc.webp?v=ikony-b1-20261227-1"),
+    jar:()=>art2k("ikony/obchod/jar.webp?v=ikony-b1-20261227-1"),
+    jesen:()=>art2k("ikony/obchod/jesen.webp?v=ikony-b1-20261227-1"),
+    zima:()=>art2k("ikony/obchod/zima.webp?v=ikony-b1-20261227-1"),
+    balon:()=>art2k("ikony/obchod/balon.webp?v=ikony-b1-20261227-1"),
+    plaz:()=>art2k("ikony/obchod/plaz.webp?v=ikony-b1-20261227-1"),
+    lanovka:()=>art2k("ikony/obchod/lanovka.webp?v=ikony-b1-20261227-1"),
+    raketa:()=>art2k("ikony/obchod/raketa.webp?v=ikony-b1-20261227-1"),
+    sever:()=>art2k("ikony/obchod/sever.webp?v=ikony-b1-20261227-1"),
+    juhozapad:()=>art2k("ikony/obchod/juhozapad.webp?v=ikony-b1-20261227-1"),
+    juhovychod:()=>art2k("ikony/obchod/juhovychod.webp?v=ikony-b1-20261227-1"),
+    GAR:()=>art2k("ikony/obchod/GAR.webp?v=ikony-b1-20261227-1"),
+    TR:()=>art2k("ikony/obchod/TR.webp?v=ikony-b1-20261227-1"),
+    F1:()=>art2k("ikony/obchod/F1.webp?v=ikony-b1-20261227-1"),
+    F2:()=>art2k("ikony/obchod/F2.webp?v=ikony-b1-20261227-1"),
+    F3:()=>art2k("ikony/obchod/F3.webp?v=ikony-b1-20261227-1"),
+    F4:()=>art2k("ikony/obchod/F4.webp?v=ikony-b1-20261227-1"),
+    breh:()=>art2k("ikony/obchod/breh.webp?v=ikony-b1-20261227-1"),
+    pristav:()=>art2k("ikony/obchod/pristav.webp?v=ikony-b1-20261227-1"),
+    okruh:()=>art2k("ikony/obchod/okruh.webp?v=ikony-b1-20261227-1"),
+    trening:()=>art2k("ikony/obchod/trening.webp?v=ikony-b1-20261227-1"),
   };
+  const NIGHT_NATIVE_ICONS=new Set(["noc","lampa","kostym"]);
+  function shopIconUrl(key){
+    const getter=SHOP_ICON_MAP[key];
+    return getter?getter():null;
+  }
   function loadTransientImg(src){
     return new Promise((resolve,reject)=>{
       const im=new Image();
@@ -377,138 +402,144 @@ const MestoKresba = (() => {
       im.src=src;
     });
   }
-  async function nightLightsPreview(c){
-    if(window.MESTO_DATA?.v2k){
-      const key="noc:2k";
-      let thumb=shopThumbCache.get(key);
-      if(!thumb){
-        thumb=document.createElement("canvas");thumb.width=120;thumb.height=82;
-        const g=thumb.getContext("2d");
-        const sky=g.createLinearGradient(0,0,0,82);
-        sky.addColorStop(0,"#11203a");sky.addColorStop(1,"#203556");
-        g.fillStyle=sky;g.fillRect(0,0,120,82);
-        // Subtle cobblestone plaza floor wash
-        glow(g,60,62,48,22,"255,196,102",.28);
-        glow(g,60,62,28,12,"76,232,214",.42);
-        // Glowing central fountain basin
-        oval(g,60,62,26,11,"rgba(36,88,118,.85)");
-        oval(g,60,61,20,8,"rgba(96,234,218,.72)");
-        oval(g,60,59,6,3.5,"rgba(220,255,246,.82)");
-        glow(g,60,52,14,12,"188,255,242",.40);
-        // Load real 2K painted lamps & place on both sides of the fountain
-        try{
-          const lampImg=await loadTransientImg(SHOP_PREVIEW_MAP.lampa());
-          const lw=lampImg.naturalWidth||lampImg.width, lh=lampImg.naturalHeight||lampImg.height;
-          const drawH=54, drawW=drawH*lw/lh;
-          const dx=(120-drawW)/2, dy=22;
-          g.save();g.globalCompositeOperation="screen";
-          glow(g,dx+drawW*(12/lw),dy+drawH*(20/lh),15,15,"255,214,118",.78);
-          glow(g,dx+drawW*(133/lw),dy+drawH*(20/lh),15,15,"255,214,118",.78);
-          g.restore();
-          g.drawImage(lampImg,dx,dy,drawW,drawH);
-          drawGarland(g,dx+drawW*(12/lw),dy+drawH*(20/lh),dx+drawW*(133/lw),dy+drawH*(20/lh),15,11,0,.98);
-          drawGarland(g,dx+drawW*(12/lw),dy+drawH*(30/lh),dx+drawW*(133/lw),dy+drawH*(30/lh),22,9,1.2,.78);
-        }catch{
-          drawGarland(g,18,22,102,22,16,11,0,.96);
+  function drawRoundedRect(ctx,x,y,w,h,r){
+    const rr=Math.min(r,w/2,h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr,y);
+    ctx.lineTo(x+w-rr,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+rr);
+    ctx.lineTo(x+w,y+h-rr);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+    ctx.lineTo(x+rr,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-rr);
+    ctx.lineTo(x,y+rr);
+    ctx.quadraticCurveTo(x,y,x+rr,y);
+    ctx.closePath();
+  }
+  async function shopIcon(c,key,options={}){
+    const getter=SHOP_ICON_MAP[key];
+    if(!getter)return false;
+    const night=Boolean(options.moonlight) && !NIGHT_NATIVE_ICONS.has(key);
+    const large=(key==="kat_stadion" && c.canvas.width>300);
+    const tw=large?480:288, th=large?320:192;
+    const cacheKey=`${key}:${night?1:0}:${tw}`;
+    let thumb=shopThumbCache.get(cacheKey);
+    if(!thumb){
+      const img=await loadTransientImg(getter());
+      thumb=document.createElement("canvas");thumb.width=tw;thumb.height=th;
+      const g=thumb.getContext("2d");
+      g.drawImage(img,0,0,tw,th);
+      if(night){
+        const s=tw/288;
+        // Clip strictly inside the brass-gold medallion rim so outer corners stay transparent.
+        const ix=7.5*s, iy=5.5*s, iw=tw-15*s, ih=th-15*s, ir=22.5*s;
+        g.save();
+        drawRoundedRect(g,ix,iy,iw,ih,ir);
+        g.clip();
+        g.fillStyle="rgba(24,44,88,.20)";
+        g.fillRect(ix,iy,iw,ih);
+        if(key==="plaz"){
+          g.globalCompositeOperation="screen";
+          glow(g,tw*0.58,th*0.33,40*s,40*s,"255,232,148",.62);
+        }else if(key==="balon"){
+          g.globalCompositeOperation="screen";
+          glow(g,tw*0.50,th*0.56,28*s,28*s,"255,204,104",.56);
+        }else if(key==="raketa"){
+          g.globalCompositeOperation="screen";
+          glow(g,tw*0.50,th*0.34,26*s,26*s,"255,220,146",.42);
         }
-        // Subtle plaza kerb lights
-        for(let i=0;i<6;i++){
-          const a=(i/6)*Math.PI*2+0.35;
-          const kx=60+Math.cos(a)*34, ky=62+Math.sin(a)*14;
-          glow(g,kx,ky,6,4,"255,218,124",.72);
-          oval(g,kx,ky,1.2,1.2,"rgba(255,248,216,.95)");
-        }
-        if(shopThumbCache.size>=32)shopThumbCache.delete(shopThumbCache.keys().next().value);
-        shopThumbCache.set(key,thumb);
+        g.restore();
       }
-      c.clearRect(0,0,c.canvas.width,c.canvas.height);
-      c.drawImage(thumb,0,0,c.canvas.width,c.canvas.height);
-      return;
+      if(shopThumbCache.size>=48)shopThumbCache.delete(shopThumbCache.keys().next().value);
+      shopThumbCache.set(cacheKey,thumb);
     }
+    c.clearRect(0,0,c.canvas.width,c.canvas.height);
+    c.drawImage(thumb,0,0,c.canvas.width,c.canvas.height);
+    return true;
   }
   async function housePreview(c,color,stillCurrent=()=>true){
     if(window.MESTO_DATA?.v2k && MestoOstrov.picture2k){
       const img=await MestoOstrov.picture2k("parcels/06_L2.webp",false);
       if(!stillCurrent())return;
       const sample=color && MestoOstrov.tintHome06 ? MestoOstrov.tintHome06(img,color,false) : img;
-      const w=c.canvas.width,h=c.canvas.height,scale=Math.min((w-8)/sample.width,(h-8)/sample.height);
+      const w=c.canvas.width,h=c.canvas.height,sc=h/192;
+      const padX=4*sc,padTop=2*sc,padBot=6*sc;
+      const rx=padX,ry=padTop,rw=w-padX*2,rh=h-padTop-padBot,rad=26*sc;
       c.clearRect(0,0,w,h);
-      c.drawImage(sample,(w-scale*sample.width)/2,(h-scale*sample.height)/2,scale*sample.width,scale*sample.height);
+      // Match the Variant B medallion drop shadow and double rim.
+      c.save();
+      c.shadowColor="rgba(42,30,14,.22)";
+      c.shadowBlur=4.4*sc;
+      c.shadowOffsetX=0;
+      c.shadowOffsetY=3*sc;
+      drawRoundedRect(c,rx,ry,rw,rh,rad);
+      c.fillStyle="#efe3c8";
+      c.fill();
+      c.restore();
+
+      c.save();
+      drawRoundedRect(c,rx,ry,rw,rh,rad);
+      c.clip();
+      const sky=c.createLinearGradient(0,ry,0,ry+rh);
+      sky.addColorStop(0,"#cde5ec");sky.addColorStop(.58,"#f5ecd6");sky.addColorStop(1,"#e8dec2");
+      c.fillStyle=sky;c.fillRect(rx,ry,rw,rh);
+      const meadow=c.createLinearGradient(0,ry+rh*.58,0,ry+rh);
+      meadow.addColorStop(0,"#a7be75");meadow.addColorStop(1,"#8eab5b");
+      c.fillStyle="rgba(164,185,128,.42)";
+      c.beginPath();c.ellipse(rx+rw*.18,ry+rh*.74,rw*.46,rh*.24,0,0,Math.PI*2);c.fill();
+      c.fillStyle="rgba(148,172,116,.46)";
+      c.beginPath();c.ellipse(rx+rw*.84,ry+rh*.73,rw*.44,rh*.23,0,0,Math.PI*2);c.fill();
+      c.fillStyle=meadow;
+      c.beginPath();c.ellipse(rx+rw*.5,ry+rh*.98,rw*.86,rh*.38,0,0,Math.PI*2);c.fill();
+      const innerPad=10*sc;
+      const scale=Math.min((rw-innerPad*2)/sample.width,(rh-innerPad*2)/sample.height);
+      const dw=scale*sample.width,dh=scale*sample.height;
+      const tmp=document.createElement("canvas");
+      tmp.width=Math.max(1,Math.round(dw));tmp.height=Math.max(1,Math.round(dh));
+      const tg=tmp.getContext("2d");
+      tg.drawImage(sample,0,0,tmp.width,tmp.height);
+      tg.save();
+      tg.globalCompositeOperation="destination-in";
+      const hFade=tg.createLinearGradient(0,0,tmp.width,0);
+      hFade.addColorStop(0,"rgba(0,0,0,0)");
+      hFade.addColorStop(.12,"rgba(0,0,0,1)");
+      hFade.addColorStop(.88,"rgba(0,0,0,1)");
+      hFade.addColorStop(1,"rgba(0,0,0,0)");
+      tg.fillStyle=hFade;tg.fillRect(0,0,tmp.width,tmp.height);
+      const bFade=tg.createLinearGradient(0,0,0,tmp.height);
+      bFade.addColorStop(0,"rgba(0,0,0,1)");
+      bFade.addColorStop(.88,"rgba(0,0,0,1)");
+      bFade.addColorStop(1,"rgba(0,0,0,0)");
+      tg.fillStyle=bFade;tg.fillRect(0,0,tmp.width,tmp.height);
+      tg.restore();
+      c.drawImage(tmp,rx+(rw-dw)/2,ry+(rh-dh)/2+2*sc,dw,dh);
+      tmp.width=1;tmp.height=1;
+      c.restore();
+
+      const borderOuter=3.5*sc,borderInner=1.5*sc;
+      c.save();
+      drawRoundedRect(c,rx+borderOuter-sc*.5,ry+borderOuter-sc*.5,rw-(borderOuter-sc*.5)*2,rh-(borderOuter-sc*.5)*2,Math.max(2*sc,rad-borderOuter+sc*.5));
+      c.lineWidth=borderInner;
+      c.strokeStyle="rgba(255,249,234,.72)";
+      c.stroke();
+      const rim=c.createLinearGradient(0,ry,0,ry+rh);
+      rim.addColorStop(0,"#dfbe82");rim.addColorStop(1,"#b38c52");
+      drawRoundedRect(c,rx+borderOuter/2,ry+borderOuter/2,rw-borderOuter,rh-borderOuter,Math.max(2*sc,rad-borderOuter/2));
+      c.lineWidth=borderOuter;
+      c.strokeStyle=rim;
+      c.stroke();
+      c.restore();
+
       if(sample!==img && sample instanceof HTMLCanvasElement){sample.width=1;sample.height=1;}
       return;
     }
   }
-  async function preview2kItem(c,item,options={}){
-    const night=Boolean(options.moonlight);
-    const winter=options.winter || options.season==="zima";
-    const mapKey=(item.id==="ovocny_strom" && winter)?"ovocny_strom_zima":item.id;
-    const getter=SHOP_PREVIEW_MAP[mapKey];
-    if(!getter)return;
-    const cacheKey=`${mapKey}:${night?1:0}`;
-    let thumb=shopThumbCache.get(cacheKey);
-    if(!thumb){
-      const img=await loadTransientImg(getter());
-      thumb=document.createElement("canvas");thumb.width=120;thumb.height=82;
-      const g=thumb.getContext("2d");
-      const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
-      if(MestoTovar.seasons.includes(item.id)){
-        // Cover-fill seasonal island card
-        const sc=Math.max(120/iw,82/ih);
-        const dw=iw*sc, dh=ih*sc;
-        g.drawImage(img,(120-dw)/2,(82-dh)/2,dw,dh);
-        if(night){
-          g.save();g.globalCompositeOperation="multiply";
-          g.fillStyle="rgba(34,54,104,.55)";g.fillRect(0,0,120,82);
-          g.restore();
-        }
-      }else{
-        const pad=4;
-        const sc=Math.min((120-pad*2)/iw,(82-pad*2)/ih);
-        const dw=iw*sc, dh=ih*sc;
-        const dx=(120-dw)/2, dy=(82-dh)/2;
-        if(night && (item.id==="lampa" || item.id==="plaz" || item.id==="raketa" || item.id==="balon")){
-          const bg=g.createLinearGradient(0,0,0,82);
-          bg.addColorStop(0,"#122038");bg.addColorStop(1,"#203454");
-          g.fillStyle=bg;g.fillRect(0,0,120,82);
-        }
-        g.drawImage(img,dx,dy,dw,dh);
-        if(item.id==="lanovka"){
-          try{
-            const cab=await loadTransientImg(SHOP_PREVIEW_MAP.lanovka_kabinka());
-            const cw=14, ch=20;
-            g.drawImage(cab,dx+dw*0.56-cw/2,dy+dh*0.44-4,cw,ch);
-          }catch{}
-        }
-        if(night){
-          g.save();g.globalCompositeOperation="source-atop";
-          g.fillStyle="rgba(30,48,96,.42)";g.fillRect(0,0,120,82);
-          g.restore();
-          g.save();g.globalCompositeOperation="screen";
-          if(item.id==="lampa"){
-            glow(g,dx+dw*(12/iw),dy+dh*(20/ih),14,14,"255,214,118",.82);
-            glow(g,dx+dw*(133/iw),dy+dh*(20/ih),14,14,"255,214,118",.82);
-          }else if(item.id==="plaz"){
-            glow(g,dx+dw*(71/iw),dy+dh*(31/ih),16,16,"255,232,148",.88);
-          }else if(item.id==="raketa"){
-            glow(g,dx+dw*(80/iw),dy+dh*(18/ih),7,7,"255,92,72",.82);
-            glow(g,dx+dw*(112/iw),dy+dh*((ih-32)/ih),18,16,"255,220,152",.65);
-          }else if(item.id==="balon"){
-            glow(g,dx+dw*0.5,dy+dh*0.64,12,12,"255,198,92",.68);
-          }
-          g.restore();
-        }
-      }
-      if(shopThumbCache.size>=32)shopThumbCache.delete(shopThumbCache.keys().next().value);
-      shopThumbCache.set(cacheKey,thumb);
-    }
-    c.clearRect(0,0,c.canvas.width,c.canvas.height);
-    c.drawImage(thumb,0,0,c.canvas.width,c.canvas.height);
-  }
   function preview(c,item,options={}){
     c.clearRect(0,0,c.canvas.width,c.canvas.height);
     if(window.MESTO_DATA?.v2k){
-      if(item.id==="noc")return nightLightsPreview(c);
-      return preview2kItem(c,item,options);
+      const winter=options.winter || options.season==="zima";
+      const mapKey=(item.id==="ovocny_strom" && winter)?"ovocny_strom_zima":item.id;
+      return shopIcon(c,mapKey,options);
     }
   }
   const roofClipCaches=new WeakMap();
@@ -1818,5 +1849,5 @@ const MestoKresba = (() => {
       return;
     }
   }
-  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,housePreview,draw,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,shopIcon,shopIconUrl,housePreview,draw,hitPedestrian,visibleStop,bitmapMetrics};
 })();

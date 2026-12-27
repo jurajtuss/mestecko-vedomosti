@@ -18,6 +18,7 @@
 - **Tlačidlá s emoji v `#rodic-dialog`:** `iconBtn()` vykresľuje ikonu cez CSS `::before` — prístupné meno v Playwrighte obsahuje ikonu (napr. `🔐 Spravovať PIN`), nie čistý text.
 - **Známe historické drifty testov:**
   - `tests/postavicka-ozdoby.py` r. 131 (`v02.profile(..., stadion=0)` vs. `std_entry_pad` / pozícia `(2085, 956)`).
+  - `tests/obchod-leto.py` `previous_purchase()` (Tab 1 končí na `pohlad='profily'` po migrácii profilov z Tab 0, `ERRS: []`; `catalogue()` v 7 jazykoch prechádza).
   - Historické / CLI Node testy oddelené v `HISTORIC_SKIP` v `tools/qa/spusti-node-testy.py` (zostávajú na inšpekciu cez `--vsetky`, ale nezatmieňujú signál aktívnych testov).
 
 ## 3. Pravidlo ukončenia (Exits / Stop-pravidlo)

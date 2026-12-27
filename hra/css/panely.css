@@ -120,6 +120,16 @@
 #mesto-dialog .market-grid h4 {font-size:.94rem;hyphens:auto;}
 #mesto-dialog .market-grid button {min-height:44px;padding:.3rem;font-size:.88rem;}
 #mesto-dialog .market-grid button[data-cost]:enabled {background:var(--smaragd);color:white;}
+#mesto-dialog .market-grid article {grid-template-rows:84px 1fr auto auto;}
+#mesto-dialog .market-grid canvas {width:100%;height:82px;object-fit:contain;}
+#mesto-dialog .market-categories :is(canvas,img) {width:min(100%,4.5rem);height:3rem;object-fit:contain;}
+#mesto-dialog .market-stadium canvas {width:min(100%,16rem);aspect-ratio:3/2;height:auto;}
+#mesto-dialog .market-town-preview {background:transparent;border:none;border-radius:0;aspect-ratio:2/1;height:auto;}
+#mesto-dialog .market-town-icon-img {width:2.2rem;height:1.47rem;object-fit:contain;fill:none;stroke:none;}
+#mesto-dialog .market-section [data-shop-buildings] {grid-template-columns:4.5rem minmax(0,1fr) auto;}
+#mesto-dialog .market-city-item {grid-template-columns:4.8rem minmax(0,1fr);}
+#mesto-dialog .market-city-art {max-height:3.4rem;aspect-ratio:3/2;}
+#mesto-dialog .g-car-card img {border-radius:.7rem;border:2px solid #c9a66b;box-shadow:0 2px 6px rgba(42,30,14,.18);}
 #dom-dialog:has(select)>button, #dom-dialog>select {width:100%;margin-inline:0;}
 .dom-ovladanie {grid-template-columns:minmax(0,1fr);}
 #izba-volba button span:last-child {min-width:0;overflow-wrap:anywhere;hyphens:auto;}
@@ -186,7 +196,7 @@
   [data-prvy-dom=""] #skolska-uloha .volba-mriezka {grid-template-columns:minmax(0,1fr);}
   #mesto-dialog .market-categories {grid-template-columns:repeat(2,minmax(0,1fr));}
   #mesto-dialog .market-categories button {display:flex;align-items:center;gap:.18rem;min-height:48px;}
-  #mesto-dialog .market-categories :is(canvas,img) {width:2.35rem;height:2rem;}
+  #mesto-dialog .market-categories :is(canvas,img) {width:2.7rem;height:1.8rem;}
 }
 @media (orientation:landscape) and (max-height:550px) and (max-width:720px) {
   [data-pohlad="dom"] .nastroje #zvuk {width:44px;min-width:44px;padding:.3rem;font-size:0;}

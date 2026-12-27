@@ -48,7 +48,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     }
   }
   function canvas(cls=""){
-    const c=el("canvas",undefined,cls);c.width=120;c.height=82;c.setAttribute("aria-hidden","true");return c;
+    const c=el("canvas",undefined,cls);c.width=288;c.height=192;c.setAttribute("aria-hidden","true");return c;
   }
   function stockPreview(c,item,time,p){
     return MestoKresba.load().then(()=>Promise.resolve(MestoKresba.preview(c.getContext("2d"),item,{
@@ -85,15 +85,15 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     }
     host.append(el("h3",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
   }
-  function categoryArt(a,key,p,time){
-    if(key==="cars"){
-      const img=el("img");img.alt="";img.width=230;img.height=120;
-      img.src="../assets2k/shop/ikona_auta.webp";a.prepend(img);return;
+  function categoryArt(a,key){
+    const iconKey=({town:"kat_mesto",cars:"kat_auta",character:"kat_postavicka",stadium:"kat_stadion"})[key];
+    const url=iconKey && MestoKresba.shopIconUrl?.(iconKey);
+    if(url){
+      const img=el("img");img.alt="";img.width=288;img.height=192;img.decoding="async";
+      img.src=url;a.prepend(img);return;
     }
     const c=canvas();a.prepend(c);
-    if(key==="character"){stockPreview(c,{id:"ciapka",sprite:12},time,p);return;}
-    const id=key==="town"?"06":"STD";
-    MestoOstrov.sitePicture(id).then(icon=>{
+    MestoOstrov.sitePicture(key==="town"?"06":"STD").then(icon=>{
       if(icon)c.getContext("2d").drawImage(icon,0,0,c.width,c.height);
       else c.hidden=true;
     }).catch(()=>{c.hidden=true;});
@@ -111,7 +111,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
         category=key;townCatalogue="";lastKey="";sync();
       },"shop-"+key);
       a.dataset.shopCategory=key;a.setAttribute("aria-pressed",String(category===key));
-      a.append(el("span",w[key]));categoryArt(a,key,p,time);nav.append(a);
+      a.append(el("span",w[key]));categoryArt(a,key);nav.append(a);
     }
     host.append(nav);
     const section=el("section",undefined,"market-section");section.dataset.shopSection=category;host.append(section);
@@ -132,11 +132,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       stock(section,p,[1]);
     }else{
       const card=el("article",undefined,"market-stadium");
-      const c=canvas();c.width=240;c.height=115;
-      MestoOstrov.sitePicture("STD").then(icon=>{
-        if(icon)c.getContext("2d").drawImage(icon,0,0,c.width,c.height);
-        else c.hidden=true;
-      }).catch(()=>{c.hidden=true;});
+      const c=canvas();c.width=480;c.height=320;
+      MestoKresba.shopIcon(c.getContext("2d"),"kat_stadion",{moonlight:time.night>=.5}).catch(()=>{c.hidden=true;});
       const status=el("p");status.setAttribute("role","status");status.hidden=true;
       const enter=btn(w.stadiumOpen,()=>{
         const opened=globalThis.MestoFutbalVstup?.open(read());
@@ -149,76 +146,19 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   }
   function catalogueArt(id){
     const art=canvas("market-city-art"),ctx=art.getContext("2d");
-    art.width=88;art.height=58;
-    const plot=({breh:1,pristav:2,okruh:3,trening:4})[id]||0;
-    const district=({sever:1,juhozapad:2,juhovychod:3})[id]||0;
-    function trace(color,pts){
-      ctx.beginPath();ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);
-      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    art.width=288;art.height=192;
+    const iconKey=id==="overview"?"kat_stavby":id==="STD"?"kat_stadion":id;
+    if(MestoKresba.shopIconUrl?.(iconKey)){
+      MestoKresba.shopIcon(ctx,iconKey).catch(()=>{});
+      return art;
     }
-    // A compact plan view for districts and plots without a standalone sprite.
-    trace(plot===1||plot===2?"#63a9b0":"#b9cc9b",[[5,32],[44,12],[83,31],[45,52]]);
-    trace("#719976",[[5,32],[45,52],[45,56],[5,36]]);
-    trace("#547d66",[[45,52],[83,31],[83,35],[45,56]]);
-    trace("#e6d2a6",[[15,31],[43,17],[72,31],[44,46]]);
-    if(district){
-      const roofs=["#a15e54","#9b7860","#6f8890"];
-      for(const [x,y] of [[34,25],[51,30],[40,36]]){
-        trace("#fcf1d5",[[x-5,y],[x+5,y],[x+5,y+6],[x-5,y+6]]);
-        trace(roofs[district-1],[[x-7,y],[x,y-6],[x+7,y]]);
-      }
-    }else if(plot===1){
-      // Three broad stepped levels of an industrial loading ramp.
-      trace("#717d79",[[16,28],[40,16],[57,24],[57,29],[32,41],[16,34]]);
-      trace("#b4b1a3",[[16,28],[40,16],[47,20],[23,32]]);
-      trace("#96998e",[[23,33],[47,21],[53,24],[29,36]]);
-      trace("#e6bc6c",[[29,37],[53,25],[58,28],[34,40]]);
-    }else if(plot===2){
-      // Small cargo boat and a crane on the quay.
-      trace("#a58257",[[16,31],[39,19],[53,26],[29,38]]);
-      ctx.beginPath();ctx.moveTo(29,30);ctx.lineTo(29,16);ctx.lineTo(52,19);
-      ctx.lineTo(52,25);ctx.lineWidth=2;ctx.strokeStyle="#73583c";ctx.stroke();
-      trace("#ad5d50",[[42,35],[65,24],[77,27],[72,35],[52,44],[44,41]]);
-      trace("#f8e6bf",[[43,35],[63,25],[73,27],[53,38]]);
-      trace("#678486",[[52,31],[60,27],[65,29],[57,34]]);
-    }else if(plot===3){
-      ctx.save();ctx.translate(44,32);ctx.scale(1,.48);
-      ctx.beginPath();ctx.ellipse(0,0,20,20,0,0,2*Math.PI);ctx.lineWidth=7;ctx.strokeStyle="#626e6b";ctx.stroke();ctx.restore();
-    }else if(plot===4){
-      trace("#83ae6d",[[23,31],[43,21],[65,31],[44,42]]);
-      ctx.beginPath();ctx.moveTo(33,26);ctx.lineTo(54,37);ctx.strokeStyle="#fff6de";ctx.stroke();
-    }
-    const overview=id==="overview";
-    if(overview){
-      // Keep a visible plot next to the original house, not a second house-only tab.
-      trace("#9eba79",[[43,35],[61,26],[75,33],[57,43]]);
-      trace("#688c61",[[50,35],[63,29],[66,31],[53,37]]);
-      trace("#688c61",[[54,38],[67,32],[70,34],[57,40]]);
-      trace("#f6e5bb",[[25,31],[35,25],[43,31],[43,40],[25,40]]);
-      trace("#ac6655",[[22,31],[35,21],[46,31]]);
-    }
-    const thumb2k={
-      breh:"extensions/breh_full.webp",
-      pristav:"extensions/pristav_s4.webp",
-      okruh:"extensions/okruh_full.webp",
-      trening:"extensions/trening_full.webp",
-      sever:"parcels/01_L4.webp",
-      juhozapad:"parcels/15_L3.webp",
-      juhovychod:"parcels/25_L3.webp",
-    }[id];
-    if(thumb2k && window.MESTO_DATA?.v2k && MestoOstrov.picture2k){
-      MestoOstrov.picture2k(thumb2k,false).then(icon=>{
-        if(!icon)return;
-        const iw=icon.naturalWidth||icon.width, ih=icon.naturalHeight||icon.height;
-        const sc=Math.min(82/iw,52/ih);
-        const dw=iw*sc, dh=ih*sc;
-        ctx.clearRect(0,0,88,58);
-        ctx.drawImage(icon,(88-dw)/2,(58-dh)/2,dw,dh);
-      }).catch(()=>{});
-    }else if(!plot&&!district)MestoOstrov.sitePicture(overview?"06":id).then(icon=>{
+    MestoOstrov.sitePicture(id==="overview"?"06":id).then(icon=>{
       if(!icon)return;
-      if(overview)ctx.drawImage(icon,0,-1,50,43);
-      else {ctx.clearRect(0,0,88,58);ctx.drawImage(icon,0,0);}
+      const iw=icon.naturalWidth||icon.width,ih=icon.naturalHeight||icon.height;
+      const sc=Math.min(264/iw,168/ih);
+      const dw=iw*sc,dh=ih*sc;
+      ctx.clearRect(0,0,288,192);
+      ctx.drawImage(icon,(288-dw)/2,(192-dh)/2,dw,dh);
     }).catch(()=>{});
     return art;
   }
@@ -288,7 +228,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     palette.setAttribute("role","group");palette.setAttribute("aria-label",w.colour);
     // Keep the last painted canvas even if a purchase rebuilds the product grid.
     if(!preview){
-      preview=canvas("market-town-preview");preview.width=240;preview.height=114;
+      preview=canvas("market-town-preview");preview.width=360;preview.height=180;
       preview.removeAttribute("aria-hidden");preview.setAttribute("role","img");preview.dataset.townPreview="";
     }
     const colorApply=btn(undefined,()=>commitTown("farba",currentColor()),"town-color-submit");colorApply.dataset.townColorSubmit="";
@@ -322,10 +262,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       colours.hidden=townPanel!=="colour";
       for(const a of actionsBar.children)a.setAttribute("aria-expanded",String(a.dataset.townEditorOpen===townPanel));
     }
-    const icons={
-      name:"M4 5h16v10H4z M8 9h8 M8 12h5 M10 15v5 M14 15v5",
-      colour:"M6 4h12v8H6z M6 8H3v7h9v2 M10 17h4v4h-4z"
-    };
+    const icons={name:"town_meno",colour:"town_farba"};
     for(const [key,label] of [["name",w.name],["colour",w.colour]]){
       const a=btn(undefined,()=>{
         if(saving)return;
@@ -334,9 +271,10 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       },"town-open-"+key);
       a.dataset.townEditorOpen=key;
       a.setAttribute("aria-controls",card.id);
-      const ns="http://www.w3.org/2000/svg",art=document.createElementNS(ns,"svg"),shape=document.createElementNS(ns,"path");
-      art.setAttribute("viewBox","0 0 24 24");art.setAttribute("class","market-town-icon");
-      art.setAttribute("aria-hidden","true");shape.setAttribute("d",icons[key]);art.append(shape);
+      const art=el("img",undefined,"market-town-icon market-town-icon-img");
+      art.alt="";art.width=288;art.height=192;art.decoding="async";art.setAttribute("aria-hidden","true");
+      const url=MestoKresba.shopIconUrl?.(icons[key]);
+      if(url)art.src=url;
       a.append(art,el("span",label),el("small",coin(MestoObchod.townPrice)));
       actionsBar.append(a);
     }
