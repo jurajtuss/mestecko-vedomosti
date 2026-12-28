@@ -254,6 +254,11 @@ const MestoKresba = (() => {
     return cableCabinPromise;
   }
   const BALON_SPRITE_URL=()=>art2k("shop/balon.webp?v=balon-20261228-1");
+  const SHOP_SPRITE_URLS={
+    balon:BALON_SPRITE_URL,
+    raketa:()=>art2k("shop/raketa.webp?v=vyrez-20261228-1"),
+    ovocny_strom_zima:()=>art2k("shop/ovocny_strom_zima.webp?v=vyrez-20261228-1"),
+  };
   let balonGraded=null,balonGradedKey="";
   function bitmapMetrics(){
     const list=[];
