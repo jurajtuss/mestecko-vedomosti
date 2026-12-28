@@ -45,7 +45,7 @@ for(const [i,price] of [300,600,1000,1500].entries()){
   p.veci=all.slice(0,30);assert(!rules.eligible(p));assert(give(p).vec);
   assert.equal(p.veci.length,31);assert(rules.eligible(p));assert(rules.renovate({priebeh:p},i+1,price));
   assert.equal(p.dom06.activated,true);assert.equal(p.dom06.paint.spalna,"#336699");
-  assert.equal(p.dom06.level,i+2);assert.equal(p.veci.length,0);
+  assert.equal(p.dom06.level,i+2);assert.equal(p.urovenDomu,i+2);assert.equal(p.veci.length,0);
   assert.equal(p.dom06.pets.length,5);assert.equal(p.dom06.firstPet,true);
 }
 p.veci=all.slice();assert(!rules.eligible(p));assert.equal(rules.renovate({priebeh:p},5,0),null);

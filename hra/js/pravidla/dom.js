@@ -53,6 +53,7 @@ const HouseRules = (() => {
     if (!eligible(p) || expectedLevel !== h.level || !Number.isInteger(price) || price < 0 ||
         quoted !== price || (p.mince || 0) < price) return null;
     p.dom06 = {...h, level:h.level + 1, notice:false};
+    p.urovenDomu = h.level + 1;
     p.veci = [];
     p.mince = (p.mince || 0) - price;
     return p;

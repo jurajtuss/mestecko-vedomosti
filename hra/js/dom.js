@@ -206,7 +206,12 @@ function prepareHouse({read,write,goHome}) {
   function load(src) {
     return new Promise((ok,fail)=>{
       const im=new Image();im.onload=()=>ok([src,im]);im.onerror=()=>fail(Error(src));
-      im.src=window.K16_IMAGES?.[src] || "dom/"+src+(src.startsWith("animacia/")?"?v=3":"");
+      const v=src.startsWith("animacia/")
+        ? "?v=3"
+        : (src.startsWith("L2/") && (src.endsWith("/pozadie.webp") || src.endsWith("/maska.png"))
+          ? "?v=l2-interier-20261228-1"
+          : "");
+      im.src=window.K16_IMAGES?.[src] || "dom/"+src+v;
     });
   }
   async function scene(night) {
