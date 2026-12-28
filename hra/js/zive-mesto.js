@@ -253,6 +253,8 @@ const MestoKresba = (() => {
     }
     return cableCabinPromise;
   }
+  const BALON_SPRITE_URL=()=>art2k("shop/balon.webp?v=balon-20261228-1");
+  let balonGraded=null,balonGradedKey="";
   function bitmapMetrics(){
     const list=[];
     let bytes=0;
@@ -260,6 +262,10 @@ const MestoKresba = (() => {
       const iw=cableCabinImg.naturalWidth||cableCabinImg.width, ih=cableCabinImg.naturalHeight||cableCabinImg.height;
       const b=iw*ih*4; bytes+=b;
       list.push({name:"shop:lanovka_kabinka",w:iw,h:ih,mib:Math.round(b/1048576*100)/100});
+    }
+    if(balonGraded && balonGraded.width>1){
+      const b=balonGraded.width*balonGraded.height*4; bytes+=b;
+      list.push({name:"shop:balon_graded",w:balonGraded.width,h:balonGraded.height,mib:Math.round(b/1048576*100)/100});
     }
     const oKeys=outfit?outfit.split('/'):[];
     for(const [idx,img] of images.entries()){
@@ -1783,7 +1789,7 @@ const MestoKresba = (() => {
         MestoPocasie.drawWorldAtmosphere(c,active,time,reducedMotion,view,weather);
       }
 
-      // 9. Phase 5: Native crisp 2K painted hot-air balloon floating clearly in frame with tap flare
+      // 9. Phase 5: Native crisp 2K painted hot-air balloon with smooth dusk/night grading & aligned burner flare
       if(m.balon && active.balonImg){
         const bImg=active.balonImg;
         const flareAge=(active.balloonFlareAt!=null && !reducedMotion) ? time-active.balloonFlareAt : -1;
@@ -1795,27 +1801,56 @@ const MestoKresba = (() => {
         const tilt=reducedMotion ? 0 : Math.cos(time*0.11)*0.025;
         const bw=bImg.naturalWidth||bImg.width, bh=bImg.naturalHeight||bImg.height;
         const sc=0.78;
+        const nf=Math.max(0,Math.min(1,active.nightFraction || (night?1:0)));
+        let sprite=bImg;
+        if(nf>0.04){
+          const key=(bImg.src||"")+":"+Math.round(nf*20);
+          if(!balonGraded)balonGraded=document.createElement("canvas");
+          if(balonGradedKey!==key || balonGraded.width!==bw || balonGraded.height!==bh){
+            balonGraded.width=bw;balonGraded.height=bh;
+            const bg=balonGraded.getContext("2d");
+            bg.clearRect(0,0,bw,bh);
+            bg.drawImage(bImg,0,0,bw,bh);
+            bg.save();
+            bg.globalCompositeOperation="source-atop";
+            bg.fillStyle=`rgba(24,44,84,${(nf*0.44).toFixed(3)})`;
+            bg.fillRect(0,0,bw,bh);
+            const innerGlow=bg.createRadialGradient(bw*0.5,bh*0.68,2,bw*0.5,bh*0.68,bw*0.56);
+            innerGlow.addColorStop(0,`rgba(255,198,102,${(nf*0.50).toFixed(3)})`);
+            innerGlow.addColorStop(1,"rgba(255,148,48,0)");
+            bg.fillStyle=innerGlow;
+            bg.fillRect(0,0,bw,bh);
+            bg.restore();
+            balonGradedKey=key;
+          }
+          sprite=balonGraded;
+        }else if(balonGraded && balonGraded.width>1){
+          balonGraded.width=1;balonGraded.height=1;balonGradedKey="";
+        }
         active.balonRect={x:bx-(bw*sc)/2,y:by-(bh*sc)/2,w:bw*sc,h:bh*sc};
         c.save();
         c.translate(bx,by);
         c.rotate(tilt);
-        if(night || flaring){
+        const ty=bh*sc*0.24;
+        if(nf>0.15 || flaring){
           c.save();c.globalCompositeOperation="screen";
-          if(night){
-            const g=c.createRadialGradient(0,bh*sc*0.12,3,0,bh*sc*0.12,42);
-            g.addColorStop(0,"rgba(255,198,92,.48)");g.addColorStop(1,"rgba(255,160,60,0)");
-            c.fillStyle=g;c.beginPath();c.arc(0,bh*sc*0.12,42,0,Math.PI*2);c.fill();
+          if(nf>0.15){
+            const pulse=reducedMotion?1:(0.88+0.12*Math.sin(time*3.2));
+            glow(c,0,ty,32*pulse,30*pulse,"255,194,92",(0.48*nf*pulse));
+            glow(c,0,ty,11*pulse,11*pulse,"255,244,188",(0.58*nf*pulse));
           }
           if(flaring){
-            const ty=bh*sc*0.19;
             glow(c,0,ty,34*flareEnv+6,34*flareEnv+6,"255,168,58",0.88*flareEnv);
             glow(c,0,ty,14*flareEnv+3,14*flareEnv+3,"255,248,196",0.96*flareEnv);
           }
           c.restore();
         }
-        c.drawImage(bImg,-(bw*sc)/2,-(bh*sc)/2,bw*sc,bh*sc);
+        c.drawImage(sprite,-(bw*sc)/2,-(bh*sc)/2,bw*sc,bh*sc);
         c.restore();
       }else{
+        if(balonGraded && balonGraded.width>1){
+          balonGraded.width=1;balonGraded.height=1;balonGradedKey="";
+        }
         active.balonRect=null;
       }
 
@@ -1860,5 +1895,5 @@ const MestoKresba = (() => {
       return;
     }
   }
-  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,shopIcon,shopIconUrl,housePreview,draw,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,shopIcon,shopIconUrl,housePreview,balonUrl:BALON_SPRITE_URL,draw,hitPedestrian,visibleStop,bitmapMetrics};
 })();

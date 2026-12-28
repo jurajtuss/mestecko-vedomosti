@@ -2634,7 +2634,8 @@
         roadStrip.width = 1; roadStrip.height = 1;
         releaseSeasonBuf();
         // Keep ONLY animated floating hot-air balloon cached live (0.05 MiB) when owned!
-        const balonImg = needBalon ? await picture2k(shopItems.balon.file, true) : null;
+        const balonSrc = (typeof MestoKresba !== "undefined" && MestoKresba.balonUrl) ? MestoKresba.balonUrl() : source2k(shopItems.balon.file);
+        const balonImg = needBalon ? await picture2k(shopItems.balon.file, true, balonSrc) : null;
         if (tick !== version) {
           if (lampPostSprites) { lampPostSprites.width = 1; lampPostSprites.height = 1; lampPostSprites = null; }
           return;
