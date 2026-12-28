@@ -43,18 +43,23 @@ const bonus=next(s);
 assert.equal(bonus.q.options.length,4);assert.equal(bonus.q.required,1);
 assert.notEqual(bonus.a.subject,first.at(-1));
 solve(s);assert.equal(s.priebeh.prvyDom,undefined);
-for(let i=0;i<10;i++)solve(s,i<6?'domy':'draha');
-assert.equal(s.priebeh.vystavba.steps.domy,0);
-const before=structuredClone(s.cakajuce.bonus);
+assert.equal(mix.route(s,'draha'),null);
+assert.equal(mix.open(s,'draha'),false);
+assert.equal(mix.route(s,'tovarne'),null);
+function unlockAll(g){g.priebeh.vystavba=run('MestoStavba').city(g.priebeh);g.priebeh.vystavba.steps.domy=6;g.priebeh.vystavba.steps.auto=1;return g;}
+const split=unlockAll(profile('sk',3,false));
+for(let i=0;i<10;i++)solve(split,i<6?'domy':'draha');
+assert.equal(split.priebeh.vystavba.steps.domy,6);
+const before=structuredClone(split.cakajuce.bonus);
 assert.ok(before);
-assert.equal(next(s,'domy').a.id,before.id);
-const reload=JSON.parse(JSON.stringify(s));
+assert.equal(next(split,'domy').a.id,before.id);
+const reload=JSON.parse(JSON.stringify(split));
 assert.equal(next(reload,'domy').a.id,before.id);
 assert.equal(reload.priebeh.vystavba.partial.domy,6);assert.equal(reload.priebeh.vystavba.partial.draha,4);
 assert.equal(mix.counter(reload),10);
 solve(reload);
 for(let i=0;i<4;i++)solve(reload);
-assert.equal(reload.priebeh.vystavba.steps.domy,1);
+assert.equal(reload.priebeh.vystavba.steps.domy,7);
 assert.equal(reload.priebeh.vystavba.partial.draha,4);
 assert.equal(total(reload),4);
 results.D1={first,subject:bonus.a.subject,before:[6,4,10],after:[1,4,4]};
@@ -115,7 +120,7 @@ assert.equal(total(part),9);assert.equal(part.priebeh.matematika.seriePodlaPasma
 assert.equal(part.priebeh.vystavba.steps.domy,0);assert.equal(part.priebeh.mince,2.5);
 assert.equal(part.priebeh.mix.order,1);assert.equal(part.cakajuce.bonus,null);
 results.D4={answers:half.practice.answers,why:half.why,coins:half.zmenaMinci,streak:3,bonus:9};
-const retry=profile('sk',5);
+const retry=unlockAll(profile('sk',5));
 retry.priebeh.mix.cycle=['matematika','logika','chemia','slovencina','fyzika','anglictina'];
 retry.priebeh.mix.key=['sk',5,...mix.subjects(retry.nastavenia)].join('/');
 solve(retry);
@@ -170,7 +175,7 @@ for(const kind of ['regular','bonus']){
 }
 results.D6=concurrentResults;
 // A half answer advances distance once, without increasing the shared balance.
-const spacing=profile('sk',5);
+const spacing=unlockAll(profile('sk',5));
 const cycle=['slovencina','logika','matematika','chemia','fyzika','anglictina'];
 const setCycle=(v,ids)=>{
   v.priebeh.mix.key=[v.nastavenia.jazykRozhrania,v.nastavenia.rocnik,...mix.subjects(v.nastavenia)].join('/');

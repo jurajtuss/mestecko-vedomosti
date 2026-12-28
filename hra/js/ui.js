@@ -99,6 +99,11 @@
     };
   })();
   let stav;
+  let lastOfflinePrvyDom = undefined;
+  const precachedUrls = new Set();
+  let offlineSyncTimer = null;
+  let offlineSyncChain = Promise.resolve(null);
+  let swRegPromise = null;
   let stavUlozenia;
   let miesto = "hra";
   let meniUvodnyJazyk = false;
@@ -211,7 +216,12 @@
       }
     }
   });
-  prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
+  const houseApi=prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
+  document.addEventListener("mesto:otvor-izbu",ev=>{
+    if(!stav || !ev?.detail)return;
+    houseApi?.openRoom?.(ev.detail);
+    ukazatMiesto("dom");
+  });
   const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
     renderCatalogue:stavebnyPanel.catalogue,
     writeTown:async change=>{
@@ -449,12 +459,14 @@
       if (bankKey !== lastBankKey) {
         lastBankKey = bankKey;
         MestoBanky.ensureFor(stav).then(() => {
-          if (navigator.serviceWorker?.controller && typeof MestoBanky.urlsFor === "function") {
-            navigator.serviceWorker.controller.postMessage({ type: "PRECACHE_URLS", urls: MestoBanky.urlsFor(stav) });
-          }
+          scheduleOfflineSync(120);
         }).catch(() => { if (lastBankKey === bankKey) lastBankKey = ""; });
       }
     }
+    if (lastOfflinePrvyDom !== undefined && lastOfflinePrvyDom !== null && stav.priebeh.prvyDom == null) {
+      scheduleOfflineSync(600);
+    }
+    lastOfflinePrvyDom = stav.priebeh.prvyDom ?? null;
     aktualizovatHlavickuProfilu(kod);
     prepinac.textContent = zapnuty ? uvod.zvukAno : uvod.zvukNie;
     prepinac.setAttribute("aria-label", prepinac.textContent);
@@ -849,6 +861,109 @@
   document.addEventListener("visibilitychange",()=>income(document.hidden?"leave":"enter"));
   window.addEventListener("pagehide",()=>income("leave"));
   window.addEventListener("pageshow",e=>{if(e.persisted)income("enter");});
+
+  function collectOfflineUrls(currentState) {
+    const out = new Set();
+    const addUrl = (raw) => {
+      if (!raw || typeof raw !== "string") return;
+      try {
+        const u = new URL(raw, document.baseURI);
+        if (u.origin !== location.origin) return;
+        u.hash = "";
+        if (u.pathname.endsWith("/sw.js")) return;
+        if (u.pathname.includes("/data/miesta/")) return;
+        out.add(u.href);
+      } catch { /* ignore invalid URL */ }
+    };
+    addUrl(location.href);
+    addUrl("index.html");
+    addUrl("manifest.webmanifest");
+    for (const el of document.querySelectorAll('script[src], link[rel="stylesheet"][href], link[rel="manifest"][href], link[rel="apple-touch-icon"][href]')) {
+      addUrl(el.getAttribute("src") || el.getAttribute("href"));
+    }
+    try {
+      for (const entry of performance.getEntriesByType("resource")) {
+        if (entry?.name) addUrl(entry.name);
+      }
+    } catch { /* ignore */ }
+    if (currentState?.nastavenia?.vek != null && typeof MestoBanky !== "undefined" && typeof MestoBanky.urlsFor === "function") {
+      for (const u of MestoBanky.urlsFor(currentState)) addUrl(u);
+    }
+    return [...out];
+  }
+
+  function postPrecacheUrls(target, urls) {
+    if (!target || !urls.length) return Promise.resolve({ ok: true, cached: 0, skipped: 0, failed: 0, total: 0, okUrls: [] });
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+      const timer = setTimeout(() => done({ ok: false, timeout: true, total: urls.length, okUrls: [] }), 15000);
+      try {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (ev) => {
+          clearTimeout(timer);
+          done(ev.data || { ok: false, okUrls: [] });
+        };
+        target.postMessage({ type: "PRECACHE_URLS", urls }, [ch.port2]);
+      } catch {
+        clearTimeout(timer);
+        done({ ok: false, total: urls.length, okUrls: [] });
+      }
+    });
+  }
+
+  function ensureSwRegistration() {
+    if (swRegPromise) return swRegPromise;
+    if (!("serviceWorker" in navigator) || !(location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      swRegPromise = Promise.resolve(null);
+      return swRegPromise;
+    }
+    swRegPromise = navigator.serviceWorker.register("../sw.js", { scope: "../" })
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => null);
+    return swRegPromise;
+  }
+
+  function syncOfflineCache(force = false) {
+    offlineSyncChain = offlineSyncChain.then(async () => {
+      const reg = await ensureSwRegistration();
+      const target = reg?.active || navigator.serviceWorker?.controller;
+      if (!target) return null;
+      const all = collectOfflineUrls(stav);
+      const pending = force ? all : all.filter((u) => !precachedUrls.has(u));
+      if (!pending.length) return { ok: true, cached: 0, skipped: all.length, failed: 0, total: all.length };
+      const ack = await postPrecacheUrls(target, pending);
+      if (Array.isArray(ack?.okUrls)) {
+        for (const u of ack.okUrls) precachedUrls.add(u);
+      }
+      return ack;
+    }).catch(() => null);
+    window.__mestoOfflineReady = offlineSyncChain;
+    return offlineSyncChain;
+  }
+
+  function scheduleOfflineSync(delayMs = 250) {
+    if (!("serviceWorker" in navigator)) return;
+    clearTimeout(offlineSyncTimer);
+    offlineSyncTimer = setTimeout(() => { syncOfflineCache(false); }, delayMs);
+  }
+
+  window.__mestoSyncOfflineCache = () => syncOfflineCache(false);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => scheduleOfflineSync(150));
+    if (document.readyState === "complete") {
+      scheduleOfflineSync(200);
+      setTimeout(() => scheduleOfflineSync(200), 1500);
+    } else {
+      window.addEventListener("load", () => {
+        scheduleOfflineSync(200);
+        setTimeout(() => scheduleOfflineSync(200), 1500);
+      }, { once: true });
+    }
+    ensureSwRegistration().then(() => scheduleOfflineSync(100));
+  }
+  document.addEventListener("mesto:offline-sync", () => scheduleOfflineSync(100));
+
   volbaJazyka.disabled = false;
   prepinac.disabled = false;
 })();
@@ -931,20 +1046,5 @@
   later();
 })();
 
-/* PWA: register root Service Worker for fullscreen install & offline play. */
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("../sw.js", { scope: "../" })
-      .then(() => navigator.serviceWorker.ready)
-      .then((reg) => {
-        if (typeof MestoBanky !== "undefined" && typeof MestoBanky.urlsFor === "function" && stav?.nastavenia?.vek != null) {
-          (reg.active || navigator.serviceWorker.controller)?.postMessage({
-            type: "PRECACHE_URLS",
-            urls: MestoBanky.urlsFor(stav),
-          });
-        }
-      })
-      .catch(() => {});
-  }, { once: true });
-}
+
 

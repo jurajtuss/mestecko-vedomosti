@@ -53,7 +53,7 @@ function prepareHouse({read,write,goHome}) {
   let room=null, key="", images=new Map(), layers=[], filled=null, sceneVersion=0, frame=0, selected=0;
   let preview=null, mode="", busy=false, lastNotice=0;
   const detailButton=$("dom-detail");
-  let detailed=false, actor=null,actorKey="", light=null, intensity=0, homeImage=null;
+  let detailed=false, layingOut=false, layoutSeq=0, actor=null,actorKey="", light=null, intensity=0, homeImage=null, pendingFocus=null;
   const positions = new Map();
   function name(o) {
     const i = room.veci.indexOf(o);
@@ -61,6 +61,8 @@ function prepareHouse({read,write,goHome}) {
   }
   function layout(reset=false) {
     if (!room || !view.clientWidth || !view.clientHeight) return;
+    const seq = ++layoutSeq;
+    layingOut = true;
     const w=view.clientWidth, h=view.clientHeight;
     const overview=Math.min(w/room.sirka,h/room.vyska);
     const detailScale=Math.min(h/room.vyska,overview*2.5);
@@ -72,12 +74,26 @@ function prepareHouse({read,write,goHome}) {
     detailButton.textContent=detailed ? tr("Celá izba","Whole room") : tr("Priblížiť","Zoom in");
     detailButton.setAttribute("aria-pressed",String(detailed && canEnlarge));
     if (reset && scale>overview) {
-      const focus=positions.get(room.pozadie) ?? (room.vyrez.x+room.vyrez.sirka/2)*room.vyska/room.vyrez.vyskaPlatna;
-      view.scrollLeft=focus*scale-w/2;
+      let focus=positions.get(room.pozadie) ?? (room.vyrez.x+room.vyrez.sirka/2)*room.vyska/room.vyrez.vyskaPlatna;
+      const st=read();
+      const home=st ? HouseRules.home(st.priebeh) : null;
+      if (pendingFocus && pendingFocus.roomId===room.id) {
+        const target=pendingFocus.petId && room.zvieratko?.id===pendingFocus.petId
+          ? room.zvieratko.zviera
+          : room.veci.find(o=>o.idUlozenia===pendingFocus.itemId);
+        if (target) focus=(target.x+target.w/2);
+      } else if (!positions.has(room.pozadie) && room.zvieratko && home?.activated && home.pets.includes(room.zvieratko.id)) {
+        const plan = typeof HousePets !== "undefined" ? HousePets.plan(room) : null;
+        focus = plan?.path?.zone
+          ? (plan.path.zone[0] + plan.path.zone[2]) / 2
+          : room.zvieratko.zviera.x + room.zvieratko.zviera.w / 2;
+      }
+      view.scrollLeft=Math.max(0,Math.min(view.scrollWidth-w,focus*scale-w/2));
     }
+    setTimeout(() => { if (layoutSeq === seq) layingOut = false; }, 60);
   }
   view.onscroll=()=>{
-    if(room && detailed && view.scrollWidth>view.clientWidth+1){
+    if(!layingOut && room && detailed && view.scrollWidth>view.clientWidth+1){
       const scale=canvas.getBoundingClientRect().width/room.sirka;
       if(scale)positions.set(room.pozadie,(view.scrollLeft+view.clientWidth/2)/scale);
     }
@@ -308,9 +324,17 @@ function prepareHouse({read,write,goHome}) {
         return;
       }
       const entries=K16_ART.miestnosti.filter(r=>r.uroven===h.level);
+      if(pendingFocus){
+        const reqIdx=entries.findIndex(r=>r.id===pendingFocus.roomId);
+        if(reqIdx>=0)selected=reqIdx;
+      }
       if(selected>=entries.length)selected=0;
       const next=entries[selected], changed=room!==next;
-      if(changed){caption.textContent="";preview=null;detailed=false;}
+      if(changed){
+        caption.textContent="";preview=null;
+        const portrait=view.clientHeight>view.clientWidth || (view.clientHeight===0 && window.innerHeight>window.innerWidth);
+        detailed=portrait;
+      }
       room=next;
       while(selector.children.length>entries.length)selector.lastElementChild.remove();
       entries.forEach((entry,i)=>{
@@ -353,7 +377,14 @@ function prepareHouse({read,write,goHome}) {
           shelf.replaceChildren();
         }
       }
-      scene(MestoCas.here().night);layout(changed);
+      scene(MestoCas.here().night);layout(changed || Boolean(pendingFocus));
+      if(pendingFocus && pendingFocus.roomId===room.id){
+        const target=pendingFocus.petId && room.zvieratko?.id===pendingFocus.petId
+          ? room.zvieratko.zviera
+          : room.veci.find(o=>o.idUlozenia===pendingFocus.itemId);
+        if(target)focusItem(target);
+        pendingFocus=null;
+      }
     }
     if(h.notice && lastNotice!==h.level && !dialog.open && !$("rodic-dialog").open){
       lastNotice=h.level;offer(true);
@@ -361,10 +392,14 @@ function prepareHouse({read,write,goHome}) {
   }
   const rerender=()=>renderHouse({obrazovka:room?"dom":"hra",mesto:MestoStavba.view(read().priebeh)});
   function focusItem(o){
-    const visible=canvas.getBoundingClientRect().width;
     const focus=actor && o===room.zvieratko.zviera?actor.x:o.x+o.w/2;
-    if(view.scrollWidth>view.clientWidth)view.scrollLeft=focus*visible/room.sirka-view.clientWidth/2;
     caption.textContent=name(o);
+    if(detailed)positions.set(room.pozadie,focus);
+    layout(true);
+    if(view.scrollWidth>view.clientWidth){
+      const visible=canvas.getBoundingClientRect().width;
+      view.scrollLeft=Math.max(0,Math.min(view.scrollWidth-view.clientWidth,focus*visible/room.sirka-view.clientWidth/2));
+    }
   }
   let start=null,dragged=false,touch=false;
   canvas.onpointerdown=e=>{
@@ -546,4 +581,11 @@ function prepareHouse({read,write,goHome}) {
     if(helpOpen) dialog.querySelector("header button")?.click();
     dialog.scrollTop=scroll;
   });
+  return {
+    openRoom(detail){
+      if(!detail?.roomId)return;
+      pendingFocus={roomId:detail.roomId,itemId:detail.itemId||null,petId:detail.petId||null};
+      if(document.body.dataset.pohlad==="dom")renderHouse({obrazovka:"dom"});
+    }
+  };
 }

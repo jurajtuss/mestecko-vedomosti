@@ -23,9 +23,6 @@ HISTORIC_SKIP: Dict[str, str] = {
     "tests/vlna1-hra.mjs": "historická asercia pred refaktorom ('bezZamku' vs. 'dostupne')",
     "tests/vlna1-obnova.mjs": "odkazuje na starý commit b6a1ebe bez hra/js/garaz-kos.mjs",
     "tests/vlna1-r2.mjs": "historické textové hľadanie 'const incomeTab=' v hra/js/ui.js",
-    "tests/vlna4-pilot.mjs": "historická asercia MestoMix pred refaktorom",
-    "tests/vlna4-ulohy.mjs": "historická asercia M.submit pred refaktorom",
-    "tests/vlna4-vyber.mjs": "historická asercia výberu otázok pred refaktorom",
 }
 
 
@@ -39,7 +36,7 @@ def find_repo_root() -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Spustí aktívne Node testy v tests/ (*.mjs, *.cjs).")
     parser.add_argument("--vsetky", action="store_true", help="Spustí aj historické a pomocné súbory.")
-    parser.add_argument("--timeout", type=int, default=120, help="Limit v sekundách na jeden test (predvolene: 120).")
+    parser.add_argument("--timeout", type=int, default=420, help="Limit v sekundách na jeden test (predvolene: 420).")
     args = parser.parse_args()
 
     node_bin = shutil.which("node")

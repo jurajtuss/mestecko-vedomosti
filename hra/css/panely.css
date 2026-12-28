@@ -856,13 +856,14 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   background:linear-gradient(0deg, rgba(17,50,56,.18), transparent);
 }
 
-/* Hlasové čítanie otázok a anglickej výslovnosti (D05) */
-.otazka-hlava{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
-.otazka-hlava>h3{margin:0;flex:1 1 auto;min-width:0;}
-.tts-skupina{display:flex;gap:6px;flex:0 0 auto;align-items:center;}
-.tts-btn{min-width:40px;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:1rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+/* Hlasové čítanie otázok a anglickej výslovnosti (D05) — obtekanie textu bez úzkeho stĺpca */
+.otazka-hlava{display:flow-root;margin:0 0 .35rem;}
+.otazka-hlava>.tts-skupina{float:right;display:inline-flex;gap:4px;align-items:center;margin:0 0 .2rem .45rem;}
+.otazka-hlava>h3{display:block;margin:0;}
+.tts-skupina{display:inline-flex;gap:4px;flex:0 0 auto;align-items:center;}
+.tts-btn{min-width:38px;min-height:38px;padding:4px 7px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:.92rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;}
 .tts-btn[aria-pressed="true"]{background:#17493e;color:#fff8e8;border-color:#17493e;}
-.tts-btn.tts-en{font-size:.86rem;font-weight:700;}
+.tts-btn.tts-en{font-size:.8rem;font-weight:700;}
 
 /* Vlna D · Rodič 2.0, denná séria, rodinná nástenka, majstrovské trofeje a prestávka (D07+D08) */
 .rodic-slabe{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf0;border:1px solid rgba(23,73,62,.16);}
@@ -894,10 +895,11 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 .prestava-akcie{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;}
 
 /* Fáza 3 · TTS vysvetlenia, majstrovské trofeje v dome 06 a jemné navedenie na začiatku */
-.vysvetlenie-hlava{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:4px;}
-.vysvetlenie-hlava>p,.vysvetlenie-hlava>span{margin:0;flex:1 1 auto;min-width:0;}
-.tts-btn.tts-volby{font-size:.82rem;font-weight:700;}
-.tts-btn.tts-why{min-width:34px;min-height:34px;padding:4px 8px;font-size:.9rem;flex:0 0 auto;}
+.vysvetlenie-hlava{display:flow-root;margin-top:4px;}
+.vysvetlenie-hlava>.tts-why{float:right;margin:0 0 2px 6px;}
+.vysvetlenie-hlava>p,.vysvetlenie-hlava>span{display:block;margin:0;}
+.tts-btn.tts-volby{font-size:.78rem;font-weight:700;}
+.tts-btn.tts-why{min-width:34px;min-height:34px;padding:4px 7px;font-size:.88rem;flex:0 0 auto;}
 .dom-trofeje{position:absolute;top:10px;right:10px;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:rgba(255,248,225,.92);border:1.5px solid #d49f2a;box-shadow:0 4px 14px rgba(17,50,56,.22);}
 .dom-trofeje[hidden]{display:none !important;}
 .dom-trofej-odznak{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1.5px solid #d49f2a;background:linear-gradient(180deg,#fff9df,#f7dc84);font-size:1.3rem;line-height:1;box-shadow:0 2px 5px rgba(102,68,0,.22);cursor:pointer;}
@@ -920,11 +922,52 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   #island-subjects .ciel-volby .prvy-ciel{animation:none;}
 }
 
-/* Fáza 4 · Nemecké dlhé slová (.volba-dlha + delenie) a vložené SVG diagramy */
+/* Fáza 4 + oprava P2 · Bez zbytočného sekania slov (delenie len v nemčine) a celá otázka bez rolovania na mobile */
 .volba-otazky .volba-mriezka.volba-dlha{grid-template-columns:minmax(0,1fr);}
+#otazkovy-dialog h3,
+#otazkovy-dialog h4,
+#otazkovy-dialog .volba-tlacidlo,
 .volba-otazky .volba-tlacidlo,
 .ucebna-uloha h3,
-#otazka-text{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;}
+.vysvetlenie-hlava>p,
+#otazka-text{overflow-wrap:break-word;word-break:normal;hyphens:none;-webkit-hyphens:none;}
+:lang(de) #otazka-text,
+:lang(de) .ucebna-uloha h3,
+:lang(de) .volba-otazky .volba-tlacidlo,
+:lang(de) #otazkovy-dialog .volba-tlacidlo{hyphens:auto;-webkit-hyphens:auto;}
+@media (orientation:portrait) and (max-width:800px){
+  body[data-prvy-dom=""] #otazkovy-dialog{
+    max-height:min(82dvh, calc(100dvh - 1rem));
+    padding:.4rem .68rem .58rem;
+  }
+  body[data-prvy-dom=""] #otazkovy-dialog header{
+    margin:0 0 .25rem;
+    padding:.15rem 0;
+  }
+  body[data-prvy-dom=""] #spolocna-otazka .otazka-list{
+    min-height:0;
+  }
+  body[data-prvy-dom=""] #otazkovy-dialog #otazka-text{
+    font-size:1rem;
+    line-height:1.28;
+    margin:0;
+  }
+  body[data-prvy-dom=""] #otazkovy-dialog .volba-otazky .volba-mriezka{
+    gap:.26rem;
+  }
+  body[data-prvy-dom=""] #otazkovy-dialog .volba-tlacidlo{
+    padding:.28rem .42rem;
+    font-size:.9rem;
+    line-height:1.18;
+  }
+  body[data-prvy-dom=""] #spolocna-otazka .postup{
+    margin:.42rem 0 0;
+    padding-top:.38rem;
+  }
+}
+.vysledok-odmena-meno{font-weight:700;color:#14563f;margin:.35rem 0 .25rem;}
+.otvorit-izbu-btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;width:100%;min-height:44px;margin:.25rem 0 .15rem;padding:.4rem .8rem;border-radius:.75rem;border:1.5px solid #2a8263;background:#fffdf6;color:#144d39;font-weight:700;font-size:.94rem;cursor:pointer;}
+.otvorit-izbu-btn:hover{background:#eef8f2;}
 .otazka-diagram{margin:.4rem auto .5rem;padding:6px 8px;border-radius:12px;background:#fffdf6;border:1px solid rgba(23,73,62,.16);display:flex;justify-content:center;align-items:center;max-width:100%;}
 .otazka-diagram svg{display:block;width:100%;max-width:320px;height:auto;max-height:118px;}
 @media (orientation:landscape) and (max-height:500px){

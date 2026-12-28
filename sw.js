@@ -7,12 +7,13 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v16";
+const CACHE_NAME = "mestecko-pwa-v17";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
-  "./hra/js/banky-loader.js?v=faza3-20261226-1",
+  "./hra/js/banky-loader.js?v=astra-20261228-1",
+  "./assets2k/V0_start_leto_den.webp",
 ];
 const MEDIA_EXT = /\.(?:webp|png|jpe?g|svg|mp3|wav|woff2?|json|webmanifest|glb|bin|txt)$/i;
 
@@ -56,21 +57,45 @@ function isCacheableResponse(res) {
 self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || data.type !== "PRECACHE_URLS" || !Array.isArray(data.urls)) return;
+  const port = event.ports && event.ports[0];
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      for (const raw of data.urls) {
-        try {
-          if (typeof raw !== "string") continue;
-          const u = new URL(raw, self.location.href);
-          if (u.origin !== self.location.origin) continue;
-          const req = new Request(u.href, { method: "GET" });
-          if (await cache.match(req)) continue;
-          const res = await fetch(req);
-          if (isCacheableResponse(res)) await putFresh(cache, req, res.clone());
-        } catch {
-          /* Best-effort background precache never breaks playback. */
-        }
+      const unique = [...new Set(data.urls.filter((raw) => typeof raw === "string" && raw.length > 0))];
+      const okUrls = [];
+      let cached = 0;
+      let skipped = 0;
+      let failed = 0;
+      const batchSize = 6;
+      for (let i = 0; i < unique.length; i += batchSize) {
+        const chunk = unique.slice(i, i + batchSize);
+        await Promise.all(chunk.map(async (raw) => {
+          try {
+            const u = new URL(raw, self.location.href);
+            if (u.origin !== self.location.origin) return;
+            u.hash = "";
+            if (u.pathname.endsWith("/sw.js")) return;
+            const req = new Request(u.href, { method: "GET", credentials: "same-origin" });
+            if (await cache.match(req)) {
+              skipped++;
+              okUrls.push(u.href);
+              return;
+            }
+            const res = await fetch(req);
+            if (isCacheableResponse(res)) {
+              await putFresh(cache, req, res.clone());
+              cached++;
+              okUrls.push(u.href);
+            } else {
+              failed++;
+            }
+          } catch {
+            failed++;
+          }
+        }));
       }
+      if (port) port.postMessage({ ok: failed === 0, cached, skipped, failed, total: unique.length, okUrls });
+    }).catch(() => {
+      if (port) port.postMessage({ ok: false, cached: 0, skipped: 0, failed: data.urls.length, total: data.urls.length, okUrls: [] });
     })
   );
 });
@@ -112,7 +137,8 @@ self.addEventListener("fetch", (event) => {
         const fallbackQuery = await cache.match(req, { ignoreSearch: true });
         if (fallbackQuery) return fallbackQuery;
         if (req.mode === "navigate") {
-          const fallback = await cache.match("./hra/index.html");
+          const indexUrl = new URL("./hra/index.html", self.location.href).href;
+          const fallback = (await cache.match(indexUrl)) || (await cache.match("./hra/index.html"));
           if (fallback) return fallback;
         }
         throw new Error("Offline and not cached");

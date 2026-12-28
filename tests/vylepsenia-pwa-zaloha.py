@@ -214,34 +214,210 @@ def run_browser(browser, name, base):
     p.wait_for_function("document.body.dataset.pohlad === 'hra'")
 
     if name == 'chromium':
-        # Wait for Service Worker to activate and cache core assets + lazy banks, then go OFFLINE and reload!
-        p.evaluate("() => navigator.serviceWorker.ready")
-        p.reload(wait_until='domcontentloaded')
-        p.wait_for_function(READY)
-        p.wait_for_function("Boolean(navigator.serviceWorker.controller)")
-        p.wait_for_function("typeof MestoRodnySkBank !== 'undefined' && typeof MestoPrirodovedaBank !== 'undefined'", timeout=15000)
-        p.wait_for_timeout(800)
-        errs_before_offline = len(errs)
-        ctx.set_offline(True)
-        p.reload(wait_until='domcontentloaded')
-        p.wait_for_function(READY)
-        assert p.evaluate('aktivnyOstrov.snapshot().width === 2720 && readV7().priebeh.mince === 7777')
-        # Open a real school question while offline (full71 has 37/37 built, so use Predmety practice)!
-        p.locator('#otvor-pokrok').click()
-        p.wait_for_selector('#stavba-panel[open] .pokrok-taby button[role="tab"]')
-        p.locator('#stavba-panel .pokrok-taby button[role="tab"]').nth(1).click()
-        p.wait_for_selector('[data-trening="matematika"]')
-        p.locator('[data-trening="matematika"]').click()
-        p.wait_for_selector('dialog.predmet-trening[open] h3', timeout=15000)
-        p.locator('dialog.predmet-trening button', has_text=re.compile(r'predmetom|subjects', re.I)).last.click()
-        p.locator('#stavba-panel button.zavri').click()
-        p.wait_for_function("!document.getElementById('stavba-panel').open")
-        ctx.set_offline(False)
-        # Drop expected browser net::ERR_INTERNET_DISCONNECTED logged during simulated offline mode (e.g. external analytics).
-        errs[:] = errs[:errs_before_offline] + [e for e in errs[errs_before_offline:] if 'ERR_INTERNET_DISCONNECTED' not in e]
-        print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js + REAL OFFLINE RELOAD & QUESTION OK!', flush=True)
+        # 3a. True FIRST-VISIT offline return (NO intermediate online reload, HTTP cache cleared via CDP).
+        fresh_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
+        fp = fresh_ctx.new_page()
+        fp_errs = []
+        fp_failed_local = []
+        fp.on('pageerror', lambda e: fp_errs.append(f'pageerror: {e}'))
+        fp.on('console', lambda m: fp_errs.append(f'console: {m.text}') if m.type == 'error' else None)
+        fp.on('requestfailed', lambda req: fp_failed_local.append(req.url) if req.url.startswith(base) else None)
+        fp.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+
+        # Seed legacy mestecko-pwa-v16 cache to verify upgrade cleanup on activate
+        fp.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
+        fp.wait_for_function("typeof novyHernyStav === 'function' && 'serviceWorker' in navigator", timeout=20000)
+        fp.wait_for_selector('#uvod-jazyky button', timeout=15000)
+        # Complete first-visit language + age setup cleanly
+        sk_btn = fp.locator('#uvod-jazyky button').filter(has_text='Slovenčina')
+        (sk_btn.first if sk_btn.count() else fp.locator('#uvod-jazyky button').first).click()
+        fp.wait_for_selector('#vek', timeout=15000)
+        fp.locator('#vek').fill('9')
+        fp.locator('#vek-form button[type="submit"]').click()
+        fp.wait_for_function(READY, timeout=20000)
+        fp.wait_for_timeout(1200)
+
+        # Answer 10 regular questions + 1 bonus to finish house 06 on the very first online visit
+        for step in range(12):
+            if fp.evaluate("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.prvyDom == null"):
+                break
+            if not fp.locator('#otazkovy-dialog[open]').count():
+                if fp.locator('#uvitanie-zacat:visible').count():
+                    fp.locator('#uvitanie-zacat').click()
+                elif fp.locator('[data-ciel]:visible').count():
+                    fp.locator('[data-ciel]').first.click()
+                else:
+                    fp.evaluate("document.querySelector('[data-akcia=\"matematika\"]')?.click()")
+            fp.wait_for_selector('#otazkovy-dialog[open] .volba-tlacidlo, #otazkovy-dialog[open] .tap-slovo, #otazkovy-dialog[open] .tap-medzera, #otazkovy-dialog[open] button.hlavne', timeout=15000)
+            has_q = fp.evaluate("Boolean(document.querySelector('#otazkovy-dialog[open] .volba-tlacidlo, #otazkovy-dialog[open] .tap-slovo, #otazkovy-dialog[open] .tap-medzera'))")
+            if not has_q:
+                next_btn = fp.locator('#otazkovy-dialog[open] button.hlavne')
+                if next_btn.count() and next_btn.first.is_visible():
+                    next_btn.first.click()
+                    fp.wait_for_timeout(200)
+                continue
+            prev = fp.evaluate("() => { const s = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)); return {pd: s.priebeh.prvyDom ?? null, aid: MestoMix.active(s)?.id || null, coins: s.priebeh.mince}; }")
+            fp.evaluate("""() => {
+              const s = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+              const a = MestoMix.active(s);
+              const q = a ? MestoMix.question(s, a) : null;
+              if (!q) return;
+              if (q.kind === 'chyba') {
+                const target = [...document.querySelectorAll('#otazkovy-dialog .tap-slovo')]
+                  .find(b => MestoTypyOtazok.strip(b.textContent) === q.answers[0]) || document.querySelector('#otazkovy-dialog .tap-slovo');
+                if (target) target.click();
+              } else if (q.kind === 'poskladaj') {
+                const order = Array.isArray(q.tokens) ? q.tokens : q.bank;
+                for (const tok of order) {
+                  const b = [...document.querySelectorAll('#otazkovy-dialog .tap-veta:not(.tap-moja) .tap-slovo')]
+                    .find(x => !x.disabled && x.textContent.trim() === tok);
+                  if (b) b.click();
+                }
+                const confirm = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+                if (confirm && !confirm.disabled) confirm.click();
+              } else if (q.kind === 'slabiky') {
+                const ans = q.answers[0];
+                const gaps = [...document.querySelectorAll('#otazkovy-dialog .tap-medzera')];
+                let pos = 0;
+                for (let i = 0; i < q.tokens.length - 1; i++) {
+                  pos += q.tokens[i].length;
+                  if (ans[pos] === '-') { gaps[i]?.click(); pos++; }
+                }
+                const confirm = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+                if (confirm && !confirm.disabled) confirm.click();
+              } else {
+                const want = q.answers || [];
+                const btns = [...document.querySelectorAll('#otazkovy-dialog .volba-tlacidlo')];
+                for (const ans of want) {
+                  const target = btns.find(b => !b.classList.contains('vybrane') && b.textContent.trim().endsWith(String(ans).trim()))
+                    || btns.find(b => !b.classList.contains('vybrane') && b.textContent.includes(String(ans).trim()));
+                  if (target) target.click();
+                }
+                const confirm = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+                if (confirm && !confirm.disabled) confirm.click();
+              }
+            }""")
+            fp.wait_for_function(
+                "(prev) => { const s = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)); const pd = s.priebeh.prvyDom ?? null; const aid = MestoMix.active(s)?.id || null; return pd !== prev.pd || (aid && aid !== prev.aid) || Boolean(document.querySelector('#otazkovy-dialog[open] #vysledok')); }",
+                arg=prev,
+                timeout=15000,
+            )
+            if fp.evaluate("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.prvyDom == null"):
+                break
+            next_btn = fp.locator('#otazkovy-dialog[open] button.hlavne')
+            if next_btn.count() and next_btn.first.is_visible():
+                next_btn.first.click()
+            else:
+                fp.wait_for_function("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.prvyDom == null || !document.querySelector('#otazkovy-dialog[open]') || Boolean(document.querySelector('#otazkovy-dialog[open] .volba-tlacidlo, #otazkovy-dialog[open] .tap-slovo, #otazkovy-dialog[open] .tap-medzera, #otazkovy-dialog[open] button.hlavne'))", timeout=10000)
+        assert fp.evaluate("JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY)).priebeh.postaveneDomy?.includes('06')"), "House 06 not built"
+        if fp.locator('#otazkovy-dialog[open]').count():
+            fp.locator('#otazka-spat').click()
+            fp.wait_for_function("!document.querySelector('#otazkovy-dialog[open]')", timeout=10000)
+
+        # Wait for first-visit SW precache ack (NO online reload!)
+        pre_offline = fp.evaluate("""async () => {
+          const reg = await navigator.serviceWorker.ready;
+          const ack = await window.__mestoSyncOfflineCache();
+          const cacheNames = await caches.keys();
+          const cache = await caches.open('mestecko-pwa-v17');
+          const keys = await cache.keys();
+          const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          return {
+            hasController: Boolean(navigator.serviceWorker.controller),
+            hasActive: Boolean(reg.active),
+            ack,
+            cacheNames,
+            cacheCount: keys.length,
+            coins: st.priebeh.mince,
+            prvyDom: st.priebeh.prvyDom ?? null,
+          };
+        }""")
+        assert pre_offline['hasActive'] and pre_offline['cacheCount'] >= 40, pre_offline
+        assert 'mestecko-pwa-v17' in pre_offline['cacheNames'], pre_offline
+        assert pre_offline['ack'] and pre_offline['ack'].get('failed', 0) == 0, pre_offline
+
+        # Separate HTTP cache vs localStorage vs Cache Storage: clear ONLY HTTP browser cache!
+        cdp = fresh_ctx.new_cdp_session(fp)
+        cdp.send('Network.clearBrowserCache')
+        fp_failed_local.clear()
+        fp_errs_before = len(fp_errs)
+
+        # Go OFFLINE immediately — NO intermediate online reload!
+        fresh_ctx.set_offline(True)
+        fp.reload(wait_until='domcontentloaded')
+        fp.wait_for_function(READY, timeout=20000)
+        fp.wait_for_timeout(600)
+
+        offline_ok = fp.evaluate("""() => {
+          const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          const snap = aktivnyOstrov.snapshot();
+          return { width: snap.width, coins: st.priebeh.mince, hasDom: Boolean(document.querySelector('#otvor-obchod')) };
+        }""")
+        assert offline_ok['width'] == 2720, offline_ok
+        assert offline_ok['coins'] == pre_offline['coins'], (offline_ok, pre_offline)
+        assert not fp_failed_local, f'Local requests failed offline after first visit + clearBrowserCache: {fp_failed_local[:15]} (total {len(fp_failed_local)})'
+
+        # Verify tapping a building goal opens a regular question offline and continues cleanly
+        if fp.locator('[data-ciel]').count():
+            fp.locator('[data-ciel]').first.click()
+            fp.wait_for_selector('#otazkovy-dialog[open] .ucebna-uloha', timeout=15000)
+            fp.locator('#otazka-spat').click()
+            fp.wait_for_function("!document.querySelector('#otazkovy-dialog[open]')", timeout=10000)
+        else:
+            fp.locator('#otvor-pokrok').click()
+            fp.wait_for_selector('#stavba-panel[open] .pokrok-taby button[role="tab"]')
+            fp.locator('#stavba-panel .pokrok-taby button[role="tab"]').nth(1).click()
+            fp.wait_for_selector('[data-trening="matematika"]')
+            fp.locator('[data-trening="matematika"]').click()
+            fp.wait_for_selector('dialog.predmet-trening[open] h3', timeout=15000)
+            fp.locator('dialog.predmet-trening button', has_text=re.compile(r'predmetom|subjects', re.I)).last.click()
+            fp.locator('#stavba-panel button.zavri').click()
+
+        # Probe factual offline scope of minigame entry HTML pages after first visit
+        fp_errs_before_probe = len(fp_errs)
+        mg_scope = {}
+        for mg_name, mg_url in [
+            ('tovarne', f'{base}/hra/tovarne/dielna.js'),
+            ('pristav', f'{base}/hra/pristav/hra.mjs'),
+            ('preteky', f'{base}/preteky/index.html'),
+            ('futbal', f'{base}/futbal/index.html'),
+        ]:
+            ok_mg = fp.evaluate("""async (u) => {
+              try { const r = await fetch(u); return r.ok ? 'cached' : 'http-' + r.status; }
+              catch { return 'not-cached'; }
+            }""", mg_url)
+            mg_scope[mg_name] = ok_mg
+        fp_errs_after_probe = len(fp_errs)
+
+        fresh_ctx.set_offline(False)
+
+        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v16 -> mestecko-pwa-v17) on activate
+        up_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
+        up = up_ctx.new_page()
+        up.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+        up.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
+        up.evaluate("""async () => {
+          const old = await caches.open('mestecko-pwa-v16');
+          await old.put('/__legacy-sentinel__', new Response('old'));
+        }""")
+        up.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
+        up.wait_for_function("navigator.serviceWorker?.controller != null || document.readyState === 'complete'", timeout=20000)
+        upgrade_check = up.evaluate("""async () => {
+          await navigator.serviceWorker.ready;
+          const names = await caches.keys();
+          return { names, hasOld: names.includes('mestecko-pwa-v16'), current: names.includes('mestecko-pwa-v17') };
+        }""")
+        up_ctx.close()
+        assert upgrade_check['current'] and not upgrade_check['hasOld'], upgrade_check
+
+        offline_noise = [e for e in fp_errs[fp_errs_before:fp_errs_before_probe] if 'ERR_INTERNET_DISCONNECTED' in e or 'Failed to fetch' in e]
+        offline_real = [e for e in fp_errs[fp_errs_before:fp_errs_before_probe] if e not in offline_noise]
+        non_probe_errs = fp_errs[:fp_errs_before] + offline_real + fp_errs[fp_errs_after_probe:]
+        assert not non_probe_errs, non_probe_errs
+        fresh_ctx.close()
+        print(f'  [{name}] Krok 3 PASS: 1st-visit OFFLINE reload (HTTP cache cleared, NO online reload!), cacheCount={pre_offline["cacheCount"]}, 0 failed local reqs, v16->v17 cleanup OK, minigames={mg_scope}, offlineNoise={len(offline_noise)}', flush=True)
     else:
-        print(f'  [{name}] Krok 3 PASS: PWA v3 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
+        print(f'  [{name}] Krok 3 PASS: PWA v17 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
 
     # 3b. Install button ONLY in Nápoveda (#napoveda) & Pre rodičov (#rodic-dialog) — nowhere on HUD/map
     outside_install = p.evaluate("""() => {

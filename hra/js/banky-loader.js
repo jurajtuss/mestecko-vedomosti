@@ -9,16 +9,16 @@
 const MestoBanky = (() => {
   const MANIFEST = Object.freeze({
     vlna1_b: ["data/vlna1-b-v1-otazky.js?v=vlna1-m4-20261221"],
-    logika: ["data/logika-v1-otazky.js?v=sk-20261211", "data/logika-a-v1-otazky.js?v=vlna1-go-20261221"],
-    rodny_sk: ["data/rodny-sk-v1-otazky.js?v=sk-korektura2-20261211", "data/rodny-sk-v1.js?v=mesto-a364b86d5e43"],
+    logika: ["data/logika-v1-otazky.js?v=astra-20261228-1", "data/logika-a-v1-otazky.js?v=vlna1-go-20261221"],
+    rodny_sk: ["data/rodny-sk-v1-otazky.js?v=astra-20261228-1", "data/rodny-sk-v1.js?v=mesto-a364b86d5e43"],
     rodny_en: ["data/rodny-en-v1-otazky.js?v=mesto-d9cc3c96c248", "data/rodny-en-v1.js?v=mesto-9fa3b7eeb865"],
     rodny_de: ["data/rodny-de-v1-otazky.js?v=mesto-3f795e95dc33", "data/rodny-de-v1.js?v=vlna1-m4-20261221"],
     rodny_ru: ["data/rodny-ru-v1-otazky.js?v=mesto-bd7ec509cb90", "data/rodny-ru-v1.js?v=vlna1-m4-20261221"],
-    "rodny_zh-Hans": ["data/rodny-zh-v1-otazky.js?v=mesto-80aaa3e62cff", "data/rodny-zh-v1.js?v=vlna1-m4-20261221"],
+    "rodny_zh-Hans": ["data/rodny-zh-v1-otazky.js?v=astra-20261228-1", "data/rodny-zh-v1.js?v=vlna1-m4-20261221"],
     rodny_ja: ["data/rodny-ja-v1-otazky.js?v=mesto-fb84e9fce933", "data/rodny-ja-v1.js?v=vlna1-m4-20261221"],
     rodny_hi: ["data/rodny-hi-v1-otazky.js?v=mesto-3ba60976d904", "data/rodny-hi-v1.js?v=vlna1-m4-20261221"],
     prirodoveda: [
-      "data/prirodoveda-v1-otazky.js?v=sk-20261211",
+      "data/prirodoveda-v1-otazky.js?v=astra-20261228-1",
       "data/prirodoveda-a-v1-otazky.js?v=vlna1-m3-20261221",
       "data/prirodoveda-v1.js?v=vlna1-m3-20261221",
     ],
@@ -33,9 +33,9 @@ const MestoBanky = (() => {
     fyzika_9: ["data/fyzika-priprava-g9-v1-otazky.js?v=sk-korektura2-20261211"],
     chemia_5: ["data/chemia-priprava-v1-otazky.js?v=sk-20261211"],
     chemia_6: ["data/chemia-priprava-g6-v1-otazky.js?v=sk-20261211"],
-    chemia_7: ["data/chemia-priprava-g7-v1-otazky.js?v=sk-korektura2-20261211"],
+    chemia_7: ["data/chemia-priprava-g7-v1-otazky.js?v=astra-20261228-1"],
     chemia_8: ["data/chemia-priprava-g8-v1-otazky.js?v=mesto-cebf5b828987"],
-    chemia_9: ["data/chemia-priprava-g9-v1-otazky.js?v=sk-korektura2-20261211"],
+    chemia_9: ["data/chemia-priprava-g9-v1-otazky.js?v=astra-20261228-1"],
     dom: ["data/dom.js?v=sk-20261211"],
   });
 

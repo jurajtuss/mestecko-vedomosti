@@ -215,7 +215,35 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(f.odznak)msg.append(node("p",tr("Majster témy!","Topic master!")));
         const bezMotivacie=f.zmenaMinci-(f.motivacia||0);
         if(f.kind==="regular" && bezMotivacie)msg.append(node("p",(bezMotivacie>0?"+":"")+money(bezMotivacie)));
-        if(f.vec || f.zvieratko)msg.append(node("p",tr("★ Výborne! Niečo nové pribudlo v tvojom dome.","★ Well done! Something new has appeared in your house.")));
+        if(f.vec || f.zvieratko){
+          const hInfo=HouseRules.rewardInfo?.(f.vec || f.zvieratko, Boolean(f.zvieratko), HouseRules.home(state.priebeh).level);
+          const openRoomLabels={
+            sk:"Otvoriť izbu", en:"Open room", de:"Raum öffnen",
+            ru:"Открыть комнату", "zh-Hans":"打开房间", ja:"部屋を開く", hi:"कमरा खोलो"
+          };
+          const gotLabels={
+            sk:"★ Výborne! Do izby pribudlo:", en:"★ Well done! Added to your room:",
+            de:"★ Super! Neu in deinem Zimmer:", ru:"★ Отлично! В комнате появилось:",
+            "zh-Hans":"★ 太棒了！房间新增了：", ja:"★ やったね！お部屋にふえたよ：", hi:"★ शाबाश! कमरे में जुड़ा:"
+          };
+          if(hInfo){
+            const itemName=hernyText(conf,hInfo.sk,hInfo.en);
+            const roomName=hernyText(conf,hInfo.roomSk,hInfo.roomEn);
+            msg.append(node("p",(gotLabels[code]||gotLabels.en)+" "+itemName+" ("+roomName+")","vysledok-odmena-meno"));
+            const openBtn=action((openRoomLabels[code]||openRoomLabels.en)+": "+roomName,()=>{
+              clearTimeout(timer);
+              panel.hide();
+              document.dispatchEvent(new CustomEvent("mesto:otvor-izbu",{
+                detail:{roomId:hInfo.roomId,itemId:f.vec||null,petId:f.zvieratko||null}
+              }));
+            });
+            openBtn.classList.add("otvorit-izbu-btn");
+            openBtn.dataset.otvoritIzbu=hInfo.roomId;
+            msg.append(openBtn);
+          }else{
+            msg.append(node("p",tr("★ Výborne! Niečo nové pribudlo v tvojom dome.","★ Well done! Something new has appeared in your house.")));
+          }
+        }
         if(f.kind==="bonus" && f.zmenaMinci===10)msg.append(node("p",tr("★ Výborne! Získavaš 10 mincí.","★ Well done! You earn 10 coins.")));
         if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
         task.append(msg);
@@ -908,7 +936,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     panel.show("school",()=>{
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
-      if(fromRace)location.replace("../preteky/index.html?v=vlna4-b2");
+      if(fromRace)location.replace("../preteky/index.html?v=astra-20261228-1");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor){
@@ -1088,7 +1116,46 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(choices.childElementCount)buildPanel.append(choices);
       if(nextLock){
         const t=odomknutieText[code]||odomknutieText.sk;
-        buildPanel.append(node("p","🔒 "+t.next+": "+nazovStavby(nextLock.id,conf)+" · "+lockHint(nextLock,conf),"ciel-dalsia"));
+        const left=Math.max(0,nextLock.celkomDomy-nextLock.hotovoDomy);
+        const remText={
+          sk:left===1?"ešte 1 dom":left<=4?`ešte ${left} domy`:`ešte ${left} domov`,
+          en:left===1?"1 house left":`${left} houses left`,
+          de:left===1?"noch 1 Haus":`noch ${left} Häuser`,
+          ru:left===1?"остался 1 дом":`осталось домов: ${left}`,
+          "zh-Hans":`还差 ${left} 座房屋`,
+          ja:`あと家 ${left} つ`,
+          hi:`${left} घर बाकी`,
+        };
+        const parts=[];
+        if(left>0)parts.push((remText[code]||remText.en)+" ("+nextLock.hotovoDomy+"/"+nextLock.celkomDomy+")");
+        if(nextLock.gar && !nextLock.maGar)parts.push(t.startGar);
+        buildPanel.append(node("p","🔒 "+t.next+": "+nazovStavby(nextLock.id,conf)+(parts.length?" · "+parts.join(" · "):""),"ciel-dalsia"));
+      }else if(goals.length){
+        const t=odomknutieText[code]||odomknutieText.sk;
+        let tip=null;
+        if(typeof HouseRules!=="undefined" && HouseRules.eligible(state.priebeh)){
+          const lv=HouseRules.home(state.priebeh).level;
+          tip=nazovStavby("06",conf)+" · L"+lv+" → L"+(lv+1);
+        }else{
+          const readyUp=Object.keys({...OBVODY,...NAZVY_PREVADZOK}).find(id=>MestoStavba.upgrade(city,id)?.ready);
+          if(readyUp){
+            const up=MestoStavba.upgrade(city,readyUp);
+            const upName=OBVODY[readyUp]?name(OBVODY[readyUp]):name(NAZVY_PREVADZOK[readyUp]);
+            tip=upName+" · L"+up.level+" → L"+(up.level+1);
+          }else{
+            const openPlot=PARCELY.find(land=>MestoStavba.unlocked(city,land) && !city.land.some(l=>l.id===land.id));
+            if(openPlot)tip=name(openPlot.meno);
+            else{
+              const closest=[...goals].sort((a,b)=>(a.prah-a.postup)-(b.prah-b.postup))[0];
+              if(closest){
+                const rem=Math.max(1,closest.prah-closest.postup);
+                const gName=closest.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(closest.id,conf);
+                tip=gName+" · "+closest.postup+"/"+closest.prah+(rem===1?" ✓":"");
+              }
+            }
+          }
+        }
+        if(tip)buildPanel.append(node("p","🎯 "+t.next+": "+tip,"ciel-dalsia"));
       }
       strip.append(buildPanel);
     }

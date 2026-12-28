@@ -636,43 +636,144 @@ const MestoProfily = (() => {
         };
         if (!platnyHernyStav(activeState, 7)) return { ok: false, reason: "invalid" };
 
-        if (oldIdx?.profily) {
-          for (const old of oldIdx.profily) {
-            if (!seen.has(old.id)) {
-              try {
-                ulozisko.removeItem(PREFIX_PROFILU + old.id);
-                ulozisko.removeItem(PREFIX_PROFILU + old.id + "-ui");
-              } catch { /* ignore */ }
-            }
-          }
-        }
-
-        for (const entry of validEntries) {
-          const toStore = entry.id === targetId ? activeState : entry.stav;
-          if (!zapisOverene(ulozisko, PREFIX_PROFILU + entry.id, JSON.stringify(toStore))) {
-            return { ok: false, reason: "storage" };
-          }
-          try {
-            if (entry.ui && Object.keys(entry.ui).length) {
-              ulozisko.setItem(PREFIX_PROFILU + entry.id + "-ui", JSON.stringify(entry.ui));
-            } else {
-              ulozisko.removeItem(PREFIX_PROFILU + entry.id + "-ui");
-            }
-          } catch { /* ignore */ }
-        }
-
-        if (!zapisOverene(ulozisko, KLUC_ULOZENIA_HRY, JSON.stringify(activeState))) {
-          return { ok: false, reason: "storage" };
-        }
-        obnovExtraPre(ulozisko, targetId);
         const newIndex = {
           verzia: 1,
           aktivnyId: targetId,
           profily: validEntries.map((x) => x.meta),
         };
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(newIndex))) {
+        // Pre-serialize all target payloads in memory before touching localStorage.
+        const prepared = validEntries.map((entry) => {
+          const toStore = entry.id === targetId ? activeState : entry.stav;
+          const uiBag = entry.ui && Object.keys(entry.ui).length ? entry.ui : null;
+          return {
+            id: entry.id,
+            pk: PREFIX_PROFILU + entry.id,
+            uk: PREFIX_PROFILU + entry.id + "-ui",
+            stavJson: JSON.stringify(toStore),
+            uiBag,
+            uiJson: uiBag ? JSON.stringify(uiBag) : null,
+          };
+        });
+        const activeJson = JSON.stringify(activeState);
+        const indexJson = JSON.stringify(newIndex);
+        const activeUi = activeEntry.ui && Object.keys(activeEntry.ui).length ? activeEntry.ui : null;
+
+        // Snapshot every key we might touch so any failure rolls back byte-for-byte.
+        const readRaw = (k) => {
+          try {
+            const v = ulozisko.getItem(k);
+            return typeof v === "string" ? v : null;
+          } catch {
+            return null;
+          }
+        };
+        const safeSetRaw = (k, v) => {
+          try {
+            if (readRaw(k) === v) return;
+            if (v !== null) ulozisko.setItem(k, v);
+            else ulozisko.removeItem(k);
+          } catch { /* best-effort rollback */ }
+        };
+        const safeRemove = (k) => {
+          try { ulozisko.removeItem(k); } catch { /* ignore */ }
+        };
+        const writeVerified = (k, v) => {
+          ulozisko.setItem(k, v);
+          if (ulozisko.getItem(k) !== v) throw new Error("storage-verify-failed");
+        };
+
+        const oldIndexRaw = readRaw(KLUC_INDEXU);
+        const oldActiveRaw = readRaw(KLUC_ULOZENIA_HRY);
+        const oldExtra = EXTRA_KLUCE.map((k) => [k, readRaw(k)]);
+        const oldProfileKeys = new Map();
+        const snapshotIds = new Set();
+        if (oldIdx?.profily) {
+          for (const old of oldIdx.profily) snapshotIds.add(old.id);
+        }
+        for (const item of prepared) snapshotIds.add(item.id);
+        for (const id of snapshotIds) {
+          const pk = PREFIX_PROFILU + id;
+          const uk = pk + "-ui";
+          oldProfileKeys.set(pk, readRaw(pk));
+          oldProfileKeys.set(uk, readRaw(uk));
+        }
+
+        const txPrefix = "mestecko-vedomosti-import-tmp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-";
+        const createdKeys = [];
+        const tempKeys = [];
+
+        const rollback = () => {
+          // Remove newly created and staging keys first to free quota before restoring originals.
+          for (const k of tempKeys) safeRemove(k);
+          for (const k of createdKeys) safeRemove(k);
+          for (const [k, v] of oldProfileKeys.entries()) safeSetRaw(k, v);
+          for (const [k, v] of oldExtra) safeSetRaw(k, v);
+          safeSetRaw(KLUC_ULOZENIA_HRY, oldActiveRaw);
+          safeSetRaw(KLUC_INDEXU, oldIndexRaw);
+        };
+
+        try {
+          // Phase 1: Prepare and verify all new payloads WITHOUT modifying or deleting any existing key.
+          for (const item of prepared) {
+            if (oldProfileKeys.get(item.pk) === null) {
+              createdKeys.push(item.pk);
+              writeVerified(item.pk, item.stavJson);
+            } else {
+              const tk = txPrefix + item.id;
+              tempKeys.push(tk);
+              writeVerified(tk, item.stavJson);
+            }
+            if (item.uiJson !== null) {
+              if (oldProfileKeys.get(item.uk) === null) {
+                createdKeys.push(item.uk);
+                writeVerified(item.uk, item.uiJson);
+              } else {
+                const tuk = txPrefix + item.id + "-ui";
+                tempKeys.push(tuk);
+                writeVerified(tuk, item.uiJson);
+              }
+            }
+          }
+
+          // Phase 2: Commit colliding targets, active save, active UI keys, and index LAST.
+          for (const item of prepared) {
+            if (oldProfileKeys.get(item.pk) !== null) {
+              writeVerified(item.pk, item.stavJson);
+            }
+            if (item.uiJson !== null && oldProfileKeys.get(item.uk) !== null) {
+              writeVerified(item.uk, item.uiJson);
+            }
+          }
+          writeVerified(KLUC_ULOZENIA_HRY, activeJson);
+          for (const k of EXTRA_KLUCE) {
+            if (activeUi && typeof activeUi[k] === "string") {
+              writeVerified(k, activeUi[k]);
+            } else if (oldExtra.some(([ok, ov]) => ok === k && ov !== null)) {
+              ulozisko.removeItem(k);
+            }
+          }
+          writeVerified(KLUC_INDEXU, indexJson);
+        } catch {
+          rollback();
           return { ok: false, reason: "storage" };
         }
+
+        // Phase 3: Only after KLUC_INDEXU is committed and verified, delete staging and obsolete keys.
+        for (const k of tempKeys) safeRemove(k);
+        if (oldIdx?.profily) {
+          for (const old of oldIdx.profily) {
+            if (!seen.has(old.id)) {
+              safeRemove(PREFIX_PROFILU + old.id);
+              safeRemove(PREFIX_PROFILU + old.id + "-ui");
+            }
+          }
+        }
+        for (const item of prepared) {
+          if (item.uiJson === null && oldProfileKeys.get(item.uk) !== null) {
+            safeRemove(item.uk);
+          }
+        }
+
         oznacitRelaciu(targetId);
         return { ok: true, count: newIndex.profily.length, activeId: targetId };
       });

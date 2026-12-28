@@ -73,8 +73,29 @@ const MestoHlas = (() => {
   function cleanText(raw, langCode) {
     let text = String(raw || "").replace(/_{2,}/g, ", ").replace(/\s+/g, " ").trim();
     const ops = OPS[langCode];
-    if (ops && (text.length <= 48 || /[0-9]\s*[×÷−]\s*[0-9]/.test(text))) {
-      text = text.replace(/\s*×\s*/g, ops[0]).replace(/\s*÷\s*/g, ops[1]).replace(/\s*−\s*/g, ops[2]);
+    if (ops) {
+      if (text.length <= 48 || /[0-9]\s*[×÷−]\s*[0-9]/.test(text)) {
+        text = text.replace(/\s*×\s*/g, ops[0]).replace(/\s*÷\s*/g, ops[1]).replace(/\s*−\s*/g, ops[2]);
+      }
+      let prev;
+      // Convert · as multiplication between numeric/parenthesized operands (never inside L2 · 0/44 or J/(kg·°C)).
+      do {
+        prev = text;
+        text = text.replace(/(^|[\s(=+\-×÷−])([0-9]+(?:[,.][0-9]+)?|\)|\?)\s*·\s*([0-9]+(?:[,.][0-9]+)?|\(|\?)(?=$|[\s)=+\-×÷−.,!?])/g, (_, pre, a, b) => pre + a + ops[0] + b);
+      } while (text !== prev);
+      // Convert spaced : as division between numeric/parenthesized operands (never 08:15 or A: ...).
+      do {
+        prev = text;
+        text = text.replace(/(^|[\s(=+\-×÷−])([0-9]+(?:[,.][0-9]+)?|\)|\?)\s+:\s+([0-9]+(?:[,.][0-9]+)?|\(|\?)(?=$|[\s)=+\-×÷−.,!?])/g, (_, pre, a, b) => pre + a + ops[1] + b);
+      } while (text !== prev);
+      // In equations (containing =), also speak algebraic · and spaced : (e.g., s = v · t, I = U : R).
+      if (text.includes("=")) {
+        do {
+          prev = text;
+          text = text.replace(/(^|[\s(=])([A-Za-zρ]|\d+)\s+·\s+([A-Za-z]|\d+)(?=$|[\s)=.,!?])/g, (_, pre, a, b) => pre + a + ops[0] + b);
+          text = text.replace(/(^|[\s(=])([A-Za-zρ]|\d+)\s+:\s+([A-Za-z]|\d+)(?=$|[\s)=.,!?])/g, (_, pre, a, b) => pre + a + ops[1] + b);
+        } while (text !== prev);
+      }
     }
     return text.replace(/\s+/g, " ").trim();
   }
@@ -222,7 +243,7 @@ const MestoHlas = (() => {
     const group = document.createElement("div");
     group.className = "tts-skupina";
     group.append(...btns);
-    row.append(promptEl, group);
+    row.append(group, promptEl);
     return row;
   }
 
@@ -233,7 +254,7 @@ const MestoHlas = (() => {
     const row = document.createElement("div");
     row.className = "vysvetlenie-hlava";
     const btn = makeBtn(whyLabel, "🔊", "tts-why", (b) => speak(text, langCode || ui, b, ui));
-    row.append(el, btn);
+    row.append(btn, el);
     return row;
   }
 

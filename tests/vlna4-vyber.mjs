@@ -17,6 +17,9 @@ const profile=cfg=>{
  const s=C();Object.assign(s.nastavenia,cfg);
  s.priebeh={postaveneDomy:['06'],ucivo:{}};
  M.migrate(s);
+ s.priebeh.vystavba=run('MestoStavba').city(s.priebeh);
+ s.priebeh.vystavba.steps.domy=6;
+ s.priebeh.vystavba.steps.auto=1;
  for(const id of M.subjects(cfg)){
   const rec=M.record(s.priebeh,id);rec.uroven=cfg.subjectPractice[id];
   if(id==='matematika')s.priebeh.matematika=rec;else s.priebeh.ucivo[id]=rec;

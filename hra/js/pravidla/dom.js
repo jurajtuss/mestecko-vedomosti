@@ -4,7 +4,9 @@ const HouseRules = (() => {
   const items = new Set(katalogVeciL1.map(item => item.id));
   const getArt = () => typeof K16_ART === "undefined" ? null : K16_ART;
   function home(progress) {
-    return {level: progress.urovenDomu || progress.mesto?.urovneObjektov?.["06"] || 1, pets: [], activated: false, firstPet: false, bought: {}, paint: {}, ...progress.dom06};
+    const base = {pets: [], activated: false, firstPet: false, bought: {}, paint: {}, ...progress.dom06};
+    const lvl = Number(base.level) || Number(progress.urovenDomu) || Number(progress.mesto?.urovneObjektov?.["06"]) || 1;
+    return {...base, level: Math.max(1, Math.min(5, Math.floor(lvl)))};
   }
   function collection(progress) {
     return [...new Set(progress.veci || [])].filter(id => items.has(id));
@@ -137,5 +139,77 @@ const HouseRules = (() => {
     }
     return summary;
   }
-  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,counts,daysInPeriod,week};
+  const ROOM_META = Object.freeze({
+    obyvacka: ["Obývačka", "Living room"],
+    detska: ["Detská izba", "Children’s room"],
+    spalna: ["Spálňa", "Bedroom"],
+    predsien: ["Predsieň", "Hall"],
+    kuchyna: ["Kuchyňa", "Kitchen"],
+    zahrada: ["Záhradka", "Garden"],
+    balkon: ["Balkón", "Balcony"],
+  });
+  const REWARD_META = Object.freeze({
+    "obyvacka-04": ["obyvacka", "Knižnica s knihami", "Bookshelf"],
+    "obyvacka-05": ["obyvacka", "Glóbus", "Globe"],
+    "obyvacka-06": ["obyvacka", "Izbová rastlina", "Houseplant"],
+    sachy: ["obyvacka", "Šachy", "Chess set"],
+    "obyvacka-07": ["obyvacka", "Nástenné hodiny", "Wall clock"],
+    "obyvacka-08": ["obyvacka", "Pianíno", "Upright piano"],
+    "obyvacka-09": ["obyvacka", "Koberec s mapou", "Map rug"],
+    televizor: ["obyvacka", "Televízor", "Television"],
+    "hracia-konzola": ["obyvacka", "Hracia konzola", "Games console"],
+    "detska-01": ["detska", "Stolná lampa", "Desk lamp"],
+    "detska-02": ["detska", "Mikroskop", "Microscope"],
+    "detska-03": ["detska", "Ďalekohľad na statíve", "Telescope"],
+    "detska-04": ["detska", "Model slnečnej sústavy", "Solar system model"],
+    "detska-05": ["detska", "Kriedová tabuľa", "Chalkboard"],
+    "detska-06": ["detska", "Náučný plagát", "Learning poster"],
+    "detska-07": ["detska", "Stavebnica z kociek", "Building blocks"],
+    "spalna-01": ["spalna", "Budík", "Alarm clock"],
+    "spalna-02": ["spalna", "Knihy na dobrú noc", "Bedtime books"],
+    "spalna-03": ["spalna", "Hviezdna obloha", "Starry sky"],
+    "spalna-04": ["spalna", "Rodokmeň", "Family tree"],
+    "spalna-05": ["spalna", "Zrkadlo", "Mirror"],
+    "spalna-06": ["spalna", "Izbový teplomer", "Room thermometer"],
+    "spalna-07": ["spalna", "Levanduľa", "Lavender"],
+    "predsien-01": ["predsien", "Kalendár ročných období", "Seasonal calendar"],
+    "predsien-02": ["predsien", "Nástenka s rozvrhom", "Timetable"],
+    "predsien-03": ["predsien", "Barometer", "Barometer"],
+    "predsien-04": ["predsien", "Zbierka kameňov", "Rock collection"],
+    "predsien-05": ["predsien", "Batoh s mapou", "Backpack with a map"],
+    "predsien-06": ["predsien", "Prilba a kolobežka", "Helmet and scooter"],
+    "predsien-07": ["predsien", "Lekárnička", "First aid kit"],
+    "kuchyna-01": ["kuchyna", "Kuchynská váha", "Kitchen scales"],
+    "kuchyna-02": ["kuchyna", "Kniha receptov", "Cookbook"],
+    "kuchyna-03": ["kuchyna", "Odmerky", "Measuring cups"],
+    "kuchyna-04": ["kuchyna", "Bylinky", "Herbs"],
+    "kuchyna-05": ["kuchyna", "Magnetky", "Fridge magnets"],
+    "kuchyna-06": ["kuchyna", "Misa s ovocím", "Fruit bowl"],
+    "kuchyna-07": ["kuchyna", "Klíčiace semienka", "Sprouting seeds"],
+    "zahrada-01": ["zahrada", "Záhon so zeleninou", "Vegetable bed", "balkon", "Debnička s kvetmi", "Flower box"],
+    "zahrada-02": ["zahrada", "Jabloň", "Apple tree", "balkon", "Meteostanica", "Weather station"],
+    "zahrada-03": ["zahrada", "Vtáčia búdka", "Birdhouse", "balkon", "Paradajky v kvetináči", "Potted tomatoes"],
+    "zahrada-04": ["zahrada", "Hmyzí hotel", "Insect hotel", "balkon", "Jahody v kvetináči", "Strawberries"],
+    "zahrada-05": ["zahrada", "Zrážkomer", "Rain gauge", "balkon", "Kŕmidlo pre vtáky", "Bird feeder"],
+    "zahrada-06": ["zahrada", "Slnečné hodiny", "Sundial", "balkon", "Atlas vtákov", "Bird atlas"],
+    "zahrada-07": ["zahrada", "Jazierko so žabkou", "Frog pond", "balkon", "Solárna lampička", "Solar light"],
+  });
+  const PET_META = Object.freeze({
+    rybicky: ["obyvacka", "Rybičky v akváriu", "Aquarium fish"],
+    skrecok: ["detska", "Škrečok", "Hamster"],
+    macka: ["spalna", "Mačička", "Cat"],
+    psik: ["zahrada", "Psík", "Dog", "predsien", "Psík", "Dog"],
+    papagaj: ["kuchyna", "Papagáj", "Parrot"],
+  });
+  function rewardInfo(id, isPet, level = 1) {
+    const row = isPet ? PET_META[id] : REWARD_META[id];
+    if (!row) return null;
+    const upper = level >= 3 && row.length === 6;
+    const roomId = upper ? row[3] : row[0];
+    const sk = upper ? row[4] : row[1];
+    const en = upper ? row[5] : row[2];
+    const room = ROOM_META[roomId] || ["", ""];
+    return { id, isPet: Boolean(isPet), roomId, sk, en, roomSk: room[0], roomEn: room[1] };
+  }
+  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,counts,daysInPeriod,week,rewardInfo};
 })();

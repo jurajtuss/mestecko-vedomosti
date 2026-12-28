@@ -11,8 +11,10 @@ function profile(lang,g){
  return s;
 }
 const tasks=p=>{const t=p.vystavba.tasks;return [t.math,t.chemistry,t.factory]};
+{const locked=profile('sk',7);assert.equal(M.route(locked,'draha'),null);assert.equal(M.open(locked,'draha'),false);assert.equal(M.route(locked,'tovarne'),null);}
 for(const [subject,branch,want] of [['chemia','domy',[0,1,0]],['matematika','draha',[1,0,0]],['slovencina','tovarne',[0,0,1]]]){
  const s=profile('sk',7),p=s.priebeh,c=s.nastavenia;
+ p.vystavba.steps.domy=6;p.vystavba.steps.auto=1;
  const task=M.pool(c,subject,1,1).find(t=>{
   const q=M.question(s,{subject,zadanie:t,shuffle:0});return !q.kind&&q.required===1;
  });
