@@ -894,6 +894,8 @@
     } catch { /* ignore */ }
     addUrl("../assets2k/V0_start_leto.webp");
     addUrl("../assets2k/parcels/06_Site.webp");
+    addUrl("../assets2k/ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1");
+    addUrl("../assets2k/ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1");
     try {
       if (typeof MestoCas !== "undefined" && typeof MestoCas.here === "function") {
         const sea = MestoCas.here()?.season;

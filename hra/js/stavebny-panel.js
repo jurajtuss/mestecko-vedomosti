@@ -30,6 +30,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   function tr(sk,en){return hernyText(read().nastavenia,sk,en);}
   function name(pair){return tr(...pair);}
   function money(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
+  const tvojaOdpovedText={
+    sk:["Tvoja odpoveď","Tvoje odpovede"],
+    en:["Your answer","Your answers"],
+    de:["Deine Antwort","Deine Antworten"],
+    ru:["Твой ответ","Твои ответы"],
+    "zh-Hans":["你的回答","你的回答"],
+    ja:["あなたの答え","あなたの答え"],
+    hi:["तुम्हारा उत्तर","तुम्हारे उत्तर"],
+  };
   async function commit(change,durable=false){
     if(saving)return;saving=true;
     try{return await write(change,durable);}finally{saving=false;render();}
@@ -125,6 +134,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const ask=(feedback=null)=>current(st=>MestoMix.open(st,branch,feedback));
       const questionId=raw?.questionId;
       const f=MestoPrekladUloh.feedback(raw,questionId,code,conf.rocnik);
+      const limitInfo=oznamLimitu(state.priebeh,rules,code,f||{});
+      const showKind=pending?.kind || f?.kind;
+      if(showKind==="regular" && limitInfo.banner && !(f?.limitKrokovNovy || f?.limitMinciNovy)){
+        const limitBanner=node("p",limitInfo.banner,"denny-limit-pas");
+        limitBanner.setAttribute("role","status");
+        body.append(limitBanner);
+      }
       const task=node("div",undefined,"ucebna-uloha");
       task.dataset.attempt=[id,pending?.id,f?.id,offer?.id].join("/");
       task.dataset.subject=id;
@@ -191,15 +207,24 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         msg.className=f.spravna?"stav-dobre":f.ciastocna?"stav-ciastocna":"stav-chyba";
         if(f.ciastocna)msg.append(node("strong",tr("Jedna správna odpoveď z dvoch · polovica odmeny","One of two correct · half reward")));
         const answerTitle=node("h3",f.spravna?tr("Správne!","Correct!"):f.typ==="chyba"?tr("Slovo s chybou","Word with the mistake"):(f.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer")));
+        const valueLang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)?(raw.lang || lang):code);
         if(!f.spravna){
           const lines=f.typ==="chyba"?MestoOdpovede.solution({kind:f.typ,answers:[f.answer]},f.lang||code).split("\n"):null;
           if(lines)answerTitle.textContent=lines[0].split(" · ")[0];
           const value=node("span",f.answer);
-          value.lang=MestoUcivo.isExactLocalizedId(questionId)?f.lang:(["slovencina","anglictina"].includes(id)?(raw.lang || lang):code);
+          value.lang=valueLang;
           answerTitle.append(" · ",value);
           if(lines?.[1])answerTitle.append(node("br"),node("span",lines[1]));
         }
         msg.append(answerTitle);
+        if(!f.spravna && f.odpoved){
+          const myLabels=tvojaOdpovedText[code] || tvojaOdpovedText.en;
+          const myWrap=node("p",undefined,"vysledok-moja");
+          const myVal=node("span",f.odpoved);
+          myVal.lang=valueLang;
+          myWrap.append(myLabels[f.required===2?1:0]+" · ",myVal);
+          msg.append(myWrap);
+        }
         if(!f.spravna) {
           if(f.why)hint="oprava";
           const explanation=node("p",f.why);
@@ -215,6 +240,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(f.odznak)msg.append(node("p",tr("Majster témy!","Topic master!")));
         const bezMotivacie=f.zmenaMinci-(f.motivacia||0);
         if(f.kind==="regular" && bezMotivacie)msg.append(node("p",(bezMotivacie>0?"+":"")+money(bezMotivacie)));
+        if(f.limitKrokovNovy || f.limitMinciNovy){
+          const alertEl=node("p",limitInfo.reached,"vysledok-limit");
+          alertEl.setAttribute("role","alert");
+          msg.append(alertEl);
+        }else if(f.kind==="regular" && f.spravna && (f.limitKrokov || f.limitMinci) && limitInfo.brief){
+          msg.append(node("p",limitInfo.brief,"vysledok-limit-strucny"));
+        }
         if(f.vec || f.zvieratko){
           const hInfo=HouseRules.rewardInfo?.(f.vec || f.zvieratko, Boolean(f.zvieratko), HouseRules.home(state.priebeh).level);
           const openRoomLabels={
@@ -248,7 +280,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
         task.append(msg);
         const canContinue=!!MestoMix.route(state,branch);
-        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky;
+        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky && !f.limitKrokovNovy && !f.limitMinciNovy;
         const odmenaInfo=typeof MestoOdmena!=="undefined"?MestoOdmena.peek({
           token:f.id,
           correct:Boolean(f.spravna),
@@ -301,6 +333,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const stepCur=first?state.priebeh.prvyDom:city.partial[branch]||0;
       step.textContent=stepCur+"/"+rules.prahKroku;
       step.style.setProperty("--p",String(Math.max(0,Math.min(100,Math.round((stepCur/Math.max(1,rules.prahKroku))*100))))+"%");
+      step.parentElement.classList.toggle("limit-plny",!first && limitInfo.stepLimit);
+      step.parentElement.dataset.limit=!first && limitInfo.stepLimit?"1":"";
       const bonusEl=document.getElementById("bonus-postup");
       const bonusCur=MestoMix.counter(state);
       bonusEl.textContent=bonusCur+"/10";
@@ -559,11 +593,14 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           (q.required===2?tr("Správne odpovede","Correct answers"):tr("Správna odpoveď","Correct answer"))+" · ";
         const result=node("p",prefix+MestoOdpovede.solution({...q,answers:q.answers.map(display)},code));
         result.style.whiteSpace="pre-line";result.setAttribute("role","status");
+        const chosenText=credit<1?[].concat(value).map(display).filter(Boolean).join(" · "):"";
+        const myLabels=tvojaOdpovedText[code] || tvojaOdpovedText.en;
+        const myNode=chosenText?node("p",myLabels[q.required===2?1:0]+" · "+chosenText,"vysledok-moja"):null;
         const whyText=display(q.why);
         const whyEl=node("p",whyText);
         const whyNode=whyText && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(whyEl,whyText,q.sourceLang||code,code):whyEl;
         const more=action(tr("Ďalšia otázka","Next question"),next);
-        answers.replaceChildren(result,whyNode,more);
+        answers.replaceChildren(...(myNode?[result,myNode,whyNode,more]:[result,whyNode,more]));
         if(odmenaInfo && typeof MestoOdmena!=="undefined"){
           MestoOdmena.mount(answers,result,odmenaInfo,{
             ozdoby:read()?.priebeh?.ozdoby,
@@ -937,8 +974,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=astra-20261229-3",["../preteky/k5.js?v=astra-20261229-3"],kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=astra-20261229-3");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=astra-20261229-4",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=astra-20261229-4");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
@@ -1011,7 +1048,10 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     const nextLock=state.priebeh.prvyDom==null?MestoStavba.dalsieOdomknutie(city):null;
     const builtTotal=(MestoStavba.view(state.priebeh)?.postaveneObjekty || []).length;
     const showFirstTip=state.priebeh.prvyDom==null && builtTotal<=1 && !state.priebeh.mix?.order && goals.length>0;
-    const key=JSON.stringify([code,goals,games,nextLock,showFirstTip]);
+    const dayRules=pravidlaOdmenMatematiky();
+    const dayData=state.priebeh.denneOdmeny;
+    const stepLimitReached=Boolean(dayData && dayData.datum>=miestnyDatum() && dayData.kroky>=dayRules.stropKrokov);
+    const key=JSON.stringify([code,goals,games,nextLock,showFirstTip,stepLimitReached]);
     if(strip.dataset.key===key)return;
     strip.dataset.key=key;
     strip.lang=code;strip.replaceChildren();
@@ -1117,6 +1157,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         choices.append(button);
       }
       if(choices.childElementCount)buildPanel.append(choices);
+      if(stepLimitReached){
+        const limStrip=node("p",oznamLimitu(state.priebeh,dayRules,code).strip,"ciel-limit");
+        limStrip.setAttribute("role","status");
+        buildPanel.append(limStrip);
+      }
       if(nextLock){
         const t=odomknutieText[code]||odomknutieText.sk;
         const left=Math.max(0,nextLock.celkomDomy-nextLock.hotovoDomy);
@@ -1239,13 +1284,17 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const goal=feedback?.stavba?.id || route.ciel;
         const track=route.vetva==="draha"&&MestoDraha.quote(state);
         const expansion=route.vetva==="auto"&&garageExpansion();
+        const dayRules=pravidlaOdmenMatematiky(rec);
+        const dayData=state.priebeh.denneOdmeny;
+        const dayNow=dayData && dayData.datum>=miestnyDatum()?dayData:{mince:0,kroky:0};
         const schoolKey=JSON.stringify([
           kodRozhrania(conf),conf.rocnik,route.vetva,route.ciel||"",
           id,pending?.id||null,feedback?.id||null,offer?.id||null,
           track?[track.level,track.done,track.ready,track.affordable]:null,
           expansion?[expansion.level,expansion.done]:null,
           trackMessage,Boolean(saving),state.priebeh.prvyDom??null,
-          city.partial[route.vetva]||0,MestoMix.counter(state)
+          city.partial[route.vetva]||0,MestoMix.counter(state),
+          dayNow.kroky>=dayRules.stropKrokov,dayNow.mince>=dayRules.stropMinci
         ]);
         if(schoolKey===lastSchoolKey && host.childElementCount>0){
           if(route.vetva==="draha")refreshTrackPrice();

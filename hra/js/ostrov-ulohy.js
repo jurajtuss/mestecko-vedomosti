@@ -32,6 +32,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "Zavrieť",
       thanksCoins: "Ďakujem za pomoc! Získavaš +{n} mincí.",
       thanksCap: "Ďakujem za pomoc! Dnešný denný limit mincí je už naplnený.",
+      reachedCap: "Dosiahol si dnešný limit mincí — ďalšie mince pribudnú zajtra.",
       partialCoins: "Skoro presne! Za snahu získavaš +{n} mincí.",
       wrongThanks: "Nevadí, ďakujem za snahu! Nabudúce to vyjde.",
       doneToday: "Dnes si už pomohol. Zastav sa zas zajtra!",
@@ -54,6 +55,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "Close",
       thanksCoins: "Thanks for helping! You earned +{n} coins.",
       thanksCap: "Thanks for helping! Today's daily coin limit is already full.",
+      reachedCap: "You reached today's coin limit — more coins will come tomorrow.",
       partialCoins: "Almost there! You earned +{n} coins for trying.",
       wrongThanks: "No worries, thanks for trying! You'll get it next time.",
       doneToday: "You already helped today. Come back tomorrow!",
@@ -76,6 +78,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "Schließen",
       thanksCoins: "Danke für deine Hilfe! Du bekommst +{n} Münzen.",
       thanksCap: "Danke für deine Hilfe! Das heutige Münzlimit ist bereits erreicht.",
+      reachedCap: "Du hast das heutige Münzlimit erreicht — morgen gibt es wieder neue Münzen.",
       partialCoins: "Fast richtig! Für deinen Versuch bekommst du +{n} Münzen.",
       wrongThanks: "Kein Problem, danke für deinen Versuch! Beim nächsten Mal klappt es.",
       doneToday: "Du hast heute schon geholfen. Komm morgen wieder!",
@@ -98,6 +101,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "Закрыть",
       thanksCoins: "Спасибо за помощь! Ты получаешь +{n} монет.",
       thanksCap: "Спасибо за помощь! Дневной лимит монет на сегодня уже заполнен.",
+      reachedCap: "Ты достиг дневного лимита монет — новые монеты появятся завтра.",
       partialCoins: "Почти верно! За старание ты получаешь +{n} монет.",
       wrongThanks: "Ничего страшного, спасибо за попытку! В следующий раз получится.",
       doneToday: "Сегодня ты уже помог. Загляни снова завтра!",
@@ -120,6 +124,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "关闭",
       thanksCoins: "谢谢你的帮忙！获得 +{n} 金币。",
       thanksCap: "谢谢你的帮忙！今天的金币上限已满。",
+      reachedCap: "你已达到今天的金币上限——明天可以继续获得金币。",
       partialCoins: "差一点就对了！感谢尝试，获得 +{n} 金币。",
       wrongThanks: "没关系，谢谢你的尝试！下次一定行。",
       doneToday: "今天你已经帮过忙了，明天再来吧！",
@@ -142,6 +147,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "とじる",
       thanksCoins: "手伝ってくれてありがとう！+{n} コインもらいました。",
       thanksCap: "手伝ってくれてありがとう！今日のコイン上限はいっぱいです。",
+      reachedCap: "今日のコイン上限にたっしました — また明日コインがもらえるよ。",
       partialCoins: "おしい！がんばったお礼に +{n} コインもらいました。",
       wrongThanks: "だいじょうぶ、チャレンジありがとう！つぎはきっとできるよ。",
       doneToday: "今日はもう手伝ったよ。また明日来てね！",
@@ -164,6 +170,7 @@ const MestoUlohyObyvatelov = (() => {
       close: "बंद करें",
       thanksCoins: "मदद के लिए धन्यवाद! आपको +{n} सिक्के मिले।",
       thanksCap: "मदद के लिए धन्यवाद! आज के सिक्कों की सीमा पूरी हो चुकी है।",
+      reachedCap: "आप आज के सिक्कों की सीमा तक पहुँच गए — और सिक्के कल मिलेंगे।",
       partialCoins: "लगभग सही! कोशिश के लिए आपको +{n} सिक्के मिले।",
       wrongThanks: "कोई बात नहीं, कोशिश के लिए धन्यवाद! अगली बार ज़रूर सही होगा।",
       doneToday: "आज आप पहले ही मदद कर चुके हैं। कल फिर आइए!",
@@ -263,6 +270,7 @@ const MestoUlohyObyvatelov = (() => {
     const raw = credit === 1 ? FULL_REWARD : credit === 0.5 ? PARTIAL_REWARD : 0;
     const cap = Number.isFinite(rules?.stropMinci) ? rules.stropMinci : 800;
     const paid = Math.min(raw, Math.max(0, cap - (daily.mince || 0)));
+    const hitCap = (daily.mince || 0) < cap && (daily.mince || 0) + paid >= cap;
 
     const prev = priebeh.ulohyObyvatelov && priebeh.ulohyObyvatelov.datum === day
       ? { ...priebeh.ulohyObyvatelov }
@@ -275,7 +283,7 @@ const MestoUlohyObyvatelov = (() => {
       denneOdmeny: { ...daily, mince: (daily.mince || 0) + paid },
       ulohyObyvatelov: prev,
     };
-    return { priebeh: next, paid };
+    return { priebeh: next, paid, hitCap };
   }
 
   function el(tag, text, cls) {
@@ -435,25 +443,28 @@ const MestoUlohyObyvatelov = (() => {
 
         let paid = 0;
         let saved = false;
+        let hitCap = false;
         if (credit > 0) {
           let applied = false;
           const ok = await writeState(st => {
             const res = applyCompletion(st.priebeh, role, credit, currentDay());
             if (!res) return null;
             paid = res.paid;
+            hitCap = Boolean(res.hitCap);
             applied = true;
             return res.priebeh;
           });
           saved = Boolean(ok && applied);
-          if (!saved) paid = 0;
+          if (!saved) { paid = 0; hitCap = false; }
         } else {
           dismiss(role);
         }
 
+        const capTail = hitCap ? " " + t.reachedCap : "";
         const statusLine = credit === 1
-          ? (saved ? (paid > 0 ? t.thanksCoins.replace("{n}", paid) : t.thanksCap) : t.doneToday)
+          ? (saved ? (paid > 0 ? t.thanksCoins.replace("{n}", paid) + capTail : t.thanksCap) : t.doneToday)
           : credit === 0.5
-            ? (saved ? (paid > 0 ? t.partialCoins.replace("{n}", paid) : t.thanksCap) : t.doneToday)
+            ? (saved ? (paid > 0 ? t.partialCoins.replace("{n}", paid) + capTail : t.thanksCap) : t.doneToday)
             : t.wrongThanks;
 
         const prefix = credit === 1 ? "✓ " : q.kind === "chyba" ? "" : (credit === 0.5 ? "½ " : "") +

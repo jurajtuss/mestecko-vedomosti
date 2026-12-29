@@ -2,7 +2,7 @@
 
 const MestoGarazUpravy = (() => {
   const max=5, roadster="roadster";
-  const catalogueRevision='KOS-V1-e4614869fd13e7e20448ef7fad8be7fc4001c2b1cbef1113dab0d14b2b315622';
+  const catalogueRevision='KOS-V1-05f9396e3e35ad35db4f7f0122b3b130e0542afaafcb5f3fb6f4855a8e66c34e';
   const locales=['sk','en','de','ru','zh-Hans','ja','hi'];
   const supported=['choice-one','choice-many','tap-error'];
   const nonempty=x=>typeof x==='string'&&x.trim()===x&&x.length>0;

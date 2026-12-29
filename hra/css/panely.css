@@ -1138,3 +1138,69 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   }
   .odmena-castice{display:none !important;}
 }
+
+/* C1 · Tvoja odpoveď vedľa správnej + denné limity */
+.vysledok-moja{
+  margin:.18rem 0 .35rem;
+  padding:.22rem .45rem;
+  border-radius:.5rem;
+  background:#ffffff88;
+  border:1px solid #d5bc8f99;
+  color:#4f3526;
+  font-size:.88rem;
+  font-weight:600;
+  line-height:1.28;
+  overflow-wrap:anywhere;
+}
+.vysledok-limit{
+  margin:.45rem 0 .15rem;
+  padding:.5rem .65rem;
+  border-radius:.68rem;
+  background:#fff3cd;
+  border:1.5px solid #c98a1c;
+  color:#5a3706;
+  font-weight:700;
+  font-size:.86rem;
+  line-height:1.33;
+}
+.vysledok-limit-strucny{
+  margin:.3rem 0 0;
+  font-size:.82rem;
+  font-weight:700;
+  color:#6b4308;
+  line-height:1.25;
+}
+.denny-limit-pas{
+  margin:0 0 .42rem;
+  padding:.3rem .55rem;
+  border-radius:.65rem;
+  background:#fff3cd;
+  border:1.5px solid #d19a38;
+  color:#5a3706;
+  font-size:.79rem;
+  font-weight:700;
+  line-height:1.26;
+}
+[data-prvy-dom=""] #spolocna-otazka .postup > div.limit-plny{
+  background:#fff1c4;
+  border-color:#d19a38;
+  color:#5a3706;
+}
+[data-prvy-dom=""] #spolocna-otazka .postup > div.limit-plny #krok-postup::before{
+  background:linear-gradient(to right,#d19a38 var(--p,0%),#ead7ab 0);
+}
+#island-subjects .ciel-limit{
+  grid-column:1/-1;
+  margin:0 auto;
+  padding:.16rem .58rem;
+  border-radius:.65rem;
+  background:#fff3cd;
+  border:1.5px solid #d19a38;
+  color:#5a3706;
+  font-size:.73rem;
+  font-weight:700;
+  line-height:1.22;
+  text-align:center;
+  max-width:100%;
+}
+

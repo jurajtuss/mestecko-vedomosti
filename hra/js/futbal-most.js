@@ -30,7 +30,7 @@
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
   if(typeof MestoMinihraOffline!=='undefined'){
    opening=true;let ok=false;
-   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=astra-20261229-3',['../futbal/vstup.mjs?v=astra-20261229-3'],cfg.locale);}finally{opening=false;}
+   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=astra-20261229-4',['../futbal/vstup.mjs?v=astra-20261229-4'],cfg.locale);}finally{opening=false;}
    if(!ok)return false;
   }
   const token=crypto.randomUUID(), opener=document.activeElement,frame=document.createElement('iframe');
@@ -59,7 +59,7 @@
   }
   frame.addEventListener('error',()=>{if(wrap.open)wrap.close();MestoMinihraOffline?.notify(cfg.locale);});
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=astra-20261229-3',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=astra-20261229-4',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

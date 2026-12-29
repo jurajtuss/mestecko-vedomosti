@@ -168,6 +168,8 @@ const MestoStavba = (() => {
     MestoPrijem.update(p,Date.now(),"answer",null);
     const s=cloneCity(p);
     const daily=p.denneOdmeny && p.denneOdmeny.datum>=day?{...p.denneOdmeny}:{datum:day,mince:0,kroky:0};
+    const hadStepLimit=daily.kroky>=rules.stropKrokov;
+    const hadCoinLimit=daily.mince>=rules.stropMinci;
     const before=p.mince || 0;let coins=before;
     function credit(value){const net=Math.min(value,Math.max(0,rules.stropMinci-daily.mince));coins+=net;daily.mince+=net;}
     const result={};
@@ -213,6 +215,12 @@ const MestoStavba = (() => {
       if(flags.partial)credit(rules.odmena/2);
       else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
+    const nowStepLimit=daily.kroky>=rules.stropKrokov;
+    const nowCoinLimit=daily.mince>=rules.stropMinci;
+    if(nowStepLimit)result.limitKrokov=true;
+    if(!hadStepLimit && nowStepLimit)result.limitKrokovNovy=true;
+    if(nowCoinLimit)result.limitMinci=true;
+    if(!hadCoinLimit && nowCoinLimit)result.limitMinciNovy=true;
     p.vystavba=s;p.denneOdmeny=daily;p.mince=coins;
     p.postaveneDomy=obytneDomy(p,s);
     return {...result,zmenaMinci:coins-before};

@@ -149,6 +149,7 @@
   const sitePictures = new Map();
   const taskBadgeIcons = new Map();
   const taskBadgeLoading = new Set();
+  const taskBadgeRetryAt = new Map();
   const trackSpans = new Map();
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -1762,6 +1763,7 @@
 
     function ensureTaskBadgeIcon(role) {
       if (taskBadgeIcons.has(role) || taskBadgeLoading.has(role)) return;
+      if ((taskBadgeRetryAt.get(role) || 0) > Date.now()) return;
       const rel = TASK_BADGE_FILES[role];
       if (!rel) return;
       taskBadgeLoading.add(role);
@@ -1772,9 +1774,12 @@
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
         g.drawImage(img, 0, 0, 64, 64);
         zeroCanvasBorder(g, 64, 64);
+        taskBadgeRetryAt.delete(role);
         taskBadgeIcons.set(role, c);
         schedulePaint();
-      }).catch(() => {}).finally(() => {
+      }).catch(() => {
+        taskBadgeRetryAt.set(role, Date.now() + 30000);
+      }).finally(() => {
         taskBadgeLoading.delete(role);
       });
     }

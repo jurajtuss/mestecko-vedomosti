@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "KOS-V1-e4614869fd13e7e20448ef7fad8be7fc4001c2b1cbef1113dab0d14b2b315622",
+  "revision": "KOS-V1-05f9396e3e35ad35db4f7f0122b3b130e0542afaafcb5f3fb6f4855a8e66c34e",
   "baseline": "a3de563d07d45cf47d54690f3214377df7872fa9",
   "cells": {
     "sk/1": {
@@ -23,7 +23,7 @@
     },
     "sk/4": {
       "path": "cells/sk/4.json",
-      "sha256": "fe656476adee8c76b3b46e4075fa2890ebba586c69ec372883a20f1e334b7bee",
+      "sha256": "cb52752fef1beee1a8c566cb414a9caa390e48ac6c96b01adcda291d1324469b",
       "count": 515,
       "oneTap": 433
     },
@@ -41,7 +41,7 @@
     },
     "sk/7": {
       "path": "cells/sk/7.json",
-      "sha256": "7ddd3d602b628f306846eaeef18f26a393e6720ec62bf28f4640e47223e1f756",
+      "sha256": "89f0f0abc8df2dcbd740e808dfae998a63514db5f3cfafa83dc7e620e3016466",
       "count": 600,
       "oneTap": 507
     },

@@ -415,9 +415,31 @@ def check_js_syntax(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]
     return issues, warnings
 
 
+def check_questions(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]:
+    if not any(f.startswith(("hra/data/", "hra/garaz-kos/")) for f in files):
+        return [], []
+    script = repo / "tools" / "qa" / "skontroluj-otazky.py"
+    if not script.is_file():
+        return [], ["Chýba `tools/qa/skontroluj-otazky.py` — kontrola otázok preskočená."]
+    r = subprocess.run(
+        [sys.executable, str(script), "--json"],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+    )
+    try:
+        payload = json.loads(r.stdout)
+    except Exception:
+        return [f"Kontrola otázok zlyhala (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:200]}"], []
+    issues = [f"Otázky: {i}" for i in payload.get("issues", [])[:15]]
+    if len(payload.get("issues", [])) > 15:
+        issues.append(f"Otázky: ... (+{len(payload['issues']) - 15} ďalších chýb)")
+    return issues, payload.get("warnings", [])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Rýchla QA kontrola balíka (chránené cesty, `?v=`, `sw.js`, balast, pre-2K odkazy, JS syntax)."
+        description="Rýchla QA kontrola balíka (chránené cesty, `?v=`, `sw.js`, balast, pre-2K odkazy, JS syntax, otázky)."
     )
     parser.add_argument("--base", default="main", help="Základná git vetva/commit (predvolene: main).")
     parser.add_argument(
@@ -444,9 +466,10 @@ def main() -> int:
     sw_shell_issues = check_sw_shell_urls(repo)
     leg_issues = check_legacy_refs(repo, files)
     js_issues, js_warns = check_js_syntax(repo, files)
+    q_issues, q_warns = check_questions(repo, files)
 
-    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + sw_shell_issues + leg_issues + js_issues
-    all_warns = cb_warns + sw_warns + js_warns
+    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + sw_shell_issues + leg_issues + js_issues + q_issues
+    all_warns = cb_warns + sw_warns + js_warns + q_warns
     passed = not all_issues
 
     report = {
@@ -463,6 +486,7 @@ def main() -> int:
             "swShellUrls": "PASS" if not sw_shell_issues else "FAIL",
             "legacyRefs": "PASS" if not leg_issues else "FAIL",
             "jsSyntax": "PASS" if not js_issues else "FAIL",
+            "questions": "PASS" if not q_issues else "FAIL",
         },
         "issues": all_issues,
         "warnings": all_warns,
@@ -479,6 +503,7 @@ def main() -> int:
         print(f"SW SHELL_URLS  : {report['checks']['swShellUrls']}")
         print(f"Legacy odkazy  : {report['checks']['legacyRefs']}")
         print(f"JS syntax      : {report['checks']['jsSyntax']}")
+        print(f"Kontrola otázok: {report['checks']['questions']}")
         print(f"Dotknuté súbory ({len(files)}):")
         for f in files:
             print(f"  - {f}")

@@ -1017,7 +1017,7 @@ const MestoPrekladUloh = (() => {
     if(!f || f.spravna || !supported(lang))return f;
     // Older saves may carry just the correction. Match both fields before using a translation.
     if(!id && f.why)id=Object.keys(ucivoPodlaId).find(k=>ucivoPodlaId[k][f.why] && (ucivoPodlaId[k][f.answer] || /^[\d.,−+\- ]+$/.test(f.answer)));
-    return {...f,answer:answers(id,f.answer,lang,grade),why:display(id,f.why,lang,grade)};
+    return {...f,answer:answers(id,f.answer,lang,grade),odpoved:f.odpoved?answers(id,f.odpoved,lang,grade):f.odpoved,why:display(id,f.why,lang,grade)};
   }
   return {common,display,answers,feedback,numbers};
 })();
