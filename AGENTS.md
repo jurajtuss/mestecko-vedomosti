@@ -46,11 +46,15 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
 | `1j8oKaCChSW03NToH7an4OHXaphECW8if` | Dokument hernej mechaniky |
 
 ## 4. Orchestrácia modelov, Thinking Level a príkazov
-| Režim / Úloha | Model a Thinking Level | Použitie `/plan` a `/swarm` |
+| Režim / Úloha | Model a Thinking Level | Odporúčané príkazy |
 | --- | --- | --- |
 | **Ľahký hotfix** (polohy, mierky, UI drobnosti, úprava existujúcej grafiky) | Rýchly model (`Gemini Helium`, nižší Thinking Level) + cielené `rg` čítanie | `/plan` netreba; `/swarm` nepoužívať |
-| **Plná etapa** (nový atlas, mechanika, uloženie `v7`, profily, zložité chyby) | Silný model (`Gemini 4 Neon` alebo `Carbon`, vyšší Thinking Level) na návrh a kritickú logiku; rýchly model na rutinu | `/plan` pred kódom na odsúhlasenie `SPEC.md` |
-| **Nezávislé paralelné dávky** (napr. kontrola 7 jazykov alebo nezávislé sprity) | Model podľa náročnosti dávky | `/swarm` len pre nezávislé úlohy — **nikdy** pre paralelné Playwright testy |
+| **Plná etapa** (nový atlas, mechanika, uloženie `v7`, profily) | Silný model (`Gemini 4 Neon` alebo `Carbon`, vyšší Thinking Level) na návrh a kritickú logiku; rýchly model na rutinu | `/plan` (alebo `/plan /grill-me` na spresnenie po otázkach) pred kódom na `SPEC.md` |
+| **Tvrdý bug / race condition** (Web Locks, `v7`, WebKit/Safari, cache `sw.js`) | Silný model (`Gemini 4 Neon` alebo `Carbon`) | **`/boost`** — viackolová oprava, kde ďalší agenti skúšajú rozbiť predošlý fix *(platené plány)* |
+| **Nezávislé paralelné dávky** (7 jazykov, nezávislé sprity, hromadný audit) | Model podľa náročnosti dávky | `/swarm` (nástenka) alebo **`/run-workflow`** (App/CLI: opakovateľný Python skript) — **nikdy** pre paralelný Playwright |
+
+- **Pomocné príkazy:** `/btw` (tichá read-only otázka bez prerušenia behu a bez zapratania kontextu), `/fork` (vetvenie experimentu), `/rewind` (návrat späť), `/compact` (po ňom vždy čítaj `.agents/PASCE_A_STAV.md`), `/goal` (autonómna práca do overeného cieľa).
+- **Kde čo funguje:** Cloudové **Remote Agents** bežia na pozadí samy; `/diff`, `/voice`, `/detach` + `agy server`, `agy agentview` (`Alt+[`) a `/remote-control` patria len k lokálnemu `agy` CLI.
 
 ## 5. On-demand skilly v `.agents/skills/`
 Načítaj len skill potrebný pre aktuálnu úlohu (Progressive Disclosure):
