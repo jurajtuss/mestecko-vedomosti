@@ -9,8 +9,9 @@ Overuje oproti základnej vetve (--base main):
    (Zmazané súbory sa z `?v=` kontroly automaticky vynechávajú.)
 3. Zvýšenie `CACHE_NAME` v `sw.js` pri zmene herných súborov (obchádza iba `--bez-sw`).
 4. Žiadny balast v zozname zmien (`__pycache__/`, `*.pyc`/`*.pyo`, zatúlané `--*` priečinky).
-5. Ochrana pred opätovným zavlečením mŕtvych pre-2K odkazov do herného kódu.
-6. Syntax JS/MJS/CJS súborov cez `node --check`.
+5. Existenciu každej URL z `SHELL_URLS` v `sw.js` na disku (`SW SHELL_URLS`).
+6. Ochranu pred opätovným zavlečením mŕtvych pre-2K odkazov do herného kódu.
+7. Syntax JS/MJS/CJS súborov cez `node --check`.
 """
 from __future__ import annotations
 
@@ -30,6 +31,23 @@ LOADERS = (
     "hra/js/zive-mesto.js",
     "hra/js/futbal-most.js",
     "futbal/index.html",
+    "preteky/index.html",
+    "hra/js/banky-loader.js",
+    "sw.js",
+    "futbal/otazky/kos-vyber.mjs",
+    "futbal/host.mjs",
+    "futbal/vstup.mjs",
+    "preteky/kos-preteky.mjs",
+    "preteky/stav-kola.js",
+    "preteky/k5.js",
+    "preteky/garaz-k5.js",
+    "hra/js/sport-riesenia.mjs",
+    "hra/js/garaz-l1.js",
+    "hra/tovarne/dielna.js",
+    "hra/pristav/hra.mjs",
+    "hra/pristav/most.js",
+    "hra/js/obchod-panel.js",
+    "hra/js/stavebny-panel.js",
 )
 
 RUNTIME_PREFIXES = (
@@ -64,7 +82,11 @@ LEGACY_PATTERNS = (
 HREF_SRC_RE = re.compile(r"""(?:src|href)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 ART2K_RE = re.compile(r"""art2k\(\s*["']([^"']+)["']\s*\)""")
 NEW_URL_RE = re.compile(r"""new\s+URL\(\s*["']([^"']+)["']""")
+BANK_DATA_RE = re.compile(r"""["'](data/[^"']+)["']""")
+JS_IMPORT_RE = re.compile(r"""(?:from\s+|import\s*\(\s*)["']([^"']+)["']""")
+LOC_NAV_RE = re.compile(r"""location\.(?:assign|replace)\(\s*["']([^"']+)["']""")
 SW_CACHE_RE = re.compile(r"""const\s+CACHE_NAME\s*=\s*["']([^"']+)["']""")
+SW_SHELL_RE = re.compile(r"""const\s+SHELL_URLS\s*=\s*\[([\s\S]*?)\];""")
 
 
 def run_git(repo: Path, args: List[str], check: bool = False) -> subprocess.CompletedProcess:
@@ -136,6 +158,25 @@ def extract_loader_refs(loader_path: str, content: str) -> Dict[str, List[Tuple[
         for m in NEW_URL_RE.finditer(content):
             rel, v_val = normalize_rel("hra/index.html", m.group(1))
             add(rel, v_val)
+    elif loader_path == "hra/js/banky-loader.js":
+        for m in BANK_DATA_RE.finditer(content):
+            rel, v_val = normalize_rel("hra/index.html", m.group(1))
+            add(rel, v_val)
+    elif loader_path == "sw.js":
+        sm = SW_SHELL_RE.search(content)
+        if sm:
+            for raw in re.findall(r"""["']([^"']+)["']""", sm.group(1)):
+                if "?v=" not in raw:
+                    continue
+                rel, v_val = normalize_rel("sw.js", raw)
+                add(rel, v_val)
+    else:
+        for m in JS_IMPORT_RE.finditer(content):
+            rel, v_val = normalize_rel(loader_path, m.group(1))
+            add(rel, v_val)
+        for m in LOC_NAV_RE.finditer(content):
+            rel, v_val = normalize_rel("hra/index.html", m.group(1))
+            add(rel, v_val)
     return refs
 
 
@@ -202,9 +243,12 @@ def is_runtime_file(f: str) -> bool:
 
 
 def needs_cache_buster(f: str) -> bool:
-    if f in ("katalog.js", "ostrov.js"):
+    if f in ("katalog.js", "ostrov.js", "hra/otazky.js"):
         return True
-    return f.startswith(("hra/js/", "hra/css/", "assets2k/", "futbal/"))
+    return f.startswith((
+        "hra/js/", "hra/css/", "hra/lang/", "hra/data/",
+        "hra/tovarne/", "hra/pristav/", "assets2k/", "futbal/", "preteky/",
+    ))
 
 
 def check_cache_busters(
@@ -253,13 +297,19 @@ def check_cache_busters(
                 c_vals = [v for l, v in refs_c if l == ldr]
                 b_vals = [v for l, v in refs_b if l == ldr]
                 if all(v is None for v in c_vals):
-                    if f.startswith(("hra/js/", "hra/css/", "assets2k/")) or f in ("katalog.js", "ostrov.js"):
+                    if ldr in ("hra/index.html", "hra/js/zive-mesto.js") and (
+                        f.startswith(("hra/js/", "hra/css/", "assets2k/")) or f in ("katalog.js", "ostrov.js")
+                    ):
                         issues.append(
                             f"Chýba `?v=` cache-buster pre `{f}` v `{ldr}`."
                         )
                     elif f.startswith("futbal/") and not futbal_bridge_bumped:
                         issues.append(
                             f"Zmenený `{f}` nemá vlastné `?v=` v `{ldr}` ani zvýšené `?v=` pre `futbal/index.html` v `hra/js/futbal-most.js`."
+                        )
+                    else:
+                        warnings.append(
+                            f"Odkaz na `{f}` v `{ldr}` nemá `?v=` cache-buster — skontroluj, či nie je potrebný."
                         )
                 else:
                     c_non = {v for v in c_vals if v is not None}
