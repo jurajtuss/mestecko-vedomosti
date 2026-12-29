@@ -485,8 +485,14 @@
       instalaciaNavod.textContent = uvod[instalaciaNavod.dataset.stav] || "";
     }
     const varovanie = prvok("ulozenie-varovanie");
-    varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
-    varovanie.hidden = stavUlozenia === "dostupne";
+    if (stavUlozenia !== "dostupne") {
+      delete varovanie.dataset.zdroj;
+      varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
+      varovanie.hidden = false;
+    } else if (varovanie.dataset.zdroj !== "minihra-offline" && varovanie.dataset.zdroj !== "mapa-offline") {
+      varovanie.textContent = "";
+      varovanie.hidden = true;
+    }
     if (zvukBolZapnuty && !zapnuty && menenyZvuk !== true) zvuk.zastavit();
     else if (hudbaBolaZapnuta !== hudbaZapnuta && menenaHudba === null) zvuk.syncMusic();
 
@@ -973,6 +979,69 @@
     ensureSwRegistration().then(() => scheduleOfflineSync(100));
   }
   document.addEventListener("mesto:offline-sync", () => scheduleOfflineSync(100));
+
+  window.MestoMinihraOffline = (() => {
+    const getLang = (locale) => MestoJazyky[locale] || MestoJazyky[kodRozhrania(stav?.nastavenia)] || MestoJazyky.en;
+    const message = (locale) => getLang(locale).minihraOffline || MestoJazyky.en.minihraOffline;
+    function clear() {
+      const box = prvok("ulozenie-varovanie");
+      if (!box || box.dataset.zdroj !== "minihra-offline") return;
+      box.hidden = true;
+      delete box.dataset.zdroj;
+      box.replaceChildren();
+    }
+    function notify(locale) {
+      const box = prvok("ulozenie-varovanie");
+      if (!box) return;
+      const text = document.createElement("span");
+      text.textContent = message(locale);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = getLang(locale).zavriet || MestoJazyky.en.zavriet;
+      btn.setAttribute("style", "margin-inline-start:.65rem;padding:.2rem .6rem;border-radius:.5rem;border:1px solid #b58932;background:#fffaf0;color:#5d360f;font:600 .9em system-ui,sans-serif;cursor:pointer");
+      btn.onclick = clear;
+      box.replaceChildren(text, btn);
+      box.dataset.zdroj = "minihra-offline";
+      box.hidden = false;
+    }
+    async function hasValidCache(url) {
+      if (!("caches" in window)) return false;
+      try {
+        const hit = await caches.match(url, { ignoreSearch: true });
+        return Boolean(hit && hit.ok && hit.headers.get("X-Mesto-Offline") !== "1");
+      } catch {
+        return false;
+      }
+    }
+    async function canOpen(entryUrl, requiredAssets = []) {
+      const urls = [entryUrl, ...requiredAssets].map((u) => new URL(u, location.href).href);
+      if (navigator.onLine === false) {
+        for (const u of urls) {
+          if (!(await hasValidCache(u))) return false;
+        }
+        return true;
+      }
+      try {
+        for (const u of urls) {
+          const res = await fetch(u, { method: "GET", credentials: "same-origin" });
+          if (!res.ok || res.headers.get("X-Mesto-Offline") === "1") return false;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    async function ensure(entryUrl, requiredAssets, locale) {
+      if (await canOpen(entryUrl, requiredAssets)) {
+        clear();
+        return true;
+      }
+      notify(locale);
+      return false;
+    }
+    window.addEventListener("online", clear);
+    return Object.freeze({ canOpen, ensure, notify, clear, message });
+  })();
 
   volbaJazyka.disabled = false;
   prepinac.disabled = false;

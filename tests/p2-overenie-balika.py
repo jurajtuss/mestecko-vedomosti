@@ -72,61 +72,78 @@ def verify_all_63_starts(browser, url, errors):
             p.goto(url, wait_until="load")
             p.wait_for_function(SETTLED, timeout=20000)
             p.wait_for_load_state("networkidle", timeout=15000)
-            # Open starter house 06 question directly via button
-            p.evaluate("""() => {
+            clicked = p.evaluate("""() => {
               const btn = document.querySelector('#uvitanie-zacat');
               if (btn && btn.offsetParent) { btn.click(); return true; }
               return false;
             }""")
-            p.wait_for_timeout(120)
-            chk = p.evaluate("""async ([lang, grade]) => {
+            assert clicked, f"Start button #uvitanie-zacat not visible for {lang}/g{grade}"
+            try:
+                p.wait_for_function("""([lang, grade]) => {
+                  const dlg = document.querySelector('#otazkovy-dialog');
+                  if (!dlg || !dlg.open) return false;
+                  const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav') || 'null');
+                  if (!raw || typeof MestoMix === 'undefined') return false;
+                  const a = MestoMix.active(raw);
+                  const q = a ? MestoMix.question(raw, a) : null;
+                  if (!a || !q) return false;
+                  const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
+                  const promptText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.prompt, lang, grade));
+                  const dlgText = norm(dlg.textContent);
+                  const opts = [...dlg.querySelectorAll('.volba-tlacidlo, .volba, [data-odpoved], .tap-slovo, .tap-medzera')].filter(el => el.offsetParent !== null);
+                  return Boolean(promptText && dlgText.includes(promptText) && opts.length >= 2);
+                }""", arg=[lang, grade], timeout=10000)
+            except Exception as exc:
+                diag = p.evaluate("""([lang, grade]) => {
+                  const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav') || 'null');
+                  const dlg = document.querySelector('#otazkovy-dialog');
+                  const a = (raw && typeof MestoMix !== 'undefined') ? MestoMix.active(raw) : null;
+                  const q = (a && typeof MestoMix !== 'undefined') ? MestoMix.question(raw, a) : null;
+                  const opts = dlg ? [...dlg.querySelectorAll('.volba-tlacidlo, .volba, [data-odpoved], .tap-slovo, .tap-medzera')].filter(el => el.offsetParent !== null) : [];
+                  return {
+                    lang,
+                    grade,
+                    docLang: document.documentElement.lang,
+                    dlgOpen: Boolean(dlg?.open),
+                    dlgLang: dlg?.lang || null,
+                    rawGrade: raw?.nastavenia?.rocnik ?? null,
+                    hasActive: Boolean(a),
+                    hasQuestion: Boolean(q),
+                    subject: a?.subject || null,
+                    optsCount: opts.length,
+                    dlgText: (dlg?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 160),
+                  };
+                }""", [lang, grade])
+                raise AssertionError(f"UI question card timeout for {lang}/g{grade}: {diag} errors={errors[-3:]}") from exc
+            chk = p.evaluate("""([lang, grade]) => {
               const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
               const docLang = document.documentElement.lang;
               const rawGrade = raw?.nastavenia?.rocnik;
               const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
               const dlg = document.querySelector('#otazkovy-dialog');
-              if (dlg && dlg.open) {
-                const a = typeof MestoMix !== 'undefined' ? MestoMix.active(raw) : null;
-                const q = a ? MestoMix.question(raw, a) : null;
-                const dlgText = norm(dlg.textContent);
-                const opts = [...dlg.querySelectorAll('.volba-tlacidlo, .volba, [data-odpoved], .tap-slovo, .tap-medzera')].filter(el => el.offsetParent !== null);
-                const promptText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.prompt, lang, grade));
-                const whyText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.why, lang, grade));
-                return {
-                  ok: docLang === lang && dlg.lang === lang && rawGrade === grade && Boolean(a && q && promptText && dlgText.includes(promptText) && opts.length >= 2 && whyText.length > 0),
-                  via: 'ui',
-                  docLang,
-                  dlgLang: dlg.lang,
-                  rawGrade,
-                  subject: a?.subject || null,
-                  optsCount: opts.length,
-                  promptMatched: Boolean(promptText && dlgText.includes(promptText)),
-                };
-              }
-              if (typeof MestoBanky !== 'undefined' && typeof MestoMix !== 'undefined') {
-                await MestoBanky.ensureFor(raw);
-                MestoMix.migrate(raw);
-                const opened = MestoMix.open(raw, 'domy', null, '2026-12-28');
-                const a = MestoMix.active(raw);
-                const q = a ? MestoMix.question(raw, a) : null;
-                const promptText = q ? norm(MestoPrekladUloh.display(q.task?.idOtazky, q.prompt, lang, grade)) : '';
-                const whyText = q ? norm(MestoPrekladUloh.display(q.task?.idOtazky, q.why, lang, grade)) : '';
-                return {
-                  ok: Boolean(docLang === lang && rawGrade === grade && opened && q && promptText.length > 0 && q.options?.length >= 2 && whyText.length > 0),
-                  via: 'mix',
-                  docLang,
-                  rawGrade,
-                  subject: a?.subject || null,
-                  optsCount: q?.options?.length || 0,
-                  len: promptText.length,
-                };
-              }
-              return {ok: false, via: 'none', docLang, rawGrade};
+              const a = MestoMix.active(raw);
+              const q = a ? MestoMix.question(raw, a) : null;
+              const dlgText = norm(dlg.textContent);
+              const opts = [...dlg.querySelectorAll('.volba-tlacidlo, .volba, [data-odpoved], .tap-slovo, .tap-medzera')].filter(el => el.offsetParent !== null);
+              const promptText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.prompt, lang, grade));
+              const whyText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.why, lang, grade));
+              return {
+                ok: docLang === lang && dlg.lang === lang && rawGrade === grade && Boolean(dlg.open && a && q && promptText && dlgText.includes(promptText) && opts.length >= 2 && whyText.length > 0),
+                via: 'ui',
+                docLang,
+                dlgLang: dlg.lang,
+                rawGrade,
+                subject: a?.subject || null,
+                optsCount: opts.length,
+                promptMatched: Boolean(promptText && dlgText.includes(promptText)),
+                whyLen: whyText.length,
+              };
             }""", [lang, grade])
             assert chk["ok"], f"Start failed for {lang}/g{grade}: {chk}"
             via_counts[chk["via"]] = via_counts.get(chk["via"], 0) + 1
             ok += 1
     ctx.close()
+    assert via_counts.get("ui") == 63 and via_counts.get("mix", 0) == 0, via_counts
     print(f"  PASS  63/63 settled player starts (7 locales × 9 grades) verified ({ok}/63, via={via_counts})")
 
 

@@ -933,10 +933,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     const garage=branch==="auto"&&MestoGarazL1.showConstruction();
     // Do not expose old choices while the Web Lock validates the next attempt.
     document.getElementById("skolska-uloha").replaceChildren();
-    panel.show("school",()=>{
+    panel.show("school",async ()=>{
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
-      if(fromRace)location.replace("../preteky/index.html?v=astra-20261229-2");
+      if(fromRace){
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=astra-20261229-3",["../preteky/k5.js?v=astra-20261229-3"],kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=astra-20261229-3");
+      }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor){

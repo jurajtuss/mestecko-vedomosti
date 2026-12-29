@@ -493,8 +493,15 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     dialog.scrollTop=scroll;
   }
   document.getElementById("otvor-obchod").onclick=openShop;
-  document.addEventListener("mesto:mini",e=>{
-    if(e.detail==="TR" && K8Pohar.canEnter(read()))location.assign("../preteky/index.html?v=astra-20261229-2");
+  let launchingRace=false;
+  document.addEventListener("mesto:mini",async e=>{
+    if(e.detail==="TR" && K8Pohar.canEnter(read()) && !launchingRace){
+      launchingRace=true;
+      try{
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=astra-20261229-3",["../preteky/k5.js?v=astra-20261229-3"],kodRozhrania(read().nastavenia));
+        if(ok)location.assign("../preteky/index.html?v=astra-20261229-3");
+      }finally{launchingRace=false;}
+    }
     if(e.detail==="STD")globalThis.MestoFutbalVstup?.open(read());
   });
   document.addEventListener("mesto:cas",()=>{

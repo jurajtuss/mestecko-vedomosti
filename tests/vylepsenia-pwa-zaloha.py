@@ -319,7 +319,7 @@ def run_browser(browser, name, base):
           const reg = await navigator.serviceWorker.ready;
           const ack = await window.__mestoSyncOfflineCache();
           const cacheNames = await caches.keys();
-          const cache = await caches.open('mestecko-pwa-v18');
+          const cache = await caches.open('mestecko-pwa-v19');
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return {
@@ -333,7 +333,7 @@ def run_browser(browser, name, base):
           };
         }""")
         assert pre_offline['hasActive'] and pre_offline['cacheCount'] >= 40, pre_offline
-        assert 'mestecko-pwa-v18' in pre_offline['cacheNames'], pre_offline
+        assert 'mestecko-pwa-v19' in pre_offline['cacheNames'], pre_offline
         assert pre_offline['ack'] and pre_offline['ack'].get('failed', 0) == 0, pre_offline
 
         # Separate HTTP cache vs localStorage vs Cache Storage: clear ONLY HTTP browser cache!
@@ -391,13 +391,115 @@ def run_browser(browser, name, base):
 
         fresh_ctx.set_offline(False)
 
-        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v17 -> mestecko-pwa-v18) on activate
+        # 3b. P1-OFFLINE: Full-town real tap on Preteky & Futbal offline, direct 503 nav, and online recovery
+        mg_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        mg_ctx.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+        mp = mg_ctx.new_page()
+        mg_errs = []
+        mg_failed = []
+        mp.on('pageerror', lambda e: mg_errs.append(f'pageerror: {e}'))
+        mp.on('console', lambda m: mg_errs.append(f'console: {m.text}') if m.type == 'error' else None)
+        mp.on('requestfailed', lambda req: mg_failed.append(req.url) if req.url.startswith(base) else None)
+        full_save = runpy.run_path(str(ROOT / 'tests/ostrov-2k.py'))['make_save']('full')
+        full_save['priebeh']['mince'] = 99000
+        full_save['priebeh']['vystavba']['steps'].update({'trening': 10, 'stadion': 10})
+        full_save['priebeh']['vystavba'].setdefault('levels', {}).update({'STD': 1, 'TR': 1})
+        mp.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
+        mp.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(full_save))});")
+        mp.goto(f'{base}/hra/index.html', wait_until='load')
+        mp.wait_for_function(READY, timeout=20000)
+        mp.evaluate("async () => { await navigator.serviceWorker.ready; await window.__mestoSyncOfflineCache(); }")
+        # Verify 7-language minihraOffline key and uncached Preteky/Futbal
+        pre_mg = mp.evaluate("""async () => {
+          const langs = Object.entries(MestoJazyky).every(([k, v]) =>
+            typeof v.minihraOffline === 'string' && v.minihraOffline.length > 10 &&
+            (k === 'en' || v.minihraOffline !== MestoJazyky.en.minihraOffline)
+          );
+          const c = await caches.open('mestecko-pwa-v19');
+          const paths = (await c.keys()).map(k => new URL(k.url).pathname);
+          return {
+            langs,
+            hasPreteky: paths.some(x => x.includes('/preteky/index.html')),
+            hasFutbal: paths.some(x => x.includes('/futbal/index.html')),
+          };
+        }""")
+        assert pre_mg['langs'], 'Missing localized minihraOffline in 7 languages'
+        assert not pre_mg['hasPreteky'] and not pre_mg['hasFutbal'], pre_mg
+
+        mg_cdp = mg_ctx.new_cdp_session(mp)
+        mg_cdp.send('Network.clearBrowserCache')
+        mg_errs.clear()
+        mg_failed.clear()
+        mg_ctx.set_offline(True)
+
+        def tap_mini(game_id):
+            tab = mp.locator('[data-pata-tab="minihry"]')
+            mp.wait_for_selector(f'[data-pata-tab="minihry"], .mini-tile[data-game="{game_id}"]', timeout=10000)
+            if tab.count() and tab.first.is_visible() and tab.first.get_attribute('aria-selected') != 'true':
+                tab.first.tap()
+            mp.locator(f'.mini-tile[data-game="{game_id}"]').tap()
+
+        for game_id in ('TR', 'STD'):
+            tap_mini(game_id)
+            mp.wait_for_selector('#ulozenie-varovanie[data-zdroj="minihra-offline"]:not([hidden])', timeout=10000)
+            st = mp.evaluate("""() => {
+              const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
+              return {
+                url: location.href,
+                width: aktivnyOstrov.snapshot().width,
+                hasIframe: Boolean(document.querySelector('dialog iframe')),
+                coins: s.priebeh.mince,
+                houses: s.priebeh.postaveneDomy.length,
+                valid: platnyHernyStav(s, 7),
+                warn: document.querySelector('#ulozenie-varovanie').textContent,
+              };
+            }""")
+            assert '/hra/index.html' in st['url'] and st['width'] == 2720 and not st['hasIframe'], st
+            assert st['coins'] == 99000 and st['houses'] == 30 and st['valid'], st
+            assert 'bez internetu' in st['warn'], st
+            # Dismiss button works
+            mp.locator('#ulozenie-varovanie button').click()
+            assert mp.locator('#ulozenie-varovanie').is_hidden()
+
+        assert not mg_errs, f'Offline minigame taps raised errors: {mg_errs}'
+        assert not mg_failed, f'Offline minigame taps fired failed local requests: {mg_failed}'
+
+        # Direct offline navigation to /preteky/index.html must return HTTP 503 with Back link (NOT hra/index.html)
+        dp = mg_ctx.new_page()
+        dp_errs = []
+        dp.on('pageerror', lambda e: dp_errs.append(str(e)))
+        resp = dp.goto(f'{base}/preteky/index.html', wait_until='domcontentloaded')
+        assert resp is not None and resp.status == 503 and resp.headers.get('x-mesto-offline') == '1', (resp.status if resp else None)
+        assert not dp_errs, dp_errs
+        dp.locator('#back').click()
+        dp.wait_for_url(re.compile(r'/hra/index\.html'), timeout=15000)
+        dp.wait_for_function("window.aktivnyOstrov?.snapshot()?.width === 2720 && ['hra', 'profily'].includes(document.body.dataset.pohlad)", timeout=20000)
+        dp.close()
+
+        # Reconnect online: notice clears automatically & Futbal + Preteky open cleanly without altering save
+        tap_mini('TR')
+        mp.wait_for_selector('#ulozenie-varovanie[data-zdroj="minihra-offline"]:not([hidden])', timeout=10000)
+        mg_ctx.set_offline(False)
+        mp.evaluate("window.dispatchEvent(new Event('online'))")
+        mp.wait_for_function("document.querySelector('#ulozenie-varovanie').hidden", timeout=5000)
+        tap_mini('STD')
+        mp.wait_for_selector('dialog iframe', timeout=15000)
+        mp.wait_for_function("() => { const f = document.querySelector('dialog iframe'); return Boolean(f && f.contentWindow?.location?.pathname?.includes('/futbal/')); }", timeout=15000)
+        mp.evaluate("document.querySelector('dialog[open]')?.close()")
+        tap_mini('TR')
+        mp.wait_for_url(re.compile(r'/preteky/index\.html'), timeout=15000)
+        after_online = mp.evaluate("() => { const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')); return { coins: s.priebeh.mince, houses: s.priebeh.postaveneDomy.length }; }")
+        assert after_online == {'coins': 99000, 'houses': 30}, after_online
+        mg_ctx.close()
+        print('  [chromium] Krok 3b PASS: P1-OFFLINE TR/STD taps stay in town, 503 direct nav recovers, online opens both (99000/30 intact)', flush=True)
+
+        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v18 -> mestecko-pwa-v19) on activate
         up_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
         up = up_ctx.new_page()
         up.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
         up.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
         up.evaluate("""async () => {
-          const old = await caches.open('mestecko-pwa-v17');
+          const old = await caches.open('mestecko-pwa-v18');
           await old.put('/__legacy-sentinel__', new Response('old'));
         }""")
         up.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
@@ -405,7 +507,7 @@ def run_browser(browser, name, base):
         upgrade_check = up.evaluate("""async () => {
           await navigator.serviceWorker.ready;
           const names = await caches.keys();
-          return { names, hasOld: names.includes('mestecko-pwa-v17'), current: names.includes('mestecko-pwa-v18') };
+          return { names, hasOld: names.includes('mestecko-pwa-v18'), current: names.includes('mestecko-pwa-v19') };
         }""")
         up_ctx.close()
         assert upgrade_check['current'] and not upgrade_check['hasOld'], upgrade_check
@@ -473,7 +575,7 @@ def run_browser(browser, name, base):
         ap.wait_for_timeout(7000)
         auto_cache_info = ap.evaluate("""async () => {
           const reg = await navigator.serviceWorker.ready;
-          const cache = await caches.open('mestecko-pwa-v18');
+          const cache = await caches.open('mestecko-pwa-v19');
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return { active: Boolean(reg.active), count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')), pd: st.priebeh.prvyDom ?? null };
@@ -512,7 +614,7 @@ def run_browser(browser, name, base):
         rp.wait_for_function(READY, timeout=20000)
         rp.wait_for_timeout(5000)
         rt_has = rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v18');
+          const cache = await caches.open('mestecko-pwa-v19');
           const keys = await cache.keys();
           return { count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')) };
         }""")
@@ -526,7 +628,7 @@ def run_browser(browser, name, base):
 
         # Now evict ONLY V0_start_leto.webp from Cache Storage to prove localized fallback message (never "Failed to fetch")
         rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v18');
+          const cache = await caches.open('mestecko-pwa-v19');
           for (const k of await cache.keys()) {
             if (k.url.includes('V0_start_leto.webp')) await cache.delete(k);
           }

@@ -92,6 +92,7 @@ export async function open(read, write) {
   document.dispatchEvent(new CustomEvent('mesto:pristav', { detail: true }));
   function lock(value) {
     busy = value;
+    if (value) drag = null;
     host.inert = value;
     commands.inert = value;
     logButton.disabled = helpButton.disabled = value;
@@ -319,9 +320,14 @@ export async function open(read, write) {
   async function back(reset) {
     if (busy) return;
     lock(true);
-    if (await commit(s => R.undo(s.round, reset))) {
-      select(-1);
-      lock(false);
+    try {
+      if (await commit(s => R.undo(s.round, reset))) {
+        select(-1);
+        lock(false);
+      }
+    } catch (e) {
+      console.error(e);
+      error();
     }
   }
   async function complete() {
@@ -416,12 +422,18 @@ export async function open(read, write) {
       if (!busy) select(selected);
     }
   };
+  host.addEventListener('touchstart', e => {
+    if (drag && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  host.addEventListener('touchmove', e => {
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
 
   async function ask() {
     if (busy || h.round.helped) return;
     lock(true);
     try {
-      const data = await import('../js/garaz-kos.mjs?v=astra-20261229-2');
+      const data = await import('../js/garaz-kos.mjs?v=astra-20261229-3');
       const bank = await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if (closed) return;
       const item = MestoGarazUpravy.resumeOrPick(read(), bank, 'pristav');

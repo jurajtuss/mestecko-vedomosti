@@ -58,17 +58,76 @@ def test_port(browser, url):
         return page.evaluate("JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')).priebeh.pristav3d")
 
     def ready():
-        page.wait_for_selector('.port-game[data-busy=false] .pt-world canvas')
+        page.wait_for_function(
+            "() => { const d = document.querySelector('.port-game'), t = document.querySelector('.pt-tools'), c = document.querySelector('.pt-world canvas'); "
+            "return Boolean(d && d.dataset.busy === 'false' && t && !t.inert && c); }"
+        )
+
+    def diag(label):
+        return page.evaluate("""(label) => {
+          const d = document.querySelector('.port-game');
+          const t = document.querySelector('.pt-tools');
+          const u = document.querySelector('[data-pt="undo"]');
+          const pop = document.querySelector('.pt-dialog');
+          const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav') || 'null');
+          return {
+            label,
+            diag: window.__ptDiag || null,
+            busy: d?.dataset?.busy || null,
+            toolsInert: Boolean(t?.inert),
+            undoDisabled: Boolean(u?.disabled),
+            popOpen: Boolean(pop?.open),
+            moves: s?.priebeh?.pristav3d?.round?.moves ?? null,
+          };
+        }""", label)
+
+    def install_undo_diag():
+        page.evaluate("""() => {
+          if (window.__ptDiagInstalled) return;
+          window.__ptDiagInstalled = true;
+          window.__ptDiag = { pointerdown: 0, pointerup: 0, click: 0, events: [] };
+          for (const type of ['pointerdown', 'pointerup', 'click']) {
+            document.addEventListener(type, (e) => {
+              const btn = e.target?.closest?.('[data-pt="undo"]');
+              if (!btn) return;
+              window.__ptDiag[type]++;
+              window.__ptDiag.events.push({ type, disabled: Boolean(btn.disabled), busy: document.querySelector('.port-game')?.dataset?.busy || null, ts: Math.round(performance.now()) });
+            }, true);
+          }
+        }""")
 
     def cmd(name):
-        page.locator('[data-pt="' + name + '"]:visible').last.tap()
         if name == "undo":
             page.wait_for_function(
-                "() => JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')).priebeh.pristav3d.round.moves === 0"
+                "() => { const d = document.querySelector('.port-game'), t = document.querySelector('.pt-tools'), u = document.querySelector('[data-pt=\"undo\"]'); "
+                "return Boolean(d && d.dataset.busy === 'false' && t && !t.inert && u && !u.disabled); }"
             )
+            before_clicks = page.evaluate("window.__ptDiag?.click || 0")
+            page.locator('[data-pt="' + name + '"]:visible').last.tap()
+            try:
+                page.wait_for_function(
+                    "() => { const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav') || 'null'); "
+                    "const d = document.querySelector('.port-game'), u = document.querySelector('[data-pt=\"undo\"]'); "
+                    "return s?.priebeh?.pristav3d?.round?.moves === 0 && d?.dataset?.busy === 'false' && Boolean(u?.disabled); }"
+                )
+            except Exception as exc:
+                raise AssertionError(f"Undo timeout (beforeClicks={before_clicks}): {diag('undo-timeout')} errors={errors}") from exc
+            return
+        if name == "send":
+            prev = state()["round"]["moves"]
+            page.locator('[data-pt="send"]:visible').last.tap()
+            page.wait_for_function(
+                "(prev) => { const h = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav') || 'null')?.priebeh?.pristav3d; "
+                "const d = document.querySelector('.port-game'), t = document.querySelector('.pt-tools'); "
+                "return Boolean(h && (h.round?.moves > prev || h.receipt) && d?.dataset?.busy === 'false' && (!h.round || (t && !t.inert))); }",
+                arg=prev,
+            )
+            return
+        page.locator('[data-pt="' + name + '"]:visible').last.tap()
         ready()
 
     ready()
+    install_undo_diag()
     initial = state()["round"]
     # Independent hit test using the two ends of the vertical lane, including the boundary.
     session = context.new_cdp_session(page)
@@ -86,6 +145,7 @@ def test_port(browser, url):
         page.wait_for_function(
             "() => JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')).priebeh.pristav3d.round.moves === 1 && "
             "document.querySelector('.port-game')?.dataset.busy === 'false' && "
+            "!document.querySelector('.pt-tools')?.inert && "
             "!document.querySelector('[data-pt=undo]')?.disabled"
         )
         ready()

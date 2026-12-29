@@ -22,7 +22,8 @@ const MestoJazyky = {
     "instalovatIos": "Na iPhone/iPade: 1. Ťukni dole na Zdieľať (□↑) v Safari · 2. Zvoľ Pridať na plochu.",
     "instalovatMenu": "Otvor ponuku prehliadača (⋮ alebo Zdieľať) a zvoľ Nainštalovať aplikáciu / Pridať na plochu.",
     "nainstalovane": "Hra bola pridaná na plochu zariadenia!",
-    "mapaOffline": "Mapa ostrova nie je offline uložená. Otázky fungujú ďalej — po pripojení na internet sa mapa načíta."
+    "mapaOffline": "Mapa ostrova nie je offline uložená. Otázky fungujú ďalej — po pripojení na internet sa mapa načíta.",
+    "minihraOffline": "Táto minihra zatiaľ nie je uložená bez internetu. Pripoj sa a skús znova — tvoje mesto zostáva v poriadku."
   },
   "en": {
     "meno": "English",
@@ -46,7 +47,8 @@ const MestoJazyky = {
     "instalovatIos": "On iPhone/iPad: 1. Tap Share (□↑) in Safari · 2. Choose Add to Home Screen.",
     "instalovatMenu": "Open the browser menu (⋮ or Share) and choose Install app / Add to Home Screen.",
     "nainstalovane": "The game has been added to your home screen!",
-    "mapaOffline": "The island map is not saved offline yet. Questions keep working — the map will load when you reconnect."
+    "mapaOffline": "The island map is not saved offline yet. Questions keep working — the map will load when you reconnect.",
+    "minihraOffline": "This minigame is not saved offline yet. Reconnect and try again — your town is safe."
   },
   "de": {
     "meno": "Deutsch",
@@ -70,7 +72,8 @@ const MestoJazyky = {
     "instalovatIos": "Auf iPhone/iPad: 1. In Safari auf Teilen (□↑) tippen · 2. „Zum Home-Bildschirm“ wählen.",
     "instalovatMenu": "Öffne das Browser-Menü (⋮ oder Teilen) und wähle „App installieren“ / „Zum Startbildschirm hinzufügen“.",
     "nainstalovane": "Das Spiel wurde zum Startbildschirm hinzugefügt!",
-    "mapaOffline": "Die Inselkarte ist noch nicht offline gespeichert. Die Fragen funktionieren weiter — die Karte lädt wieder, sobald du online bist."
+    "mapaOffline": "Die Inselkarte ist noch nicht offline gespeichert. Die Fragen funktionieren weiter — die Karte lädt wieder, sobald du online bist.",
+    "minihraOffline": "Dieses Minispiel ist noch nicht offline gespeichert. Verbinde dich wieder und versuche es erneut — deine Stadt bleibt sicher."
   },
   "ru": {
     "meno": "Русский",
@@ -94,7 +97,8 @@ const MestoJazyky = {
     "instalovatIos": "На iPhone/iPad: 1. Нажми «Поделиться» (□↑) в Safari · 2. Выбери «На экран „Домой“».",
     "instalovatMenu": "Открой меню браузера (⋮ или «Поделиться») и выбери «Установить приложение» / «На главный экран».",
     "nainstalovane": "Игра добавлена на главный экран!",
-    "mapaOffline": "Карта острова ещё не сохранена офлайн. Вопросы работают дальше — карта загрузится, когда появится интернет."
+    "mapaOffline": "Карта острова ещё не сохранена офлайн. Вопросы работают дальше — карта загрузится, когда появится интернет.",
+    "minihraOffline": "Эта мини-игра ещё не сохранена офлайн. Подключись к интернету и попробуй снова — твой город в порядке."
   },
   "zh-Hans": {
     "meno": "简体中文",
@@ -118,7 +122,8 @@ const MestoJazyky = {
     "instalovatIos": "iPhone/iPad：1. 点击 Safari 的分享按钮 (□↑) · 2. 选择“添加到主屏幕”。",
     "instalovatMenu": "打开浏览器菜单（⋮ 或分享），选择“安装应用”或“添加到主屏幕”。",
     "nainstalovane": "游戏已添加到主屏幕！",
-    "mapaOffline": "小岛地图尚未离线保存。题目可继续作答，联网后会自动加载地图。"
+    "mapaOffline": "小岛地图尚未离线保存。题目可继续作答，联网后会自动加载地图。",
+    "minihraOffline": "这款小游戏尚未离线保存。联网后再试一次——你的小镇完好无损。"
   },
   "ja": {
     "meno": "日本語",
@@ -142,7 +147,8 @@ const MestoJazyky = {
     "instalovatIos": "iPhone/iPad：1. Safari の共有ボタン (□↑) をタップ · 2.「ホーム画面に追加」を選択。",
     "instalovatMenu": "ブラウザのメニュー（⋮ または共有）から「アプリをインストール」／「ホーム画面に追加」を選んでください。",
     "nainstalovane": "ホーム画面に追加されました！",
-    "mapaOffline": "島の地図はまだオフライン保存されていません。問題はそのまま続けられます。ネットにつながると地図を読み込みます。"
+    "mapaOffline": "島の地図はまだオフライン保存されていません。問題はそのまま続けられます。ネットにつながると地図を読み込みます。",
+    "minihraOffline": "このミニゲームはまだオフライン保存されていません。ネットにつないでやり直してね——町はそのまま安全だよ。"
   },
   "hi": {
     "meno": "हिन्दी",
@@ -166,7 +172,8 @@ const MestoJazyky = {
     "instalovatIos": "iPhone/iPad पर: 1. Safari में Share (□↑) दबाएँ · 2. ‘Add to Home Screen’ चुनें।",
     "instalovatMenu": "ब्राउज़र मेन्यू (⋮ या Share) खोलें और ‘Install app’ / ‘Add to Home Screen’ चुनें।",
     "nainstalovane": "गेम आपकी होम स्क्रीन पर जुड़ गया है!",
-    "mapaOffline": "द्वीप का नक्शा अभी ऑफ़लाइन सहेजा नहीं गया है। सवाल चलते रहेंगे — इंटरनेट जुड़ने पर नक्शा खुल जाएगा।"
+    "mapaOffline": "द्वीप का नक्शा अभी ऑफ़लाइन सहेजा नहीं गया है। सवाल चलते रहेंगे — इंटरनेट जुड़ने पर नक्शा खुल जाएगा।",
+    "minihraOffline": "यह मिनी-गेम अभी ऑफ़लाइन सहेजा नहीं गया है। इंटरनेट से जुड़कर फिर कोशिश करो — तुम्हारा नगर सुरक्षित है।"
   }
 };
 function nastavenieJazyka(kod) {

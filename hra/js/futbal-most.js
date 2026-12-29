@@ -4,7 +4,7 @@
  const DEFAULT_STADIUM_STEPS=5; // Working threshold from old stadium opening, not release policy.
  const PROTO='mestecko-football-save-v7', locales=new Set(['sk','en','de','ru','zh-Hans','ja','hi']);
  const titles={sk:'3D futbal',en:'3D football',de:'3D-Fußball',ru:'3D-футбол','zh-Hans':'3D 足球',ja:'3Dサッカー',hi:'3D फ़ुटबॉल'};
- let session=null;
+ let session=null, opening=false;
  function context(st,minimum){
   if(!st?.priebeh||st.nastavenia?.zvolenyJazyk!==true||!Number.isSafeInteger(st.nastavenia.vek)||st.nastavenia.vek<1)return null;
   const city=MestoStavba.city(st.priebeh),steps=city.steps?.stadion,level=city.levels?.STD??1;
@@ -22,18 +22,24 @@
   return Object.freeze({key:KLUC_ULOZENIA_HRY,active:()=>session===s&&s.wrap.open&&source===s.frame.contentWindow,
     valid:profile=>platnyHernyStav(profile,7),context:profile=>context(profile,s.minimum),day:profile=>K8Pohar.day(profile)});
  }
- function open(st, minimum=DEFAULT_STADIUM_STEPS){
+ async function open(st, minimum=DEFAULT_STADIUM_STEPS){
   if(!RELEASE_ENABLED||VERZIA_ULOZENIA_HRY!==7||!platnyHernyStav(st,7)||typeof globalThis.navigator?.locks?.request!=="function")return false;
-  if(session)return true;
+  if(session||opening)return true;
   if(!Number.isInteger(minimum)||minimum<1)return false;
   const cfg=context(st,minimum),wrap=document.createElement('dialog');
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
+  if(typeof MestoMinihraOffline!=='undefined'){
+   opening=true;let ok=false;
+   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=astra-20261229-3',['../futbal/vstup.mjs?v=astra-20261229-3'],cfg.locale);}finally{opening=false;}
+   if(!ok)return false;
+  }
   const token=crypto.randomUUID(), opener=document.activeElement,frame=document.createElement('iframe');
   const s={token,wrap,frame,minimum,fireworks:false};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
   Object.assign(wrap.style,{margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
   function onMessage(e){
    if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.protocol!==PROTO)return;
+   if(e.data.type==='offline'){wrap.close();MestoMinihraOffline?.notify(cfg.locale);return;}
    if(e.data.type==='ready'){
     const {questionScope,...view}=cfg;
     frame.contentWindow.postMessage({protocol:PROTO,type:'config',token,...view},location.origin);
@@ -51,8 +57,9 @@
    if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});
    if(s.fireworks)document.dispatchEvent(new CustomEvent('mesto:stadion-ohnostroj',{detail:{sound:cfg.sound===true}}));
   }
+  frame.addEventListener('error',()=>{if(wrap.open)wrap.close();MestoMinihraOffline?.notify(cfg.locale);});
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=astra-20261229-2',location.href);wrap.append(frame);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=astra-20261229-3',location.href);wrap.append(frame);document.body.append(wrap);
   try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});
