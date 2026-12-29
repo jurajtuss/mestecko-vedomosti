@@ -2346,7 +2346,15 @@
         roadStripCtx.drawImage(v1Img, 899 - vx, 971 - vy, 76, 24, 0, 0, 76, 24);
         if (levels.TR) joinPaving(692, 746, 0.55, 73, 52);
         if (hasGarSpur) {
-          // Natural cobblestone west driveway from moved GAR forecourt cleanly into west_roundabout
+          // Soften the west driveway entry so GAR's organic dirt apron flows cleanly into cobblestone paving
+          roadStripCtx.save();
+          roadStripCtx.globalCompositeOperation = "destination-in";
+          const g = roadStripCtx.createLinearGradient(0, 0, 18, 0);
+          g.addColorStop(0, "rgba(255,255,255,0)");
+          g.addColorStop(1, "rgba(255,255,255,1)");
+          roadStripCtx.fillStyle = g;
+          roadStripCtx.fillRect(0, 0, 76, 24);
+          roadStripCtx.restore();
           joinPaving(564, 949, -0.05, 62, 48);
           sceneCtx.save();
           sceneCtx.translate(564, 949);
