@@ -1,4 +1,4 @@
-import {mountFootball} from './host.mjs?v=astra-20261228-1';
+import {mountFootball} from './host.mjs?v=astra-20261229-2';
 import {shirt} from './trener.mjs';
 import {UI} from './texty.mjs';
 import {roster,validPlan,ownTeam} from './hraci-v3.mjs';
@@ -146,7 +146,7 @@ async function begin(wantsResume){
     if(!open){
      $('team-status').textContent=UI[cfg.locale].loading;
      try{
-      const loading=import('./otazky/kos-vyber.mjs?v=astra-20261228-1').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
+      const loading=import('./otazky/kos-vyber.mjs?v=astra-20261229-2').then(m=>m.loadQuestionPack(launch,launch.seed,old.questionScope));
       const pack=await Promise.race([loading,untilClosed]);
       if(!held||epoch!==generation||!nativeHooks.active())return;
       launch.questionPack=pack;launch.orderedQuestions=true;

@@ -936,7 +936,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     panel.show("school",()=>{
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
-      if(fromRace)location.replace("../preteky/index.html?v=astra-20261228-1");
+      if(fromRace)location.replace("../preteky/index.html?v=astra-20261229-2");
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
     if(typeof MestoBanky!=="undefined"&&MestoBanky.ensureFor){
@@ -1172,9 +1172,12 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           else if(id==="GAR")window.aktivnyOstrov?.selectObject(id);
           else document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
         });
+        const tileKey="tile"+(id==="pristav"?"Pristav":id);
+        const tileLabel=node("span",FactoryText.get(code,tileKey),"mini-label");
+        tileLabel.setAttribute("aria-hidden","true");
         tile.className="mini-tile";tile.dataset.game=id;
         tile.setAttribute("aria-label",name);tile.title=name;
-        tile.append(FactoryWorkshop.picture(id));list.append(tile);
+        tile.append(FactoryWorkshop.picture(id),tileLabel);list.append(tile);
       }
       miniPanel.append(list);
       strip.append(miniPanel);

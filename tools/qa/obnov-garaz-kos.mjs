@@ -15,11 +15,12 @@ const write = process.argv.includes('--write');
 const {run} = runtime();
 const {regularPool} = run('MestoPredmety');
 const {pool, view} = run('MestoUcivo');
+const {numbers: formatNumbers} = run('MestoPrekladUloh');
 const translate = run(`(id,word,l,g)=>{
  if(l==='sk'||l==='en')return word;
  const raw=ucivoPodlaId[id]?.[word]?.[jazykovyStlpec[l]];
  if(raw)return raw;
- if(/^(?:[0-9]+(?: A| g| °C)?|H₂O|HO₂|H₂O₂|OH|NaCl|KCl|NaOH|HCl|CO₂|CO|C₂O|O₂|I = [VR] [×÷] [RV])$/.test(word))return word;
+ if(/^(?:[0-9,.\u00a0 ]+(?: A| g| °C| W| J| m\\/s| km\\/s| kg\\/m³)?|H₂O|HO₂|H₂O₂|OH|NaCl|KCl|NaOH|HCl|CO₂|CO|C₂O|O₂|I = [VR] [×÷] [RV])$/.test(word))return MestoPrekladUloh.numbers(word,l);
  return null;
 }`);
 
@@ -117,16 +118,22 @@ const indexBody = JSON.stringify(index, null, 2) + '\n';
 const indexDigest = hash(indexBody);
 
 if (write) {
-  writeFileSync(folder + 'index.json', indexBody, 'utf8');
+  if (read(folder + 'index.json') !== indexBody) {
+    writeFileSync(folder + 'index.json', indexBody, 'utf8');
+  }
   for (const path of ['hra/js/garaz-kos.mjs', 'hra/js/pravidla/garaz-upravy.js']) {
     const oldCode = read(path);
+    assert.match(oldCode, /KOS-V1-[0-9a-f]{64}/, `Revision pattern missing in ${path}`);
+    const hasDigest = /const indexDigest='[0-9a-f]+'/.test(oldCode);
     const code = oldCode
       .replace(/KOS-V1-[0-9a-f]{64}/g, index.revision)
       .replace(/const indexDigest='[0-9a-f]+'/, `const indexDigest='${indexDigest}'`);
-    assert.notEqual(code, oldCode, `Revision replacement did not match ${path}`);
-    writeFileSync(path, code, 'utf8');
+    assert.ok(code.includes(index.revision), `Revision update failed in ${path}`);
+    if (hasDigest) assert.ok(code.includes(`const indexDigest='${indexDigest}'`), `Digest update failed in ${path}`);
+    if (code !== oldCode) writeFileSync(path, code, 'utf8');
   }
 }
+void formatNumbers;
 
 // Validate every cell via openCatalogue (matching hra/js/garaz-kos.mjs)
 if (write) {

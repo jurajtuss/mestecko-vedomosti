@@ -14,7 +14,7 @@ const PortGame = (() => {
     if (opening || !available() || document.querySelector('.port-game')) return;
     opening = true;
     try {
-      const game = await import('./hra.mjs?v=astra-20261228-1');
+      const game = await import('./hra.mjs?v=astra-20261229-2');
       if (available()) await game.open(read, write);
     } catch (error) {
       console.error(error);

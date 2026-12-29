@@ -886,6 +886,16 @@
         if (entry?.name) addUrl(entry.name);
       }
     } catch { /* ignore */ }
+    addUrl("../assets2k/V0_start_leto.webp");
+    addUrl("../assets2k/parcels/06_Site.webp");
+    try {
+      if (typeof MestoCas !== "undefined" && typeof MestoCas.here === "function") {
+        const sea = MestoCas.here()?.season;
+        if (sea && ["jar", "leto", "jesen", "zima"].includes(sea)) {
+          addUrl(`../assets2k/V0_start_${sea}.webp`);
+        }
+      }
+    } catch { /* ignore */ }
     if (currentState?.nastavenia?.vek != null && typeof MestoBanky !== "undefined" && typeof MestoBanky.urlsFor === "function") {
       for (const u of MestoBanky.urlsFor(currentState)) addUrl(u);
     }

@@ -87,52 +87,132 @@ const MestoProfily = (() => {
     }
   }
 
-  function zapisOverene(ulozisko, kluc, hodnota) {
+  function readRaw(ulozisko, kluc) {
     try {
-      ulozisko.setItem(kluc, hodnota);
-      return ulozisko.getItem(kluc) === hodnota;
+      const v = ulozisko.getItem(kluc);
+      return typeof v === "string" ? v : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
-  function ulozExtraPre(ulozisko, id) {
+  function safeRemove(ulozisko, kluc) {
+    try {
+      ulozisko.removeItem(kluc);
+    } catch {
+      // best-effort cleanup
+    }
+  }
+
+  function writeVerified(ulozisko, kluc, hodnota) {
+    ulozisko.setItem(kluc, hodnota);
+    if (ulozisko.getItem(kluc) !== hodnota) {
+      throw new Error("storage-verify-failed");
+    }
+  }
+
+  function zbalExtraBag(ulozisko) {
     const bag = {};
     for (const k of EXTRA_KLUCE) {
-      try {
-        const v = ulozisko.getItem(k);
-        if (v !== null) bag[k] = v;
-      } catch {
-        // ignore
-      }
+      const v = readRaw(ulozisko, k);
+      if (v !== null) bag[k] = v;
     }
+    return bag;
+  }
+
+  function citajExtraBag(ulozisko, id) {
     try {
-      if (Object.keys(bag).length) ulozisko.setItem(PREFIX_PROFILU + id + "-ui", JSON.stringify(bag));
-      else ulozisko.removeItem(PREFIX_PROFILU + id + "-ui");
+      const raw = readRaw(ulozisko, PREFIX_PROFILU + id + "-ui");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (jeZaznamUlozenia(parsed)) return parsed;
+      }
     } catch {
-      // voliteľná UI preferencia garáže – neblokuje prepnutie profilu
+      // ignore corrupted ui bag
+    }
+    return {};
+  }
+
+  function pripravExtraZapisy(bag, writes, removes) {
+    for (const k of EXTRA_KLUCE) {
+      if (bag && typeof bag[k] === "string") writes.push([k, bag[k]]);
+      else removes.push(k);
     }
   }
 
-  function obnovExtraPre(ulozisko, id) {
-    let bag = null;
+  function obnovKluceShrinkFirst(ulozisko, oldMap, extraTempKeys = []) {
+    // 1. Najprv odstráň dočasné a novovytvorené kľúče, aby sa uvoľnila kvóta.
+    for (const k of extraTempKeys) safeRemove(ulozisko, k);
+    for (const [k, oldVal] of oldMap.entries()) {
+      if (oldVal === null) safeRemove(ulozisko, k);
+    }
+    // 2. Potom skráť kľúče, ktoré sa zväčšili, nech uvoľnia miesto pre pôvodné dáta.
+    for (const [k, oldVal] of oldMap.entries()) {
+      if (oldVal === null) continue;
+      const cur = readRaw(ulozisko, k);
+      if (cur === oldVal) continue;
+      if (cur !== null && oldVal.length <= cur.length) {
+        try {
+          ulozisko.setItem(k, oldVal);
+        } catch {
+          // best-effort rollback
+        }
+      }
+    }
+    // 3. Nakoniec obnov zostávajúce kľúče (napr. skôr skrátené alebo odstránené).
+    for (const [k, oldVal] of oldMap.entries()) {
+      if (oldVal === null) continue;
+      if (readRaw(ulozisko, k) === oldVal) continue;
+      try {
+        ulozisko.setItem(k, oldVal);
+      } catch {
+        // best-effort rollback
+      }
+    }
+  }
+
+  function citajRelaciuRaw() {
     try {
-      const raw = ulozisko.getItem(PREFIX_PROFILU + id + "-ui");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (jeZaznamUlozenia(parsed)) bag = parsed;
+      const v = window.sessionStorage?.getItem(KLUC_RELACIE);
+      return typeof v === "string" ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function obnovRelaciuRaw(oldVal) {
+    try {
+      if (typeof oldVal === "string") window.sessionStorage?.setItem(KLUC_RELACIE, oldVal);
+      else window.sessionStorage?.removeItem(KLUC_RELACIE);
+    } catch {
+      // strict private mode
+    }
+  }
+
+  function vykonajTransakciu(ulozisko, { writes = [], removes = [], sessionId = undefined } = {}) {
+    const writeKeys = new Set(writes.map(([k]) => k));
+    const uniqueRemoves = [...new Set(removes)].filter((k) => !writeKeys.has(k));
+    const oldMap = new Map();
+    for (const [k] of writes) {
+      if (!oldMap.has(k)) oldMap.set(k, readRaw(ulozisko, k));
+    }
+    for (const k of uniqueRemoves) {
+      if (!oldMap.has(k)) oldMap.set(k, readRaw(ulozisko, k));
+    }
+    const oldSessionRaw = sessionId !== undefined ? citajRelaciuRaw() : null;
+    try {
+      for (const [k, v] of writes) {
+        writeVerified(ulozisko, k, v);
       }
     } catch {
-      bag = null;
+      obnovKluceShrinkFirst(ulozisko, oldMap);
+      if (sessionId !== undefined) obnovRelaciuRaw(oldSessionRaw);
+      return { ok: false, reason: "storage" };
     }
-    for (const k of EXTRA_KLUCE) {
-      try {
-        if (bag && typeof bag[k] === "string") ulozisko.setItem(k, bag[k]);
-        else ulozisko.removeItem(k);
-      } catch {
-        // ignore
-      }
-    }
+    // Mazanie a označenie relácie až po úspešnom overenom zápise indexu.
+    for (const k of uniqueRemoves) safeRemove(ulozisko, k);
+    if (sessionId !== undefined) oznacitRelaciu(sessionId);
+    return { ok: true };
   }
 
   async function podZamkom(fn) {
@@ -249,9 +329,14 @@ const MestoProfily = (() => {
             aktivnyId: id,
             profily: [{ id, meno, avatar: AVATARY[0], vytvoreny: teraz, naposledy: teraz, ...m }],
           };
-          if (!zapisOverene(ulozisko, PREFIX_PROFILU + id, JSON.stringify(aktualny))) return { ok: false };
-          if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(novyIndex))) return { ok: false };
-          ulozExtraPre(ulozisko, id);
+          const writes = [[PREFIX_PROFILU + id, JSON.stringify(aktualny)]];
+          const removes = [];
+          const bag = zbalExtraBag(ulozisko);
+          if (Object.keys(bag).length) writes.push([PREFIX_PROFILU + id + "-ui", JSON.stringify(bag)]);
+          else removes.push(PREFIX_PROFILU + id + "-ui");
+          writes.push([KLUC_INDEXU, JSON.stringify(novyIndex)]);
+          const tx = vykonajTransakciu(ulozisko, { writes, removes });
+          if (!tx.ok) return { ok: false };
           return { ok: true, id, migrated: true };
         });
         if (res.ok && res.migrated) {
@@ -279,15 +364,18 @@ const MestoProfily = (() => {
         const m = ziskajMetriky(aktualny);
         const idx = nacitajIndex(ulozisko);
         const teraz = Date.now();
+        const writes = [];
+        const removes = [];
         if (idx && idx.profily.length > 0) {
           const akt = idx.profily.find((p) => p.id === idx.aktivnyId) || idx.profily[0];
           akt.meno = cisteMeno(meno, akt.meno);
           akt.avatar = cistyAvatar(avatar);
           akt.naposledy = teraz;
           Object.assign(akt, m);
-          if (!zapisOverene(ulozisko, PREFIX_PROFILU + akt.id, JSON.stringify(aktualny))) return { ok: false, reason: "storage" };
-          if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx))) return { ok: false, reason: "storage" };
-          oznacitRelaciu(akt.id);
+          writes.push([PREFIX_PROFILU + akt.id, JSON.stringify(aktualny)]);
+          writes.push([KLUC_INDEXU, JSON.stringify(idx)]);
+          const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: akt.id });
+          if (!tx.ok) return tx;
           return { ok: true, id: akt.id };
         }
         const id = vytvorId();
@@ -297,10 +385,13 @@ const MestoProfily = (() => {
           aktivnyId: id,
           profily: [{ id, meno: cMeno, avatar: cistyAvatar(avatar), vytvoreny: teraz, naposledy: teraz, ...m }],
         };
-        if (!zapisOverene(ulozisko, PREFIX_PROFILU + id, JSON.stringify(aktualny))) return { ok: false, reason: "storage" };
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(novyIndex))) return { ok: false, reason: "storage" };
-        ulozExtraPre(ulozisko, id);
-        oznacitRelaciu(id);
+        const bag = zbalExtraBag(ulozisko);
+        writes.push([PREFIX_PROFILU + id, JSON.stringify(aktualny)]);
+        if (Object.keys(bag).length) writes.push([PREFIX_PROFILU + id + "-ui", JSON.stringify(bag)]);
+        else removes.push(PREFIX_PROFILU + id + "-ui");
+        writes.push([KLUC_INDEXU, JSON.stringify(novyIndex)]);
+        const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: id });
+        if (!tx.ok) return tx;
         return { ok: true, id };
       });
     },
@@ -322,14 +413,17 @@ const MestoProfily = (() => {
         if (!p) return false;
         const live = nacitajAktivnyStav(u) || stav;
         const zmena = aktualizujMetrikyPolozky(p, live);
+        if (!zmena && !saveSnapshot) return true;
+        const writes = [];
+        const removes = [];
         if (saveSnapshot) {
-          zapisOverene(u, PREFIX_PROFILU + p.id, JSON.stringify(live));
-          ulozExtraPre(u, p.id);
+          writes.push([PREFIX_PROFILU + p.id, JSON.stringify(live)]);
+          const bag = zbalExtraBag(u);
+          if (Object.keys(bag).length) writes.push([PREFIX_PROFILU + p.id + "-ui", JSON.stringify(bag)]);
+          else removes.push(PREFIX_PROFILU + p.id + "-ui");
         }
-        if (zmena || saveSnapshot) {
-          return zapisOverene(u, KLUC_INDEXU, JSON.stringify(cur));
-        }
-        return true;
+        writes.push([KLUC_INDEXU, JSON.stringify(cur)]);
+        return vykonajTransakciu(u, { writes, removes }).ok;
       });
     },
 
@@ -346,48 +440,57 @@ const MestoProfily = (() => {
         const curRev = curLive?.revizia ?? 0;
 
         if (targetId === idx.aktivnyId) {
+          const writes = [];
+          const removes = [];
           if (curLive) {
             aktualizujMetrikyPolozky(ciel, curLive);
-            zapisOverene(ulozisko, PREFIX_PROFILU + targetId, JSON.stringify(curLive));
+            writes.push([PREFIX_PROFILU + targetId, JSON.stringify(curLive)]);
+            const bag = zbalExtraBag(ulozisko);
+            if (Object.keys(bag).length) writes.push([PREFIX_PROFILU + targetId + "-ui", JSON.stringify(bag)]);
+            else removes.push(PREFIX_PROFILU + targetId + "-ui");
           }
           ciel.naposledy = Date.now();
-          zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx));
-          oznacitRelaciu(targetId);
+          writes.push([KLUC_INDEXU, JSON.stringify(idx)]);
+          const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: targetId });
+          if (!tx.ok) return tx;
           return { ok: true, reloaded: false };
         }
 
-        // 1. Najprv bezpečne zazálohuj práve aktívny profil.
-        const stary = idx.profily.find((p) => p.id === idx.aktivnyId);
-        if (stary && curLive) {
-          aktualizujMetrikyPolozky(stary, curLive);
-          if (!zapisOverene(ulozisko, PREFIX_PROFILU + stary.id, JSON.stringify(curLive))) {
-            return { ok: false, reason: "storage" };
-          }
-          ulozExtraPre(ulozisko, stary.id);
-        }
-
-        // 2. Načítaj cieľový profil a zvýš revíziu monotónne.
+        // 1. Priprav a over cieľový profil skôr, než siahneme na úložisko.
         const cielStav = nacitajStavProfilu(ulozisko, targetId);
         if (!cielStav) return { ok: false, reason: "corrupt" };
         const dalsiStav = {
           ...cielStav,
           revizia: Math.max(curRev, cielStav.revizia) + 1,
         };
-        if (!platnyHernyStav(dalsiStav)) return { ok: false, reason: "corrupt" };
+        if (!platnyHernyStav(dalsiStav, 7)) return { ok: false, reason: "corrupt" };
+        const dalsiJson = JSON.stringify(dalsiStav);
+        const cielBag = citajExtraBag(ulozisko, targetId);
 
-        // 3. Zapíš do aktívneho slotu a aktualizuj index.
-        if (!zapisOverene(ulozisko, KLUC_ULOZENIA_HRY, JSON.stringify(dalsiStav))) {
-          return { ok: false, reason: "storage" };
+        const writes = [];
+        const removes = [];
+
+        // 2. Zálohuj práve aktívny profil v rámci tej istej transakcie.
+        const stary = idx.profily.find((p) => p.id === idx.aktivnyId);
+        if (stary && curLive) {
+          aktualizujMetrikyPolozky(stary, curLive);
+          writes.push([PREFIX_PROFILU + stary.id, JSON.stringify(curLive)]);
+          const staryBag = zbalExtraBag(ulozisko);
+          if (Object.keys(staryBag).length) writes.push([PREFIX_PROFILU + stary.id + "-ui", JSON.stringify(staryBag)]);
+          else removes.push(PREFIX_PROFILU + stary.id + "-ui");
         }
-        zapisOverene(ulozisko, PREFIX_PROFILU + targetId, JSON.stringify(dalsiStav));
-        obnovExtraPre(ulozisko, targetId);
+
+        // 3. Aktivuj cieľový profil, priprav extra kľúče a index zapíš ako POSLEDNÝ.
+        writes.push([KLUC_ULOZENIA_HRY, dalsiJson]);
+        writes.push([PREFIX_PROFILU + targetId, dalsiJson]);
+        pripravExtraZapisy(cielBag, writes, removes);
         ciel.naposledy = Date.now();
         aktualizujMetrikyPolozky(ciel, dalsiStav);
         idx.aktivnyId = targetId;
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx))) {
-          return { ok: false, reason: "storage" };
-        }
-        oznacitRelaciu(targetId);
+        writes.push([KLUC_INDEXU, JSON.stringify(idx)]);
+
+        const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: targetId });
+        if (!tx.ok) return tx;
         return { ok: true, reloaded: true };
       });
     },
@@ -408,15 +511,32 @@ const MestoProfily = (() => {
           return { ok: false, reason: "limit" };
         }
 
-        // Ak existuje nezaradený starý stav, zachovaj ho najprv ako Profil 1.
+        const novyStav = novyHernyStav();
+        novyStav.revizia = curRev + 1;
+        novyStav.nastavenia = {
+          ...novyStav.nastavenia,
+          ...nastavenieJazyka(kod),
+          zvuk: true,
+          hudba: true,
+          vek,
+          rocnik: cielRocnik,
+          vlastnyRocnik: Boolean(vlastnyRocnik),
+        };
+        if (typeof MestoMix !== "undefined") MestoMix.migrate(novyStav);
+        if (!platnyHernyStav(novyStav, 7)) return { ok: false, reason: "invalid" };
+
+        const writes = [];
+        const removes = [];
+
+        // Ak existuje nezaradený starý stav, zachovaj ho najprv ako Profil 1 v tej istej transakcii.
         if (!idx && curLive && curLive.nastavenia.vek !== null) {
           const m1 = ziskajMetriky(curLive);
           const id1 = vytvorId();
           const t1 = Date.now();
-          if (!zapisOverene(ulozisko, PREFIX_PROFILU + id1, JSON.stringify(curLive))) {
-            return { ok: false, reason: "storage" };
-          }
-          ulozExtraPre(ulozisko, id1);
+          writes.push([PREFIX_PROFILU + id1, JSON.stringify(curLive)]);
+          const bag1 = zbalExtraBag(ulozisko);
+          if (Object.keys(bag1).length) writes.push([PREFIX_PROFILU + id1 + "-ui", JSON.stringify(bag1)]);
+          else removes.push(PREFIX_PROFILU + id1 + "-ui");
           idx = {
             verzia: VERZIA_INDEXU,
             aktivnyId: id1,
@@ -433,28 +553,14 @@ const MestoProfily = (() => {
           const stary = idx.profily.find((p) => p.id === idx.aktivnyId);
           if (stary) {
             aktualizujMetrikyPolozky(stary, curLive);
-            if (!zapisOverene(ulozisko, PREFIX_PROFILU + stary.id, JSON.stringify(curLive))) {
-              return { ok: false, reason: "storage" };
-            }
-            ulozExtraPre(ulozisko, stary.id);
+            writes.push([PREFIX_PROFILU + stary.id, JSON.stringify(curLive)]);
+            const staryBag = zbalExtraBag(ulozisko);
+            if (Object.keys(staryBag).length) writes.push([PREFIX_PROFILU + stary.id + "-ui", JSON.stringify(staryBag)]);
+            else removes.push(PREFIX_PROFILU + stary.id + "-ui");
           }
         }
 
         if (!idx) idx = { verzia: VERZIA_INDEXU, aktivnyId: "", profily: [] };
-
-        const novyStav = novyHernyStav();
-        novyStav.revizia = curRev + 1;
-        novyStav.nastavenia = {
-          ...novyStav.nastavenia,
-          ...nastavenieJazyka(kod),
-          zvuk: true,
-          hudba: true,
-          vek,
-          rocnik: cielRocnik,
-          vlastnyRocnik: Boolean(vlastnyRocnik),
-        };
-        if (typeof MestoMix !== "undefined") MestoMix.migrate(novyStav);
-        if (!platnyHernyStav(novyStav)) return { ok: false, reason: "invalid" };
 
         const newId = vytvorId();
         const teraz = Date.now();
@@ -462,17 +568,6 @@ const MestoProfily = (() => {
         const cMeno = cisteMeno(meno, predvoleneMenoPre(kod, poradie));
         const av = cistyAvatar(avatar);
         const novyJson = JSON.stringify(novyStav);
-
-        // 1. Zapíš nový profil do jeho kľúča ešte pred prepísaním aktívneho slotu.
-        if (!zapisOverene(ulozisko, PREFIX_PROFILU + newId, novyJson)) {
-          return { ok: false, reason: "storage" };
-        }
-        // 2. Aktivuj nový profil v hlavnom slote v7.
-        if (!zapisOverene(ulozisko, KLUC_ULOZENIA_HRY, novyJson)) {
-          try { ulozisko.removeItem(PREFIX_PROFILU + newId); } catch {}
-          return { ok: false, reason: "storage" };
-        }
-        obnovExtraPre(ulozisko, newId);
 
         idx.profily.push({
           id: newId,
@@ -483,10 +578,15 @@ const MestoProfily = (() => {
           ...ziskajMetriky(novyStav),
         });
         idx.aktivnyId = newId;
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx))) {
-          return { ok: false, reason: "storage" };
-        }
-        oznacitRelaciu(newId);
+
+        writes.push([PREFIX_PROFILU + newId, novyJson]);
+        writes.push([KLUC_ULOZENIA_HRY, novyJson]);
+        // Nový profil má prázdne extra kľúče — vymaž ich až po úspešnom zápise indexu.
+        pripravExtraZapisy({}, writes, removes);
+        writes.push([KLUC_INDEXU, JSON.stringify(idx)]);
+
+        const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: newId });
+        if (!tx.ok) return tx;
         return { ok: true, id: newId };
       });
     },
@@ -503,9 +603,8 @@ const MestoProfily = (() => {
         if (!p) return { ok: false, reason: "missing" };
         p.meno = cMeno;
         if (avatar !== undefined) p.avatar = cistyAvatar(avatar);
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx))) {
-          return { ok: false, reason: "storage" };
-        }
+        const tx = vykonajTransakciu(ulozisko, { writes: [[KLUC_INDEXU, JSON.stringify(idx)]] });
+        if (!tx.ok) return tx;
         return { ok: true, profile: { ...p } };
       });
     },
@@ -525,6 +624,10 @@ const MestoProfily = (() => {
         const curLive = nacitajAktivnyStav(ulozisko);
         const curRev = curLive?.revizia ?? 0;
 
+        const writes = [];
+        const removes = [PREFIX_PROFILU + targetId, PREFIX_PROFILU + targetId + "-ui"];
+        let nextSessionId = undefined;
+
         if (bolAktivny) {
           const dalsi = zostatok[0];
           const dalsiStav = nacitajStavProfilu(ulozisko, dalsi.id);
@@ -533,28 +636,23 @@ const MestoProfily = (() => {
             ...dalsiStav,
             revizia: Math.max(curRev, dalsiStav.revizia) + 1,
           };
-          if (!platnyHernyStav(obnoveny)) return { ok: false, reason: "corrupt" };
-          if (!zapisOverene(ulozisko, KLUC_ULOZENIA_HRY, JSON.stringify(obnoveny))) {
-            return { ok: false, reason: "storage" };
-          }
-          zapisOverene(ulozisko, PREFIX_PROFILU + dalsi.id, JSON.stringify(obnoveny));
-          obnovExtraPre(ulozisko, dalsi.id);
+          if (!platnyHernyStav(obnoveny, 7)) return { ok: false, reason: "corrupt" };
+          const obnovenyJson = JSON.stringify(obnoveny);
+          const dalsiBag = citajExtraBag(ulozisko, dalsi.id);
+          writes.push([KLUC_ULOZENIA_HRY, obnovenyJson]);
+          writes.push([PREFIX_PROFILU + dalsi.id, obnovenyJson]);
+          pripravExtraZapisy(dalsiBag, writes, removes);
           dalsi.naposledy = Date.now();
           aktualizujMetrikyPolozky(dalsi, obnoveny);
           idx.aktivnyId = dalsi.id;
-          oznacitRelaciu(dalsi.id);
+          nextSessionId = dalsi.id;
         }
 
         idx.profily = zostatok;
-        if (!zapisOverene(ulozisko, KLUC_INDEXU, JSON.stringify(idx))) {
-          return { ok: false, reason: "storage" };
-        }
-        try {
-          ulozisko.removeItem(PREFIX_PROFILU + targetId);
-          ulozisko.removeItem(PREFIX_PROFILU + targetId + "-ui");
-        } catch {
-          // ignore
-        }
+        writes.push([KLUC_INDEXU, JSON.stringify(idx)]);
+
+        const tx = vykonajTransakciu(ulozisko, { writes, removes, sessionId: nextSessionId });
+        if (!tx.ok) return tx;
         return { ok: true, switched: bolAktivny, deletedName: ciel.meno, activeId: idx.aktivnyId };
       });
     },
@@ -570,17 +668,9 @@ const MestoProfily = (() => {
         const isAkt = p.id === idx.aktivnyId;
         const stav = (isAkt && live && platnyHernyStav(live, 7)) ? live : nacitajStavProfilu(ulozisko, p.id);
         if (!stav || !platnyHernyStav(stav, 7)) continue;
-        if (isAkt) ulozExtraPre(ulozisko, p.id);
-        let uiBag = null;
-        try {
-          const rawUi = ulozisko.getItem(PREFIX_PROFILU + p.id + "-ui");
-          if (rawUi) {
-            const parsed = JSON.parse(rawUi);
-            if (jeZaznamUlozenia(parsed)) uiBag = parsed;
-          }
-        } catch {
-          uiBag = null;
-        }
+        // Pre aktívny profil čítame extra kľúče priamo z pamäte bez zápisu, aby export fungoval aj pri plnej kvóte.
+        const rawBag = isAkt ? zbalExtraBag(ulozisko) : citajExtraBag(ulozisko, p.id);
+        const uiBag = Object.keys(rawBag).length ? rawBag : null;
         profily.push({
           meta: { id: p.id, meno: p.meno, avatar: p.avatar, naposledy: p.naposledy || Date.now() },
           stav,
@@ -658,34 +748,11 @@ const MestoProfily = (() => {
         const indexJson = JSON.stringify(newIndex);
         const activeUi = activeEntry.ui && Object.keys(activeEntry.ui).length ? activeEntry.ui : null;
 
-        // Snapshot every key we might touch so any failure rolls back byte-for-byte.
-        const readRaw = (k) => {
-          try {
-            const v = ulozisko.getItem(k);
-            return typeof v === "string" ? v : null;
-          } catch {
-            return null;
-          }
-        };
-        const safeSetRaw = (k, v) => {
-          try {
-            if (readRaw(k) === v) return;
-            if (v !== null) ulozisko.setItem(k, v);
-            else ulozisko.removeItem(k);
-          } catch { /* best-effort rollback */ }
-        };
-        const safeRemove = (k) => {
-          try { ulozisko.removeItem(k); } catch { /* ignore */ }
-        };
-        const writeVerified = (k, v) => {
-          ulozisko.setItem(k, v);
-          if (ulozisko.getItem(k) !== v) throw new Error("storage-verify-failed");
-        };
-
-        const oldIndexRaw = readRaw(KLUC_INDEXU);
-        const oldActiveRaw = readRaw(KLUC_ULOZENIA_HRY);
-        const oldExtra = EXTRA_KLUCE.map((k) => [k, readRaw(k)]);
-        const oldProfileKeys = new Map();
+        // Snapshot every key we might touch so any failure rolls back byte-for-byte (shrink-first).
+        const oldMap = new Map();
+        oldMap.set(KLUC_INDEXU, readRaw(ulozisko, KLUC_INDEXU));
+        oldMap.set(KLUC_ULOZENIA_HRY, readRaw(ulozisko, KLUC_ULOZENIA_HRY));
+        for (const k of EXTRA_KLUCE) oldMap.set(k, readRaw(ulozisko, k));
         const snapshotIds = new Set();
         if (oldIdx?.profily) {
           for (const old of oldIdx.profily) snapshotIds.add(old.id);
@@ -694,83 +761,79 @@ const MestoProfily = (() => {
         for (const id of snapshotIds) {
           const pk = PREFIX_PROFILU + id;
           const uk = pk + "-ui";
-          oldProfileKeys.set(pk, readRaw(pk));
-          oldProfileKeys.set(uk, readRaw(uk));
+          oldMap.set(pk, readRaw(ulozisko, pk));
+          oldMap.set(uk, readRaw(ulozisko, uk));
         }
+        const oldSessionRaw = citajRelaciuRaw();
 
         const txPrefix = "mestecko-vedomosti-import-tmp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-";
-        const createdKeys = [];
         const tempKeys = [];
 
         const rollback = () => {
-          // Remove newly created and staging keys first to free quota before restoring originals.
-          for (const k of tempKeys) safeRemove(k);
-          for (const k of createdKeys) safeRemove(k);
-          for (const [k, v] of oldProfileKeys.entries()) safeSetRaw(k, v);
-          for (const [k, v] of oldExtra) safeSetRaw(k, v);
-          safeSetRaw(KLUC_ULOZENIA_HRY, oldActiveRaw);
-          safeSetRaw(KLUC_INDEXU, oldIndexRaw);
+          obnovKluceShrinkFirst(ulozisko, oldMap, tempKeys);
+          obnovRelaciuRaw(oldSessionRaw);
         };
 
         try {
           // Phase 1: Prepare and verify all new payloads WITHOUT modifying or deleting any existing key.
           for (const item of prepared) {
-            if (oldProfileKeys.get(item.pk) === null) {
-              createdKeys.push(item.pk);
-              writeVerified(item.pk, item.stavJson);
+            if (oldMap.get(item.pk) === null) {
+              writeVerified(ulozisko, item.pk, item.stavJson);
             } else {
               const tk = txPrefix + item.id;
               tempKeys.push(tk);
-              writeVerified(tk, item.stavJson);
+              writeVerified(ulozisko, tk, item.stavJson);
             }
             if (item.uiJson !== null) {
-              if (oldProfileKeys.get(item.uk) === null) {
-                createdKeys.push(item.uk);
-                writeVerified(item.uk, item.uiJson);
+              if (oldMap.get(item.uk) === null) {
+                writeVerified(ulozisko, item.uk, item.uiJson);
               } else {
                 const tuk = txPrefix + item.id + "-ui";
                 tempKeys.push(tuk);
-                writeVerified(tuk, item.uiJson);
+                writeVerified(ulozisko, tuk, item.uiJson);
               }
             }
           }
 
           // Phase 2: Commit colliding targets, active save, active UI keys, and index LAST.
           for (const item of prepared) {
-            if (oldProfileKeys.get(item.pk) !== null) {
-              writeVerified(item.pk, item.stavJson);
+            if (oldMap.get(item.pk) !== null) {
+              writeVerified(ulozisko, item.pk, item.stavJson);
             }
-            if (item.uiJson !== null && oldProfileKeys.get(item.uk) !== null) {
-              writeVerified(item.uk, item.uiJson);
+            if (item.uiJson !== null && oldMap.get(item.uk) !== null) {
+              writeVerified(ulozisko, item.uk, item.uiJson);
             }
           }
-          writeVerified(KLUC_ULOZENIA_HRY, activeJson);
+          writeVerified(ulozisko, KLUC_ULOZENIA_HRY, activeJson);
           for (const k of EXTRA_KLUCE) {
             if (activeUi && typeof activeUi[k] === "string") {
-              writeVerified(k, activeUi[k]);
-            } else if (oldExtra.some(([ok, ov]) => ok === k && ov !== null)) {
-              ulozisko.removeItem(k);
+              writeVerified(ulozisko, k, activeUi[k]);
             }
           }
-          writeVerified(KLUC_INDEXU, indexJson);
+          writeVerified(ulozisko, KLUC_INDEXU, indexJson);
         } catch {
           rollback();
           return { ok: false, reason: "storage" };
         }
 
         // Phase 3: Only after KLUC_INDEXU is committed and verified, delete staging and obsolete keys.
-        for (const k of tempKeys) safeRemove(k);
+        for (const k of tempKeys) safeRemove(ulozisko, k);
+        for (const k of EXTRA_KLUCE) {
+          if (!(activeUi && typeof activeUi[k] === "string") && oldMap.get(k) !== null) {
+            safeRemove(ulozisko, k);
+          }
+        }
         if (oldIdx?.profily) {
           for (const old of oldIdx.profily) {
             if (!seen.has(old.id)) {
-              safeRemove(PREFIX_PROFILU + old.id);
-              safeRemove(PREFIX_PROFILU + old.id + "-ui");
+              safeRemove(ulozisko, PREFIX_PROFILU + old.id);
+              safeRemove(ulozisko, PREFIX_PROFILU + old.id + "-ui");
             }
           }
         }
         for (const item of prepared) {
-          if (item.uiJson === null && oldProfileKeys.get(item.uk) !== null) {
-            safeRemove(item.uk);
+          if (item.uiJson === null && oldMap.get(item.uk) !== null) {
+            safeRemove(ulozisko, item.uk);
           }
         }
 

@@ -7,13 +7,16 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v17";
+const CACHE_NAME = "mestecko-pwa-v18";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
-  "./hra/js/banky-loader.js?v=astra-20261228-1",
-  "./assets2k/V0_start_leto_den.webp",
+  "./hra/js/banky-loader.js?v=astra-20261229-2",
+  "./katalog.js?v=vyrez-20261228-1",
+  "./ostrov.js?v=balon-20261228-1",
+  "./assets2k/V0_start_leto.webp",
+  "./assets2k/parcels/06_Site.webp",
 ];
 const MEDIA_EXT = /\.(?:webp|png|jpe?g|svg|mp3|wav|woff2?|json|webmanifest|glb|bin|txt)$/i;
 
@@ -116,9 +119,15 @@ self.addEventListener("fetch", (event) => {
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
         if (cached) return cached;
-        const res = await fetch(req);
-        if (isCacheableResponse(res)) putFresh(cache, req, res.clone()).catch(() => {});
-        return res;
+        try {
+          const res = await fetch(req);
+          if (isCacheableResponse(res)) putFresh(cache, req, res.clone()).catch(() => {});
+          return res;
+        } catch (err) {
+          const fallback = await cache.match(req, { ignoreSearch: true });
+          if (fallback) return fallback;
+          throw err;
+        }
       })
     );
     return;

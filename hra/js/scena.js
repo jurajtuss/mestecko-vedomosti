@@ -135,9 +135,19 @@
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=activeTheme;
     if(!fromClock)document.getElementById("ostrov-popis").hidden=true;
-    window.aktivnyOstrov.compose(levels,light,parks,city.rozvoj,appearance,sky.night).catch(error=>{
+    window.aktivnyOstrov.compose(levels,light,parks,city.rozvoj,appearance,sky.night).then(()=>{
       const message=document.getElementById("ulozenie-varovanie");
-      message.textContent=error.message;message.hidden=false;
+      if(message && message.dataset.zdroj==="mapa-offline"){
+        message.hidden=true;
+        delete message.dataset.zdroj;
+      }
+    }).catch(()=>{
+      const message=document.getElementById("ulozenie-varovanie");
+      if(!message)return;
+      const t=MestoJazyky[kod()] || MestoJazyky.en;
+      message.textContent=t.mapaOffline;
+      message.dataset.zdroj="mapa-offline";
+      message.hidden=false;
     });
   }
   function camera() {window.aktivnyOstrov.paint();}

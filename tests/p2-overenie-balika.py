@@ -44,10 +44,22 @@ def make_day1_save(lang="sk", grade=1):
     return s
 
 
+def seed_save(p, url, save):
+    """Seed localStorage on a lightweight same-origin document to avoid mid-fetch reloads."""
+    manifest_url = url.split("/hra/")[0] + "/hra/manifest.webmanifest"
+    p.goto(manifest_url, wait_until="domcontentloaded")
+    p.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save))});")
+
+
+SETTLED = "() => window.aktivnyOstrov?.snapshot()?.width === 2720 && !document.querySelector('#ostrov canvas[aria-busy=true]')"
+
+
 def verify_all_63_starts(browser, url, errors):
-    """7 locales × 9 grades = 63 clean player starts with localized prompt & options."""
+    """7 locales × 9 grades = 63 clean settled player starts with localized prompt & options."""
     ok = 0
+    via_counts = {"ui": 0, "mix": 0}
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.route("https://**/*", lambda r: r.fulfill(body="", content_type="application/javascript"))
     p = ctx.new_page()
     p.on("pageerror", lambda e: errors.append(f"63start pageerror: {e}"))
     p.on("console", lambda m: errors.append(f"63start console: {m.text}") if m.type == "error" else None)
@@ -56,39 +68,84 @@ def verify_all_63_starts(browser, url, errors):
     for lang in LOCALES:
         for grade in range(1, 10):
             save = make_day1_save(lang, grade)
-            p.goto(url, wait_until="domcontentloaded")
-            p.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save))});")
-            p.reload(wait_until="domcontentloaded")
-            p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-            p.wait_for_timeout(120)
+            seed_save(p, url, save)
+            p.goto(url, wait_until="load")
+            p.wait_for_function(SETTLED, timeout=20000)
+            p.wait_for_load_state("networkidle", timeout=15000)
             # Open starter house 06 question directly via button
-            opened = p.evaluate("""() => {
+            p.evaluate("""() => {
               const btn = document.querySelector('#uvitanie-zacat');
               if (btn && btn.offsetParent) { btn.click(); return true; }
               return false;
             }""")
-            # Wait for either dialog visible or verify MestoMix can open a valid localized question
-            chk = p.evaluate("""async () => {
+            p.wait_for_timeout(120)
+            chk = p.evaluate("""async ([lang, grade]) => {
+              const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
+              const docLang = document.documentElement.lang;
+              const rawGrade = raw?.nastavenia?.rocnik;
+              const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
               const dlg = document.querySelector('#otazkovy-dialog');
               if (dlg && dlg.open) {
-                const txt = dlg.textContent || '';
-                return {ok: txt.trim().length > 10, via: 'ui'};
+                const a = typeof MestoMix !== 'undefined' ? MestoMix.active(raw) : null;
+                const q = a ? MestoMix.question(raw, a) : null;
+                const dlgText = norm(dlg.textContent);
+                const opts = [...dlg.querySelectorAll('.volba-tlacidlo, .volba, [data-odpoved], .tap-slovo, .tap-medzera')].filter(el => el.offsetParent !== null);
+                const promptText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.prompt, lang, grade));
+                const whyText = norm(MestoPrekladUloh.display(q.task?.idOtazky, q?.why, lang, grade));
+                return {
+                  ok: docLang === lang && dlg.lang === lang && rawGrade === grade && Boolean(a && q && promptText && dlgText.includes(promptText) && opts.length >= 2 && whyText.length > 0),
+                  via: 'ui',
+                  docLang,
+                  dlgLang: dlg.lang,
+                  rawGrade,
+                  subject: a?.subject || null,
+                  optsCount: opts.length,
+                  promptMatched: Boolean(promptText && dlgText.includes(promptText)),
+                };
               }
               if (typeof MestoBanky !== 'undefined' && typeof MestoMix !== 'undefined') {
-                const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
                 await MestoBanky.ensureFor(raw);
                 MestoMix.migrate(raw);
                 const opened = MestoMix.open(raw, 'domy', null, '2026-12-28');
                 const a = MestoMix.active(raw);
                 const q = a ? MestoMix.question(raw, a) : null;
-                return {ok: Boolean(opened && q && q.prompt && q.options?.length >= 2 && q.why), via: 'mix', subject: a?.subject, len: q?.prompt?.length || 0};
+                const promptText = q ? norm(MestoPrekladUloh.display(q.task?.idOtazky, q.prompt, lang, grade)) : '';
+                const whyText = q ? norm(MestoPrekladUloh.display(q.task?.idOtazky, q.why, lang, grade)) : '';
+                return {
+                  ok: Boolean(docLang === lang && rawGrade === grade && opened && q && promptText.length > 0 && q.options?.length >= 2 && whyText.length > 0),
+                  via: 'mix',
+                  docLang,
+                  rawGrade,
+                  subject: a?.subject || null,
+                  optsCount: q?.options?.length || 0,
+                  len: promptText.length,
+                };
               }
-              return {ok: false, via: 'none'};
-            }""")
+              return {ok: false, via: 'none', docLang, rawGrade};
+            }""", [lang, grade])
             assert chk["ok"], f"Start failed for {lang}/g{grade}: {chk}"
+            via_counts[chk["via"]] = via_counts.get(chk["via"], 0) + 1
             ok += 1
     ctx.close()
-    print(f"  PASS  63/63 player starts (7 locales × 9 grades) verified ({ok}/63)")
+    print(f"  PASS  63/63 settled player starts (7 locales × 9 grades) verified ({ok}/63, via={via_counts})")
+
+
+def verify_webkit_rapid_reload_diagnostic(browser, url, engine):
+    """Diagnostic only: deliberately reload mid-fetch to separate aborted loads from settled starts."""
+    diag_errors = []
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.route("https://**/*", lambda r: r.fulfill(body="", content_type="application/javascript"))
+    p = ctx.new_page()
+    p.on("pageerror", lambda e: diag_errors.append(f"pageerror: {e}"))
+    p.on("console", lambda m: diag_errors.append(f"console: {m.text}") if m.type == "error" else None)
+    for lang in ["sk", "en", "de", "ru", "zh-Hans", "ja", "hi"]:
+        save = make_day1_save(lang, 3)
+        p.goto(url, wait_until="domcontentloaded")
+        p.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save))});")
+        p.reload(wait_until="domcontentloaded")
+        p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
+    ctx.close()
+    print(f"  DIAG  rapid-reload diagnostic ({engine}): count={len(diag_errors)} sample={diag_errors[:3]}")
 
 
 def answer_active_correctly(p):
@@ -129,14 +186,14 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
         save["priebeh"]["postaveneDomy"] = ["06"]
         save["priebeh"]["dom06"]["activated"] = True
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.route("https://**/*", lambda r: r.fulfill(body="", content_type="application/javascript"))
         p = ctx.new_page()
         p.on("pageerror", lambda e: errors.append(f"qcard-{lang} pageerror: {e}"))
         p.on("console", lambda m: errors.append(f"qcard-{lang} console: {m.text}") if m.type == "error" else None)
-        p.goto(url, wait_until="domcontentloaded")
-        p.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save))});")
-        p.reload(wait_until="domcontentloaded")
-        p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-        p.wait_for_timeout(300)
+        seed_save(p, url, save)
+        p.goto(url, wait_until="load")
+        p.wait_for_function(SETTLED, timeout=20000)
+        p.wait_for_load_state("networkidle", timeout=15000)
         # Seed a real >=100-char regular question from the active locale/grade pool so wrapping under floated TTS icons is unmistakable
         seeded_q = p.evaluate("""async () => {
           const raw = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav'));
@@ -160,9 +217,9 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
           return {found: Boolean(chosen), subj: chosen?.subj || null};
         }""")
         if seeded_q["found"]:
-            p.reload(wait_until="domcontentloaded")
-            p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-            p.wait_for_timeout(300)
+            p.reload(wait_until="load")
+            p.wait_for_function(SETTLED, timeout=20000)
+            p.wait_for_load_state("networkidle", timeout=15000)
         p.locator("[data-ciel]").first.click()
         p.wait_for_selector("#otazkovy-dialog[open] .otazka-hlava", timeout=10000)
         p.wait_for_timeout(250)
@@ -198,14 +255,14 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
     # 2. House 06 after 10 regular answers + 1st bonus named reward + Open Room + no double-grant
     save = make_day1_save("sk", 3)
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.route("https://**/*", lambda r: r.fulfill(body="", content_type="application/javascript"))
     p = ctx.new_page()
     p.on("pageerror", lambda e: errors.append(f"bonus pageerror: {e}"))
     p.on("console", lambda m: errors.append(f"bonus console: {m.text}") if m.type == "error" else None)
-    p.goto(url, wait_until="domcontentloaded")
-    p.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save))});")
-    p.reload(wait_until="domcontentloaded")
-    p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-    p.wait_for_timeout(300)
+    seed_save(p, url, save)
+    p.goto(url, wait_until="load")
+    p.wait_for_function(SETTLED, timeout=20000)
+    p.wait_for_load_state("networkidle", timeout=15000)
 
     # Answer 10 regular questions -> house 06 built, bonus ready
     p.evaluate("""async () => {
@@ -221,9 +278,9 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
       }
       localStorage.setItem('mestecko-vedomosti-stav', JSON.stringify(raw));
     }""")
-    p.reload(wait_until="domcontentloaded")
-    p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-    p.wait_for_timeout(300)
+    p.reload(wait_until="load")
+    p.wait_for_function(SETTLED, timeout=20000)
+    p.wait_for_load_state("networkidle", timeout=15000)
     st10 = p.evaluate("() => { const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')); return {postavene: s.priebeh.postaveneDomy, prvyDom: s.priebeh.prvyDom, hasBonus: Boolean(s.cakajuce?.bonus)}; }")
     assert st10["postavene"] == ["06"] and st10["prvyDom"] == 10 and st10["hasBonus"], f"After 10 answers invalid: {st10}"
 
@@ -292,8 +349,9 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
         p.wait_for_timeout(200)
 
     # Reload and verify zero double-grant
-    p.reload(wait_until="domcontentloaded")
-    p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
+    p.reload(wait_until="load")
+    p.wait_for_function(SETTLED, timeout=20000)
+    p.wait_for_load_state("networkidle", timeout=15000)
     after_reload = p.evaluate("() => { const s = JSON.parse(localStorage.getItem('mestecko-vedomosti-stav')); return {veciLen: (s.priebeh.veci||[]).length, petsLen: (s.priebeh.dom06?.pets||[]).length, mince: s.priebeh.mince}; }")
     assert after_reload["veciLen"] == bonus_info["veciLen"] and after_reload["petsLen"] == len(bonus_info["pets"]) and after_reload["mince"] == bonus_info["mince"], f"Reload changed reward/coins: {after_reload} vs {bonus_info}"
     ctx.close()
@@ -307,12 +365,12 @@ def verify_question_card_and_house_and_bonus(browser, url, engine, capture_dir: 
         save_l["priebeh"]["dom06"]["level"] = 1
         save_l["priebeh"]["veci"] = bonus_info["veci"]
         ctx_l = browser.new_context(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True)
+        ctx_l.route("https://**/*", lambda r: r.fulfill(body="", content_type="application/javascript"))
         pl = ctx_l.new_page()
-        pl.goto(url, wait_until="domcontentloaded")
-        pl.evaluate(f"localStorage.setItem('mestecko-vedomosti-stav', {json.dumps(json.dumps(save_l))});")
-        pl.reload(wait_until="domcontentloaded")
-        pl.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720", timeout=20000)
-        pl.wait_for_timeout(250)
+        seed_save(pl, url, save_l)
+        pl.goto(url, wait_until="load")
+        pl.wait_for_function(SETTLED, timeout=20000)
+        pl.wait_for_load_state("networkidle", timeout=15000)
         pl.evaluate("() => document.dispatchEvent(new CustomEvent('mesto:otvor-izbu', {detail: {roomId: 'obyvacka'}}))")
         pl.wait_for_selector("#interier:not([hidden])", timeout=10000)
         pl.wait_for_function("() => { const c = document.querySelector('#dom-platno'); return c && c.width > 300 && c.getBoundingClientRect().height > 180; }", timeout=15000)
@@ -343,6 +401,7 @@ def main():
             browser = getattr(pw, args.engine).launch(headless=True)
             verify_all_63_starts(browser, url, errors)
             verify_question_card_and_house_and_bonus(browser, url, args.engine, args.capture_dir, errors)
+            verify_webkit_rapid_reload_diagnostic(browser, url, args.engine)
             browser.close()
     finally:
         httpd.shutdown()

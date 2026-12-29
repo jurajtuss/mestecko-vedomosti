@@ -46,20 +46,42 @@ const MestoOdpovede = (() => {
   }
   function numberChoices(label, lang, key) {
     const fraction = /^(-?\d+)\/(\d+)$/.exec(label);
-    const number = /^([+−-]?(?:\d{1,3}(?:[ ,\u00a0]\d{3})+|\d+)(?:[.,]\d+)?)(\s*[%°a-zA-Z²³µΩ/]+)?$/u.exec(label);
+    const number = /^([+−-]?(?:\d{1,3}(?:[ ,.\u00a0]\d{3})+|\d+)(?:[.,]\d+)?)(\s*[%°a-zA-Z²³µΩ/]+)?$/u.exec(label);
     if (!fraction && !number) return [];
-    const raw = fraction ? fraction[1] : number[1].replace(/[ \u00a0]/g,"").replace("−","-");
-    const decimals = lang === "en" ? raw.replace(/,(?=\d{3}\b)/g,"") : raw;
-    const n = Number(decimals.replace(",","."));
-    const precision = (decimals.split(/[.,]/)[1] || "").length;
-    const step = Math.pow(10,-precision);
-    const offsets = [1,-1,2,-2,3,-3,4,5,6];
+    const numPart = number ? number[1] : "";
+    const usesCommaDecimal = lang === "sk" || lang === "de" || lang === "ru";
+    const hasGrouping = Boolean(number && (
+      /[ \u00a0]/.test(numPart) ||
+      (lang === "de" && /\.\d{3}(?:\b|,)/.test(numPart)) ||
+      ((lang === "en" || lang === "ja" || lang === "hi") && /,\d{3}(?:\b|\.)/.test(numPart))
+    ));
+    let raw = fraction ? fraction[1] : numPart.replace(/[ \u00a0]/g, "").replace("−", "-");
+    if (!fraction) {
+      if (lang === "de" && hasGrouping) raw = raw.replace(/\.(?=\d{3}(?:\b|,))/g, "");
+      else if ((lang === "en" || lang === "ja" || lang === "hi") && hasGrouping) raw = raw.replace(/,(?=\d{3}(?:\b|\.)|$)/g, "");
+    }
+    const n = Number(raw.replace(",", "."));
+    if (!Number.isFinite(n)) return [];
+    const precision = (raw.split(/[.,]/)[1] || "").length;
+    const step = Math.pow(10, -precision);
+    const offsets = [1, -1, 2, -2, 3, -3, 4, 5, 6];
     const start = seed(key) % 4;
-    return offsets.slice(start).concat(offsets.slice(0,start)).map(offset => {
+    const formatNum = (val) => {
+      const fixed = val.toFixed(precision);
+      const [intPart, decPart] = fixed.split(".");
+      let grouped = intPart;
+      if (hasGrouping && lang !== "zh-Hans") {
+        const sep = lang === "de" ? "." : (usesCommaDecimal ? " " : ",");
+        grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+      }
+      const decSep = usesCommaDecimal ? "," : ".";
+      return decPart ? grouped + decSep + decPart : grouped;
+    };
+    return offsets.slice(start).concat(offsets.slice(0, start)).map(offset => {
       const val = Number((n + offset * step).toFixed(precision));
       if (n >= 0 && val < 0) return "";
       if (fraction) return val + "/" + fraction[2];
-      return val.toLocaleString(lang==="sk"?"sk-SK":"en-GB",{useGrouping:/[ \u00a0]/.test(number[1]) || lang==="en" && /,\d{3}/.test(raw),minimumFractionDigits:precision, maximumFractionDigits:precision}) + (number[2] || "");
+      return formatNum(val) + (number[2] || "");
     });
   }
   function shuffle(items,key) {

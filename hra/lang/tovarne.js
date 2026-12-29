@@ -124,6 +124,14 @@ const FACTORY_TEXT_ROWS = [
   ["guideFirstOther", "Vyber prvý stroj z receptu a polož ho pri vstupe.", "Choose the first machine in the recipe and place it by the input.", "Wähle die erste Maschine im Rezept und stelle sie neben den Eingang.", "Выбери первую машину из рецепта и поставь её у входа.", "选择配方中的第一台机器，把它放在入口旁边。", "レシピの最初の機械を選んで、入口の近くに置いてね。", "तरीके की पहली मशीन चुनो और उसे प्रवेश के पास रखो।"],
   ["helpClose", "Rozumiem", "Got it", "Verstanden", "Понятно", "知道了", "わかった", "समझ गया"],
   ["guideBeltDirection", "Daj si pozor na to, ako máš otočený pás. Šípky ukazujú, ktorým smerom pôjde výrobok.", "Check which way your belt is turned. Arrows show where the item will go.", "Schau, in welche Richtung dein Förderband zeigt. Die Pfeile zeigen, wohin das Teil fährt.", "Проверь, куда направлена лента. Стрелки показывают, куда поедет изделие.", "看看传送带朝向哪里。箭头会告诉你物品往哪边走。", "ベルトがどちらを向いているか見てね。矢印が品物の進む向きを教えてくれるよ。", "देखो, बेल्ट किस ओर मुड़ी है। तीर बताते हैं कि सामान किस दिशा में जाएगा।"],
+  ["tileF1", "Čokoláda", "Chocolate", "Schoko", "Шоколад", "巧克力", "チョコ", "चॉकलेट"],
+  ["tileF2", "Hračky", "Toys", "Spielzeug", "Игрушки", "玩具", "おもちゃ", "खिलौने"],
+  ["tileF3", "Bicykle", "Bikes", "Fahrrad", "Велосипед", "自行车", "自転車", "साइकिल"],
+  ["tileF4", "Roboty", "Robots", "Roboter", "Роботы", "机器人", "ロボット", "रोबोट"],
+  ["tilePristav", "Prístav", "Port", "Hafen", "Порт", "港口", "港", "बंदरगाह"],
+  ["tileGAR", "Garáž", "Garage", "Garage", "Гараж", "车库", "ガレージ", "गैराज"],
+  ["tileTR", "Preteky", "Races", "Rennen", "Гонки", "赛车", "レース", "दौड़"],
+  ["tileSTD", "Futbal", "Football", "Fußball", "Футбол", "足球", "サッカー", "फ़ुटबॉल"],
 ];
 
 const FactoryText = {

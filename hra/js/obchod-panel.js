@@ -74,8 +74,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   function btn(title,fn,key){const a=el("button",title);a.type="button";a.onclick=fn;if(key)a.dataset.key=key;return a;}
   function coin(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
   async function save(fn,after){
-    if(saving)return;saving=true;
-    try{if(await write(fn))after?.();}finally{saving=false;}
+    if(saving)return;saving=true;wallet();
+    try{if(await write(fn))after?.();}finally{saving=false;wallet();}
   }
   function close(){dialog.close();}
   function setHelpOpen(open){
@@ -494,7 +494,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   }
   document.getElementById("otvor-obchod").onclick=openShop;
   document.addEventListener("mesto:mini",e=>{
-    if(e.detail==="TR" && K8Pohar.canEnter(read()))location.assign("../preteky/index.html?v=astra-20261228-1");
+    if(e.detail==="TR" && K8Pohar.canEnter(read()))location.assign("../preteky/index.html?v=astra-20261229-2");
     if(e.detail==="STD")globalThis.MestoFutbalVstup?.open(read());
   });
   document.addEventListener("mesto:cas",()=>{

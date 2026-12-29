@@ -295,7 +295,7 @@
     const cards=old.questionIds.map((_,i)=>K5Race.qFor(old,i));
     if(cards.some(card=>!card.why?.trim())){
      try{
-      const {explanations}=await import('../hra/js/sport-riesenia.mjs?v=astra-20261228-1');
+      const {explanations}=await import('../hra/js/sport-riesenia.mjs?v=astra-20261229-2');
       const reasons=await explanations(cards,null,'k7');
       if(!reasons){noGo("bank");return;}
       const latest=K5Save.get(K5Save.RACE);

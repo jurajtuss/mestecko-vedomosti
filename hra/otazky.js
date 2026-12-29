@@ -147,7 +147,7 @@ u2: [ /* Učiteľ – vloz_do_hry.py */
 "[sl-u2-025 spoluhlasky] Ktoré z písmen g, š, č, j označuje tvrdú spoluhlásku?|g|š|č|j#Písmenom g zapisujeme tvrdú spoluhlásku. Š, č a j sú mäkké.",
 "[sl-u2-026 spoluhlasky] Ktoré z písmen ch, ž, c, ň označuje tvrdú spoluhlásku?|ch|ž|c|ň#Písmenom ch zapisujeme tvrdú spoluhlásku. Ž, c a ň sú mäkké.",
 "[sl-u2-027 spoluhlasky] V ktorej skupine sú iba mäkké spoluhlásky?|č, š, ž|k, g, h|d, t, n|b, p, m#Mäkké spoluhlásky sú napríklad č, š a ž.",
-"[sl-u2-028 spoluhlasky] V ktorej skupine sú iba tvrdé spoluhlásky?|h, ch, k, g, d, t, n, l|c, č, š, ž|b, m, p, r|a, e, i, o#Tvrdé spoluhlásky sú h, ch, k, g, d, t, n, l.",
+"[sl-u2-028 spoluhlasky] V ktorej skupine sú iba tvrdé spoluhlásky?|d, t, n, l|c, č, š, ž|b, m, p, r|s, z, v, f#Tvrdé spoluhlásky sú h, ch, k, g, d, t, n, l — v skupine d, t, n, l sú iba tvrdé.",
 "[sl-u2-029 spoluhlasky] Ktoré písmeno označuje obojakú spoluhlásku?|r|k|č|h#Spoluhláska r je obojaká. Píšeme po nej napríklad i v slove „rizoto“ a y v slove „ryba“.",
 "[sl-u2-030 spoluhlasky] Po mäkkej spoluhláske píšeme:|i alebo í|y alebo ý|iba y|hocijaké písmeno#Po mäkkej spoluhláske píšeme i alebo í.",
 "[sl-u2-031 iy] Doplň i, í, y alebo ý: ch_trý (šikovný)|chytrý|chitrý|chýtrý|chítrý#Po tvrdej spoluhláske ch píšeme y, preto je správne chytrý.",

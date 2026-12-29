@@ -150,14 +150,23 @@ function vytvoritBonusoveZadanie(mat, nahodne, pool, priebeh) {
 function ciselneHodnoty(odpoved) {
   const text = odpoved.trim().replace(/[−–]/g, "-").replace(/\s+/g, " ").replace(/^([+-]) /, "$1");
   const moznosti = new Set();
-  if (/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text)) {
-    moznosti.add(Number(text.replace(",", ".")));
+  const clearThousands = /^[+-]?[1-9]\d{0,2}(?:([.,])\d{3})+$/.exec(text);
+  if (clearThousands) {
+    const sep = clearThousands[1];
+    const groups = text.replace(/^[+-]/, "").split(sep);
+    if (groups.length >= 3 || groups[1] === "000") {
+      moznosti.add(Number(text.split(sep).join("")));
+    }
   }
   for (const [skupina, desatinna] of [[",", "."], [".", ","], [" ", "."], [" ", ","]]) {
     const znak = (s) => s === "." ? "\\." : s;
-    const vzor = new RegExp("^[+-]?\\d{1,3}(?:" + znak(skupina) + "\\d{3})+(?:" +
+    const vzor = new RegExp("^[+-]?[1-9]\\d{0,2}(?:" + znak(skupina) + "\\d{3})+(?:" +
       znak(desatinna) + "\\d+)?$");
     if (vzor.test(text)) moznosti.add(Number(text.split(skupina).join("").replace(desatinna, ".")));
+  }
+  if (/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text)) {
+    const isPureThousands = clearThousands && (text.split(clearThousands[1]).length >= 3 || text.endsWith("000"));
+    if (!isPureThousands) moznosti.add(Number(text.replace(",", ".")));
   }
   const zlomok = /^([+-]?\d+)\s*\/\s*([+-]?\d+)$/.exec(text);
   if (zlomok && Number(zlomok[2]) !== 0) moznosti.add(Number(zlomok[1]) / Number(zlomok[2]));

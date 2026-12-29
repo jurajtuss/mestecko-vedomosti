@@ -319,7 +319,7 @@ def run_browser(browser, name, base):
           const reg = await navigator.serviceWorker.ready;
           const ack = await window.__mestoSyncOfflineCache();
           const cacheNames = await caches.keys();
-          const cache = await caches.open('mestecko-pwa-v17');
+          const cache = await caches.open('mestecko-pwa-v18');
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return {
@@ -333,7 +333,7 @@ def run_browser(browser, name, base):
           };
         }""")
         assert pre_offline['hasActive'] and pre_offline['cacheCount'] >= 40, pre_offline
-        assert 'mestecko-pwa-v17' in pre_offline['cacheNames'], pre_offline
+        assert 'mestecko-pwa-v18' in pre_offline['cacheNames'], pre_offline
         assert pre_offline['ack'] and pre_offline['ack'].get('failed', 0) == 0, pre_offline
 
         # Separate HTTP cache vs localStorage vs Cache Storage: clear ONLY HTTP browser cache!
@@ -391,13 +391,13 @@ def run_browser(browser, name, base):
 
         fresh_ctx.set_offline(False)
 
-        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v16 -> mestecko-pwa-v17) on activate
+        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v17 -> mestecko-pwa-v18) on activate
         up_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
         up = up_ctx.new_page()
         up.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
         up.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
         up.evaluate("""async () => {
-          const old = await caches.open('mestecko-pwa-v16');
+          const old = await caches.open('mestecko-pwa-v17');
           await old.put('/__legacy-sentinel__', new Response('old'));
         }""")
         up.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
@@ -405,19 +405,152 @@ def run_browser(browser, name, base):
         upgrade_check = up.evaluate("""async () => {
           await navigator.serviceWorker.ready;
           const names = await caches.keys();
-          return { names, hasOld: names.includes('mestecko-pwa-v16'), current: names.includes('mestecko-pwa-v17') };
+          return { names, hasOld: names.includes('mestecko-pwa-v17'), current: names.includes('mestecko-pwa-v18') };
         }""")
         up_ctx.close()
         assert upgrade_check['current'] and not upgrade_check['hasOld'], upgrade_check
+
+        # New regression A: normal first start WITHOUT manual __mestoSyncOfflineCache
+        auto_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        ap = auto_ctx.new_page()
+        ap.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+        ap.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
+        ap.wait_for_selector('#uvod-jazyky button', timeout=20000)
+        ap.locator('#uvod-jazyky button').filter(has_text='Slovenčina').first.click()
+        ap.wait_for_selector('#vek', timeout=10000)
+        ap.fill('#vek', '8')
+        ap.locator('#vek-form button[type="submit"]').click()
+        ap.wait_for_function(READY, timeout=20000)
+        # Open & answer 1 real question to reach 1/10
+        ap.wait_for_selector('#uvitanie-zacat:visible, #otazkovy-dialog[open], [data-ciel]:visible', timeout=15000)
+        if not ap.locator('#otazkovy-dialog[open]').count():
+            ap.locator('#uvitanie-zacat:visible, [data-ciel]:visible').first.click()
+            ap.wait_for_selector('#otazkovy-dialog[open]', timeout=15000)
+        ap.wait_for_selector('#otazkovy-dialog[open] .volba-tlacidlo, #otazkovy-dialog[open] .tap-slovo, #otazkovy-dialog[open] .tap-medzera', timeout=15000)
+        first_q_before = ap.evaluate("""() => {
+          const s = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          const a = MestoMix.active(s);
+          const q = a ? MestoMix.question(s, a) : null;
+          return { pd: s.priebeh.prvyDom ?? null, aid: a?.id || null, prompt: q?.prompt || '' };
+        }""")
+        ap.evaluate("""() => {
+          const s = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          const a = MestoMix.active(s);
+          const q = a ? MestoMix.question(s, a) : null;
+          if (!q) return;
+          if (q.kind === 'chyba') {
+            const t = [...document.querySelectorAll('#otazkovy-dialog .tap-slovo')].find(b => MestoTypyOtazok.strip(b.textContent) === q.answers[0]) || document.querySelector('#otazkovy-dialog .tap-slovo');
+            if (t) t.click();
+          } else if (q.kind === 'poskladaj') {
+            for (const tok of (Array.isArray(q.tokens) ? q.tokens : q.bank)) {
+              const b = [...document.querySelectorAll('#otazkovy-dialog .tap-veta:not(.tap-moja) .tap-slovo')].find(x => !x.disabled && x.textContent.trim() === tok);
+              if (b) b.click();
+            }
+            const c = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+            if (c && !c.disabled) c.click();
+          } else if (q.kind === 'slabiky') {
+            const ans = q.answers[0];
+            const gaps = [...document.querySelectorAll('#otazkovy-dialog .tap-medzera')];
+            let pos = 0;
+            for (let i = 0; i < q.tokens.length - 1; i++) {
+              pos += q.tokens[i].length;
+              if (ans[pos] === '-') { gaps[i]?.click(); pos++; }
+            }
+            const c = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+            if (c && !c.disabled) c.click();
+          } else {
+            const btns = [...document.querySelectorAll('#otazkovy-dialog .volba-tlacidlo')];
+            for (const ans of (q.answers || [])) {
+              const t = btns.find(b => !b.classList.contains('vybrane') && b.textContent.trim().endsWith(String(ans).trim()))
+                || btns.find(b => !b.classList.contains('vybrane') && b.textContent.includes(String(ans).trim()));
+              if (t) t.click();
+            }
+            const c = document.querySelector('#otazkovy-dialog .volba-potvrdit');
+            if (c && !c.disabled) c.click();
+          }
+        }""")
+        # Wait for natural automatic SW sync (NO manual __mestoSyncOfflineCache call!)
+        ap.wait_for_timeout(7000)
+        auto_cache_info = ap.evaluate("""async () => {
+          const reg = await navigator.serviceWorker.ready;
+          const cache = await caches.open('mestecko-pwa-v18');
+          const keys = await cache.keys();
+          const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          return { active: Boolean(reg.active), count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')), pd: st.priebeh.prvyDom ?? null };
+        }""")
+        assert auto_cache_info['active'] and auto_cache_info['hasLeto'] and auto_cache_info['count'] >= 40, auto_cache_info
+        acdp = auto_ctx.new_cdp_session(ap)
+        acdp.send('Network.clearBrowserCache')
+        auto_ctx.set_offline(True)
+        ap.reload(wait_until='domcontentloaded')
+        ap.wait_for_function(READY, timeout=20000)
+        auto_off = ap.evaluate("""() => {
+          const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
+          return {
+            w: aktivnyOstrov.snapshot().width,
+            warnHidden: document.getElementById('ulozenie-varovanie')?.hidden !== false,
+            pd: st.priebeh.prvyDom ?? null,
+          };
+        }""")
+        assert auto_off['w'] == 2720 and auto_off['warnHidden'], auto_off
+        assert auto_off['pd'] == auto_cache_info['pd'], (auto_off, auto_cache_info, first_q_before)
+        auto_ctx.close()
+
+        # New regression B: fixed summer time + EMPTY Resource Timing -> map works from SHELL_URLS,
+        # AND when V0_start_leto.webp is evicted offline, localized mapaOffline shows (never "Failed to fetch")!
+        rt_ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        rp = rt_ctx.new_page()
+        rp.clock.set_fixed_time('2026-07-14T10:00:00Z')
+        rp.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
+        rp.add_init_script("const orig = Performance.prototype.getEntriesByType; Performance.prototype.getEntriesByType = function(t){ return t === 'resource' ? [] : orig.call(this, t); };")
+        rp.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
+        rp.wait_for_selector('#uvod-jazyky button', timeout=20000)
+        rp.locator('#uvod-jazyky button').filter(has_text='Slovenčina').first.click()
+        rp.wait_for_selector('#vek', timeout=10000)
+        rp.fill('#vek', '8')
+        rp.locator('#vek-form button[type="submit"]').click()
+        rp.wait_for_function(READY, timeout=20000)
+        rp.wait_for_timeout(5000)
+        rt_has = rp.evaluate("""async () => {
+          const cache = await caches.open('mestecko-pwa-v18');
+          const keys = await cache.keys();
+          return { count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')) };
+        }""")
+        assert rt_has['hasLeto'], rt_has
+        rcdp = rt_ctx.new_cdp_session(rp)
+        rcdp.send('Network.clearBrowserCache')
+        rt_ctx.set_offline(True)
+        rp.reload(wait_until='domcontentloaded')
+        rp.wait_for_function(READY, timeout=20000)
+        assert rp.evaluate("aktivnyOstrov.snapshot().width") == 2720
+
+        # Now evict ONLY V0_start_leto.webp from Cache Storage to prove localized fallback message (never "Failed to fetch")
+        rp.evaluate("""async () => {
+          const cache = await caches.open('mestecko-pwa-v18');
+          for (const k of await cache.keys()) {
+            if (k.url.includes('V0_start_leto.webp')) await cache.delete(k);
+          }
+        }""")
+        rcdp.send('Network.clearBrowserCache')
+        rp.reload(wait_until='domcontentloaded')
+        rp.wait_for_selector('#ulozenie-varovanie:not([hidden])', timeout=15000)
+        fallback_msg = rp.evaluate("""() => ({
+          text: document.getElementById('ulozenie-varovanie').textContent,
+          expected: MestoJazyky.sk.mapaOffline,
+          all7: Object.values(MestoJazyky).every(v => typeof v.mapaOffline === 'string' && v.mapaOffline.length > 10 && !/Failed to fetch/i.test(v.mapaOffline)),
+        })""")
+        assert fallback_msg['text'] == fallback_msg['expected'], fallback_msg
+        assert 'Failed to fetch' not in fallback_msg['text'] and fallback_msg['all7'], fallback_msg
+        rt_ctx.close()
 
         offline_noise = [e for e in fp_errs[fp_errs_before:fp_errs_before_probe] if 'ERR_INTERNET_DISCONNECTED' in e or 'Failed to fetch' in e]
         offline_real = [e for e in fp_errs[fp_errs_before:fp_errs_before_probe] if e not in offline_noise]
         non_probe_errs = fp_errs[:fp_errs_before] + offline_real + fp_errs[fp_errs_after_probe:]
         assert not non_probe_errs, non_probe_errs
         fresh_ctx.close()
-        print(f'  [{name}] Krok 3 PASS: 1st-visit OFFLINE reload (HTTP cache cleared, NO online reload!), cacheCount={pre_offline["cacheCount"]}, 0 failed local reqs, v16->v17 cleanup OK, minigames={mg_scope}, offlineNoise={len(offline_noise)}', flush=True)
+        print(f'  [{name}] Krok 3 PASS: manual={pre_offline["cacheCount"]}, autoNoSync={auto_cache_info["count"]}, emptyRT={rt_has["count"]}, v17->v18 cleanup OK, mapaOffline 7-lang OK, minigames={mg_scope}, offlineNoise={len(offline_noise)}', flush=True)
     else:
-        print(f'  [{name}] Krok 3 PASS: PWA v17 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
+        print(f'  [{name}] Krok 3 PASS: PWA v18 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
 
     # 3b. Install button ONLY in Nápoveda (#napoveda) & Pre rodičov (#rodic-dialog) — nowhere on HUD/map
     outside_install = p.evaluate("""() => {

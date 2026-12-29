@@ -43,8 +43,18 @@ def profile(browser, size, lang, steps, level, coins, partial=0, car='roadster',
     return c, p, errors
 
 
+def show_minigames(p):
+    p.wait_for_function('() => window.aktivnyOstrov?.snapshot()?.width === 2720 && !document.querySelector("#ostrov canvas[aria-busy=true]") && window.aktivnyOstrov.selectableObjects().some(o => o.id === "GAR")')
+    tab = p.locator('[data-pata-tab="minihry"]')
+    tab.wait_for(state='visible')
+    if tab.get_attribute('aria-selected') != 'true':
+        tab.tap()
+    p.wait_for_selector('[data-game=GAR]')
+
+
 def garage(p):
     p.goto(race.BASE + 'hra/index.html')
+    show_minigames(p)
     p.locator('[data-game=GAR]').tap()
     p.wait_for_selector('#garaz-l1[open] iframe')
     p.wait_for_function('document.querySelector(".g-status").hidden')
@@ -100,7 +110,7 @@ def expansion(browser, engine):
             assert p.locator('#garaz-l1[open]').is_visible()
             assert p.evaluate('K5Save.raw().priebeh.mince') == 2000
             # One step short may open the real question, never a purchase.
-            assert p.evaluate('K5Save.raw().priebeh.ucivo.slovencina.pending.route.vetva') == 'auto'
+            assert p.evaluate('MestoMix.active(K5Save.raw())?.route?.vetva') == 'auto'
             c.close()
             assert not errors, errors
             c, p, errors = profile(browser, size, lang, target, level, 2000, night=i % 2 == 1)
@@ -133,8 +143,9 @@ def last_step(browser, engine):
     question(p)
     task = p.locator('#skolska-uloha')
     q = p.evaluate("""()=>{
-      const s=K5Save.raw(),subject="slovencina",r=MestoPredmety.stateFor(s.priebeh,subject);
-      const q=MestoPredmety.shown(r.pending,subject,r,MestoPredmety.settings(s));
+      const s=K5Save.raw(),a=MestoMix.active(s);
+      if(!a)throw Error('no active mix question');
+      const q=MestoMix.question(s,a);
       if(q.kind==="chyba")q.correct=q.tokens.findIndex(t=>MestoOdpovede.grade(q,MestoTypyOtazok.strip(t))===1);
       return q;
     }""")
@@ -211,6 +222,7 @@ def edge_cases(browser):
     p.evaluate("""()=>{const b=document.querySelector('.g-expand');b.click();b.click()}""")
     p.wait_for_function('K5Save.raw().priebeh.vystavba.levels.GAR===2')
     p.reload()
+    show_minigames(p)
     p.wait_for_selector('[data-game=GAR]')
     assert p.evaluate('K5Save.raw().priebeh.mince===3700&&K5Save.raw().priebeh.vystavba.levels.GAR===2')
     c.close()
@@ -258,7 +270,7 @@ def races(browser):
     p.locator('[data-tool=cars]').tap()
     p.locator('.g-car-select').select_option('roadster')
     p.locator('#k5-choose-roadster').tap()
-    p.wait_for_url('**/preteky/index.html')
+    p.wait_for_url('**/preteky/index.html*')
     p.wait_for_selector('#start:enabled')
     assert p.evaluate('K5Save.get(K5Save.RACE).id==="k03"&&K5Save.access().id==="roadster"')
     p.locator('#start').tap()

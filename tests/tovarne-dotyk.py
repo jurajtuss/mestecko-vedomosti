@@ -12,7 +12,8 @@ spec.loader.exec_module(race)
 
 
 def exercise(browser):
-    c=race.ctx(browser,390,844)
+    c=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,
+                          timezone_id="America/New_York",reduced_motion="no-preference",service_workers="block")
     errors=[]
     p=race.page(c,errors)
     p.set_default_timeout(60000)
@@ -27,14 +28,22 @@ def exercise(browser):
       function floorAt(''')
     p.route("**/tovarne/scena.mjs*",lambda r:r.fulfill(content_type="text/javascript",body=source))
     assert race.profile(p,grade=7)['ok']
+    def show_minigames():
+        p.wait_for_function("() => window.aktivnyOstrov?.snapshot()?.width === 2720")
+        tab = p.locator('[data-pata-tab="minihry"]')
+        tab.wait_for(state="visible")
+        if tab.get_attribute("aria-selected") != "true":
+            tab.tap()
+        p.wait_for_selector(".mini-tile")
     p.goto(race.BASE+'hra/index.html')
+    show_minigames()
     p.wait_for_selector('[data-game=F1]')
     p.evaluate("""()=>{
-      const u=MestoGarazUpravy,original=u.pickQuestion;
+      const u=MestoGarazUpravy,original=u.resumeOrPick;
       window.picks=[];
-      u.pickQuestion=(...args)=>{
+      u.resumeOrPick=(...args)=>{
         const item=original(...args);
-        picks.push(item);
+        if(item)picks.push(item);
         return item;
       };
     }""")
@@ -154,6 +163,7 @@ def exercise(browser):
         p.wait_for_function('dir=>K5Save.raw().priebeh.tovarne3d.F2.cells[27].dir===dir',arg=expected)
     leave()
     p.reload()
+    show_minigames()
     enter('F2')
     tap('plan')
     tap('run')
@@ -174,6 +184,7 @@ def exercise(browser):
     print('PASS F2 inspector, return belt, reopened v7, repair, three bears and active line',flush=True)
     leave()
     p.reload()
+    show_minigames()
     p.wait_for_selector('[data-game=F1]')
     assert p.evaluate('''() => {
       const s=K5Save.raw(),f=s.priebeh.tovarne3d;
@@ -192,6 +203,7 @@ def exercise(browser):
       localStorage.setItem(K5Save.PROFILE,JSON.stringify(s));
     }''')
     p.reload()
+    show_minigames()
     enter('F2')
     tap('plan')
     tap('belt')

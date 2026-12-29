@@ -49,22 +49,49 @@ def assert_single_row(page, selector):
     assert tops and (max(tops) - min(tops)) <= 3, f"{selector} wrapped onto multiple rows: {tops}"
 
 
-def assert_icon_only_no_scroll(page):
-    issues = page.evaluate("""() => {
+def assert_labeled_tiles_no_overlap(page, max_rows=None):
+    issues = page.evaluate("""(maxRows) => {
       const list = document.querySelector('.mini-tiles');
       if (!list) return ['missing .mini-tiles'];
       const out = [];
       if (list.scrollWidth > list.clientWidth + 1) {
         out.push(`horizontal overflow: scrollWidth=${list.scrollWidth} > clientWidth=${list.clientWidth}`);
       }
-      for (const el of list.querySelectorAll('.mini-tile')) {
-        if ((el.innerText || '').trim() !== '') out.push(`visible text on ${el.dataset.game}: ${el.innerText}`);
-        if (!(el.getAttribute('aria-label') || '').trim()) out.push(`missing aria-label on ${el.dataset.game}`);
-        if (!(el.title || '').trim()) out.push(`missing title on ${el.dataset.game}`);
+      const tiles = [...list.querySelectorAll('.mini-tile')];
+      const rects = [];
+      const rowTops = [];
+      for (const el of tiles) {
+        const lbl = el.querySelector('.mini-label');
+        const pic = el.querySelector('.fw-picture');
+        const game = el.dataset.game;
+        if (!lbl || !(lbl.innerText || '').trim()) out.push(`missing visible label on ${game}`);
+        if (lbl && lbl.scrollWidth > lbl.clientWidth + 1) out.push(`clipped label on ${game}: "${lbl.innerText}" (${lbl.scrollWidth}>${lbl.clientWidth})`);
+        if (!(el.getAttribute('aria-label') || '').trim()) out.push(`missing aria-label on ${game}`);
+        if (!(el.title || '').trim()) out.push(`missing title on ${game}`);
+        const r = el.getBoundingClientRect();
+        if (r.width < 43.5 || r.height < 43.5) out.push(`small touch target on ${game}: ${r.width.toFixed(1)}x${r.height.toFixed(1)}`);
+        if (lbl && pic) {
+          const pr = pic.getBoundingClientRect(), lr = lbl.getBoundingClientRect();
+          if (pr.bottom > lr.top + 1) out.push(`picture overlaps label on ${game}: pic.bottom=${pr.bottom.toFixed(1)} > lbl.top=${lr.top.toFixed(1)}`);
+        }
+        if (lbl && lbl.getBoundingClientRect().right > r.right + 1) out.push(`label overflows tile right on ${game}`);
+        if (lbl && lbl.getBoundingClientRect().left < r.left - 1) out.push(`label overflows tile left on ${game}`);
+        rects.push({ game, r });
+        const rt = Math.round(r.top);
+        if (!rowTops.some(t => Math.abs(t - rt) <= 4)) rowTops.push(rt);
       }
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i].r, b = rects[j].r;
+          const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlapX > 0.5 && overlapY > 0.5) out.push(`tile overlap ${rects[i].game} vs ${rects[j].game}`);
+        }
+      }
+      if (maxRows !== null && rowTops.length > maxRows) out.push(`too many rows: ${rowTops.length} > ${maxRows}`);
       return out;
-    }""")
-    assert not issues, f"icon-only check failed: {issues}"
+    }""", max_rows)
+    assert not issues, f"labeled-tile check failed: {issues}"
 
 
 def run_suite(engine_name, capture_dir=None):
@@ -116,8 +143,8 @@ def run_suite(engine_name, capture_dir=None):
             assert not page.locator(".pata-panel-stavby").is_visible()
             assert page.locator(".mini-section").is_visible()
             h_mini = page.locator("#island-subjects").bounding_box()["height"]
-            assert h_mini <= 112, f"Minihry tab too tall on 390x844: {h_mini:.1f}px"
-            assert_icon_only_no_scroll(page)
+            assert h_mini <= 116, f"Minihry tab too tall on 390x844: {h_mini:.1f}px"
+            assert_labeled_tiles_no_overlap(page, max_rows=1)
             assert_single_row(page, ".mini-tile")
             check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
             if capture_dir:
@@ -177,7 +204,7 @@ def run_suite(engine_name, capture_dir=None):
             for w, h in [(844, 390), (1280, 720)]:
                 page.set_viewport_size(dict(width=w, height=h))
                 wait_settled(page)
-                assert_icon_only_no_scroll(page)
+                assert_labeled_tiles_no_overlap(page, max_rows=1)
                 assert_single_row(page, ".mini-tile")
                 check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
                 lh = page.locator("#island-subjects").bounding_box()["height"]
@@ -214,7 +241,7 @@ def run_suite(engine_name, capture_dir=None):
             assert ep.locator("#island-subjects").bounding_box()["height"] <= 62
             ep.close()
 
-            # 3) Late game full71 (only 8 minigames, zero goals — ALL 8 in ONE non-scrolling row on 390x844!)
+            # 3) Late game full71 (8 minigames: 2x4 grid on 390x844 <=155px, 1x8 row on 844x390 & 1280x720)
             full = common["make_save"]("full71", [], False)
             full["nastavenia"].update(jazykRozhrania="sk", jazyk="sk")
             fp = fixtures["scene"](browser, url, errors, full, (390, 844))
@@ -223,22 +250,34 @@ def run_suite(engine_name, capture_dir=None):
             assert fp.locator("[data-pata-tab]").count() == 0
             assert fp.locator(".pata-nadpis").is_visible()
             assert fp.locator(".mini-tile").count() == 8
-            assert_icon_only_no_scroll(fp)
-            assert_single_row(fp, ".mini-tile")
+            assert_labeled_tiles_no_overlap(fp, max_rows=2)
             fh = fp.locator("#island-subjects").bounding_box()["height"]
-            assert fh <= 112, f"full71 bar too tall on 390x844: {fh:.1f}px"
+            assert fh <= 155, f"full71 bar too tall on 390x844: {fh:.1f}px"
             metrics["full71_390"] = round(fh, 1)
             check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
             if capture_dir:
                 fp.evaluate("document.activeElement?.blur()")
                 wait_settled(fp)
                 fp.screenshot(path=str(capture_dir / "after_mobile_full71.png"))
+            for w, h in [(844, 390), (1280, 720)]:
+                fp.set_viewport_size(dict(width=w, height=h))
+                wait_settled(fp)
+                assert_labeled_tiles_no_overlap(fp, max_rows=1)
+                assert_single_row(fp, ".mini-tile")
+                check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
+                metrics[f"full71_{w}x{h}"] = round(fp.locator("#island-subjects").bounding_box()["height"], 1)
+                if capture_dir and (w, h) == (844, 390):
+                    fp.evaluate("document.activeElement?.blur()")
+                    wait_settled(fp)
+                    fp.screenshot(path=str(capture_dir / "after_landscape_full71.png"))
+            fp.set_viewport_size(dict(width=390, height=844))
+            wait_settled(fp)
             fp.tap("[data-pata-zbal]")
             wait_settled(fp)
             assert not fp.locator(".mini-section").is_visible()
             fp.close()
 
-            # 4) All 7 UI languages on narrow 320x568 mixed state (8 icon tiles -> centered 4x2 grid, zero scroll!)
+            # 4) All 7 UI languages on 390x844 (2x4), 844x390 (1x8), and narrow 320x568 (2x4), zero clip & zero overlap
             for lang in LANGS:
                 ls = fixtures["profile"](2, 10, 10, 12, 5, 4)
                 ls["priebeh"]["vystavba"]["land"] = common["make_save"]()["priebeh"]["vystavba"]["land"]
@@ -250,8 +289,16 @@ def run_suite(engine_name, capture_dir=None):
                 check_controls(lp, ".pata-hlava button, .ciel-volby button", scroll=False)
                 lp.tap('[data-pata-tab="minihry"]')
                 wait_settled(lp)
-                assert_icon_only_no_scroll(lp)
+                assert_labeled_tiles_no_overlap(lp, max_rows=2)
                 check_controls(lp, ".pata-hlava button, .mini-tile", scroll=False)
+                lp.set_viewport_size(dict(width=390, height=844))
+                wait_settled(lp)
+                assert_labeled_tiles_no_overlap(lp, max_rows=2)
+                assert lp.locator("#island-subjects").bounding_box()["height"] <= 155
+                lp.set_viewport_size(dict(width=844, height=390))
+                wait_settled(lp)
+                assert_labeled_tiles_no_overlap(lp, max_rows=1)
+                assert_single_row(lp, ".mini-tile")
                 lp.close()
 
             browser.close()

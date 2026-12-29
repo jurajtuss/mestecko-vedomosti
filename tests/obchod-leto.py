@@ -74,6 +74,9 @@ def previous_purchase(browser, url, errors):
         p.clock.set_fixed_time('2026-07-14T10:00:00Z')
         p.goto(url, wait_until='commit')
     for p in pages:
+        p.wait_for_function("()=>document.body.dataset.pohlad==='hra' || document.body.dataset.pohlad==='profily'")
+        if p.evaluate("()=>document.body.dataset.pohlad==='profily'"):
+            p.locator('#profily-zoznam .profil-karta').first.tap()
         p.wait_for_function(READY)
         assert p.evaluate("""()=>{
           const s=K5Save.raw(),b=MestoOdznaky.evaluate(s).items.find(i=>i.id==='ozdoby');

@@ -309,6 +309,22 @@ def check_sw_cache(
     return issues, warnings
 
 
+def check_sw_shell_urls(repo: Path) -> List[str]:
+    issues: List[str] = []
+    txt = read_worktree_file(repo, "sw.js")
+    if txt is None:
+        return issues
+    m = re.search(r"""const\s+SHELL_URLS\s*=\s*\[([\s\S]*?)\];""", txt)
+    if not m:
+        issues.append("V `sw.js` chýba definícia `SHELL_URLS`.")
+        return issues
+    for raw in re.findall(r"""["']([^"']+)["']""", m.group(1)):
+        clean = urlsplit(raw).path.lstrip("./")
+        if not clean or not (repo / clean).is_file():
+            issues.append(f"Neexistujúca URL v `sw.js` `SHELL_URLS`: `{raw}` (`{clean}`).")
+    return issues
+
+
 def check_legacy_refs(repo: Path, files: List[str]) -> List[str]:
     issues: List[str] = []
     for f in files:
@@ -375,10 +391,11 @@ def main() -> int:
     junk_issues = check_junk(repo, files)
     cb_issues, cb_warns = check_cache_busters(repo, args.base, base_ok, files)
     sw_issues, sw_warns = check_sw_cache(repo, args.base, base_ok, files, args.bez_sw)
+    sw_shell_issues = check_sw_shell_urls(repo)
     leg_issues = check_legacy_refs(repo, files)
     js_issues, js_warns = check_js_syntax(repo, files)
 
-    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + leg_issues + js_issues
+    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + sw_shell_issues + leg_issues + js_issues
     all_warns = cb_warns + sw_warns + js_warns
     passed = not all_issues
 
@@ -393,6 +410,7 @@ def main() -> int:
             "junkFiles": "PASS" if not junk_issues else "FAIL",
             "cacheBusters": "PASS" if not cb_issues else "FAIL",
             "swCache": "PASS" if not sw_issues else "FAIL",
+            "swShellUrls": "PASS" if not sw_shell_issues else "FAIL",
             "legacyRefs": "PASS" if not leg_issues else "FAIL",
             "jsSyntax": "PASS" if not js_issues else "FAIL",
         },
@@ -408,6 +426,7 @@ def main() -> int:
         print(f"Balast/cache   : {report['checks']['junkFiles']}")
         print(f"Cache-bustery  : {report['checks']['cacheBusters']}")
         print(f"SW CACHE_NAME  : {report['checks']['swCache']}")
+        print(f"SW SHELL_URLS  : {report['checks']['swShellUrls']}")
         print(f"Legacy odkazy  : {report['checks']['legacyRefs']}")
         print(f"JS syntax      : {report['checks']['jsSyntax']}")
         print(f"Dotknuté súbory ({len(files)}):")

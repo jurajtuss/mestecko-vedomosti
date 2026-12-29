@@ -699,10 +699,10 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 }
 #island-subjects .mini-tiles{
   display:flex;
-  flex-wrap:wrap;
-  align-items:center;
+  flex-wrap:nowrap;
+  align-items:stretch;
   justify-content:center;
-  gap:.34rem;
+  gap:4px;
   width:100%;
   max-width:100%;
   margin-inline:auto;
@@ -710,21 +710,35 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   padding:1px 0;
 }
 #island-subjects .mini-tile{
-  flex:0 0 auto;
-  display:inline-grid;
-  place-items:center;
-  width:54px;
-  height:44px;
-  min-width:44px;
-  min-height:44px;
-  padding:2px;
+  flex:0 1 88px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  width:auto;
+  min-width:68px;
+  min-height:46px;
+  height:48px;
+  padding:2px 3px 2px;
   border-color:#c9ab78;
   border-radius:.62rem;
+  text-align:center;
 }
 #island-subjects .mini-tile .fw-picture{
-  width:46px;
-  height:31px;
+  width:38px;
+  height:25px;
   flex:none;
+}
+#island-subjects .mini-tile .mini-label{
+  display:block;
+  max-width:100%;
+  font-size:.66rem;
+  line-height:1.08;
+  font-weight:700;
+  color:#362510;
+  white-space:nowrap;
+  text-align:center;
 }
 @media (max-width:420px) and (orientation:portrait){
   body[data-pohlad="hra"][data-prvy-dom=""] .mesto-pata{
@@ -734,31 +748,37 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     padding-inline:.24rem;
   }
 }
-@media (min-width:380px) and (max-width:480px) and (orientation:portrait){
-  #island-subjects .mini-tiles:has(> :nth-child(7)){
-    flex-wrap:nowrap;
-    gap:2px;
+@media (max-width:559px) and (orientation:portrait){
+  #island-subjects .mini-tiles{
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);
+    gap:4px;
+    width:100%;
   }
-  #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile{
-    width:44px;
+  #island-subjects .mini-tile{
+    width:100%;
+    min-width:44px;
     height:44px;
-    padding:1px;
+    min-height:44px;
+    padding:1px 2px;
   }
-  #island-subjects .mini-tiles:has(> :nth-child(7)) .mini-tile .fw-picture{
-    width:39px;
-    height:26px;
+  #island-subjects .mini-tile .fw-picture{
+    width:36px;
+    height:24px;
+  }
+  #island-subjects .mini-tiles:has(> :nth-child(5)){
+    display:grid;
+    grid-auto-flow:row;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    justify-content:stretch;
+    gap:4px;
+    width:100%;
   }
 }
-@media (max-width:379px) and (orientation:portrait){
-  #island-subjects .mini-tiles{gap:.22rem;}
-  #island-subjects .mini-tile{width:52px;height:44px;}
-  #island-subjects .mini-tile .fw-picture{width:44px;height:30px;}
-  #island-subjects .mini-tiles:has(> :nth-child(7)){
-    display:grid;
-    grid-template-columns:repeat(4,52px);
-    justify-content:center;
-    gap:.24rem;
-  }
+@media (max-width:375px) and (orientation:portrait){
+  #island-subjects .mini-tile .mini-label{font-size:.58rem;}
+  #island-subjects .mini-tile .fw-picture{width:34px;height:23px;}
 }
 @media (max-width:365px) and (orientation:portrait){
   #island-subjects .pata-tab{
@@ -782,14 +802,17 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     padding:.14rem .26rem .18rem;
   }
   #island-subjects .mini-section{display:block;width:100%;}
-  #island-subjects .mini-tiles{flex-wrap:nowrap;gap:.3rem;}
+  #island-subjects .mini-tiles{display:flex;flex-wrap:nowrap;gap:4px;}
   #island-subjects .mini-tile{
-    width:52px;
-    height:44px;
+    flex:0 1 92px;
+    width:auto;
+    min-width:68px;
+    height:46px;
     min-height:44px;
-    padding:2px;
+    padding:2px 3px 2px;
   }
-  #island-subjects .mini-tile .fw-picture{width:44px;height:30px;}
+  #island-subjects .mini-tile .fw-picture{width:36px;height:24px;}
+  #island-subjects .mini-tile .mini-label{font-size:.62rem;}
   #island-subjects .ciel-volby button{
     grid-template-columns:1.98rem minmax(0,1fr);
     min-height:44px;
@@ -818,9 +841,14 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   #island-subjects .pata-karty{justify-content:center;}
   #island-subjects .pata-tab{flex:0 1 13.5rem;padding:.16rem .85rem;}
 }
-@media (min-width:600px){
-  #island-subjects .mini-tile{width:58px;height:46px;}
-  #island-subjects .mini-tile .fw-picture{width:50px;height:34px;}
+@media (min-width:560px) and (max-width:899px){
+  #island-subjects .mini-tile{flex:1 1 0;min-width:0;padding:2px 2px;}
+  #island-subjects .mini-tile .mini-label{font-size:.6rem;}
+}
+@media (min-width:900px){
+  #island-subjects .mini-tile{flex:0 1 98px;height:50px;}
+  #island-subjects .mini-tile .fw-picture{width:44px;height:29px;}
+  #island-subjects .mini-tile .mini-label{font-size:.7rem;}
 }
 
 /* Oslavná kartička pri odomknutí novej stavby/kapitoly */
