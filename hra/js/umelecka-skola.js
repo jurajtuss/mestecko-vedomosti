@@ -729,6 +729,331 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_L23 = {
+    sk: {
+      instrumentsLabel: "Nástroje (L1–L3 aktívne · L4–L5 prídu čoskoro):",
+      levelBadge: "Úroveň L{l}",
+      nextL2: "Do L2: {p}/3 úloh",
+      nextL3: "Do L3: {p}/6 · {m}/3 nálady",
+      maxLevelBadge: "L3 · L1–L3 odomknuté",
+      levelUpTitle: "Nová hudobná úroveň: L{l}!",
+      levelUpL2: "Odomklo sa Pianíno, 16 dôb (2 takty), rytmická stopa, 2 skladby doma a rytmické výzvy!",
+      levelUpL3: "Odomkla sa Flauta, 8-tónová stupnica C-dur / a-mol, 3 skladby doma, výzvy dur/mol a zákazka Námestie!",
+      scaleLabel: "Stupnica:",
+      scales: { pentatonic: "Pentatonika (5)", major: "C-dur (8)", minor: "a-mol (8)" },
+      lengthLabel: "Dĺžka:",
+      len8: "8 dôb (1 takt)",
+      len16: "16 dôb (2 takty)",
+      measure1: "Takt 1 (1–8)",
+      measure2: "Takt 2 (9–16)",
+      rhythmLabel: "Rytmus:",
+      rhythms: { none: "Bez rytmu", pulse: "Jemný tep", march: "Pochod", bounce: "Tanec" },
+      songsLabel: "Moje skladby:",
+      songSlot: "Skladba {n}",
+      songLocked: "Od L{l}",
+      pianoLevelHint: "Úroveň L{l} · Skladby: {s}/3",
+      challengeRhythmQ: "Pozri sa a započúvaj sa do rytmu. Ktorý vzor hrá?",
+      challengeModeQ: "Znie tento súzvuk jasne (dur) alebo pokojne smutne (mol)?",
+      challengeIntervalQ: "Sú tieto dva tóny vedľa seba (krok) alebo ďaleko od seba (skok)?",
+      modeMajor: "☀ Dur (jasný)",
+      modeMinor: "🌙 Mol (pokojný)",
+      intervalStep: "→ Krok (blízko)",
+      intervalLeap: "⤴ Skok (ďaleko)",
+      challengeRhythmOk: "Výborne! Správne si spoznal rytmus {r}.",
+      challengeModeOk: "Výborne! Rozpoznal si náladu {m}.",
+      challengeIntervalOk: "Výborne! Správne si určil {i}.",
+      challengeGenericWrong: "Skoro! Správna odpoveď je {a}. Skús si ju pozrieť a vypočuť znova.",
+      squareTitle: "Zvučka pre Námestie",
+      squareIntro: "Od úrovne L3 zlož dlhšiu alebo pestrejšiu zvučku pre celé námestie!",
+      squareLocked: "Zákazka Námestie sa odomkne od hudobnej úrovne L3 (6 úloh a 3 rôzne nálady).",
+      squareRuleNotes: "Aspoň 8 tónov a 3 výšky ({n}/8, {d}/3) — alebo 4 výšky s 16 dobami, stupnicou či rytmom.",
+      squarePlay: "Prehrať zvučku námestia",
+      squareSubmit: "Rozozvučať námestie",
+      squareDone: "Celé námestie tlieska! Tvoja slávnostná zvučka krásne znela ostrovom.",
+      squareNeedMore: "Pridaj ešte pár tónov alebo prepni na 16 dôb, dur/mol či rytmus.",
+      rhythmStrong: "Silná doba",
+      rhythmLight: "Ľahká doba",
+      rhythmRest: "Ticho",
+      townActiveMsg: "V meste hrá tvoja vlastná hudba!",
+    },
+    en: {
+      instrumentsLabel: "Instruments (L1–L3 active · L4–L5 coming soon):",
+      levelBadge: "Level L{l}",
+      nextL2: "To L2: {p}/3 tasks",
+      nextL3: "To L3: {p}/6 · {m}/3 moods",
+      maxLevelBadge: "L3 · L1–L3 unlocked",
+      levelUpTitle: "New music level: L{l}!",
+      levelUpL2: "Piano, 16 beats (2 measures), rhythm track, 2 home songs and rhythm challenges are unlocked!",
+      levelUpL3: "Flute, 8-note C-major / A-minor scales, 3 home songs, major/minor challenges and Square Jingle are unlocked!",
+      scaleLabel: "Scale:",
+      scales: { pentatonic: "Pentatonic (5)", major: "C major (8)", minor: "A minor (8)" },
+      lengthLabel: "Length:",
+      len8: "8 beats (1 bar)",
+      len16: "16 beats (2 bars)",
+      measure1: "Bar 1 (1–8)",
+      measure2: "Bar 2 (9–16)",
+      rhythmLabel: "Rhythm:",
+      rhythms: { none: "No beat", pulse: "Soft pulse", march: "March", bounce: "Bounce" },
+      songsLabel: "My songs:",
+      songSlot: "Song {n}",
+      songLocked: "From L{l}",
+      pianoLevelHint: "Level L{l} · Songs: {s}/3",
+      challengeRhythmQ: "Look at and listen to the beat. Which rhythm pattern is this?",
+      challengeModeQ: "Does this chord sound bright (major) or gently calm (minor)?",
+      challengeIntervalQ: "Are these two notes next to each other (step) or far apart (leap)?",
+      modeMajor: "☀ Major (bright)",
+      modeMinor: "🌙 Minor (calm)",
+      intervalStep: "→ Step (close)",
+      intervalLeap: "⤴ Leap (wide)",
+      challengeRhythmOk: "Great job! You spotted the {r} rhythm.",
+      challengeModeOk: "Great job! You heard the {m} mood.",
+      challengeIntervalOk: "Great job! You picked {i}.",
+      challengeGenericWrong: "Close! The right answer is {a}. Look and listen once more.",
+      squareTitle: "Town Square Jingle",
+      squareIntro: "From level L3, craft a longer or richer jingle for the whole town square!",
+      squareLocked: "The Square Jingle unlocks at music level L3 (6 tasks and 3 different moods).",
+      squareRuleNotes: "At least 8 notes and 3 pitches ({n}/8, {d}/3) — or 4 pitches with 16 beats, scale or rhythm.",
+      squarePlay: "Play square jingle",
+      squareSubmit: "Ring for the square",
+      squareDone: "The whole square is cheering! Your festive jingle echoed across the island.",
+      squareNeedMore: "Add a few more notes or switch to 16 beats, major/minor or a rhythm.",
+      rhythmStrong: "Strong beat",
+      rhythmLight: "Light tap",
+      rhythmRest: "Silence",
+      townActiveMsg: "Your own music is now playing in town!",
+    },
+    de: {
+      instrumentsLabel: "Instrumente (L1–L3 aktiv · L4–L5 bald):",
+      levelBadge: "Stufe L{l}",
+      nextL2: "Bis L2: {p}/3 Übungen",
+      nextL3: "Bis L3: {p}/6 · {m}/3 Stimmungen",
+      maxLevelBadge: "L3 · L1–L3 frei",
+      levelUpTitle: "Neue Musikstufe: L{l}!",
+      levelUpL2: "Klavier, 16 Schläge (2 Takte), Rhythmusspur, 2 Stücke zu Hause und Rhythmus-Aufgaben sind frei!",
+      levelUpL3: "Flöte, 8-Ton-Tonleiter C-Dur / a-Moll, 3 Stücke zu Hause, Dur/Moll-Aufgaben und Platz-Jingle sind frei!",
+      scaleLabel: "Tonleiter:",
+      scales: { pentatonic: "Pentatonik (5)", major: "C-Dur (8)", minor: "a-Moll (8)" },
+      lengthLabel: "Länge:",
+      len8: "8 Schläge (1 Takt)",
+      len16: "16 Schläge (2 Takte)",
+      measure1: "Takt 1 (1–8)",
+      measure2: "Takt 2 (9–16)",
+      rhythmLabel: "Rhythmus:",
+      rhythms: { none: "Ohne Takt", pulse: "Sanfter Puls", march: "Marsch", bounce: "Hüpftanz" },
+      songsLabel: "Meine Stücke:",
+      songSlot: "Stück {n}",
+      songLocked: "Ab L{l}",
+      pianoLevelHint: "Stufe L{l} · Stücke: {s}/3",
+      challengeRhythmQ: "Schau hin und höre zu. Welches Rhythmusmuster spielt?",
+      challengeModeQ: "Klingt dieser Akkord hell (Dur) oder ruhig (Moll)?",
+      challengeIntervalQ: "Liegen die zwei Töne nebeneinander (Schritt) oder weit auseinander (Sprung)?",
+      modeMajor: "☀ Dur (hell)",
+      modeMinor: "🌙 Moll (ruhig)",
+      intervalStep: "→ Schritt (nah)",
+      intervalLeap: "⤴ Sprung (weit)",
+      challengeRhythmOk: "Super! Du hast den Rhythmus {r} erkannt.",
+      challengeModeOk: "Super! Du hast die Stimmung {m} erkannt.",
+      challengeIntervalOk: "Super! Richtig gewählt: {i}.",
+      challengeGenericWrong: "Knapp! Richtig ist {a}. Schau und hör es dir noch einmal an.",
+      squareTitle: "Marktplatz-Melodie",
+      squareIntro: "Ab Stufe L3 kannst du eine längere Melodie für den ganzen Platz komponieren!",
+      squareLocked: "Die Marktplatz-Melodie öffnet sich auf Musikstufe L3 (6 Übungen und 3 Stimmungen).",
+      squareRuleNotes: "Mindestens 8 Töne und 3 Höhen ({n}/8, {d}/3) — oder 4 Höhen mit 16 Schlägen, Tonleiter oder Rhythmus.",
+      squarePlay: "Platz-Melodie abspielen",
+      squareSubmit: "Für den Platz läuten",
+      squareDone: "Der ganze Platz jubelt! Deine Melodie klang über die ganze Insel.",
+      squareNeedMore: "Füge noch ein paar Töne hinzu oder wähle 16 Schläge, Dur/Moll oder einen Rhythmus.",
+      rhythmStrong: "Starker Schlag",
+      rhythmLight: "Leichter Schlag",
+      rhythmRest: "Stille",
+      townActiveMsg: "Deine eigene Musik spielt jetzt in der Stadt!",
+    },
+    ru: {
+      instrumentsLabel: "Инструменты (L1–L3 открыты · L4–L5 скоро):",
+      levelBadge: "Уровень L{l}",
+      nextL2: "До L2: {p}/3 заданий",
+      nextL3: "До L3: {p}/6 · {m}/3 настроения",
+      maxLevelBadge: "L3 · L1–L3 открыты",
+      levelUpTitle: "Новый музыкальный уровень: L{l}!",
+      levelUpL2: "Открылись пианино, 16 долей (2 такта), ритм-дорожка, 2 мелодии дома и задания на ритм!",
+      levelUpL3: "Открылись флейта, гаммы до мажор / ля минор (8 нот), 3 мелодии, задания мажор/минор и звон площади!",
+      scaleLabel: "Гамма:",
+      scales: { pentatonic: "Пентатоника (5)", major: "До мажор (8)", minor: "Ля минор (8)" },
+      lengthLabel: "Длина:",
+      len8: "8 долей (1 такт)",
+      len16: "16 долей (2 такта)",
+      measure1: "Такт 1 (1–8)",
+      measure2: "Такт 2 (9–16)",
+      rhythmLabel: "Ритм:",
+      rhythms: { none: "Без ритма", pulse: "Мягкий пульс", march: "Марш", bounce: "Танец" },
+      songsLabel: "Мои мелодии:",
+      songSlot: "Мелодия {n}",
+      songLocked: "С L{l}",
+      pianoLevelHint: "Уровень L{l} · Мелодий: {s}/3",
+      challengeRhythmQ: "Посмотри и послушай ритм. Какой рисунок звучит?",
+      challengeModeQ: "Этот аккорд звучит светло (мажор) или спокойно (минор)?",
+      challengeIntervalQ: "Эти две ноты рядом (шаг) или далеко друг от друга (скачок)?",
+      modeMajor: "☀ Мажор (светлый)",
+      modeMinor: "🌙 Минор (спокойный)",
+      intervalStep: "→ Шаг (рядом)",
+      intervalLeap: "⤴ Скачок (далеко)",
+      challengeRhythmOk: "Отлично! Ты узнал ритм «{r}».",
+      challengeModeOk: "Отлично! Ты определил лад «{m}».",
+      challengeIntervalOk: "Отлично! Правильный ответ: {i}.",
+      challengeGenericWrong: "Почти! Правильный ответ: {a}. Послушай и посмотри ещё раз.",
+      squareTitle: "Мелодия для площади",
+      squareIntro: "С уровня L3 сочини более длинную и яркую мелодию для всей площади!",
+      squareLocked: "Заказ для площади откроется на уровне L3 (6 заданий и 3 настроения).",
+      squareRuleNotes: "Не менее 8 нот и 3 высот ({n}/8, {d}/3) — или 4 высоты с 16 долями, гаммой или ритмом.",
+      squarePlay: "Прослушать звон площади",
+      squareSubmit: "Позвонить для площади",
+      squareDone: "Вся площадь радуется! Твоя праздничная мелодия прозвучала над островом.",
+      squareNeedMore: "Добавь ещё пару нот или выбери 16 долей, мажор/минор или ритм.",
+      rhythmStrong: "Сильная доля",
+      rhythmLight: "Лёгкий удар",
+      rhythmRest: "Тишина",
+      townActiveMsg: "В городе звучит твоя собственная музыка!",
+    },
+    "zh-Hans": {
+      instrumentsLabel: "乐器（L1–L3 已开放 · L4–L5 即将推出）：",
+      levelBadge: "等级 L{l}",
+      nextL2: "升至 L2：{p}/3 个练习",
+      nextL3: "升至 L3：{p}/6 · {m}/3 种心情",
+      maxLevelBadge: "L3 · L1–L3 已解锁",
+      levelUpTitle: "新音乐等级：L{l}！",
+      levelUpL2: "已解锁钢琴、16 拍（2 小节）、节奏轨、家里 2 首乐曲与节奏挑战！",
+      levelUpL3: "已解锁长笛、8 音 C 大调 / a 小调音阶、3 首乐曲、大小调挑战与广场铃声任务！",
+      scaleLabel: "音阶：",
+      scales: { pentatonic: "五声音阶 (5)", major: "C 大调 (8)", minor: "a 小调 (8)" },
+      lengthLabel: "长度：",
+      len8: "8 拍（1 小节）",
+      len16: "16 拍（2 小节）",
+      measure1: "第 1 小节 (1–8)",
+      measure2: "第 2 小节 (9–16)",
+      rhythmLabel: "节奏：",
+      rhythms: { none: "无节奏", pulse: "轻柔律动", march: "进行曲", bounce: "欢跳" },
+      songsLabel: "我的乐曲：",
+      songSlot: "乐曲 {n}",
+      songLocked: "需 L{l}",
+      pianoLevelHint: "等级 L{l} · 乐曲：{s}/3",
+      challengeRhythmQ: "看一看并听一听节奏，这是哪一种节奏型？",
+      challengeModeQ: "这组和弦听起来明亮（大调）还是柔和宁静（小调）？",
+      challengeIntervalQ: "这两个音是相邻（级进）还是相隔较远（跳进）？",
+      modeMajor: "☀ 大调（明亮）",
+      modeMinor: "🌙 小调（柔和）",
+      intervalStep: "→ 级进（相邻）",
+      intervalLeap: "⤴ 跳进（较远）",
+      challengeRhythmOk: "太棒了！你认出了“{r}”节奏。",
+      challengeModeOk: "太棒了！你听出了“{m}”色彩。",
+      challengeIntervalOk: "太棒了！答案正是{i}。",
+      challengeGenericWrong: "差一点！正确答案是{a}。再看一遍、听一遍吧。",
+      squareTitle: "广场欢庆铃声",
+      squareIntro: "达到 L3 后，为整个广场创作一首更长、更丰富的铃声吧！",
+      squareLocked: "广场铃声任务在音乐等级 L3（完成 6 个练习和 3 种心情）后解锁。",
+      squareRuleNotes: "至少 8 个音符和 3 种音高（{n}/8，{d}/3）——或 4 种音高并搭配 16 拍、音阶或节奏。",
+      squarePlay: "试听广场铃声",
+      squareSubmit: "为广场敲响铃声",
+      squareDone: "整个广场都在欢呼！你的节日铃声回荡在岛屿上。",
+      squareNeedMore: "再多加几个音符，或切换到 16 拍、大小调或节奏吧。",
+      rhythmStrong: "强拍",
+      rhythmLight: "弱拍",
+      rhythmRest: "休止",
+      townActiveMsg: "小镇现在正在播放你的专属音乐！",
+    },
+    ja: {
+      instrumentsLabel: "楽器（L1–L3 解放 · L4–L5 は今後）：",
+      levelBadge: "レベル L{l}",
+      nextL2: "L2まで：{p}/3 れんしゅう",
+      nextL3: "L3まで：{p}/6 · {m}/3 ムード",
+      maxLevelBadge: "L3 · L1–L3 かいほう",
+      levelUpTitle: "新しい音楽レベル：L{l}！",
+      levelUpL2: "ピアノ、16はく（2しょうせつ）、リズム、おうちの2曲、リズムチャレンジがひらかれたよ！",
+      levelUpL3: "フルート、8音のハ長調／イ短調、おうちの3曲、長調・短調チャレンジ、広場のチャイムがひらかれたよ！",
+      scaleLabel: "音かい：",
+      scales: { pentatonic: "ペンタ (5)", major: "ハ長調 (8)", minor: "イ短調 (8)" },
+      lengthLabel: "長さ：",
+      len8: "8はく（1しょうせつ）",
+      len16: "16はく（2しょうせつ）",
+      measure1: "1しょうせつ (1–8)",
+      measure2: "2しょうせつ (9–16)",
+      rhythmLabel: "リズム：",
+      rhythms: { none: "なし", pulse: "やさしいはく", march: "マーチ", bounce: "ステップ" },
+      songsLabel: "じぶんの曲：",
+      songSlot: "曲 {n}",
+      songLocked: "L{l}から",
+      pianoLevelHint: "レベル L{l} · 曲：{s}/3",
+      challengeRhythmQ: "リズムを見て・きいてみてね。どれと同じかな？",
+      challengeModeQ: "この音はあかるい（長調）かな、しずかな（短調）かな？",
+      challengeIntervalQ: "2つの音はとなり（ステップ）かな、はなれてる（ジャンプ）かな？",
+      modeMajor: "☀ 長調（あかるい）",
+      modeMinor: "🌙 短調（しずか）",
+      intervalStep: "→ ステップ（となり）",
+      intervalLeap: "⤴ ジャンプ（とおい）",
+      challengeRhythmOk: "すごい！「{r}」のリズムがわかったね。",
+      challengeModeOk: "すごい！「{m}」のひびきがわかったね。",
+      challengeIntervalOk: "すごい！せいかいは{i}だよ。",
+      challengeGenericWrong: "おしい！せいかいは{a}だよ。もういちど見てきいてみよう。",
+      squareTitle: "広場のチャイム",
+      squareIntro: "L3になると、広場みんなで楽しめる長いチャイムが作れるよ！",
+      squareLocked: "広場のチャイムはレベル L3（れんしゅう6回と3ムード）でひらくよ。",
+      squareRuleNotes: "8音以上かつ3しゅるい以上（{n}/8、{d}/3）、または4しゅるいと16はく・音かい・リズム。",
+      squarePlay: "広場のチャイムをきく",
+      squareSubmit: "広場にならす",
+      squareDone: "広場のみんなが大よろこび！しまじゅうにすてきな音がひびいたよ。",
+      squareNeedMore: "もう少し音をふやすか、16はく・長調／短調・リズムをえらんでみてね。",
+      rhythmStrong: "つよいはく",
+      rhythmLight: "かるいはく",
+      rhythmRest: "おやすみ",
+      townActiveMsg: "いま、まちにじぶんの音楽がながれているよ！",
+    },
+    hi: {
+      instrumentsLabel: "वाद्य (L1–L3 सक्रिय · L4–L5 जल्द):",
+      levelBadge: "स्तर L{l}",
+      nextL2: "L2 तक: {p}/3 अभ्यास",
+      nextL3: "L3 तक: {p}/6 · {m}/3 भाव",
+      maxLevelBadge: "L3 · L1–L3 खुले",
+      levelUpTitle: "नया संगीत स्तर: L{l}!",
+      levelUpL2: "पियानो, 16 ताल (2 भाग), लय ट्रैक, घर पर 2 धुनें और लय चुनौती खुल गए!",
+      levelUpL3: "बांसुरी, 8-स्वर प्रमुख/कोमल सप्तक, 3 धुनें, प्रमुख/कोमल चुनौती और चौक धुन खुल गए!",
+      scaleLabel: "सप्तक:",
+      scales: { pentatonic: "पंचस्वर (5)", major: "सी मेजर (8)", minor: "ए माइनर (8)" },
+      lengthLabel: "लंबाई:",
+      len8: "8 ताल (1 भाग)",
+      len16: "16 ताल (2 भाग)",
+      measure1: "भाग 1 (1–8)",
+      measure2: "भाग 2 (9–16)",
+      rhythmLabel: "लय:",
+      rhythms: { none: "बिना लय", pulse: "हल्की धड़कन", march: "मार्च", bounce: "नृत्य" },
+      songsLabel: "मेरी धुनें:",
+      songSlot: "धुन {n}",
+      songLocked: "L{l} से",
+      pianoLevelHint: "स्तर L{l} · धुनें: {s}/3",
+      challengeRhythmQ: "लय को देखो और सुनो। यह कौन-सा पैटर्न है?",
+      challengeModeQ: "क्या यह स्वर चमकीला (मेजर) लगता है या शांत (माइनर)?",
+      challengeIntervalQ: "क्या ये दोनों स्वर पास (कदम) हैं या दूर (छलांग)?",
+      modeMajor: "☀ मेजर (चमकीला)",
+      modeMinor: "🌙 माइनर (शांत)",
+      intervalStep: "→ कदम (पास)",
+      intervalLeap: "⤴ छलांग (दूर)",
+      challengeRhythmOk: "शाबाश! तुमने {r} लय पहचानी।",
+      challengeModeOk: "शाबाश! तुमने {m} भाव पहचाना।",
+      challengeIntervalOk: "शाबाश! सही जवाब: {i}।",
+      challengeGenericWrong: "करीब थे! सही जवाब {a} है। फिर से देखो और सुनो।",
+      squareTitle: "चौक की धुन",
+      squareIntro: "स्तर L3 से पूरे चौक के लिए लंबी और सुंदर धुन बनाओ!",
+      squareLocked: "चौक की धुन स्तर L3 (6 अभ्यास और 3 अलग भाव) पर खुलती है।",
+      squareRuleNotes: "कम से कम 8 स्वर और 3 ऊँचाइयाँ ({n}/8, {d}/3) — या 4 ऊँचाइयाँ और 16 ताल/सप्तक/लय।",
+      squarePlay: "चौक धुन सुनें",
+      squareSubmit: "चौक में बजाएँ",
+      squareDone: "पूरा चौक खुश हो गया! तुम्हारी उत्सव धुन पूरे द्वीप में गूंज उठी।",
+      squareNeedMore: "थोड़े और स्वर जोड़ो या 16 ताल, सप्तक या लय चुनो।",
+      rhythmStrong: "तेज़ ताल",
+      rhythmLight: "हल्की थाप",
+      rhythmRest: "विराम",
+      townActiveMsg: "अब शहर में तुम्हारा अपना संगीत बज रहा है!",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -744,7 +1069,9 @@ const MestoHudobnaSkola = (() => {
   }
 
   function textFor(code) {
-    return COPY[code] || COPY.en;
+    const base = COPY[code] || COPY.en;
+    const ext = COPY_L23[code] || COPY_L23.en;
+    return Object.assign({}, base, ext);
   }
 
   function priebehFrom(stateOrView) {
@@ -779,10 +1106,11 @@ const MestoHudobnaSkola = (() => {
 
   function progressBannerText(state, code) {
     const t = textFor(code);
-    const ms = typeof MusicRules !== "undefined" ? MusicRules.readState(state?.priebeh) : { guidedDone: [], useTown: false };
+    const ms = typeof MusicRules !== "undefined" ? MusicRules.readState(state?.priebeh) : { level: 1, guidedDone: [], useTown: false };
     const g = String(ms.guidedDone.length);
-    if (!hasBellTower(state)) return t.bannerEarly.replace("{g}", g);
-    return t.bannerTower.replace("{g}", g).replace("{m}", ms.useTown ? t.statusCustom : t.statusDefault);
+    const lvPrefix = `L${ms.level || 1} · `;
+    if (!hasBellTower(state)) return lvPrefix + t.bannerEarly.replace("{g}", g);
+    return lvPrefix + t.bannerTower.replace("{g}", g).replace("{m}", ms.useTown ? t.statusCustom : t.statusDefault);
   }
 
   function isSoundAllowed() {
@@ -839,6 +1167,120 @@ const MestoHudobnaSkola = (() => {
     }
   }
 
+  function playInstrumentNote(freq, { instrument = "bell", duration = 0.56, delay = 0, gain = 0.14 } = {}) {
+    if (instrument === "bell") return playBellNote(freq, { duration, delay, gain });
+    if (!isSoundAllowed()) return false;
+    const ctx = ensureAudio();
+    if (!ctx) return false;
+    try {
+      const start = ctx.currentTime + delay;
+      if (instrument === "piano") {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2400, start);
+        filter.frequency.exponentialRampToValueAtTime(880, start + duration);
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, start);
+        master.gain.linearRampToValueAtTime(gain, start + 0.008);
+        master.gain.exponentialRampToValueAtTime(0.0001, start + duration * 1.15);
+        filter.connect(master);
+        master.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 2, start);
+        g2.gain.setValueAtTime(0.32, start);
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + duration * 1.2 + 0.03);
+        osc2.stop(start + duration * 1.2 + 0.03);
+        return true;
+      }
+      if (instrument === "flute") {
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, start);
+        master.gain.linearRampToValueAtTime(gain * 0.92, start + 0.055);
+        master.gain.setValueAtTime(gain * 0.8, start + Math.max(0.06, duration * 0.72));
+        master.gain.exponentialRampToValueAtTime(0.0001, start + duration * 1.08);
+        master.connect(ctx.destination);
+
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, start);
+        g2.gain.setValueAtTime(0.14, start);
+        lfo.type = "sine";
+        lfo.frequency.setValueAtTime(5.4, start);
+        lfoGain.gain.setValueAtTime(3.0, start);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.connect(master);
+        osc2.connect(g2);
+        g2.connect(master);
+        osc.start(start);
+        osc2.start(start);
+        lfo.start(start);
+        const end = start + duration * 1.12 + 0.03;
+        osc.stop(end);
+        osc2.stop(end);
+        lfo.stop(end);
+        return true;
+      }
+      return playBellNote(freq, { duration, delay, gain });
+    } catch {
+      return false;
+    }
+  }
+
+  function playRhythmHit(hit, { delay = 0, gain = 0.075 } = {}) {
+    if (!hit || hit <= 0 || !isSoundAllowed()) return false;
+    const ctx = ensureAudio();
+    if (!ctx) return false;
+    try {
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      if (hit >= 2) {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(145, start);
+        osc.frequency.exponentialRampToValueAtTime(54, start + 0.09);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(gain, start + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.14);
+      } else {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(860, start);
+        osc.frequency.exponentialRampToValueAtTime(510, start + 0.045);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(gain * 0.65, start + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.06);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.08);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function createTownPlayer(canPlayFn = () => false) {
     let song = null;
     let signature = "";
@@ -884,15 +1326,23 @@ const MestoHudobnaSkola = (() => {
         stop();
         return;
       }
+      const now = Date.now();
+      const ducked = ttsDuck || now < sfxDuckUntil;
+      const level = ducked ? 0.018 : 0.075;
       const noteIdx = song.steps[beatIndex];
-      if (noteIdx >= 0 && typeof MusicRules !== "undefined" && MusicRules.NOTES[noteIdx]) {
-        const now = Date.now();
-        const ducked = ttsDuck || now < sfxDuckUntil;
-        const level = ducked ? 0.018 : 0.075;
-        playBellNote(MusicRules.NOTES[noteIdx].freq, {
+      if (noteIdx >= 0 && typeof MusicRules !== "undefined") {
+        const freq = MusicRules.noteFreq
+          ? MusicRules.noteFreq(noteIdx, song.scale || "pentatonic")
+          : (MusicRules.NOTES[noteIdx]?.freq || 523.25);
+        playInstrumentNote(freq, {
+          instrument: song.instrument || "bell",
           duration: Math.max(0.42, (beatMs(song.bpm) / 1000) * 1.15),
           gain: level,
         });
+      }
+      if (song.rhythm && song.rhythm !== "none" && typeof MusicRules !== "undefined" && MusicRules.rhythmAt) {
+        const hit = MusicRules.rhythmAt(song.rhythm, beatIndex);
+        if (hit > 0) playRhythmHit(hit, { gain: ducked ? 0.01 : 0.036 });
       }
       beatIndex++;
       if (beatIndex >= song.steps.length) {
@@ -917,7 +1367,13 @@ const MestoHudobnaSkola = (() => {
         return;
       }
       if (nextSig !== signature) {
-        song = { instrument: nextSong.instrument || "bell", bpm: nextSong.bpm || 108, steps: nextSong.steps.slice() };
+        song = {
+          instrument: nextSong.instrument || "bell",
+          bpm: nextSong.bpm || 108,
+          scale: nextSong.scale || "pentatonic",
+          rhythm: nextSong.rhythm || "none",
+          steps: nextSong.steps.slice(),
+        };
         signature = nextSig;
         beatIndex = 0;
         if (running) {
@@ -964,6 +1420,10 @@ const MestoHudobnaSkola = (() => {
         beatIndex,
         loopCount,
         bpm: song?.bpm || 0,
+        instrument: song?.instrument || "bell",
+        scale: song?.scale || "pentatonic",
+        rhythm: song?.rhythm || "none",
+        stepsLen: song?.steps?.length || 0,
       };
     }
 
@@ -1008,18 +1468,59 @@ const MestoHudobnaSkola = (() => {
     return svg;
   }
 
-  function buildPitchStairs(notes, highlightAll, t) {
+  const INST_ICONS = Object.freeze({ bell: "🔔", piano: "🎹", flute: "🎵", harp: "🎸", marimba: "🥁" });
+  const PENT_TO_MAJOR_UI = Object.freeze([0, 1, 2, 4, 5]);
+  const PENT_TO_MINOR_UI = Object.freeze([2, 3, 4, 6, 7]);
+  const MAJOR_TO_PENT_UI = Object.freeze([0, 1, 2, 2, 3, 4, 4, 4]);
+  const MINOR_TO_PENT_UI = Object.freeze([0, 0, 0, 1, 2, 2, 3, 4]);
+
+  function scaleRowsTopDown(scaleId) {
+    const len = typeof MusicRules !== "undefined" ? MusicRules.scaleNotes(scaleId).length : 5;
+    const rows = [];
+    for (let i = len - 1; i >= 0; i--) rows.push(i);
+    return rows;
+  }
+
+  function convertDraftScale(steps, fromScale, toScale) {
+    if (fromScale === toScale) return steps.slice();
+    return steps.map((n) => {
+      if (!Number.isInteger(n) || n < 0) return -1;
+      if (fromScale === "pentatonic" && toScale === "major") return PENT_TO_MAJOR_UI[n] ?? 0;
+      if (fromScale === "pentatonic" && toScale === "minor") return PENT_TO_MINOR_UI[n] ?? 2;
+      if (fromScale === "major" && toScale === "pentatonic") return MAJOR_TO_PENT_UI[n] ?? 0;
+      if (fromScale === "minor" && toScale === "pentatonic") return MINOR_TO_PENT_UI[n] ?? 0;
+      return n;
+    });
+  }
+
+  function buildPitchStairs(notes, highlightAll, t, scaleId = "pentatonic", lang = "sk") {
     const wrap = el("div", null, "hudba-schodiky");
+    const stepPx = notes.length > 2 ? 11 : 12;
     notes.forEach((nIdx, i) => {
       const col = el("div", null, "hudba-schod-stlpec");
-      const bar = el("div", MusicRules.NOTES[nIdx].id, `hudba-schod hudba-nota-${nIdx}`);
-      bar.style.height = `${34 + nIdx * 16}px`;
+      const label = typeof MusicRules !== "undefined" && MusicRules.noteLabel
+        ? MusicRules.noteLabel(nIdx, scaleId, lang)
+        : (MusicRules.NOTES[nIdx]?.id || "C");
+      const bar = el("div", label, `hudba-schod hudba-nota-${nIdx}`);
+      bar.style.height = `${Math.min(126, 30 + nIdx * stepPx)}px`;
       if (highlightAll) bar.classList.add("aktivny");
       const lbl = el("small", notes.length === 2 ? (i === 0 ? t.challengeStep1 : t.challengeStep2) : String(i + 1));
       col.append(bar, lbl);
       wrap.append(col);
     });
     return wrap;
+  }
+
+  function buildRhythmBar(pattern, t, cls = "hudba-rytmus-vyzva") {
+    const row = el("div", null, cls);
+    row.setAttribute("role", "img");
+    pattern.forEach((hit, i) => {
+      const sym = hit >= 2 ? "●" : (hit === 1 ? "·" : "—");
+      const tile = el("span", sym, "hudba-rytmus-bunka" + (hit >= 2 ? " silna" : (hit === 1 ? " slaba" : "")));
+      tile.title = `${i + 1}: ${hit >= 2 ? t.rhythmStrong : (hit === 1 ? t.rhythmLight : t.rhythmRest)}`;
+      row.append(tile);
+    });
+    return row;
   }
 
   function reducedMotion() {
@@ -1042,16 +1543,30 @@ const MestoHudobnaSkola = (() => {
     let templateId = MusicRules.GUIDED_TEMPLATES.find((tpl) => !musicInit.guidedDone.includes(tpl.id))?.id || "vesela";
     let guidedParts = [0, 0, 0, 0];
     let guidedTempoIdx = 0;
-    let guidedDraft = new Array(MusicRules.STEPS).fill(-1);
-    let guidedRests = new Array(MusicRules.STEPS).fill(false);
+    let guidedLength = 8;
+    let guidedScale = "pentatonic";
+    let guidedRhythm = "none";
+    let guidedInstrument = "bell";
+    let guidedPage = 0;
+    let guidedDraft = new Array(8).fill(-1);
+    let guidedRests = new Array(8).fill(false);
     let guidedMsg = "";
+
+    let freeSongId = savedSong.id;
     let freeDraft = savedSong.steps.slice();
     let freeBpm = savedSong.bpm;
+    let freeScale = savedSong.scale || "pentatonic";
+    let freeRhythm = savedSong.rhythm || "none";
+    let freeInstrument = savedSong.instrument || "bell";
+    let freePage = 0;
     let freeMsg = "";
+
+    let levelUpNotice = 0;
     let challengeSeed = musicInit.challengesDone;
-    let challenge = MusicRules.makeChallenge(challengeSeed);
+    let challenge = MusicRules.makeChallenge(challengeSeed, musicInit.level);
     let challengeFeedback = null;
     let bakeryMsg = "";
+    let squareMsg = "";
     let randomIdx = 0;
 
     let playTimers = [];
@@ -1096,6 +1611,17 @@ const MestoHudobnaSkola = (() => {
     if (nav) box.append(head, statusBar, nav, body, foot);
     else box.append(head, statusBar, body, foot);
 
+    function loadFreeSong(song) {
+      if (!song) return;
+      freeSongId = song.id;
+      freeDraft = song.steps.slice();
+      freeBpm = song.bpm;
+      freeScale = song.scale || "pentatonic";
+      freeRhythm = song.rhythm || "none";
+      freeInstrument = song.instrument || "bell";
+      freePage = 0;
+    }
+
     function ringBell() {
       if (reducedMotion()) return;
       bellSvg.classList.remove("zvoni");
@@ -1118,6 +1644,7 @@ const MestoHudobnaSkola = (() => {
       if (col < 0) return;
       for (const n of box.querySelectorAll(`[data-col="${col}"]`)) n.classList.add("playhead");
       for (const n of box.querySelectorAll(`[data-beat-label="${col}"]`)) n.classList.add("hudba-doba-aktivna");
+      for (const n of box.querySelectorAll(`[data-rhythm-beat="${col}"]`)) n.classList.add("playhead");
     }
 
     function stopPlayback(updateBtn = true) {
@@ -1131,7 +1658,11 @@ const MestoHudobnaSkola = (() => {
       }
     }
 
-    function playSequence(steps, bpm, kind = "preview", onStep = null) {
+    function playSequence(steps, bpm, kind = "preview", opts = null) {
+      const cfg = typeof opts === "function" ? { onStep: opts } : (opts || {});
+      const inst = cfg.instrument || "bell";
+      const scaleId = cfg.scale || "pentatonic";
+      const rhythmId = cfg.rhythm || "none";
       if (playingKind === kind && kind === "free") {
         stopPlayback(true);
         return;
@@ -1147,12 +1678,28 @@ const MestoHudobnaSkola = (() => {
         const tid = setTimeout(() => {
           if (!box.open || playingKind !== kind) return;
           activeCol = i;
+          const targetPage = Math.floor(i / MusicRules.PAGE_STEPS);
+          if (isStudio && freeDraft.length === 16 && targetPage !== freePage) {
+            freePage = targetPage;
+            render();
+          } else if (!isStudio && tab === "guided" && guidedLength === 16 && targetPage !== guidedPage) {
+            guidedPage = targetPage;
+            render();
+          }
           applyPlayheadDom(i);
           if (nIdx >= 0) {
-            playBellNote(MusicRules.NOTES[nIdx].freq, { duration: Math.max(0.32, (stepMs / 1000) * 1.1), gain: 0.14 });
+            playInstrumentNote(MusicRules.noteFreq(nIdx, scaleId), {
+              instrument: inst,
+              duration: Math.max(0.32, (stepMs / 1000) * 1.1),
+              gain: 0.14,
+            });
             ringBell();
           }
-          onStep?.(i, nIdx);
+          if (rhythmId && rhythmId !== "none") {
+            const hit = MusicRules.rhythmAt(rhythmId, i);
+            if (hit > 0) playRhythmHit(hit, { gain: 0.055 });
+          }
+          cfg.onStep?.(i, nIdx);
         }, i * stepMs);
         playTimers.push(tid);
       });
@@ -1168,7 +1715,15 @@ const MestoHudobnaSkola = (() => {
     }
 
     function activeVariation() {
-      return MusicRules.guidedVariation(templateId, guidedParts, guidedTempoIdx);
+      const s = currentState();
+      const ms = MusicRules.readState(s.priebeh);
+      return MusicRules.guidedVariation(templateId, guidedParts, guidedTempoIdx, {
+        level: ms.level,
+        length: guidedLength,
+        scale: guidedScale,
+        rhythm: guidedRhythm,
+        instrument: guidedInstrument,
+      });
     }
 
     function resetGuided(newTemplateId, nextParts = [0, 0, 0, 0], nextTempoIdx = 0) {
@@ -1176,8 +1731,9 @@ const MestoHudobnaSkola = (() => {
       templateId = newTemplateId;
       guidedParts = nextParts.slice();
       guidedTempoIdx = nextTempoIdx;
-      guidedDraft = new Array(MusicRules.STEPS).fill(-1);
-      guidedRests = new Array(MusicRules.STEPS).fill(false);
+      guidedPage = 0;
+      guidedDraft = new Array(guidedLength).fill(-1);
+      guidedRests = new Array(guidedLength).fill(false);
       guidedMsg = "";
     }
 
@@ -1192,20 +1748,49 @@ const MestoHudobnaSkola = (() => {
       });
     }
 
+    async function completeWithLevelCheck(mutator) {
+      const beforeLv = MusicRules.readState(currentState().priebeh).level;
+      const ok = await savePriebeh(mutator);
+      const afterLv = MusicRules.readState(currentState().priebeh).level;
+      if (afterLv > beforeLv) levelUpNotice = afterLv;
+      return { ok, beforeLv, afterLv };
+    }
+
+    function renderLevelUpBanner() {
+      if (!levelUpNotice || levelUpNotice < 2) return null;
+      const wrap = el("div", null, "hudba-levelup");
+      wrap.dataset.levelUp = String(levelUpNotice);
+      wrap.setAttribute("role", "status");
+      wrap.append(
+        el("strong", "★ " + t.levelUpTitle.replace("{l}", String(levelUpNotice))),
+        el("p", levelUpNotice >= 3 ? t.levelUpL3 : t.levelUpL2)
+      );
+      return wrap;
+    }
+
     function renderStatus() {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
+      const info = MusicRules.nextLevelInfo(s.priebeh);
       const tower = hasBellTower(s);
       h2.textContent = isStudio ? t.studioTitle : (tower ? t.titleTower : t.titleEarly);
       box.setAttribute("aria-label", h2.textContent);
-      const b1 = el("span", `🔔 ${t.instruments.bell} · L1`, "hudba-odznak");
+      const activeInst = isStudio ? freeInstrument : guidedInstrument;
+      const b1 = el("span", `${INST_ICONS[activeInst] || "🔔"} ${t.instruments[activeInst] || t.instruments.bell} · L${ms.level}`, "hudba-odznak");
+      b1.dataset.musicLevel = String(ms.level);
       const b3 = el("span", ms.useTown ? `♪ ${t.statusCustom}` : `♪ ${t.statusDefault}`, "hudba-odznak" + (ms.useTown ? " aktivny" : ""));
       if (isStudio) {
         statusBar.replaceChildren(b1, b3);
       } else {
+        const nextText = info.nextLevel === 2
+          ? t.nextL2.replace("{p}", String(info.progress))
+          : (info.nextLevel === 3
+            ? t.nextL3.replace("{p}", String(info.progress)).replace("{m}", String(info.moods))
+            : t.maxLevelBadge);
+        const bl = el("span", nextText, "hudba-odznak hudba-odznak-pokrok");
         const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
         const bc = el("span", t.guidedCountBadge.replace("{n}", String(ms.guidedCount || ms.guidedDone.length)), "hudba-odznak");
-        statusBar.replaceChildren(b1, b2, bc, b3);
+        statusBar.replaceChildren(b1, bl, b2, bc, b3);
       }
     }
 
@@ -1220,6 +1805,7 @@ const MestoHudobnaSkola = (() => {
         b.addEventListener("click", () => {
           stopPlayback(true);
           stopVoice();
+          levelUpNotice = 0;
           tab = key;
           render();
         });
@@ -1228,15 +1814,31 @@ const MestoHudobnaSkola = (() => {
       nav.replaceChildren(...nodes);
     }
 
-    function buildGrid({ steps, rests, mode, guideInfo }) {
+    function renderMeasureTabs(length, page, onSelect) {
+      if (length !== 16) return null;
+      const row = el("div", null, "hudba-takty");
+      [[0, t.measure1], [1, t.measure2]].forEach(([pg, label]) => {
+        const b = el("button", label, "kronika-filter hudba-takt-btn");
+        b.type = "button";
+        b.dataset.measurePage = String(pg);
+        b.setAttribute("aria-pressed", String(page === pg));
+        b.addEventListener("click", () => onSelect(pg));
+        row.append(b);
+      });
+      return row;
+    }
+
+    function buildGrid({ steps, rests, mode, guideInfo, scale = "pentatonic", rhythm = "none", page = 0 }) {
+      const startCol = page * MusicRules.PAGE_STEPS;
+      const endCol = Math.min(steps.length, startCol + MusicRules.PAGE_STEPS);
+      const wrap = el("div", null, "hudba-mriezka-obal");
       const grid = el("div", null, "hudba-mriezka");
       grid.dataset.hudbaGrid = mode;
 
-      // Top corner + beat numbers 1..8
       const corner = el("span", "", "hudba-roh");
       corner.setAttribute("aria-hidden", "true");
       grid.append(corner);
-      for (let col = 0; col < MusicRules.STEPS; col++) {
+      for (let col = startCol; col < endCol; col++) {
         const labelText = rests?.[col] ? `${col + 1}·—` : String(col + 1);
         const colHead = el("span", labelText, "hudba-doba");
         colHead.dataset.beatLabel = String(col);
@@ -1247,20 +1849,21 @@ const MestoHudobnaSkola = (() => {
         grid.append(colHead);
       }
 
-      // 5 pentatonic rows: A (top) -> C (bottom)
-      for (const noteIdx of DISPLAY_ROWS) {
-        const note = MusicRules.NOTES[noteIdx];
-        const rowLbl = el("span", note.id, `hudba-riadok-nota hudba-nota-${noteIdx}`);
+      const rows = scaleRowsTopDown(scale);
+      for (const noteIdx of rows) {
+        const noteLabel = MusicRules.noteLabel(noteIdx, scale, code);
+        const noteFreq = MusicRules.noteFreq(noteIdx, scale);
+        const rowLbl = el("span", noteLabel, `hudba-riadok-nota hudba-nota-${noteIdx}`);
         rowLbl.setAttribute("aria-hidden", "true");
         grid.append(rowLbl);
-        for (let col = 0; col < MusicRules.STEPS; col++) {
+        for (let col = startCol; col < endCol; col++) {
           const active = steps[col] === noteIdx;
           const isTarget = Boolean(guideInfo && !guideInfo.done && !guideInfo.isRest && guideInfo.nextBeat === col && guideInfo.expectedNote === noteIdx);
-          const cell = el("button", active ? note.id : (isTarget ? "●" : ""), `hudba-bunka hudba-nota-${noteIdx}`);
+          const cell = el("button", active ? noteLabel : (isTarget ? "●" : ""), `hudba-bunka hudba-nota-${noteIdx}`);
           cell.type = "button";
           cell.dataset.cell = `${col}:${noteIdx}`;
           cell.dataset.col = String(col);
-          cell.setAttribute("aria-label", `${t.beatLabel.replace("{b}", String(col + 1))}, ${t.noteName.replace("{n}", note.id)}`);
+          cell.setAttribute("aria-label", `${t.beatLabel.replace("{b}", String(col + 1))}, ${t.noteName.replace("{n}", noteLabel)}`);
           cell.setAttribute("aria-pressed", String(active));
           if (active) cell.classList.add("aktivna");
           if (isTarget) cell.dataset.guideTarget = "1";
@@ -1268,10 +1871,10 @@ const MestoHudobnaSkola = (() => {
 
           cell.addEventListener("click", async () => {
             if (mode === "guided") {
-              playBellNote(note.freq, { duration: 0.34, gain: 0.14 });
+              playInstrumentNote(noteFreq, { instrument: guidedInstrument, duration: 0.34, gain: 0.14 });
               ringBell();
               const av = activeVariation();
-              const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+              const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
               if (info.done) return;
               if (info.isRest) {
                 guidedMsg = t.guideWrongRest.replace("{b}", String(info.nextBeat + 1));
@@ -1282,17 +1885,20 @@ const MestoHudobnaSkola = (() => {
                 guidedDraft[col] = noteIdx;
                 guidedRests[col] = false;
                 guidedMsg = "";
-                const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+                const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
                 if (after.done) {
-                  await savePriebeh((s) => MusicRules.markGuidedComplete(s.priebeh, av.id, true, av));
-                  freeDraft = av.steps.slice();
-                  freeBpm = av.bpm;
+                  await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+                  loadFreeSong(MusicRules.activeSong(currentState().priebeh));
                   deps.syncMusic?.();
+                } else {
+                  guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
                 }
               } else {
+                const expLbl = MusicRules.noteLabel(info.expectedNote, av.scale, code);
                 guidedMsg = t.guideWrongNote
                   .replace("{b}", String(info.nextBeat + 1))
-                  .replace("{n}", MusicRules.NOTES[info.expectedNote].id);
+                  .replace("{n}", expLbl);
+                guidedPage = Math.floor(info.nextBeat / MusicRules.PAGE_STEPS);
               }
               render();
             } else {
@@ -1300,7 +1906,7 @@ const MestoHudobnaSkola = (() => {
               freeDraft[col] = nextVal;
               freeMsg = "";
               if (nextVal >= 0) {
-                playBellNote(note.freq, { duration: 0.34, gain: 0.14 });
+                playInstrumentNote(noteFreq, { instrument: freeInstrument, duration: 0.34, gain: 0.14 });
                 ringBell();
               }
               render();
@@ -1309,17 +1915,45 @@ const MestoHudobnaSkola = (() => {
           grid.append(cell);
         }
       }
-      return grid;
+      wrap.append(grid);
+
+      if (rhythm && rhythm !== "none") {
+        const rRow = el("div", null, "hudba-rytmus-pas");
+        rRow.setAttribute("aria-label", `${t.rhythmLabel} ${t.rhythms[rhythm] || rhythm}`);
+        rRow.append(el("span", "🥁", "hudba-rytmus-ikona"));
+        for (let col = startCol; col < endCol; col++) {
+          const hit = MusicRules.rhythmAt(rhythm, col);
+          const sym = hit >= 2 ? "●" : (hit === 1 ? "·" : "—");
+          const cell = el("span", sym, "hudba-rytmus-bunka" + (hit >= 2 ? " silna" : (hit === 1 ? " slaba" : "")));
+          cell.dataset.rhythmBeat = String(col);
+          if (activeCol === col) cell.classList.add("playhead");
+          rRow.append(cell);
+        }
+        wrap.append(rRow);
+      }
+      return wrap;
     }
 
     function renderGuided() {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
+      if (ms.level < 2) {
+        guidedLength = 8;
+        guidedRhythm = "none";
+        guidedInstrument = "bell";
+      }
+      if (ms.level < 3) guidedScale = "pentatonic";
+      if (guidedDraft.length !== guidedLength) {
+        guidedDraft = new Array(guidedLength).fill(-1);
+        guidedRests = new Array(guidedLength).fill(false);
+        guidedPage = 0;
+      }
+
       const tpl = MusicRules.guidedTemplate(templateId);
       const av = activeVariation();
       const [tplName, tplDesc] = t.templates[tpl.id];
-      const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+      const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
 
       const picker = el("div", null, "dom-pilulky hudba-sablony");
       for (const entry of MusicRules.GUIDED_TEMPLATES) {
@@ -1340,11 +1974,12 @@ const MestoHudobnaSkola = (() => {
       const metaRow = el("div", null, "hudba-meta-riadok");
       const varBadge = el("span", t.variantBadge.replace("{n}", String(av.variantNumber)), "hudba-chip hudba-var-badge");
       varBadge.dataset.guideVariant = "1";
+      const progressChip = el("span", t.stepProgress.replace("{c}", String(info.completed)).replace("/8", `/${info.total}`), "hudba-chip");
       metaRow.append(
         el("strong", tplName),
         el("span", `${t.tempoNames[tpl.tempoId]} · ${av.bpm} BPM`, "hudba-chip"),
         varBadge,
-        el("span", t.stepProgress.replace("{c}", String(info.completed)), "hudba-chip")
+        progressChip
       );
       const descEl = el("p", tplDesc, "kronika-vysvetlenie");
       const partsRow = el("div", null, "hudba-casti");
@@ -1355,7 +1990,7 @@ const MestoHudobnaSkola = (() => {
         pb.addEventListener("click", () => {
           stopPlayback(true);
           guidedParts[pi] = (guidedParts[pi] + 1) % MusicRules.MOTIFS_PER_PART;
-          for (let b = pi * 2; b < MusicRules.STEPS; b++) {
+          for (let b = pi * 2; b < guidedDraft.length; b++) {
             guidedDraft[b] = -1;
             guidedRests[b] = false;
           }
@@ -1382,21 +2017,104 @@ const MestoHudobnaSkola = (() => {
         partsRow
       );
 
-      const nodes = [el("p", t.guidedIntro, "kronika-uvod"), picker, card];
+      const nodes = [el("p", t.guidedIntro, "kronika-uvod")];
+      const lvUp = renderLevelUpBanner();
+      if (lvUp) nodes.push(lvUp);
+      nodes.push(picker, card);
+
+      if (ms.level >= 2) {
+        const extraOpts = el("div", null, "hudba-l23-volby");
+        const lenRow = el("div", null, "hudba-volby-riadok");
+        lenRow.append(el("span", t.lengthLabel, "dom-sekcia-nadpis"));
+        for (const len of MusicRules.ALLOWED_LENGTHS) {
+          const lb = el("button", len === 16 ? t.len16 : t.len8, "kronika-filter");
+          lb.type = "button";
+          lb.dataset.guideLength = String(len);
+          lb.setAttribute("aria-pressed", String(guidedLength === len));
+          lb.addEventListener("click", () => {
+            if (guidedLength === len) return;
+            guidedLength = len;
+            resetGuided(tpl.id, guidedParts, guidedTempoIdx);
+            render();
+          });
+          lenRow.append(lb);
+        }
+        const rhyRow = el("div", null, "hudba-volby-riadok");
+        rhyRow.append(el("span", t.rhythmLabel, "dom-sekcia-nadpis"));
+        for (const r of MusicRules.RHYTHMS) {
+          const rb = el("button", t.rhythms[r.id], "kronika-filter");
+          rb.type = "button";
+          rb.dataset.guideRhythm = r.id;
+          rb.setAttribute("aria-pressed", String(guidedRhythm === r.id));
+          rb.addEventListener("click", () => {
+            guidedRhythm = r.id;
+            render();
+          });
+          rhyRow.append(rb);
+        }
+        const instRow = el("div", null, "hudba-volby-riadok");
+        for (const instId of MusicRules.unlockedInstruments(ms.level)) {
+          const ib = el("button", `${INST_ICONS[instId]} ${t.instruments[instId]}`, "kronika-filter");
+          ib.type = "button";
+          ib.dataset.guideInstrument = instId;
+          ib.setAttribute("aria-pressed", String(guidedInstrument === instId));
+          ib.addEventListener("click", () => {
+            guidedInstrument = instId;
+            renderStatus();
+            render();
+          });
+          instRow.append(ib);
+        }
+        extraOpts.append(lenRow, rhyRow, instRow);
+        if (ms.level >= 3) {
+          const scRow = el("div", null, "hudba-volby-riadok");
+          scRow.append(el("span", t.scaleLabel, "dom-sekcia-nadpis"));
+          for (const sc of MusicRules.SCALES) {
+            const sb = el("button", t.scales[sc.id], "kronika-filter");
+            sb.type = "button";
+            sb.dataset.guideScale = sc.id;
+            sb.setAttribute("aria-pressed", String(guidedScale === sc.id));
+            sb.addEventListener("click", () => {
+              if (guidedScale === sc.id) return;
+              guidedScale = sc.id;
+              resetGuided(tpl.id, guidedParts, guidedTempoIdx);
+              render();
+            });
+            scRow.append(sb);
+          }
+          extraOpts.append(scRow);
+        }
+        nodes.push(extraOpts);
+      }
 
       if (!info.done) {
+        const expLbl = info.isRest ? "" : MusicRules.noteLabel(info.expectedNote, av.scale, code);
         const hintText = info.isRest
           ? t.guideRestHint.replace("{b}", String(info.nextBeat + 1))
           : t.guideNoteHint
             .replace("{b}", String(info.nextBeat + 1))
-            .replace("{n}", MusicRules.NOTES[info.expectedNote].id);
+            .replace("{n}", expLbl);
         const hintEl = el("p", guidedMsg || hintText, "hudba-asistent");
         hintEl.dataset.guideHint = "1";
         hintEl.setAttribute("aria-live", "polite");
         nodes.push(hintEl);
       }
 
-      nodes.push(buildGrid({ steps: guidedDraft, rests: guidedRests, mode: "guided", guideInfo: info }));
+      const measureBar = renderMeasureTabs(guidedLength, guidedPage, (pg) => {
+        guidedPage = pg;
+        render();
+      });
+      if (measureBar) nodes.push(measureBar);
+
+      nodes.push(buildGrid({
+        steps: guidedDraft,
+        rests: guidedRests,
+        mode: "guided",
+        guideInfo: info,
+        scale: av.scale,
+        rhythm: guidedRhythm,
+        page: guidedPage,
+      }));
 
       if (!info.done && info.isRest) {
         const restBtn = el("button", t.guideRestBtn.replace("{b}", String(info.nextBeat + 1)), "stavba-akcia hlavne hudba-pauza-btn");
@@ -1406,12 +2124,13 @@ const MestoHudobnaSkola = (() => {
           guidedDraft[info.nextBeat] = -1;
           guidedRests[info.nextBeat] = true;
           guidedMsg = "";
-          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-            freeDraft = av.steps.slice();
-            freeBpm = av.bpm;
+            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+            loadFreeSong(MusicRules.activeSong(currentState().priebeh));
             deps.syncMusic?.();
+          } else {
+            guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
           render();
         });
@@ -1422,12 +2141,16 @@ const MestoHudobnaSkola = (() => {
       const listenBtn = el("button", "♪ " + t.guideListen, "stavba-akcia kronika-kviz-btn");
       listenBtn.type = "button";
       listenBtn.dataset.playTemplate = "1";
-      listenBtn.addEventListener("click", () => playSequence(av.steps, av.bpm, "template"));
+      listenBtn.addEventListener("click", () => playSequence(av.steps, av.bpm, "template", {
+        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+      }));
 
       const draftBtn = el("button", "▶ " + t.guidePlayDraft, "stavba-akcia kronika-kviz-btn");
       draftBtn.type = "button";
       draftBtn.dataset.playDraft = "1";
-      draftBtn.addEventListener("click", () => playSequence(guidedDraft, av.bpm, "draft"));
+      draftBtn.addEventListener("click", () => playSequence(guidedDraft, av.bpm, "draft", {
+        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+      }));
       actions.append(listenBtn, draftBtn);
 
       if (!info.done) {
@@ -1435,23 +2158,26 @@ const MestoHudobnaSkola = (() => {
         stepBtn.type = "button";
         stepBtn.dataset.guideStep = "1";
         stepBtn.addEventListener("click", async () => {
-          const cur = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+          const cur = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (cur.done) return;
           if (cur.isRest) {
             guidedDraft[cur.nextBeat] = -1;
             guidedRests[cur.nextBeat] = true;
           } else {
             guidedDraft[cur.nextBeat] = cur.expectedNote;
-            playBellNote(MusicRules.NOTES[cur.expectedNote].freq, { duration: 0.34, gain: 0.14 });
+            playInstrumentNote(MusicRules.noteFreq(cur.expectedNote, av.scale), {
+              instrument: guidedInstrument, duration: 0.34, gain: 0.14,
+            });
             ringBell();
           }
           guidedMsg = "";
-          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
+          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-            freeDraft = av.steps.slice();
-            freeBpm = av.bpm;
+            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+            loadFreeSong(MusicRules.activeSong(currentState().priebeh));
             deps.syncMusic?.();
+          } else {
+            guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
           render();
         });
@@ -1463,11 +2189,12 @@ const MestoHudobnaSkola = (() => {
           guidedDraft = av.steps.slice();
           guidedRests = av.steps.map((v) => v === -1);
           guidedMsg = "";
-          await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-          freeDraft = av.steps.slice();
-          freeBpm = av.bpm;
+          await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+          loadFreeSong(MusicRules.activeSong(currentState().priebeh));
           deps.syncMusic?.();
-          playSequence(av.steps, av.bpm, "template");
+          playSequence(av.steps, av.bpm, "template", {
+            instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+          });
           render();
         });
         actions.append(stepBtn, fillBtn);
@@ -1544,13 +2271,16 @@ const MestoHudobnaSkola = (() => {
           const curSong = MusicRules.activeSong(currentState().priebeh);
           const stepsToUse = info.done ? av.steps : curSong.steps;
           const bpmToUse = info.done ? av.bpm : curSong.bpm;
+          const instToUse = info.done ? guidedInstrument : curSong.instrument;
+          const scToUse = info.done ? av.scale : curSong.scale;
+          const rhyToUse = info.done ? guidedRhythm : curSong.rhythm;
           if (MusicRules.countNotes(stepsToUse) < 2) {
             guidedMsg = t.needTwoNotes;
             render();
             return;
           }
           await savePriebeh((st) => {
-            MusicRules.saveSong(st.priebeh, { steps: stepsToUse, bpm: bpmToUse, instrument: "bell" });
+            MusicRules.saveSong(st.priebeh, { steps: stepsToUse, bpm: bpmToUse, instrument: instToUse, scale: scToUse, rhythm: rhyToUse });
             MusicRules.setUseTown(st.priebeh, true);
           });
           deps.syncMusic?.();
@@ -1585,6 +2315,37 @@ const MestoHudobnaSkola = (() => {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
+      const maxSlot = MusicRules.maxSongs(ms.level);
+      const unlockedInsts = MusicRules.unlockedInstruments(ms.level);
+
+      const slotsRow = el("div", null, "hudba-volby-riadok hudba-sloty");
+      slotsRow.append(el("span", t.songsLabel, "dom-sekcia-nadpis"));
+      MusicRules.SONG_SLOTS.forEach((slotId, idx) => {
+        const unlocked = idx < maxSlot;
+        const label = unlocked
+          ? t.songSlot.replace("{n}", String(idx + 1))
+          : `🔒 ${t.songSlot.replace("{n}", String(idx + 1))} (${t.songLocked.replace("{l}", String(idx + 1))})`;
+        const sb = el("button", label, "kronika-filter hudba-slot-btn");
+        sb.type = "button";
+        sb.dataset.songSlot = slotId;
+        sb.disabled = !unlocked;
+        sb.setAttribute("aria-pressed", String(unlocked && freeSongId === slotId));
+        if (unlocked) {
+          sb.addEventListener("click", async () => {
+            stopPlayback(true);
+            await savePriebeh((st) => {
+              const selected = MusicRules.selectSong(st.priebeh, slotId);
+              if (!selected) return false;
+            });
+            loadFreeSong(MusicRules.activeSong(currentState().priebeh));
+            deps.syncMusic?.();
+            freeMsg = "";
+            renderStatus();
+            render();
+          });
+        }
+        slotsRow.append(sb);
+      });
 
       const tempoRow = el("div", null, "hudba-volby-riadok");
       tempoRow.append(el("span", t.tempoLabel, "dom-sekcia-nadpis"));
@@ -1604,35 +2365,106 @@ const MestoHudobnaSkola = (() => {
       instRow.append(el("span", t.instrumentsLabel, "dom-sekcia-nadpis"));
       const instList = el("div", null, "dom-pilulky");
       for (const inst of MusicRules.INSTRUMENTS) {
-        const unlocked = inst.unlockLevel <= 1;
-        const ib = el("button", `${unlocked ? "🔔" : "🔒"} ${t.instruments[inst.id]} · L${inst.unlockLevel}`, "kronika-filter hudba-nastroj");
+        const unlocked = unlockedInsts.includes(inst.id);
+        const icon = unlocked ? (INST_ICONS[inst.id] || "🔔") : "🔒";
+        const ib = el("button", `${icon} ${t.instruments[inst.id]} · L${inst.unlockLevel}`, "kronika-filter hudba-nastroj");
         ib.type = "button";
+        ib.dataset.instrumentId = inst.id;
         ib.disabled = !unlocked;
-        ib.setAttribute("aria-pressed", String(unlocked));
+        ib.setAttribute("aria-pressed", String(unlocked && freeInstrument === inst.id));
         if (!unlocked) ib.title = t.lockedLevel.replace("{l}", String(inst.unlockLevel));
+        if (unlocked) {
+          ib.addEventListener("click", () => {
+            freeInstrument = inst.id;
+            playInstrumentNote(MusicRules.noteFreq(2, freeScale), { instrument: freeInstrument, duration: 0.36, gain: 0.14 });
+            renderStatus();
+            render();
+          });
+        }
         instList.append(ib);
       }
       instRow.append(instList);
 
+      const extraNodes = [];
+      if (ms.level >= 2) {
+        const lenRow = el("div", null, "hudba-volby-riadok");
+        lenRow.append(el("span", t.lengthLabel, "dom-sekcia-nadpis"));
+        for (const len of MusicRules.ALLOWED_LENGTHS) {
+          const lb = el("button", len === 16 ? t.len16 : t.len8, "kronika-filter");
+          lb.type = "button";
+          lb.dataset.songLength = String(len);
+          lb.setAttribute("aria-pressed", String(freeDraft.length === len));
+          lb.addEventListener("click", () => {
+            stopPlayback(true);
+            if (len === 16 && freeDraft.length === 8) freeDraft = freeDraft.concat(freeDraft);
+            else if (len === 8 && freeDraft.length === 16) freeDraft = freeDraft.slice(0, 8);
+            freePage = 0;
+            render();
+          });
+          lenRow.append(lb);
+        }
+        const rhyRow = el("div", null, "hudba-volby-riadok");
+        rhyRow.append(el("span", t.rhythmLabel, "dom-sekcia-nadpis"));
+        for (const r of MusicRules.RHYTHMS) {
+          const rb = el("button", t.rhythms[r.id], "kronika-filter");
+          rb.type = "button";
+          rb.dataset.rhythmId = r.id;
+          rb.setAttribute("aria-pressed", String(freeRhythm === r.id));
+          rb.addEventListener("click", () => {
+            freeRhythm = r.id;
+            if (r.id !== "none") playRhythmHit(2, { gain: 0.06 });
+            render();
+          });
+          rhyRow.append(rb);
+        }
+        extraNodes.push(lenRow, rhyRow);
+      }
+      if (ms.level >= 3) {
+        const scRow = el("div", null, "hudba-volby-riadok");
+        scRow.append(el("span", t.scaleLabel, "dom-sekcia-nadpis"));
+        for (const sc of MusicRules.SCALES) {
+          const sb = el("button", t.scales[sc.id], "kronika-filter");
+          sb.type = "button";
+          sb.dataset.scaleId = sc.id;
+          sb.setAttribute("aria-pressed", String(freeScale === sc.id));
+          sb.addEventListener("click", () => {
+            if (freeScale === sc.id) return;
+            stopPlayback(true);
+            freeDraft = convertDraftScale(freeDraft, freeScale, sc.id);
+            freeScale = sc.id;
+            render();
+          });
+          scRow.append(sb);
+        }
+        extraNodes.push(scRow);
+      }
+
+      const startCol = freePage * MusicRules.PAGE_STEPS;
+      const endCol = Math.min(freeDraft.length, startCol + MusicRules.PAGE_STEPS);
       const summaryRow = el("div", null, "hudba-zhrnutie-not");
       summaryRow.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < MusicRules.STEPS; i++) {
+      for (let i = startCol; i < endCol; i++) {
         const v = freeDraft[i];
-        summaryRow.append(el("span", v >= 0 ? MusicRules.NOTES[v].id : "—", "hudba-nota-znak"));
+        summaryRow.append(el("span", v >= 0 ? MusicRules.noteLabel(v, freeScale, code) : "—", "hudba-nota-znak"));
       }
 
       const actions = el("div", null, "hudba-akcie");
       const playBtn = el("button", playingKind === "free" ? "■ " + t.stop : "▶ " + t.play, "stavba-akcia hlavne");
       playBtn.type = "button";
       playBtn.dataset.playFree = "1";
-      playBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "free"));
+      playBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "free", {
+        instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+      }));
 
       const randBtn = el("button", t.randomBtn, "stavba-akcia kronika-kviz-btn");
       randBtn.type = "button";
       randBtn.dataset.randomSong = "1";
       randBtn.addEventListener("click", () => {
-        freeDraft = RANDOM_SEEDS[randomIdx % RANDOM_SEEDS.length].slice();
+        const seed = RANDOM_SEEDS[randomIdx % RANDOM_SEEDS.length];
         randomIdx++;
+        let raw = freeDraft.length === 16 ? seed.concat(RANDOM_SEEDS[randomIdx % RANDOM_SEEDS.length]) : seed.slice();
+        if (freeScale !== "pentatonic") raw = convertDraftScale(raw, "pentatonic", freeScale);
+        freeDraft = raw;
         freeMsg = "";
         render();
       });
@@ -1642,7 +2474,7 @@ const MestoHudobnaSkola = (() => {
       clearBtn.dataset.clearSong = "1";
       clearBtn.addEventListener("click", () => {
         stopPlayback(true);
-        freeDraft = new Array(MusicRules.STEPS).fill(-1);
+        freeDraft = new Array(freeDraft.length).fill(-1);
         freeMsg = t.clearedMsg;
         render();
       });
@@ -1651,7 +2483,10 @@ const MestoHudobnaSkola = (() => {
       saveBtn.type = "button";
       saveBtn.dataset.saveSong = "1";
       saveBtn.addEventListener("click", async () => {
-        await savePriebeh((st) => MusicRules.saveSong(st.priebeh, { steps: freeDraft, bpm: freeBpm, instrument: "bell" }));
+        await savePriebeh((st) => MusicRules.saveSong(st.priebeh, {
+          id: freeSongId, steps: freeDraft, bpm: freeBpm,
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, length: freeDraft.length,
+        }));
         deps.syncMusic?.();
         freeMsg = t.savedMsg;
         renderStatus();
@@ -1674,7 +2509,10 @@ const MestoHudobnaSkola = (() => {
             return;
           }
           await savePriebeh((st) => {
-            MusicRules.saveSong(st.priebeh, { steps: freeDraft, bpm: freeBpm, instrument: "bell" });
+            MusicRules.saveSong(st.priebeh, {
+              id: freeSongId, steps: freeDraft, bpm: freeBpm,
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, length: freeDraft.length,
+            });
             MusicRules.setUseTown(st.priebeh, true);
           });
           deps.syncMusic?.();
@@ -1705,12 +2543,24 @@ const MestoHudobnaSkola = (() => {
 
       const nodes = [
         el("p", t.freeIntro, "kronika-uvod"),
+        slotsRow,
         tempoRow,
         instRow,
-        buildGrid({ steps: freeDraft, rests: null, mode: "studio", guideInfo: null }),
-        summaryRow,
-        actions,
+        ...extraNodes,
       ];
+      const measureBar = renderMeasureTabs(freeDraft.length, freePage, (pg) => {
+        freePage = pg;
+        render();
+      });
+      if (measureBar) nodes.push(measureBar);
+      nodes.push(
+        buildGrid({
+          steps: freeDraft, rests: null, mode: "studio", guideInfo: null,
+          scale: freeScale, rhythm: freeRhythm, page: freePage,
+        }),
+        summaryRow,
+        actions
+      );
       if (freeMsg) nodes.push(el("p", freeMsg, "dom-zviera-sprava"));
       nodes.push(townBox);
       if (s.nastavenia?.zvuk === false || s.nastavenia?.hudba === false) {
@@ -1720,10 +2570,23 @@ const MestoHudobnaSkola = (() => {
     }
 
     function playChallengePreview() {
+      if (challenge.type === "rhythm") {
+        challenge.pattern.forEach((hit, i) => {
+          const tid = setTimeout(() => {
+            if (!box.open) return;
+            if (hit > 0) playRhythmHit(hit, { gain: 0.08 });
+            ringBell();
+          }, i * 310);
+          playTimers.push(tid);
+        });
+        return;
+      }
+      const scaleId = challenge.scale || "pentatonic";
+      const inst = challenge.type === "mode" ? "piano" : "bell";
       challenge.notes.forEach((nIdx, i) => {
         const tid = setTimeout(() => {
           if (!box.open) return;
-          playBellNote(MusicRules.NOTES[nIdx].freq, { duration: 0.42, gain: 0.14 });
+          playInstrumentNote(MusicRules.noteFreq(nIdx, scaleId), { instrument: inst, duration: 0.44, gain: 0.14 });
           ringBell();
         }, i * 380);
         playTimers.push(tid);
@@ -1734,8 +2597,22 @@ const MestoHudobnaSkola = (() => {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const card = el("article", null, "dom-zaujimavost-karta hudba-vyzva-karta");
-      card.append(el("h3", challenge.type === "compare" ? t.challengeCompareQ : t.challengeEndingQ));
-      card.append(buildPitchStairs(challenge.notes, true, t));
+      card.dataset.challengeType = challenge.type;
+      const scaleId = challenge.scale || "pentatonic";
+
+      if (challenge.type === "rhythm") {
+        card.append(el("h3", t.challengeRhythmQ));
+        card.append(buildRhythmBar(challenge.pattern, t));
+      } else if (challenge.type === "mode") {
+        card.append(el("h3", t.challengeModeQ));
+        card.append(buildPitchStairs(challenge.notes, true, t, scaleId, code));
+      } else if (challenge.type === "interval") {
+        card.append(el("h3", t.challengeIntervalQ));
+        card.append(buildPitchStairs(challenge.notes, true, t, scaleId, code));
+      } else {
+        card.append(el("h3", challenge.type === "compare" ? t.challengeCompareQ : t.challengeEndingQ));
+        card.append(buildPitchStairs(challenge.notes, true, t, scaleId, code));
+      }
 
       const replayBtn = el("button", "♪ " + t.challengeReplay, "stavba-akcia kronika-kviz-btn");
       replayBtn.type = "button";
@@ -1743,6 +2620,18 @@ const MestoHudobnaSkola = (() => {
       replayBtn.addEventListener("click", playChallengePreview);
 
       const answers = el("div", null, "hudba-akcie");
+      const handleAnswer = async (val, okTextFn, wrongLabel) => {
+        const res = MusicRules.gradeChallenge(challenge, val);
+        if (res.ok) {
+          await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
+          challengeFeedback = { ok: true, text: okTextFn(res) };
+        } else {
+          challengeFeedback = { ok: false, text: t.challengeGenericWrong.replace("{a}", wrongLabel(res)) };
+          playChallengePreview();
+        }
+        render();
+      };
+
       if (challenge.type === "compare") {
         for (const [val, label] of [["higher", t.challengeHigher], ["lower", t.challengeLower]]) {
           const ab = el("button", label, "stavba-akcia hlavne");
@@ -1751,7 +2640,7 @@ const MestoHudobnaSkola = (() => {
           ab.addEventListener("click", async () => {
             const res = MusicRules.gradeChallenge(challenge, val);
             if (res.ok) {
-              await savePriebeh((st) => MusicRules.recordChallengeWin(st.priebeh));
+              await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
               challengeFeedback = { ok: true, text: t.challengeCorrect };
             } else {
               const ansLabel = res.correct === "higher" ? t.challengeHigher : t.challengeLower;
@@ -1762,23 +2651,63 @@ const MestoHudobnaSkola = (() => {
           });
           answers.append(ab);
         }
+      } else if (challenge.type === "rhythm") {
+        for (const rid of challenge.options) {
+          const ab = el("button", t.rhythms[rid], "stavba-akcia hlavne");
+          ab.type = "button";
+          ab.dataset.challengeAnswer = rid;
+          ab.addEventListener("click", () => handleAnswer(
+            rid,
+            (res) => t.challengeRhythmOk.replace("{r}", t.rhythms[res.correct]),
+            (res) => t.rhythms[res.correct]
+          ));
+          answers.append(ab);
+        }
+      } else if (challenge.type === "mode") {
+        for (const [val, label] of [["major", t.modeMajor], ["minor", t.modeMinor]]) {
+          const ab = el("button", label, "stavba-akcia hlavne");
+          ab.type = "button";
+          ab.dataset.challengeAnswer = val;
+          ab.addEventListener("click", () => handleAnswer(
+            val,
+            (res) => t.challengeModeOk.replace("{m}", res.correct === "major" ? t.modeMajor : t.modeMinor),
+            (res) => res.correct === "major" ? t.modeMajor : t.modeMinor
+          ));
+          answers.append(ab);
+        }
+      } else if (challenge.type === "interval") {
+        for (const [val, label] of [["step", t.intervalStep], ["leap", t.intervalLeap]]) {
+          const ab = el("button", label, "stavba-akcia hlavne");
+          ab.type = "button";
+          ab.dataset.challengeAnswer = val;
+          ab.addEventListener("click", () => handleAnswer(
+            val,
+            (res) => t.challengeIntervalOk.replace("{i}", res.correct === "step" ? t.intervalStep : t.intervalLeap),
+            (res) => res.correct === "step" ? t.intervalStep : t.intervalLeap
+          ));
+          answers.append(ab);
+        }
       } else {
-        MusicRules.NOTES.forEach((n, idx) => {
-          const ab = el("button", n.id, `stavba-akcia hudba-nota-${idx}`);
+        MusicRules.scaleNotes(scaleId).forEach((n, idx) => {
+          const lbl = MusicRules.noteLabel(idx, scaleId, code);
+          const ab = el("button", lbl, `stavba-akcia hudba-nota-${idx}`);
           ab.type = "button";
           ab.dataset.challengeAnswer = String(idx);
           ab.addEventListener("click", async () => {
-            playBellNote(n.freq, { duration: 0.45, gain: 0.14 });
+            playInstrumentNote(n.freq, { instrument: "bell", duration: 0.45, gain: 0.14 });
             ringBell();
-            await savePriebeh((st) => MusicRules.recordChallengeWin(st.priebeh));
-            challengeFeedback = { ok: true, text: t.challengeEndingDone.replace("{n}", n.id) };
+            await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
+            challengeFeedback = { ok: true, text: t.challengeEndingDone.replace("{n}", lbl) };
             render();
           });
           answers.append(ab);
         });
       }
 
-      const nodes = [el("p", t.challengeIntro, "kronika-uvod"), card, replayBtn, answers];
+      const nodes = [el("p", t.challengeIntro, "kronika-uvod")];
+      const lvUp = renderLevelUpBanner();
+      if (lvUp) nodes.push(lvUp);
+      nodes.push(card, replayBtn, answers);
       if (challengeFeedback) {
         const fb = el("p", challengeFeedback.text, challengeFeedback.ok ? "dom-zviera-sprava" : "hudba-chyba-sprava");
         fb.dataset.challengeFeedback = challengeFeedback.ok ? "ok" : "wrong";
@@ -1788,8 +2717,9 @@ const MestoHudobnaSkola = (() => {
         nextBtn.dataset.challengeNext = "1";
         nextBtn.addEventListener("click", () => {
           challengeSeed++;
-          challenge = MusicRules.makeChallenge(challengeSeed);
+          challenge = MusicRules.makeChallenge(challengeSeed, MusicRules.readState(currentState().priebeh).level);
           challengeFeedback = null;
+          levelUpNotice = 0;
           render();
         });
         nodes.push(nextBtn);
@@ -1802,59 +2732,120 @@ const MestoHudobnaSkola = (() => {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
+      const nodes = [];
+
       if (!tower) {
         const lock = el("div", null, "dom-zaujimavost-karta");
         lock.dataset.bakeryLocked = "1";
         lock.append(el("h3", "🥖 " + t.tabs.bakery), el("p", t.bakeryLocked, "kronika-vysvetlenie"));
-        body.replaceChildren(lock);
-        return;
-      }
-      const notes = MusicRules.countNotes(freeDraft);
-      const dist = MusicRules.distinctNotes(freeDraft);
-      const ready = MusicRules.isBakeryJingleReady(freeDraft);
-      const card = el("article", null, "dom-zaujimavost-karta");
-      card.append(el("h3", "🥖 " + t.tabs.bakery), el("p", t.bakeryIntro, "kronika-vysvetlenie"));
-      const checks = el("ul", null, "hudba-zoznam");
-      checks.append(
-        el("li", (notes >= 4 ? "✓ " : "○ ") + t.bakeryRuleNotes.replace("{n}", String(notes))),
-        el("li", (dist >= 2 ? "✓ " : "○ ") + t.bakeryRuleDistinct.replace("{d}", String(dist)))
-      );
-      card.append(checks);
+        nodes.push(lock);
+      } else {
+        const notes = MusicRules.countNotes(freeDraft);
+        const dist = MusicRules.distinctNotes(freeDraft);
+        const ready = MusicRules.isBakeryJingleReady(freeDraft);
+        const card = el("article", null, "dom-zaujimavost-karta");
+        card.append(el("h3", "🥖 " + t.tabs.bakery), el("p", t.bakeryIntro, "kronika-vysvetlenie"));
+        const checks = el("ul", null, "hudba-zoznam");
+        checks.append(
+          el("li", (notes >= 4 ? "✓ " : "○ ") + t.bakeryRuleNotes.replace("{n}", String(notes))),
+          el("li", (dist >= 2 ? "✓ " : "○ ") + t.bakeryRuleDistinct.replace("{d}", String(dist)))
+        );
+        card.append(checks);
 
-      const btns = el("div", null, "hudba-akcie");
-      const previewBtn = el("button", "♪ " + t.bakeryPlay, "stavba-akcia kronika-kviz-btn");
-      previewBtn.type = "button";
-      previewBtn.dataset.bakeryPlay = "1";
-      previewBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "bakery"));
+        const btns = el("div", null, "hudba-akcie");
+        const previewBtn = el("button", "♪ " + t.bakeryPlay, "stavba-akcia kronika-kviz-btn");
+        previewBtn.type = "button";
+        previewBtn.dataset.bakeryPlay = "1";
+        previewBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "bakery", {
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+        }));
 
-      const submitBtn = el("button", "🔔 " + t.bakerySubmit, "stavba-akcia hlavne");
-      submitBtn.type = "button";
-      submitBtn.dataset.bakerySubmit = "1";
-      submitBtn.disabled = !ready;
-      submitBtn.addEventListener("click", async () => {
-        if (!MusicRules.isBakeryJingleReady(freeDraft)) {
-          bakeryMsg = t.bakeryNeedMore;
-          render();
-          return;
+        const submitBtn = el("button", "🔔 " + t.bakerySubmit, "stavba-akcia hlavne");
+        submitBtn.type = "button";
+        submitBtn.dataset.bakerySubmit = "1";
+        submitBtn.disabled = !ready;
+        submitBtn.addEventListener("click", async () => {
+          if (!MusicRules.isBakeryJingleReady(freeDraft)) {
+            bakeryMsg = t.bakeryNeedMore;
+            render();
+            return;
+          }
+          const ok = await savePriebeh((st) => MusicRules.completeBakeryJingle(st.priebeh, freeDraft));
+          if (ok) {
+            playSequence(freeDraft, freeBpm, "bakery", {
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+            });
+            bakeryMsg = t.bakeryDone;
+            renderStatus();
+            render();
+          }
+        });
+        btns.append(previewBtn, submitBtn);
+        nodes.push(card, btns);
+        if (ms.bakeryJingle || bakeryMsg) {
+          const msg = el("p", bakeryMsg || t.bakeryDone, "dom-zviera-sprava");
+          msg.dataset.bakeryDone = "1";
+          nodes.push(msg);
+        } else if (!ready) {
+          nodes.push(el("p", t.bakeryNeedMore, "kronika-poznamka"));
         }
-        const ok = await savePriebeh((st) => MusicRules.completeBakeryJingle(st.priebeh, freeDraft));
-        if (ok) {
-          playSequence(freeDraft, freeBpm, "bakery");
-          bakeryMsg = t.bakeryDone;
-          renderStatus();
-          render();
-        }
-      });
-      btns.append(previewBtn, submitBtn);
-
-      const nodes = [card, btns];
-      if (ms.bakeryJingle || bakeryMsg) {
-        const msg = el("p", bakeryMsg || t.bakeryDone, "dom-zviera-sprava");
-        msg.dataset.bakeryDone = "1";
-        nodes.push(msg);
-      } else if (!ready) {
-        nodes.push(el("p", t.bakeryNeedMore, "kronika-poznamka"));
       }
+
+      // L3 commission: Zvučka pre Námestie
+      if (!tower || ms.level < 3) {
+        const sqLock = el("article", null, "dom-zaujimavost-karta");
+        sqLock.dataset.squareLocked = "1";
+        sqLock.append(el("h3", "🏛️ " + t.squareTitle), el("p", t.squareLocked, "kronika-vysvetlenie"));
+        nodes.push(sqLock);
+      } else {
+        const sqNotes = MusicRules.countNotes(freeDraft);
+        const sqDist = MusicRules.distinctNotes(freeDraft);
+        const sqSong = { steps: freeDraft, scale: freeScale, rhythm: freeRhythm, instrument: freeInstrument };
+        const sqReady = MusicRules.isSquareJingleReady(sqSong);
+        const sqCard = el("article", null, "dom-zaujimavost-karta");
+        sqCard.append(
+          el("h3", "🏛️ " + t.squareTitle),
+          el("p", t.squareIntro, "kronika-vysvetlenie"),
+          el("p", (sqReady ? "✓ " : "○ ") + t.squareRuleNotes.replace("{n}", String(sqNotes)).replace("{d}", String(sqDist)), "hudba-casti-popis")
+        );
+        const sqBtns = el("div", null, "hudba-akcie");
+        const sqPlay = el("button", "♪ " + t.squarePlay, "stavba-akcia kronika-kviz-btn");
+        sqPlay.type = "button";
+        sqPlay.dataset.squarePlay = "1";
+        sqPlay.addEventListener("click", () => playSequence(freeDraft, freeBpm, "square", {
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+        }));
+        const sqSub = el("button", "🏛️ " + t.squareSubmit, "stavba-akcia hlavne");
+        sqSub.type = "button";
+        sqSub.dataset.squareSubmit = "1";
+        sqSub.disabled = !sqReady;
+        sqSub.addEventListener("click", async () => {
+          if (!MusicRules.isSquareJingleReady(sqSong)) {
+            squareMsg = t.squareNeedMore;
+            render();
+            return;
+          }
+          const ok = await savePriebeh((st) => MusicRules.completeSquareJingle(st.priebeh, sqSong));
+          if (ok) {
+            playSequence(freeDraft, freeBpm, "square", {
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+            });
+            squareMsg = t.squareDone;
+            renderStatus();
+            render();
+          }
+        });
+        sqBtns.append(sqPlay, sqSub);
+        nodes.push(sqCard, sqBtns);
+        if (ms.squareJingle || squareMsg) {
+          const sm = el("p", squareMsg || t.squareDone, "dom-zviera-sprava");
+          sm.dataset.squareDone = "1";
+          nodes.push(sm);
+        } else if (!sqReady) {
+          nodes.push(el("p", t.squareNeedMore, "kronika-poznamka"));
+        }
+      }
+
       body.replaceChildren(...nodes);
     }
 
@@ -1862,12 +2853,13 @@ const MestoHudobnaSkola = (() => {
       renderStatus();
       if (isStudio) {
         renderFree();
-        return;
+      } else {
+        renderTabs();
+        if (tab === "guided") renderGuided();
+        else if (tab === "challenge") renderChallenge();
+        else renderBakery();
       }
-      renderTabs();
-      if (tab === "guided") renderGuided();
-      else if (tab === "challenge") renderChallenge();
-      else renderBakery();
+      if (activeCol >= 0) applyPlayheadDom(activeCol);
     }
 
     closeX.addEventListener("click", () => box.close());
@@ -1917,6 +2909,8 @@ const MestoHudobnaSkola = (() => {
     progressBannerText,
     textFor,
     playBellNote,
+    playInstrumentNote,
+    playRhythmHit,
     createTownPlayer,
     open,
     openStudio,

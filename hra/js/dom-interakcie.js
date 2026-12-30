@@ -891,6 +891,12 @@ const MestoDomInterakcie = (() => {
       body.append(status, board, lastNote, melLabel, melRow);
       if (typeof MestoHudobnaSkola !== "undefined" && MestoHudobnaSkola.hasEarlyAccess(state)) {
         const ht = MestoHudobnaSkola.textFor(code);
+        if (typeof MusicRules !== "undefined" && ht.pianoLevelHint) {
+          const ms = MusicRules.readState(state.priebeh);
+          const lvHint = el("p", ht.pianoLevelHint.replace("{l}", String(ms.level)).replace("{s}", String(MusicRules.maxSongs(ms.level))), "kronika-poznamka");
+          lvHint.dataset.pianoMusicLevel = String(ms.level);
+          body.append(lvHint);
+        }
         const btnRow = el("div", null, "hudba-akcie");
         if (MestoHudobnaSkola.hasHomeStudio && MestoHudobnaSkola.hasHomeStudio(state)) {
           const studioBtn = el("button", "🎹 " + ht.openStudioFromPiano, "stavba-akcia hlavne");
@@ -1115,9 +1121,12 @@ const MestoDomInterakcie = (() => {
           const ownSong = typeof MusicRules !== "undefined" ? MusicRules.activeSong(deps.read()?.priebeh) : null;
           const ownNotes = ownSong ? ownSong.steps.filter((n) => n >= 0) : [];
           const useOwn = ownNotes.length >= 2 && Boolean(deps.read()?.priebeh?.hudba);
-          const seq = useOwn ? ownNotes : [0, 2, 4, 3, 2];
+          const seq = useOwn ? ownNotes.slice(0, 8) : [0, 2, 4, 3, 2];
           seq.forEach((nIdx, i) => {
-            playTone(PIANO_NOTES[nIdx].freq * 1.25, 0.16, i * 0.14, "sine", 0.08);
+            const freq = useOwn && typeof MusicRules !== "undefined" && MusicRules.noteFreq
+              ? MusicRules.noteFreq(nIdx, ownSong.scale || "pentatonic")
+              : (PIANO_NOTES[nIdx]?.freq || 523.25);
+            playTone(freq * 1.25, 0.16, i * 0.14, "sine", 0.08);
           });
           onReact?.();
           const label = useOwn && typeof MestoHudobnaSkola !== "undefined"

@@ -191,4 +191,123 @@ const nb = MusicRules.guidedNextBeat(new Array(8).fill(-1), new Array(8).fill(fa
 assert.equal(nb.nextBeat, 0);
 assert.equal(nb.expectedNote, vB.steps[0]);
 
-console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, compact=${bytes} B)`);
+// === R10a (L2-L3) tests ===
+// 9. Backward migration v1 -> v2 preserves all fields
+const v1Save = {
+  prvyDom: null,
+  postaveneDomy: ['06', '01', '04'],
+  vystavba: { levels: { '04': 1 } },
+  hudba: {
+    v: 1, level: 1, useTown: true, activeId: 's1',
+    songs: [{ id: 's1', instrument: 'bell', bpm: 120, steps: [0, 2, 3, 4, 3, 2, 1, 0] }],
+    guidedDone: ['vesela'], challengesDone: 0, bakeryJingle: true,
+  },
+};
+const mig = MusicRules.readState(v1Save);
+assert.equal(mig.v, 2);
+assert.equal(mig.level, 1);
+assert.equal(mig.useTown, true);
+assert.equal(mig.bakeryJingle, true);
+assert.equal(mig.squareJingle, false);
+assert.equal(mig.songs[0].scale, 'pentatonic');
+assert.equal(mig.songs[0].rhythm, 'none');
+assert.equal(mig.songs[0].bpm, 120);
+assert.equal(MusicRules.byteSize(v1Save) < 350, true);
+
+// 10. Natural practice level progression (1.A, zero coins): L1 -> L2 -> L3
+const prog = { prvyDom: null, mince: 300, hviezdy: 50, postaveneDomy: ['06', '01', '04'], vystavba: { levels: { '04': 1 } } };
+assert.equal(MusicRules.readState(prog).level, 1);
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(1)), JSON.stringify(['bell']));
+assert.equal(JSON.stringify(MusicRules.unlockedLengths(1)), JSON.stringify([8]));
+assert.equal(MusicRules.selectSong(prog, 's2'), null, 's2 locked at L1');
+MusicRules.markGuidedComplete(prog, 'vesela', true);
+MusicRules.markGuidedComplete(prog, 'vesela', false);
+assert.equal(MusicRules.readState(prog).level, 1);
+MusicRules.recordChallengeWin(prog); // progress = 3 -> L2!
+assert.equal(MusicRules.readState(prog).level, 2);
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(2)), JSON.stringify(['bell', 'piano']));
+assert.equal(JSON.stringify(MusicRules.unlockedLengths(2)), JSON.stringify([8, 16]));
+assert.equal(JSON.stringify(MusicRules.unlockedRhythms(2)), JSON.stringify(['none', 'pulse', 'march', 'bounce']));
+assert.equal(JSON.stringify(MusicRules.unlockedScales(2)), JSON.stringify(['pentatonic']));
+assert.equal(MusicRules.maxSongs(2), 2);
+assert.equal(MusicRules.selectSong(prog, 's3'), null, 's3 locked at L2');
+
+// Still 1 mood after 6 progress -> stays L2 until >= 3 distinct moods!
+MusicRules.recordChallengeWin(prog);
+MusicRules.recordChallengeWin(prog);
+MusicRules.recordChallengeWin(prog);
+assert.equal(MusicRules.readState(prog).guidedCount + MusicRules.readState(prog).challengesDone, 6);
+assert.equal(MusicRules.readState(prog).level, 2, 'must have >=3 distinct moods for L3');
+
+// Add 2 more moods -> 3 moods & >=6 progress -> L3!
+MusicRules.markGuidedComplete(prog, 'pomala', false);
+MusicRules.markGuidedComplete(prog, 'stredna', false);
+assert.equal(MusicRules.readState(prog).level, 3);
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(3)), JSON.stringify(['bell', 'piano', 'flute']));
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(5)), JSON.stringify(['bell', 'piano', 'flute']), 'harp/marimba stay locked in R10a');
+assert.equal(JSON.stringify(MusicRules.unlockedScales(3)), JSON.stringify(['pentatonic', 'major', 'minor']));
+assert.equal(MusicRules.maxSongs(3), 3);
+assert.equal(prog.mince, 300, 'natural progression costs 0 coins');
+assert.equal(prog.hviezdy, 50, 'natural progression touches 0 stars');
+
+// 11. L2/L3 16-beat variations + 4 rhythms (6 x 625 x 4 = 15,000) + major/minor scales
+let rhythmCombos = 0;
+for (const tpl of MusicRules.GUIDED_TEMPLATES) {
+  for (let idx = 0; idx < MusicRules.GUIDED_VARIATIONS_PER_MOOD; idx++) {
+    for (const r of MusicRules.RHYTHMS) {
+      const v16 = MusicRules.guidedVariation(tpl.id, idx, 0, { level: 3, length: 16, rhythm: r.id, scale: 'major', instrument: 'flute' });
+      assert.equal(v16.steps.length, 16);
+      assert.equal(v16.scale, 'major');
+      assert.equal(v16.rhythm, r.id);
+      assert.equal(v16.instrument, 'flute');
+      rhythmCombos++;
+    }
+  }
+}
+assert.equal(rhythmCombos, 15000);
+assert.equal(MusicRules.noteLabel(6, 'major', 'sk'), 'H');
+assert.equal(MusicRules.noteLabel(6, 'major', 'en'), 'B');
+assert.equal(MusicRules.noteLabel(1, 'minor', 'sk'), 'H');
+assert.equal(MusicRules.noteLabel(1, 'minor', 'en'), 'B');
+assert.ok(MusicRules.noteFreq(7, 'major') > MusicRules.noteFreq(6, 'major'));
+assert.ok(MusicRules.noteFreq(7, 'minor') === 880.0);
+
+// 12. 3 song slots (s1, s2, s3), 16-beat major/minor/rhythm, compact JSON < 900 B
+const s2 = MusicRules.selectSong(prog, 's2');
+assert.equal(s2.id, 's2');
+assert.equal(s2.instrument, 'piano');
+assert.equal(s2.steps.length, 16);
+const s3 = MusicRules.selectSong(prog, 's3');
+assert.equal(s3.id, 's3');
+assert.equal(s3.instrument, 'flute');
+assert.equal(s3.scale, 'major');
+assert.equal(s3.rhythm, 'bounce');
+MusicRules.saveSong(prog, { id: 's3', steps: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0], bpm: 108, instrument: 'flute', scale: 'major', rhythm: 'march' });
+assert.equal(MusicRules.setUseTown(prog, true), true);
+assert.ok(MusicRules.townSignature(prog).startsWith('flute:108:major:march:'));
+assert.equal(MusicRules.completeSquareJingle(prog, MusicRules.activeSong(prog)), true);
+assert.equal(MusicRules.readState(prog).squareJingle, true);
+const l3Bytes = MusicRules.byteSize(prog);
+assert.ok(l3Bytes < 900, `Expected L3 3-song JSON < 900 B, got ${l3Bytes}`);
+
+// 13. L2/L3 challenge generation & grading
+const chRhy = MusicRules.makeChallenge(1, 2);
+assert.equal(chRhy.type, 'rhythm');
+assert.equal(MusicRules.gradeChallenge(chRhy, chRhy.correct).ok, true);
+assert.equal(MusicRules.gradeChallenge(chRhy, 'wrong').ok, false);
+const chMode = MusicRules.makeChallenge(0, 3);
+assert.equal(chMode.type, 'mode');
+assert.equal(MusicRules.gradeChallenge(chMode, chMode.correct).ok, true);
+const chInt = MusicRules.makeChallenge(1, 3);
+assert.equal(chInt.type, 'interval');
+assert.equal(MusicRules.gradeChallenge(chInt, chInt.correct).ok, true);
+
+// Square jingle blocked at L2
+const l2Only = { prvyDom: null, postaveneDomy: ['06', '01', '04'], vystavba: { levels: { '04': 1 } }, hudba: { v: 2, level: 2, guidedCount: 3, guidedDone: ['vesela'], challengesDone: 0, songs: [{ id: 's1', instrument: 'piano', bpm: 112, steps: [0, 1, 2, 3, 4, 3, 2, 1] }] } };
+assert.equal(MusicRules.completeSquareJingle(l2Only, MusicRules.activeSong(l2Only)), false);
+
+// Parrot/safe noteFreq fallback
+assert.equal(MusicRules.noteFreq(7, 'major'), 1046.5);
+assert.equal(MusicRules.noteFreq(99, 'major'), 523.25);
+
+console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B)`);

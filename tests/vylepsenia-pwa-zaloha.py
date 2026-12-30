@@ -319,7 +319,7 @@ def run_browser(browser, name, base):
           const reg = await navigator.serviceWorker.ready;
           const ack = await window.__mestoSyncOfflineCache();
           const cacheNames = await caches.keys();
-          const cache = await caches.open('mestecko-pwa-v28');
+          const cache = await caches.open('mestecko-pwa-v29');
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return {
@@ -333,7 +333,7 @@ def run_browser(browser, name, base):
           };
         }""")
         assert pre_offline['hasActive'] and pre_offline['cacheCount'] >= 40, pre_offline
-        assert 'mestecko-pwa-v28' in pre_offline['cacheNames'], pre_offline
+        assert 'mestecko-pwa-v29' in pre_offline['cacheNames'], pre_offline
         assert pre_offline['ack'] and pre_offline['ack'].get('failed', 0) == 0, pre_offline
 
         # Separate HTTP cache vs localStorage vs Cache Storage: clear ONLY HTTP browser cache!
@@ -415,7 +415,7 @@ def run_browser(browser, name, base):
             typeof v.minihraOffline === 'string' && v.minihraOffline.length > 10 &&
             (k === 'en' || v.minihraOffline !== MestoJazyky.en.minihraOffline)
           );
-          const c = await caches.open('mestecko-pwa-v28');
+          const c = await caches.open('mestecko-pwa-v29');
           const paths = (await c.keys()).map(k => new URL(k.url).pathname);
           return {
             langs,
@@ -493,13 +493,13 @@ def run_browser(browser, name, base):
         mg_ctx.close()
         print('  [chromium] Krok 3b PASS: P1-OFFLINE TR/STD taps stay in town, 503 direct nav recovers, online opens both (99000/30 intact)', flush=True)
 
-        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v27 -> mestecko-pwa-v28) on activate
+        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v28 -> mestecko-pwa-v29) on activate
         up_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
         up = up_ctx.new_page()
         up.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
         up.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
         up.evaluate("""async () => {
-          const old = await caches.open('mestecko-pwa-v27');
+          const old = await caches.open('mestecko-pwa-v28');
           await old.put('/__legacy-sentinel__', new Response('old'));
         }""")
         up.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
@@ -507,7 +507,7 @@ def run_browser(browser, name, base):
         upgrade_check = up.evaluate("""async () => {
           await navigator.serviceWorker.ready;
           const names = await caches.keys();
-          return { names, hasOld: names.includes('mestecko-pwa-v27'), current: names.includes('mestecko-pwa-v28') };
+          return { names, hasOld: names.includes('mestecko-pwa-v28'), current: names.includes('mestecko-pwa-v29') };
         }""")
         up_ctx.close()
         assert upgrade_check['current'] and not upgrade_check['hasOld'], upgrade_check
@@ -575,7 +575,7 @@ def run_browser(browser, name, base):
         ap.wait_for_timeout(7000)
         auto_cache_info = ap.evaluate("""async () => {
           const reg = await navigator.serviceWorker.ready;
-          const cache = await caches.open('mestecko-pwa-v28');
+          const cache = await caches.open('mestecko-pwa-v29');
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return { active: Boolean(reg.active), count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')), pd: st.priebeh.prvyDom ?? null };
@@ -614,7 +614,7 @@ def run_browser(browser, name, base):
         rp.wait_for_function(READY, timeout=20000)
         rp.wait_for_timeout(5000)
         rt_has = rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v28');
+          const cache = await caches.open('mestecko-pwa-v29');
           const keys = await cache.keys();
           return { count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')) };
         }""")
@@ -628,7 +628,7 @@ def run_browser(browser, name, base):
 
         # Now evict ONLY V0_start_leto.webp from Cache Storage to prove localized fallback message (never "Failed to fetch")
         rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v28');
+          const cache = await caches.open('mestecko-pwa-v29');
           for (const k of await cache.keys()) {
             if (k.url.includes('V0_start_leto.webp')) await cache.delete(k);
           }

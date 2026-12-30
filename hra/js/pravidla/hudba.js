@@ -1,13 +1,21 @@
 "use strict";
 
 /**
- * R09 · Umelecká škola vo zvonici (04) — čisté pravidlá pre uloženie v7.
+ * R09 + R10a · Umelecká škola vo zvonici (04) a Domáce štúdio (06) — čisté pravidlá pre uloženie v7.
  * Kompatibilné s prehliadačom aj Node.js (žiadne DOM/Audio závislosti).
- * Pripravené na budúce rozšírenie R10 (L2–L5: piano, flute, harp, marimba).
+ * Schéma v2 (100 % spätná migrácia z v1):
+ *   - L1: 8 dôb, pentatonika C–D–E–G–A, Zvonkohra (bell), 1 skladba, zákazka Pekáreň
+ *   - L2: 16 dôb (2×8 taktov), Pianíno (piano), 4 rytmické stopy, 2 skladby, výzvy na rytmus
+ *   - L3: 8-tónové stupnice C-dur a a-mol, Flauta (flute), 3 skladby, výzvy dur/mol a krok/skok, zákazka Námestie
+ * Pripravené na R10b (L4–L5: harp, marimba, dvojhlas/akordy, 32 dôb A–B, Deň/Noc).
  */
 const MusicRules = (() => {
-  const VERSION = 1;
+  const VERSION = 2;
+  const MAX_SHIPPED_LEVEL = 3;
   const STEPS = 8;
+  const PAGE_STEPS = 8;
+  const ALLOWED_LENGTHS = Object.freeze([8, 16]);
+  const SONG_SLOTS = Object.freeze(["s1", "s2", "s3"]);
   const MIN_BPM = 68;
   const MAX_BPM = 160;
   const DEFAULT_BPM = 108;
@@ -18,6 +26,41 @@ const MusicRules = (() => {
     Object.freeze({ id: "E", freq: 659.25 }),
     Object.freeze({ id: "G", freq: 783.99 }),
     Object.freeze({ id: "A", freq: 880.00 }),
+  ]);
+
+  const MAJOR_NOTES = Object.freeze([
+    Object.freeze({ id: "C", freq: 523.25 }),
+    Object.freeze({ id: "D", freq: 587.33 }),
+    Object.freeze({ id: "E", freq: 659.25 }),
+    Object.freeze({ id: "F", freq: 698.46 }),
+    Object.freeze({ id: "G", freq: 783.99 }),
+    Object.freeze({ id: "A", freq: 880.00 }),
+    Object.freeze({ id: "H", idEn: "B", freq: 987.77 }),
+    Object.freeze({ id: "C'", freq: 1046.50 }),
+  ]);
+
+  const MINOR_NOTES = Object.freeze([
+    Object.freeze({ id: "A", freq: 440.00 }),
+    Object.freeze({ id: "H", idEn: "B", freq: 493.88 }),
+    Object.freeze({ id: "C", freq: 523.25 }),
+    Object.freeze({ id: "D", freq: 587.33 }),
+    Object.freeze({ id: "E", freq: 659.25 }),
+    Object.freeze({ id: "F", freq: 698.46 }),
+    Object.freeze({ id: "G", freq: 783.99 }),
+    Object.freeze({ id: "A'", freq: 880.00 }),
+  ]);
+
+  const SCALES = Object.freeze([
+    Object.freeze({ id: "pentatonic", unlockLevel: 1, notes: NOTES }),
+    Object.freeze({ id: "major", unlockLevel: 3, notes: MAJOR_NOTES }),
+    Object.freeze({ id: "minor", unlockLevel: 3, notes: MINOR_NOTES }),
+  ]);
+
+  const RHYTHMS = Object.freeze([
+    Object.freeze({ id: "none", unlockLevel: 1, pattern: Object.freeze([0, 0, 0, 0, 0, 0, 0, 0]) }),
+    Object.freeze({ id: "pulse", unlockLevel: 2, pattern: Object.freeze([2, 0, 1, 0, 2, 0, 1, 0]) }),
+    Object.freeze({ id: "march", unlockLevel: 2, pattern: Object.freeze([2, 1, 2, 1, 2, 1, 2, 1]) }),
+    Object.freeze({ id: "bounce", unlockLevel: 2, pattern: Object.freeze([2, 0, 1, 2, 2, 0, 1, 0]) }),
   ]);
 
   const INSTRUMENTS = Object.freeze([
@@ -35,12 +78,24 @@ const MusicRules = (() => {
   ]);
 
   const DEFAULT_STEPS = Object.freeze([0, -1, 2, 3, 4, -1, 2, 0]);
+  const STARTER_SONGS = Object.freeze({
+    s1: Object.freeze({ id: "s1", instrument: "bell", bpm: DEFAULT_BPM, scale: "pentatonic", rhythm: "none", steps: DEFAULT_STEPS }),
+    s2: Object.freeze({
+      id: "s2", instrument: "piano", bpm: 112, scale: "pentatonic", rhythm: "pulse",
+      steps: Object.freeze([0, 2, 3, 4, 3, 2, 1, 0, 0, 2, 4, 3, 2, 1, 2, 0]),
+    }),
+    s3: Object.freeze({
+      id: "s3", instrument: "flute", bpm: 104, scale: "major", rhythm: "bounce",
+      steps: Object.freeze([0, 2, 4, 5, 4, 3, 2, -1, 4, 5, 6, 7, 5, 4, 2, 0]),
+    }),
+  });
 
   const GUIDED_PARTS = Object.freeze(["open", "build", "answer", "close"]);
   const MOTIFS_PER_PART = 5;
   const GUIDED_VARIATIONS_PER_MOOD = 625; // 5 ** 4
   const GUIDED_TOTAL_MELODIES = 3750; // 6 * 625
   const GUIDED_TOTAL_WITH_TEMPO = 11250; // 6 * 625 * 3
+  const GUIDED_TOTAL_WITH_RHYTHM = 15000; // 6 * 625 * 4
 
   const freezeParts = (obj) => Object.freeze({
     open: Object.freeze(obj.open.map((p) => Object.freeze(p))),
@@ -152,6 +207,22 @@ const MusicRules = (() => {
     Object.freeze([2, 3, 4]),
     Object.freeze([3, 2, 1]),
   ]);
+  const RHYTHM_CHALLENGE_IDS = Object.freeze(["pulse", "march", "bounce"]);
+  const INTERVAL_PAIRS = Object.freeze([
+    Object.freeze({ notes: Object.freeze([0, 1]), correct: "step" }),
+    Object.freeze({ notes: Object.freeze([0, 4]), correct: "leap" }),
+    Object.freeze({ notes: Object.freeze([2, 3]), correct: "step" }),
+    Object.freeze({ notes: Object.freeze([2, 7]), correct: "leap" }),
+    Object.freeze({ notes: Object.freeze([4, 5]), correct: "step" }),
+    Object.freeze({ notes: Object.freeze([4, 0]), correct: "leap" }),
+    Object.freeze({ notes: Object.freeze([6, 7]), correct: "step" }),
+    Object.freeze({ notes: Object.freeze([1, 5]), correct: "leap" }),
+  ]);
+
+  const PENT_TO_MAJOR = Object.freeze([0, 1, 2, 4, 5]);
+  const PENT_TO_MINOR = Object.freeze([2, 3, 4, 6, 7]);
+  const MAJOR_TO_PENT = Object.freeze([0, 1, 2, 2, 3, 4, 4, 4]);
+  const MINOR_TO_PENT = Object.freeze([0, 0, 0, 1, 2, 2, 3, 4]);
 
   function clampBpm(raw) {
     const n = Math.round(Number(raw));
@@ -159,48 +230,148 @@ const MusicRules = (() => {
     return Math.max(MIN_BPM, Math.min(MAX_BPM, n));
   }
 
-  function sanitizeNote(val) {
+  function scaleEntry(scaleId) {
+    return SCALES.find((s) => s.id === scaleId) || SCALES[0];
+  }
+
+  function scaleNotes(scaleId = "pentatonic") {
+    return scaleEntry(scaleId).notes;
+  }
+
+  function noteFreq(noteIdx, scaleId = "pentatonic") {
+    const arr = scaleNotes(scaleId);
+    const n = Math.round(Number(noteIdx));
+    if (!Number.isInteger(n) || n < 0 || n >= arr.length) return NOTES[0].freq;
+    return arr[n].freq;
+  }
+
+  function noteLabel(noteIdx, scaleId = "pentatonic", lang = "sk") {
+    const arr = scaleNotes(scaleId);
+    const n = Math.round(Number(noteIdx));
+    if (!Number.isInteger(n) || n < 0 || n >= arr.length) return "—";
+    const entry = arr[n];
+    if (entry.idEn && lang !== "sk" && lang !== "de") return entry.idEn;
+    return entry.id;
+  }
+
+  function rhythmEntry(rhythmId) {
+    return RHYTHMS.find((r) => r.id === rhythmId) || RHYTHMS[0];
+  }
+
+  function rhythmAt(rhythmId, beatIdx) {
+    const pat = rhythmEntry(rhythmId).pattern;
+    const i = ((Math.floor(Number(beatIdx) || 0) % pat.length) + pat.length) % pat.length;
+    return pat[i];
+  }
+
+  function normalizeLength(raw, level = MAX_SHIPPED_LEVEL) {
+    const n = Number(raw);
+    const allowed = unlockedLengths(level);
+    return allowed.includes(n) ? n : 8;
+  }
+
+  function sanitizeNote(val, scaleId = "pentatonic") {
     if (val === null || val === undefined || val === "") return -1;
     const n = Math.round(Number(val));
-    if (!Number.isInteger(n) || n < 0 || n >= NOTES.length) return -1;
+    const maxLen = scaleNotes(scaleId).length;
+    if (!Number.isInteger(n) || n < 0 || n >= maxLen) return -1;
     return n;
   }
 
-  function sanitizeSteps(arr) {
-    const out = new Array(STEPS).fill(-1);
+  function sanitizeSteps(arr, length = STEPS, scaleId = "pentatonic") {
+    const len = length === 16 ? 16 : STEPS;
+    const out = new Array(len).fill(-1);
     if (!Array.isArray(arr)) return out;
-    for (let i = 0; i < STEPS; i++) out[i] = sanitizeNote(arr[i]);
+    for (let i = 0; i < len; i++) out[i] = sanitizeNote(arr[i], scaleId);
     return out;
   }
 
-  function countNotes(steps) {
+  function countNotes(steps, scaleId = null) {
     if (!Array.isArray(steps)) return 0;
+    const maxLen = scaleId ? scaleNotes(scaleId).length : 8;
     let total = 0;
-    for (let i = 0; i < Math.min(STEPS, steps.length); i++) {
+    for (let i = 0; i < steps.length; i++) {
       const n = Number(steps[i]);
-      if (Number.isInteger(n) && n >= 0 && n < NOTES.length) total++;
+      if (Number.isInteger(n) && n >= 0 && n < maxLen) total++;
     }
     return total;
   }
 
-  function distinctNotes(steps) {
+  function distinctNotes(steps, scaleId = null) {
     if (!Array.isArray(steps)) return 0;
+    const maxLen = scaleId ? scaleNotes(scaleId).length : 8;
     const seen = new Set();
-    for (let i = 0; i < Math.min(STEPS, steps.length); i++) {
+    for (let i = 0; i < steps.length; i++) {
       const n = Number(steps[i]);
-      if (Number.isInteger(n) && n >= 0 && n < NOTES.length) seen.add(n);
+      if (Number.isInteger(n) && n >= 0 && n < maxLen) seen.add(n);
     }
     return seen.size;
   }
 
+  function clampLevel(lv) {
+    return Math.max(1, Math.min(MAX_SHIPPED_LEVEL, Math.floor(Number(lv) || 1)));
+  }
+
+  function computeLevel(guidedCount, moodsCount, challengesDone, savedLevel = 1) {
+    const progress = (Number(guidedCount) || 0) + (Number(challengesDone) || 0);
+    const moods = Number(moodsCount) || 0;
+    let earned = 1;
+    if (progress >= 6 && moods >= 3) earned = 3;
+    else if (progress >= 3) earned = 2;
+    return clampLevel(Math.max(earned, clampLevel(savedLevel)));
+  }
+
+  function maxSongs(level = 1) {
+    return clampLevel(level);
+  }
+
   function unlockedInstruments(level = 1) {
-    const lv = Math.max(1, Math.min(5, Math.floor(Number(level) || 1)));
+    const lv = clampLevel(level);
     return INSTRUMENTS.filter((item) => item.unlockLevel <= lv).map((item) => item.id);
+  }
+
+  function unlockedScales(level = 1) {
+    const lv = clampLevel(level);
+    return SCALES.filter((item) => item.unlockLevel <= lv).map((item) => item.id);
+  }
+
+  function unlockedRhythms(level = 1) {
+    const lv = clampLevel(level);
+    return RHYTHMS.filter((item) => item.unlockLevel <= lv).map((item) => item.id);
+  }
+
+  function unlockedLengths(level = 1) {
+    return clampLevel(level) >= 2 ? [8, 16] : [8];
   }
 
   function sanitizeInstrument(id, level = 1) {
     const allowed = unlockedInstruments(level);
     return typeof id === "string" && allowed.includes(id) ? id : allowed[0];
+  }
+
+  function sanitizeScale(id, level = 1) {
+    const allowed = unlockedScales(level);
+    return typeof id === "string" && allowed.includes(id) ? id : allowed[0];
+  }
+
+  function sanitizeRhythm(id, level = 1) {
+    const allowed = unlockedRhythms(level);
+    return typeof id === "string" && allowed.includes(id) ? id : allowed[0];
+  }
+
+  function convertStepsScale(steps, fromScale, toScale) {
+    if (!Array.isArray(steps)) return [];
+    if (fromScale === toScale) return steps.slice();
+    return steps.map((n) => {
+      if (!Number.isInteger(n) || n < 0) return -1;
+      if (fromScale === "pentatonic" && toScale === "major") return PENT_TO_MAJOR[n] ?? 0;
+      if (fromScale === "pentatonic" && toScale === "minor") return PENT_TO_MINOR[n] ?? 2;
+      if (fromScale === "major" && toScale === "pentatonic") return MAJOR_TO_PENT[n] ?? 0;
+      if (fromScale === "minor" && toScale === "pentatonic") return MINOR_TO_PENT[n] ?? 0;
+      if (fromScale === "major" && toScale === "minor") return n;
+      if (fromScale === "minor" && toScale === "major") return n;
+      return sanitizeNote(n, toScale);
+    });
   }
 
   function hasEarlyAccess(priebeh) {
@@ -225,24 +396,81 @@ const MusicRules = (() => {
     return hasBellTower(priebeh);
   }
 
-  function normalizeSong(raw, level = 1) {
+  function normalizeSong(raw, level = 1, fallbackId = "s1") {
     const src = raw && typeof raw === "object" ? raw : {};
-    const steps = Array.isArray(src.steps) ? sanitizeSteps(src.steps) : Array.from(DEFAULT_STEPS);
+    const id = typeof src.id === "string" && SONG_SLOTS.includes(src.id) ? src.id : fallbackId;
+    const scale = sanitizeScale(src.scale || "pentatonic", level);
+    const rhythm = sanitizeRhythm(src.rhythm || "none", level);
+    const desiredLen = Array.isArray(src.steps) && src.steps.length === 16 ? 16 : 8;
+    const len = normalizeLength(desiredLen, level);
+    const steps = Array.isArray(src.steps)
+      ? sanitizeSteps(src.steps, len, scale)
+      : Array.from(DEFAULT_STEPS);
     return {
-      id: typeof src.id === "string" && src.id.length > 0 && src.id.length <= 12 ? src.id : "s1",
+      id,
       instrument: sanitizeInstrument(src.instrument, level),
       bpm: clampBpm(src.bpm ?? DEFAULT_BPM),
+      scale,
+      rhythm,
       steps,
     };
   }
 
+  function makeStarterSong(slotId, level = 1) {
+    const tpl = STARTER_SONGS[slotId] || STARTER_SONGS.s1;
+    const scale = sanitizeScale(tpl.scale, level);
+    const len = normalizeLength(tpl.steps.length, level);
+    const rawSteps = tpl.scale === scale ? tpl.steps : convertStepsScale(tpl.steps, tpl.scale, scale);
+    return {
+      id: slotId,
+      instrument: sanitizeInstrument(tpl.instrument, level),
+      bpm: tpl.bpm,
+      scale,
+      rhythm: sanitizeRhythm(tpl.rhythm, level),
+      steps: sanitizeSteps(rawSteps, len, scale),
+    };
+  }
+
+  function cloneSong(song) {
+    return {
+      id: song.id,
+      instrument: song.instrument,
+      bpm: song.bpm,
+      scale: song.scale,
+      rhythm: song.rhythm,
+      steps: song.steps.slice(),
+    };
+  }
+
+  function serializeState(state) {
+    const songs = state.songs.map((song) => {
+      const out = {
+        id: song.id,
+        instrument: song.instrument,
+        bpm: song.bpm,
+        steps: song.steps.slice(),
+      };
+      if (song.scale && song.scale !== "pentatonic") out.scale = song.scale;
+      if (song.rhythm && song.rhythm !== "none") out.rhythm = song.rhythm;
+      return out;
+    });
+    const out = {
+      v: VERSION,
+      level: state.level,
+      useTown: state.useTown,
+      activeId: state.activeId,
+      songs,
+      guidedDone: state.guidedDone.slice(),
+      guidedCount: state.guidedCount,
+      challengesDone: state.challengesDone,
+      bakeryJingle: state.bakeryJingle,
+    };
+    if (state.squareJingle) out.squareJingle = true;
+    return out;
+  }
+
   function readState(priebeh) {
     const raw = priebeh && typeof priebeh.hudba === "object" && priebeh.hudba !== null ? priebeh.hudba : {};
-    const level = 1;
-    const rawSongs = Array.isArray(raw.songs) && raw.songs.length > 0 ? raw.songs.slice(0, 1) : [{}];
-    const songs = rawSongs.map((item) => normalizeSong(item, level));
-    const activeId = songs.some((s) => s.id === raw.activeId) ? raw.activeId : songs[0].id;
-    const song = songs.find((s) => s.id === activeId) || songs[0];
     const guidedDone = [];
     if (Array.isArray(raw.guidedDone)) {
       for (const tid of raw.guidedDone) {
@@ -256,8 +484,25 @@ const MusicRules = (() => {
     const challengesDone = Number.isFinite(Number(raw.challengesDone)) && Number(raw.challengesDone) > 0
       ? Math.min(9999, Math.floor(Number(raw.challengesDone)))
       : 0;
+    const level = computeLevel(guidedCount, guidedDone.length, challengesDone, raw.level || 1);
+    const slotCap = maxSongs(level);
+    const seenIds = new Set();
+    const songs = [];
+    if (Array.isArray(raw.songs) && raw.songs.length > 0) {
+      for (const item of raw.songs) {
+        if (songs.length >= slotCap) break;
+        const norm = normalizeSong(item, level, SONG_SLOTS[songs.length] || "s1");
+        if (seenIds.has(norm.id)) continue;
+        seenIds.add(norm.id);
+        songs.push(norm);
+      }
+    }
+    if (songs.length === 0) songs.push(normalizeSong({}, level, "s1"));
+    const activeId = songs.some((s) => s.id === raw.activeId) ? raw.activeId : songs[0].id;
+    const song = songs.find((s) => s.id === activeId) || songs[0];
     const bakeryJingle = Boolean(raw.bakeryJingle);
-    const useTown = Boolean(raw.useTown) && canUseTownMusic(priebeh) && countNotes(song.steps) >= 2;
+    const squareJingle = Boolean(raw.squareJingle);
+    const useTown = Boolean(raw.useTown) && canUseTownMusic(priebeh) && countNotes(song.steps, song.scale) >= 2;
     return {
       v: VERSION,
       level,
@@ -268,48 +513,107 @@ const MusicRules = (() => {
       guidedCount,
       challengesDone,
       bakeryJingle,
+      squareJingle,
     };
   }
 
   function ensure(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return readState(null);
     const state = readState(priebeh);
-    priebeh.hudba = state;
+    priebeh.hudba = serializeState(state);
     return state;
+  }
+
+  function nextLevelInfo(priebeh) {
+    const state = readState(priebeh);
+    const progress = state.guidedCount + state.challengesDone;
+    const moods = state.guidedDone.length;
+    if (state.level === 1) {
+      return { level: 1, maxLevel: MAX_SHIPPED_LEVEL, nextLevel: 2, progress, needProgress: 3, moods, needMoods: 0 };
+    }
+    if (state.level === 2) {
+      return { level: 2, maxLevel: MAX_SHIPPED_LEVEL, nextLevel: 3, progress, needProgress: 6, moods, needMoods: 3 };
+    }
+    return { level: state.level, maxLevel: MAX_SHIPPED_LEVEL, nextLevel: null, progress, needProgress: 6, moods, needMoods: 3 };
   }
 
   function activeSong(priebeh) {
     const state = readState(priebeh);
     const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
-    return { id: song.id, instrument: song.instrument, bpm: song.bpm, steps: song.steps.slice() };
+    return cloneSong(song);
+  }
+
+  function selectSong(priebeh, songId) {
+    const state = ensure(priebeh);
+    const slotCap = maxSongs(state.level);
+    const idx = SONG_SLOTS.indexOf(songId);
+    if (idx < 0 || idx >= slotCap) return null;
+    let song = state.songs.find((s) => s.id === songId);
+    if (!song) {
+      song = makeStarterSong(songId, state.level);
+      state.songs.push(song);
+    }
+    state.activeId = song.id;
+    if (countNotes(song.steps, song.scale) < 2) state.useTown = false;
+    priebeh.hudba = serializeState(state);
+    return cloneSong(song);
   }
 
   function saveSong(priebeh, patch = {}) {
     const state = ensure(priebeh);
-    const song = state.songs[0];
-    if (Array.isArray(patch.steps)) song.steps = sanitizeSteps(patch.steps);
-    if (patch.bpm !== undefined) song.bpm = clampBpm(patch.bpm);
+    const targetId = typeof patch.id === "string" && SONG_SLOTS.includes(patch.id) ? patch.id : state.activeId;
+    let song = state.songs.find((s) => s.id === targetId);
+    if (!song) {
+      const slotIdx = SONG_SLOTS.indexOf(targetId);
+      if (slotIdx >= 0 && slotIdx < maxSongs(state.level)) {
+        song = makeStarterSong(targetId, state.level);
+        state.songs.push(song);
+        state.activeId = song.id;
+      } else {
+        song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+      }
+    }
+    const prevScale = song.scale;
+    const nextScale = patch.scale !== undefined ? sanitizeScale(patch.scale, state.level) : prevScale;
+    const nextLen = patch.length !== undefined
+      ? normalizeLength(patch.length, state.level)
+      : (Array.isArray(patch.steps) ? normalizeLength(patch.steps.length === 16 ? 16 : 8, state.level) : song.steps.length);
+
+    song.scale = nextScale;
     if (patch.instrument !== undefined) song.instrument = sanitizeInstrument(patch.instrument, state.level);
-    if (countNotes(song.steps) < 2) state.useTown = false;
-    priebeh.hudba = state;
-    return { id: song.id, instrument: song.instrument, bpm: song.bpm, steps: song.steps.slice() };
+    if (patch.rhythm !== undefined) song.rhythm = sanitizeRhythm(patch.rhythm, state.level);
+    if (patch.bpm !== undefined) song.bpm = clampBpm(patch.bpm);
+
+    if (Array.isArray(patch.steps)) {
+      song.steps = sanitizeSteps(patch.steps, nextLen, nextScale);
+    } else {
+      let base = song.steps.slice();
+      if (prevScale !== nextScale) base = convertStepsScale(base, prevScale, nextScale);
+      if (nextLen === 16 && base.length === 8) base = base.concat(base);
+      else if (nextLen === 8 && base.length === 16) base = base.slice(0, 8);
+      song.steps = sanitizeSteps(base, nextLen, nextScale);
+    }
+
+    if (countNotes(song.steps, song.scale) < 2 && song.id === state.activeId) state.useTown = false;
+    priebeh.hudba = serializeState(state);
+    return cloneSong(song);
   }
 
   function setUseTown(priebeh, enabled) {
     const state = ensure(priebeh);
-    const song = state.songs[0];
+    const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
     if (!enabled) {
       state.useTown = false;
-      priebeh.hudba = state;
+      priebeh.hudba = serializeState(state);
       return true;
     }
-    if (!canUseTownMusic(priebeh) || countNotes(song.steps) < 2) {
+    if (!canUseTownMusic(priebeh) || countNotes(song.steps, song.scale) < 2) {
       state.useTown = false;
-      priebeh.hudba = state;
+      priebeh.hudba = serializeState(state);
       return false;
     }
     state.useTown = true;
-    priebeh.hudba = state;
+    priebeh.hudba = serializeState(state);
     return true;
   }
 
@@ -347,16 +651,42 @@ const MusicRules = (() => {
     return (cur + step) % GUIDED_VARIATIONS_PER_MOOD;
   }
 
-  function guidedVariation(templateId, partsIdx = [0, 0, 0, 0], tempoIdx = 0) {
+  function guidedBarSteps(tpl, parts) {
+    const steps = [];
+    for (let i = 0; i < GUIDED_PARTS.length; i++) {
+      const pair = tpl.parts[GUIDED_PARTS[i]][parts[i]];
+      steps.push(pair[0], pair[1]);
+    }
+    return steps;
+  }
+
+  function guidedVariation(templateId, partsIdx = [0, 0, 0, 0], tempoIdx = 0, opts = null) {
     const tpl = guidedTemplate(templateId);
     const parts = Array.isArray(partsIdx) ? normalizeParts(partsIdx) : partsFromIndex(partsIdx);
     const tIdx = ((Math.floor(Number(tempoIdx) || 0) % tpl.bpms.length) + tpl.bpms.length) % tpl.bpms.length;
-    const steps = [];
-    for (let i = 0; i < GUIDED_PARTS.length; i++) {
-      const key = GUIDED_PARTS[i];
-      const pair = tpl.parts[key][parts[i]];
-      steps.push(pair[0], pair[1]);
+    const level = opts && opts.level ? clampLevel(opts.level) : MAX_SHIPPED_LEVEL;
+    const scale = opts && opts.scale ? sanitizeScale(opts.scale, level) : "pentatonic";
+    const length = opts && opts.length === 16 ? normalizeLength(16, level) : 8;
+    const rhythm = opts && opts.rhythm ? sanitizeRhythm(opts.rhythm, level) : "none";
+    const instrument = opts && opts.instrument ? sanitizeInstrument(opts.instrument, level) : tpl.instrument;
+
+    let steps = guidedBarSteps(tpl, parts);
+    if (length === 16) {
+      const answerParts = [
+        (parts[0] + 1) % MOTIFS_PER_PART,
+        (parts[1] + 2) % MOTIFS_PER_PART,
+        (parts[2] + 1) % MOTIFS_PER_PART,
+        parts[3],
+      ];
+      steps = steps.concat(guidedBarSteps(tpl, answerParts));
     }
+    if (scale !== "pentatonic") {
+      steps = convertStepsScale(steps, "pentatonic", scale);
+      // Gentle diatonic accent on bar build/close beats while preserving rests and contour
+      if (scale === "major" && steps[5] >= 0) steps[5] = steps[5] === 4 ? 3 : steps[5];
+      if (scale === "minor" && steps[steps.length - 1] >= 0) steps[steps.length - 1] = 0;
+    }
+
     const variantIndex = indexFromParts(parts);
     return {
       id: tpl.id,
@@ -366,21 +696,25 @@ const MusicRules = (() => {
       tempoIdx: tIdx,
       bpm: tpl.bpms[tIdx],
       tempoId: tpl.tempoId,
-      instrument: tpl.instrument,
+      instrument,
+      scale,
+      rhythm,
+      length,
       steps,
     };
   }
 
-  function guidedNextBeat(draftSteps, confirmedRests, templateIdOrSteps) {
+  function guidedNextBeat(draftSteps, confirmedRests, templateIdOrSteps, scaleId = "pentatonic") {
     const targetSteps = Array.isArray(templateIdOrSteps)
-      ? sanitizeSteps(templateIdOrSteps)
+      ? sanitizeSteps(templateIdOrSteps, templateIdOrSteps.length === 16 ? 16 : 8, scaleId)
       : guidedTemplate(templateIdOrSteps).steps;
-    const draft = sanitizeSteps(draftSteps);
+    const total = targetSteps.length;
+    const draft = sanitizeSteps(draftSteps, total, scaleId);
     let completed = 0;
     let nextBeat = -1;
     let expectedNote = -1;
     let isRest = false;
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < total; i++) {
       const target = targetSteps[i];
       const ok = target === -1
         ? draft[i] === -1 && Boolean(confirmedRests?.[i])
@@ -394,12 +728,12 @@ const MusicRules = (() => {
       }
     }
     return {
-      total: STEPS,
+      total,
       completed,
       nextBeat,
       expectedNote,
       isRest,
-      done: completed === STEPS,
+      done: completed === total,
     };
   }
 
@@ -408,15 +742,21 @@ const MusicRules = (() => {
     const state = ensure(priebeh);
     if (!state.guidedDone.includes(templateId)) state.guidedDone.push(templateId);
     state.guidedCount = Math.min(9999, Math.max(state.guidedDone.length, (state.guidedCount || 0) + 1));
+    state.level = computeLevel(state.guidedCount, state.guidedDone.length, state.challengesDone, state.level);
     if (applySong) {
       const tpl = guidedTemplate(templateId);
-      const steps = Array.isArray(variation?.steps) ? sanitizeSteps(variation.steps) : tpl.steps.slice();
+      const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+      const scale = sanitizeScale(variation?.scale || "pentatonic", state.level);
+      const len = variation?.steps?.length === 16 ? normalizeLength(16, state.level) : 8;
+      const steps = Array.isArray(variation?.steps) ? sanitizeSteps(variation.steps, len, scale) : tpl.steps.slice();
       const bpm = variation?.bpm !== undefined ? clampBpm(variation.bpm) : tpl.bpm;
-      state.songs[0].steps = steps;
-      state.songs[0].bpm = bpm;
-      state.songs[0].instrument = tpl.instrument;
+      song.steps = steps;
+      song.bpm = bpm;
+      song.scale = scale;
+      song.instrument = sanitizeInstrument(variation?.instrument || tpl.instrument, state.level);
+      song.rhythm = sanitizeRhythm(variation?.rhythm || "none", state.level);
     }
-    priebeh.hudba = state;
+    priebeh.hudba = serializeState(state);
     return true;
   }
 
@@ -427,30 +767,120 @@ const MusicRules = (() => {
   function completeBakeryJingle(priebeh, candidateSteps) {
     if (!hasBellTower(priebeh)) return false;
     const state = ensure(priebeh);
-    const steps = Array.isArray(candidateSteps) ? sanitizeSteps(candidateSteps) : state.songs[0].steps;
+    const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+    const steps = Array.isArray(candidateSteps)
+      ? sanitizeSteps(candidateSteps, candidateSteps.length === 16 ? 16 : 8, song.scale)
+      : song.steps;
     if (!isBakeryJingleReady(steps)) return false;
-    if (Array.isArray(candidateSteps)) state.songs[0].steps = steps;
+    if (Array.isArray(candidateSteps)) song.steps = steps;
     state.bakeryJingle = true;
-    priebeh.hudba = state;
+    priebeh.hudba = serializeState(state);
     return true;
   }
 
-  function makeChallenge(seed = 0) {
+  function isSquareJingleReady(songOrSteps) {
+    const isArr = Array.isArray(songOrSteps);
+    const steps = isArr ? songOrSteps : (songOrSteps?.steps || []);
+    const scale = isArr ? "pentatonic" : (songOrSteps?.scale || "pentatonic");
+    const rhythm = isArr ? "none" : (songOrSteps?.rhythm || "none");
+    const notes = countNotes(steps);
+    const dist = distinctNotes(steps);
+    return (notes >= 8 && dist >= 3) || (dist >= 4 && (steps.length === 16 || scale !== "pentatonic" || rhythm !== "none"));
+  }
+
+  function completeSquareJingle(priebeh, candidateSong) {
+    if (!hasBellTower(priebeh)) return false;
+    const state = ensure(priebeh);
+    if (state.level < 3) return false;
+    const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+    const check = candidateSong || song;
+    if (!isSquareJingleReady(check)) return false;
+    state.squareJingle = true;
+    priebeh.hudba = serializeState(state);
+    return true;
+  }
+
+  function makeChallenge(seed = 0, level = 1) {
     const s = Math.abs(Math.floor(Number(seed) || 0));
-    if (s % 2 === 0) {
-      const pair = COMPARE_PAIRS[Math.floor(s / 2) % COMPARE_PAIRS.length];
+    const lv = clampLevel(level);
+    if (lv === 1) {
+      if (s % 2 === 0) {
+        const pair = COMPARE_PAIRS[Math.floor(s / 2) % COMPARE_PAIRS.length];
+        return {
+          type: "compare",
+          notes: [pair[0], pair[1]],
+          scale: "pentatonic",
+          correct: pair[1] > pair[0] ? "higher" : "lower",
+        };
+      }
+      const motif = ENDING_MOTIFS[Math.floor(s / 2) % ENDING_MOTIFS.length];
       return {
-        type: "compare",
-        notes: [pair[0], pair[1]],
-        correct: pair[1] > pair[0] ? "higher" : "lower",
+        type: "ending",
+        notes: motif.slice(),
+        scale: "pentatonic",
+        correct: "any",
       };
     }
-    const motif = ENDING_MOTIFS[Math.floor(s / 2) % ENDING_MOTIFS.length];
-    return {
-      type: "ending",
-      notes: motif.slice(),
-      correct: "any",
-    };
+
+    if (lv === 2) {
+      const cycle = ["compare", "rhythm", "ending", "rhythm"];
+      const kind = cycle[s % cycle.length];
+      if (kind === "rhythm") {
+        const rid = RHYTHM_CHALLENGE_IDS[Math.floor(s / 2) % RHYTHM_CHALLENGE_IDS.length];
+        return {
+          type: "rhythm",
+          rhythmId: rid,
+          pattern: rhythmEntry(rid).pattern.slice(),
+          options: RHYTHM_CHALLENGE_IDS.slice(),
+          correct: rid,
+        };
+      }
+      if (kind === "compare") {
+        const pair = COMPARE_PAIRS[Math.floor(s / 2) % COMPARE_PAIRS.length];
+        return { type: "compare", notes: [pair[0], pair[1]], scale: "pentatonic", correct: pair[1] > pair[0] ? "higher" : "lower" };
+      }
+      const motif = ENDING_MOTIFS[Math.floor(s / 2) % ENDING_MOTIFS.length];
+      return { type: "ending", notes: motif.slice(), scale: "pentatonic", correct: "any" };
+    }
+
+    // L3: mode (major/minor), interval (step/leap), rhythm, compare, ending
+    const cycle3 = ["mode", "interval", "rhythm", "compare", "ending"];
+    const kind3 = cycle3[s % cycle3.length];
+    if (kind3 === "mode") {
+      const isMajor = Math.floor(s / cycle3.length) % 2 === 0;
+      const sc = isMajor ? "major" : "minor";
+      return {
+        type: "mode",
+        scale: sc,
+        notes: [0, 2, 4, 7],
+        correct: sc,
+      };
+    }
+    if (kind3 === "interval") {
+      const item = INTERVAL_PAIRS[Math.floor(s / cycle3.length) % INTERVAL_PAIRS.length];
+      return {
+        type: "interval",
+        scale: "major",
+        notes: item.notes.slice(),
+        correct: item.correct,
+      };
+    }
+    if (kind3 === "rhythm") {
+      const rid = RHYTHM_CHALLENGE_IDS[Math.floor(s / cycle3.length) % RHYTHM_CHALLENGE_IDS.length];
+      return {
+        type: "rhythm",
+        rhythmId: rid,
+        pattern: rhythmEntry(rid).pattern.slice(),
+        options: RHYTHM_CHALLENGE_IDS.slice(),
+        correct: rid,
+      };
+    }
+    if (kind3 === "compare") {
+      const pair = COMPARE_PAIRS[s % COMPARE_PAIRS.length];
+      return { type: "compare", notes: [pair[0], pair[1]], scale: "pentatonic", correct: pair[1] > pair[0] ? "higher" : "lower" };
+    }
+    const motif = ENDING_MOTIFS[s % ENDING_MOTIFS.length];
+    return { type: "ending", notes: motif.slice(), scale: "pentatonic", correct: "any" };
   }
 
   function gradeChallenge(challenge, answer) {
@@ -459,36 +889,49 @@ const MusicRules = (() => {
     }
     if (challenge.type === "ending") {
       const n = Number(answer);
-      const ok = Number.isInteger(n) && n >= 0 && n < NOTES.length;
+      const maxLen = scaleNotes(challenge.scale || "pentatonic").length;
+      const ok = Number.isInteger(n) && n >= 0 && n < maxLen;
       return { ok, correct: ok ? n : 0, type: "ending" };
     }
+    if (challenge.type === "rhythm") {
+      const norm = RHYTHM_CHALLENGE_IDS.includes(answer) ? answer : "";
+      return { ok: norm === challenge.correct, correct: challenge.correct, type: "rhythm" };
+    }
+    if (challenge.type === "mode") {
+      const norm = answer === "major" || answer === "minor" ? answer : "";
+      return { ok: norm === challenge.correct, correct: challenge.correct, type: "mode" };
+    }
+    if (challenge.type === "interval") {
+      const norm = answer === "step" || answer === "leap" ? answer : "";
+      return { ok: norm === challenge.correct, correct: challenge.correct, type: "interval" };
+    }
     const norm = answer === "higher" || answer === "lower" ? answer : "";
-    return {
-      ok: norm === challenge.correct,
-      correct: challenge.correct,
-      type: "compare",
-    };
+    return { ok: norm === challenge.correct, correct: challenge.correct, type: "compare" };
   }
 
   function recordChallengeWin(priebeh) {
     const state = ensure(priebeh);
     state.challengesDone = Math.min(9999, state.challengesDone + 1);
-    priebeh.hudba = state;
+    state.level = computeLevel(state.guidedCount, state.guidedDone.length, state.challengesDone, state.level);
+    priebeh.hudba = serializeState(state);
     return state.challengesDone;
   }
 
   function activeTownSong(priebeh) {
     const state = readState(priebeh);
     if (!state.useTown) return null;
-    const song = state.songs[0];
-    if (countNotes(song.steps) < 2) return null;
-    return { instrument: song.instrument, bpm: song.bpm, steps: song.steps.slice() };
+    const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+    if (countNotes(song.steps, song.scale) < 2) return null;
+    return cloneSong(song);
   }
 
   function townSignature(priebeh) {
     const song = activeTownSong(priebeh);
     if (!song) return "";
-    return `${song.instrument}:${song.bpm}:${song.steps.join(",")}`;
+    if (song.scale === "pentatonic" && song.rhythm === "none") {
+      return `${song.instrument}:${song.bpm}:${song.steps.join(",")}`;
+    }
+    return `${song.instrument}:${song.bpm}:${song.scale}:${song.rhythm}:${song.steps.join(",")}`;
   }
 
   function byteSize(priebeh) {
@@ -498,11 +941,19 @@ const MusicRules = (() => {
 
   return Object.freeze({
     VERSION,
+    MAX_SHIPPED_LEVEL,
     STEPS,
+    PAGE_STEPS,
+    ALLOWED_LENGTHS,
+    SONG_SLOTS,
     MIN_BPM,
     MAX_BPM,
     DEFAULT_BPM,
     NOTES,
+    MAJOR_NOTES,
+    MINOR_NOTES,
+    SCALES,
+    RHYTHMS,
     INSTRUMENTS,
     TEMPO_PRESETS,
     DEFAULT_STEPS,
@@ -511,12 +962,22 @@ const MusicRules = (() => {
     GUIDED_VARIATIONS_PER_MOOD,
     GUIDED_TOTAL_MELODIES,
     GUIDED_TOTAL_WITH_TEMPO,
+    GUIDED_TOTAL_WITH_RHYTHM,
     GUIDED_TEMPLATES,
     clampBpm,
+    scaleNotes,
+    noteFreq,
+    noteLabel,
+    rhythmAt,
     sanitizeSteps,
     countNotes,
     distinctNotes,
+    maxSongs,
     unlockedInstruments,
+    unlockedScales,
+    unlockedRhythms,
+    unlockedLengths,
+    nextLevelInfo,
     hasEarlyAccess,
     hasHomeStudio,
     hasBellTower,
@@ -524,6 +985,7 @@ const MusicRules = (() => {
     readState,
     ensure,
     activeSong,
+    selectSong,
     saveSong,
     setUseTown,
     guidedTemplate,
@@ -535,6 +997,8 @@ const MusicRules = (() => {
     markGuidedComplete,
     isBakeryJingleReady,
     completeBakeryJingle,
+    isSquareJingleReady,
+    completeSquareJingle,
     makeChallenge,
     gradeChallenge,
     recordChallengeWin,

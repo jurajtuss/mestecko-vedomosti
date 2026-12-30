@@ -2036,4 +2036,96 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .hudba-telo{gap:.42rem;}
 }
 
-
+/* R10a · Hudobná škola L2–L3 (16 dôb, rytmus, 8-tónové stupnice, 3 skladby) */
+.hudba-nota-5{background:#ffdcc7;}
+.hudba-nota-6{background:#d4f4ec;}
+.hudba-nota-7{background:#ffe0ed;}
+.hudba-mriezka-obal{display:grid;gap:.3rem;min-width:0;max-width:100%;}
+.hudba-takty{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.38rem;
+}
+.hudba-takt-btn{
+  min-height:44px;
+  width:100%;
+  min-width:0;
+  padding:.34rem .45rem;
+  font-size:.82rem;
+  text-align:center;
+}
+.hudba-rytmus-pas,.hudba-rytmus-vyzva{
+  display:grid;
+  gap:4px;
+  padding:.32rem .42rem;
+  border-radius:.72rem;
+  background:#ece2c9;
+  border:1.5px solid #cfb88c;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.hudba-rytmus-pas{grid-template-columns:28px repeat(8,minmax(0,1fr));}
+.hudba-rytmus-vyzva{grid-template-columns:repeat(8,minmax(0,1fr));}
+.hudba-rytmus-ikona{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.86rem;
+}
+.hudba-rytmus-bunka{
+  min-height:30px;
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.9rem;
+  font-weight:900;
+  color:#6c5c43;
+  background:#f8f3e6;
+  border:1px solid #d7c7a6;
+}
+.hudba-rytmus-bunka.silna{
+  background:#1f6f5b;
+  color:#fff;
+  border-color:#144d39;
+}
+.hudba-rytmus-bunka.slaba{
+  background:#f2c45a;
+  color:#2b1f02;
+  border-color:#b8861c;
+}
+.hudba-rytmus-bunka.playhead{
+  outline:3px solid #e0a010;
+  outline-offset:-1px;
+}
+.hudba-l23-volby{
+  display:grid;
+  gap:.34rem;
+  padding:.48rem .58rem;
+  border-radius:.8rem;
+  background:#fffaf0;
+  border:1px solid #dfd0b2;
+}
+.hudba-sloty{align-items:center;}
+.hudba-slot-btn:disabled{opacity:.58;cursor:not-allowed;}
+.hudba-odznak-pokrok{
+  background:#eaf6f0;
+  border-color:#8fc1ab;
+  color:#144d39;
+}
+.hudba-levelup{
+  padding:.62rem .78rem;
+  border-radius:.85rem;
+  background:#fff1c2;
+  border:2px solid #d49a3a;
+  color:#4a3000;
+  display:grid;
+  gap:.22rem;
+}
+.hudba-levelup p{margin:0;font-size:.86rem;line-height:1.35;}
+@media (max-width:380px){
+  .hudba-rytmus-pas{grid-template-columns:22px repeat(8,minmax(0,1fr));gap:2px;padding:.28rem .25rem;}
+  .hudba-rytmus-vyzva{gap:2px;padding:.28rem .25rem;}
+  .hudba-rytmus-bunka{font-size:.8rem;}
+}
