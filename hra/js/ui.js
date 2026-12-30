@@ -1015,6 +1015,27 @@
         return false;
       }
     }
+    const PRETEKY_ASSETS = Object.freeze([
+      "../preteky/k5.js?v=vlna-a-20261230-1",
+      "../preteky/k5.css",
+      "../preteky/render.js",
+      "../preteky/engine.js",
+      "../preteky/vendor.js",
+      "../preteky/k4-scena.js",
+      "../preteky/trasa.js",
+      "../preteky/auta.js",
+      "../preteky/auta-render.js",
+      "../preteky/stav-otazok-kos.js",
+      "../preteky/stav-kola.js",
+      "../preteky/pohyb.js",
+      "../preteky/panel.js",
+      "../preteky/ulozenie-k5.js",
+      "../preteky/vylepsenie.js",
+      "../preteky/k7-i18n.js",
+      "../preteky/k8-pohar.js",
+      "../preteky/ukazky/horizont.mjs",
+      "../preteky/ukazky/ostrov.mjs",
+    ]);
     async function canOpen(entryUrl, requiredAssets = []) {
       const urls = [entryUrl, ...requiredAssets].map((u) => new URL(u, location.href).href);
       if (navigator.onLine === false) {
@@ -1023,8 +1044,9 @@
         }
         return true;
       }
+      const probe = [entryUrl, ...requiredAssets.slice(0, 1)].map((u) => new URL(u, location.href).href);
       try {
-        for (const u of urls) {
+        for (const u of probe) {
           const res = await fetch(u, { method: "GET", credentials: "same-origin" });
           if (!res.ok || res.headers.get("X-Mesto-Offline") === "1") return false;
         }
@@ -1042,7 +1064,7 @@
       return false;
     }
     window.addEventListener("online", clear);
-    return Object.freeze({ canOpen, ensure, notify, clear, message });
+    return Object.freeze({ canOpen, ensure, notify, clear, message, PRETEKY_ASSETS });
   })();
 
   volbaJazyka.disabled = false;

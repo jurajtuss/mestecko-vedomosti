@@ -39,6 +39,45 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     ja:["あなたの答え","あなたの答え"],
     hi:["तुम्हारा उत्तर","तुम्हारे उत्तर"],
   };
+  const pomocnyKrokText={
+    sk:"💡 Ľahšia obmena na precvičenie",
+    en:"💡 Easier warm-up question",
+    de:"💡 Leichtere Übungsvariante",
+    ru:"💡 Более лёгкий вариант для тренировки",
+    "zh-Hans":"💡 更轻松的练习题",
+    ja:"💡 やさしい練習問題",
+    hi:"💡 अभ्यास के लिए आसान सवाल",
+  };
+  const opakChybaTip={
+    sk:[
+      "Pozrime si postup krok za krokom. Najprv si skúsiš ľahšiu obmenu a k tejto úlohe sa vrátime neskôr.",
+      "Pozrime si postup krok za krokom. Najprv si skúsiš ľahšiu obmenu a k tejto úlohe sa vrátime zajtra.",
+    ],
+    en:[
+      "Let’s go through it step by step. First you’ll try an easier variation, and we’ll return to this question later.",
+      "Let’s go through it step by step. First you’ll try an easier variation, and we’ll return to this question tomorrow.",
+    ],
+    de:[
+      "Schauen wir uns den Lösungsweg Schritt für Schritt an. Zuerst probierst du eine leichtere Variante, und wir kehren später zu dieser Aufgabe zurück.",
+      "Schauen wir uns den Lösungsweg Schritt für Schritt an. Zuerst probierst du eine leichtere Variante, und wir kehren morgen zu dieser Aufgabe zurück.",
+    ],
+    ru:[
+      "Разберём решение шаг за шагом. Сначала попробуешь более лёгкий вариант, а к этому заданию вернёмся позже.",
+      "Разберём решение шаг за шагом. Сначала попробуешь более лёгкий вариант, а к этому заданию вернёмся завтра.",
+    ],
+    "zh-Hans":[
+      "我们一步一步来看解法。先试一道更轻松的练习题，稍后再回到这道题。",
+      "我们一步一步来看解法。先试一道更轻松的练习题，明天再回到这道题。",
+    ],
+    ja:[
+      "ステップごとにやり方を見てみよう。まずやさしい問題にチャレンジして、この問題はあとでもう一度解こう。",
+      "ステップごとにやり方を見てみよう。まずやさしい問題にチャレンジして、この問題は明日もう一度解こう。",
+    ],
+    hi:[
+      "आइए कदम दर कदम हल देखें। पहले एक आसान सवाल आज़माएँगे और इस सवाल पर बाद में लौटेंगे।",
+      "आइए कदम दर कदम हल देखें। पहले एक आसान सवाल आज़माएँगे और इस सवाल पर कल लौटेंगे।",
+    ],
+  };
   async function commit(change,durable=false){
     if(saving)return;saving=true;
     try{return await write(change,durable);}finally{saving=false;render();}
@@ -188,6 +227,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
             MestoPocet.otazka(id, Boolean(f.spravna));
           }
         };
+        if(pending.zadanie?.pomocnyKrok){
+          task.append(node("p",pomocnyKrokText[code]||pomocnyKrokText.en,"pomocny-krok-stitek"));
+        }
         if(pending.kind==="exam")task.append(node("strong",tr("Krátka skúška","Quick test")+" · "+(q.task.skuska.odpovede.length+1)+"/10"));
         const promptText=MestoPrekladUloh.display(q.task.idOtazky,q.prompt,code,conf.rocnik);
         const prompt=node("h3",promptText);
@@ -229,9 +271,18 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           if(f.why)hint="oprava";
           const explanation=node("p",f.why);
           explanation.lang=f.lang || code;
-          msg.append(f.why && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(explanation,f.why,explanation.lang,code):explanation);
+          const expNode=f.why && typeof MestoHlas!=="undefined"?MestoHlas.attachExplanation(explanation,f.why,explanation.lang,code):explanation;
+          const repeated=f.kind==="regular" && !f.ciastocna && Number.isInteger(f.chybyOtazky) && f.chybyOtazky>=2;
+          if(repeated){
+            const box=node("div",undefined,"opakovana-pomocka");
+            const tips=opakChybaTip[code]||opakChybaTip.en;
+            box.append(expNode,node("p",tips[f.chybyOtazky>=3?1:0],"opakovana-pomocka-tip"));
+            msg.append(box);
+          }else{
+            msg.append(expNode);
+          }
           if(f.ciastocna && f.lang===code) MestoOdpovede.practice(msg,f.practice,code,conf.rocnik);
-          if(f.kind==="regular" && !f.ciastocna) msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
+          if(f.kind==="regular" && !f.ciastocna && !repeated) msg.append(node("p",tr("Táto otázka sa ti o chvíľu vráti.",textyEn.zopakovanie)));
         }
         if(f.stavba)msg.append(node("p",spravaStavby(f.stavba,conf),"vysledok-stavby"));
         const parcela=spravaParcely(f,conf);
@@ -924,7 +975,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(!next){put(id,name(n),"L5");continue;}
       if(district && next.inProgress){
         const detail=pt.active+" · "+next.done+"/"+next.total;
-        const goBtn=action(pt.go,()=>{
+        const goBtn=action(pt.go,async()=>{
+          await commit(st=>MestoStavba.selectWork(st.priebeh,id));
           const shopDlg=document.getElementById("mesto-dialog");
           if(shopDlg?.open)shopDlg.close();
           if(dialog.open)dialog.close();
@@ -937,7 +989,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       }
       if(!district && next.inProgress){
         const detail=pt.facActive+" · "+next.done+"/"+next.total;
-        const goBtn=action(pt.facGo,()=>{
+        const goBtn=action(pt.facGo,async()=>{
+          await commit(st=>MestoStavba.selectWork(st.priebeh,id));
           const shopDlg=document.getElementById("mesto-dialog");
           if(shopDlg?.open)shopDlg.close();
           if(dialog.open)dialog.close();
@@ -1036,8 +1089,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=prevadzky-20261230-1",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=prevadzky-20261230-1");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=vlna-a-20261230-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=vlna-a-20261230-1");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;

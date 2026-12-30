@@ -14,6 +14,11 @@ const MestoStavba = (() => {
     return {district:id,target:raw.target,from:raw.target-1,done:raw.done,total:list.length,id:list[raw.done]};
   }
   function nextDistrictUpgrade(s) {
+    const pref=s.activeWork?.domy;
+    if(pref && districtOrder.includes(pref)){
+      const work=activeDistrictWork(s,pref);
+      if(work)return work;
+    }
     for(const d of districtOrder){
       const work=activeDistrictWork(s,d);
       if(work)return work;
@@ -37,9 +42,30 @@ const MestoStavba = (() => {
     return {id,vetva:PREVADZKY[id],target:raw.target,from:raw.target-1,done:raw.done,total};
   }
   function nextFacilityUpgrade(s,vetva) {
+    const pref=s.activeWork?.[vetva];
+    if(pref && (facilityOrder[vetva] || []).includes(pref)){
+      const work=activeFacilityWork(s,pref);
+      if(work)return work;
+    }
     for(const id of facilityOrder[vetva] || []){
       const work=activeFacilityWork(s,id);
       if(work)return work;
+    }
+    return null;
+  }
+  function selectWork(p,id) {
+    const s=cloneCity(p);
+    if(Object.hasOwn(OBVODY,id)){
+      if(!activeDistrictWork(s,id) || s.activeWork?.domy===id)return null;
+      s.activeWork={...(s.activeWork || {}),domy:id};
+      return {...p,vystavba:s};
+    }
+    if(Object.hasOwn(PROGRESSIVE_FACILITIES,id)){
+      if(!activeFacilityWork(s,id))return null;
+      const vetva=PREVADZKY[id];
+      if(s.activeWork?.[vetva]===id)return null;
+      s.activeWork={...(s.activeWork || {}),[vetva]:id};
+      return {...p,vystavba:s};
     }
     return null;
   }
@@ -150,8 +176,13 @@ const MestoStavba = (() => {
       else if(method==="coins"){cost=next.cost;}else return null;
       if(district){
         s.districtWork={...(s.districtWork || {}),[id]:{target:next.level+1,done:0}};
+        if(!s.activeWork?.domy || !activeDistrictWork(s,s.activeWork.domy))
+          s.activeWork={...(s.activeWork || {}),domy:id};
       }else if(Object.hasOwn(PROGRESSIVE_FACILITIES,id)){
         s.facilityWork={...(s.facilityWork || {}),[id]:{target:next.level+1,done:0}};
+        const branch=PREVADZKY[id];
+        if(!s.activeWork?.[branch] || !activeFacilityWork(s,s.activeWork[branch]))
+          s.activeWork={...(s.activeWork || {}),[branch]:id};
       }else{
         s.levels[id]=next.level+1;
       }
@@ -301,6 +332,10 @@ const MestoStavba = (() => {
                 s.district[dWork.district]=dWork.target;
                 delete s.districtWork[dWork.district];
                 if(!Object.keys(s.districtWork).length)delete s.districtWork;
+                if(s.activeWork?.domy===dWork.district){
+                  delete s.activeWork.domy;
+                  if(!Object.keys(s.activeWork).length)delete s.activeWork;
+                }
               }else{
                 s.districtWork[dWork.district]={target:dWork.target,done:nextDone};
               }
@@ -321,6 +356,10 @@ const MestoStavba = (() => {
                 s.levels[id]=fWork.target;
                 delete s.facilityWork[id];
                 if(!Object.keys(s.facilityWork).length)delete s.facilityWork;
+                if(s.activeWork?.[b]===id){
+                  delete s.activeWork[b];
+                  if(!Object.keys(s.activeWork).length)delete s.activeWork;
+                }
               }else{
                 s.facilityWork[id]={target:fWork.target,done:nextDone};
               }
@@ -355,7 +394,7 @@ const MestoStavba = (() => {
     }else{
       if(!flags.partial)s.tasks.streak=0;
       if(flags.partial)credit(rules.odmena/2);
-      else if(daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
+      else if(!flags.noPenalty && daily.mince<rules.stropMinci)coins=Math.max(0,coins-2);
     }
     const nowStepLimit=daily.kroky>=rules.stropKrokov;
     const nowCoinLimit=daily.mince>=rules.stropMinci;
@@ -423,5 +462,5 @@ const MestoStavba = (() => {
       rozvoj:{land,ship:p.pristav3d?.ship||0,
         stages:Object.fromEntries(Object.keys(PREVADZKY).map(id=>[id,progress(s,id)]))}};
   }
-  return {KAPITOLY,odomknutaStavba,zamknutaVetva,dalsieOdomknutie,subjectTask,ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,landPrice,landBonus,itemPrice,buy,answer,view};
+  return {KAPITOLY,odomknutaStavba,zamknutaVetva,dalsieOdomknutie,subjectTask,ciele,treningy,staveniska,staviaDom,city,subjectFor,branches,route,sameRoute,sameBranch,built,progress,factoryCount,permits,vouchers,unlocked,upgrade,selectWork,landPrice,landBonus,itemPrice,buy,answer,view};
 })();

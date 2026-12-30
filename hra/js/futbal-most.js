@@ -4,6 +4,20 @@
  const DEFAULT_STADIUM_STEPS=5; // Working threshold from old stadium opening, not release policy.
  const PROTO='mestecko-football-save-v7', locales=new Set(['sk','en','de','ru','zh-Hans','ja','hi']);
  const titles={sk:'3D futbal',en:'3D football',de:'3D-Fußball',ru:'3D-футбол','zh-Hans':'3D 足球',ja:'3Dサッカー',hi:'3D फ़ुटबॉल'};
+ const backLabels={sk:'Späť do mesta',en:'Back to town',de:'Zurück in die Stadt',ru:'Назад в город','zh-Hans':'返回小镇',ja:'町にもどる',hi:'शहर वापस जाएँ'};
+ const REQUIRED_ASSETS=Object.freeze([
+  '../futbal/vstup.mjs?v=vlna-a-20261230-1',
+  '../futbal/host.mjs',
+  '../futbal/zapas.css',
+  '../futbal/trener.mjs',
+  '../futbal/texty.mjs',
+  '../futbal/hraci-v3.mjs',
+  '../futbal/futbal-native.mjs',
+  '../futbal/ohnostroj-ui.mjs',
+  '../futbal/mince-texty.mjs',
+  '../futbal/hraci-ui-v3.mjs',
+  '../futbal/katalog-hracov.mjs',
+ ]);
  let session=null, opening=false;
  function context(st,minimum){
   if(!st?.priebeh||st.nastavenia?.zvolenyJazyk!==true||!Number.isSafeInteger(st.nastavenia.vek)||st.nastavenia.vek<1)return null;
@@ -30,17 +44,27 @@
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
   if(typeof MestoMinihraOffline!=='undefined'){
    opening=true;let ok=false;
-   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=astra-20261229-4',['../futbal/vstup.mjs?v=astra-20261229-4'],cfg.locale);}finally{opening=false;}
+   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=vlna-a-20261230-1',REQUIRED_ASSETS,cfg.locale);}finally{opening=false;}
    if(!ok)return false;
   }
   const token=crypto.randomUUID(), opener=document.activeElement,frame=document.createElement('iframe');
+  const backBtn=document.createElement('button');
+  backBtn.type='button';backBtn.dataset.futbalSpat='1';backBtn.textContent=backLabels[cfg.locale]||backLabels.en;
+  Object.assign(backBtn.style,{position:'absolute',top:'max(12px, env(safe-area-inset-top))',left:'max(12px, env(safe-area-inset-left))',
+   zIndex:'20',minHeight:'44px',padding:'8px 14px',borderRadius:'12px',border:'2px solid #c9a86a',
+   background:'#fffaf0',color:'#17493e',font:'700 15px/1.2 system-ui, sans-serif',cursor:'pointer',boxShadow:'0 4px 14px rgba(0,0,0,.16)'});
+  backBtn.onclick=()=>{if(wrap.open)wrap.close();};
   const s={token,wrap,frame,minimum,fireworks:false};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
-  Object.assign(wrap.style,{margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
+  Object.assign(wrap.style,{position:'relative',margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
+  let readyReceived=false, readyTimer=null;
+  function clearReadyTimer(){if(readyTimer!==null){clearTimeout(readyTimer);readyTimer=null;}}
+  function failOffline(){clearReadyTimer();if(!readyReceived&&wrap.open){wrap.close();MestoMinihraOffline?.notify(cfg.locale);}}
   function onMessage(e){
    if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.protocol!==PROTO)return;
-   if(e.data.type==='offline'){wrap.close();MestoMinihraOffline?.notify(cfg.locale);return;}
+   if(e.data.type==='offline'){clearReadyTimer();if(wrap.open)wrap.close();MestoMinihraOffline?.notify(cfg.locale);return;}
    if(e.data.type==='ready'){
+    readyReceived=true;clearReadyTimer();backBtn.hidden=true;
     const {questionScope,...view}=cfg;
     frame.contentWindow.postMessage({protocol:PROTO,type:'config',token,...view},location.origin);
    }
@@ -53,14 +77,16 @@
    if(!next||next.grade!==cfg.grade||next.locale!==cfg.locale||next.available!==cfg.available)wrap.close();
   }
   function dispose(){
+   clearReadyTimer();
    window.removeEventListener('message',onMessage);window.removeEventListener('storage',onStorage);wrap.remove();
    if(session===s)session=null;if(opener?.isConnected)opener.focus({preventScroll:true});
    if(s.fireworks)document.dispatchEvent(new CustomEvent('mesto:stadion-ohnostroj',{detail:{sound:cfg.sound===true}}));
   }
-  frame.addEventListener('error',()=>{if(wrap.open)wrap.close();MestoMinihraOffline?.notify(cfg.locale);});
+  frame.addEventListener('error',failOffline);
+  frame.addEventListener('load',()=>{if(!readyReceived&&wrap.open){clearReadyTimer();readyTimer=setTimeout(failOffline,3500);}});
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=astra-20261229-4',location.href);wrap.append(frame);document.body.append(wrap);
-  try{wrap.showModal();session=s;}catch{dispose();return false;}return true;
+  frame.src=new URL('../futbal/index.html?v=vlna-a-20261230-1',location.href);wrap.append(frame,backBtn);document.body.append(wrap);
+  try{wrap.showModal();session=s;readyTimer=setTimeout(failOffline,8000);}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});
 })();

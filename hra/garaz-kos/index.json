@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "KOS-V1-05f9396e3e35ad35db4f7f0122b3b130e0542afaafcb5f3fb6f4855a8e66c34e",
+  "revision": "KOS-V1-ee6591859686b7f20f37b6ddf45b4bd9b1b30dc941b74ac4082118ff5818dc1d",
   "baseline": "a3de563d07d45cf47d54690f3214377df7872fa9",
   "cells": {
     "sk/1": {
@@ -29,7 +29,7 @@
     },
     "sk/5": {
       "path": "cells/sk/5.json",
-      "sha256": "af27cece0912c39e5e6bedbbf5badcaadb1b5f8d361248c2d0c6733dc166e4d0",
+      "sha256": "9baa176e61aa3dbde1345e4f8c8485c565b16e62cabaf9ece7e2fd4f4c5c793b",
       "count": 535,
       "oneTap": 463
     },

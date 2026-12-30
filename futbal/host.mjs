@@ -18,7 +18,7 @@ function icon(doc,key){
 
 /** Explicit host entry. Importing this page does not choose a profile or start a match. */
 import '../hra/js/sport-zvuk.js?v=odmeny-20261227-1';
-import {explanations} from '../hra/js/sport-riesenia.mjs?v=astra-20261229-4';
+import {explanations} from '../hra/js/sport-riesenia.mjs?v=vlna-a-20261230-1';
 async function savedFeedBuilder(input){
  const pack=input.questionPack;
  if(pack?.version===2){

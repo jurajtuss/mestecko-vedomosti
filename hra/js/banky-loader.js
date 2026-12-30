@@ -10,7 +10,7 @@ const MestoBanky = (() => {
   const MANIFEST = Object.freeze({
     vlna1_b: ["data/vlna1-b-v1-otazky.js?v=astra-20261229-4"],
     logika: ["data/logika-v1-otazky.js?v=astra-20261229-2", "data/logika-a-v1-otazky.js?v=vlna1-go-20261221"],
-    rodny_sk: ["data/rodny-sk-v1-otazky.js?v=astra-20261229-4", "data/rodny-sk-v1.js?v=mesto-a364b86d5e43"],
+    rodny_sk: ["data/rodny-sk-v1-otazky.js?v=vlna-a-20261230-1", "data/rodny-sk-v1.js?v=mesto-a364b86d5e43"],
     rodny_en: ["data/rodny-en-v1-otazky.js?v=mesto-d9cc3c96c248", "data/rodny-en-v1.js?v=mesto-9fa3b7eeb865"],
     rodny_de: ["data/rodny-de-v1-otazky.js?v=mesto-3f795e95dc33", "data/rodny-de-v1.js?v=vlna1-m4-20261221"],
     rodny_ru: ["data/rodny-ru-v1-otazky.js?v=mesto-bd7ec509cb90", "data/rodny-ru-v1.js?v=vlna1-m4-20261221"],

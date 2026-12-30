@@ -93,13 +93,16 @@ const MestoMix = (() => {
     const level=record(s.priebeh,id).uroven;
     if(task.legacy && task.legacyLang===conf.jazyk && id!==math)
       return MestoPredmety.allowedTask(task,id,record(s.priebeh,id),conf,kind);
-    const target=kind==="regular"?level:task.uroven||level;
+    const target=kind==="regular"?(task.pomocnyKrok&&Number.isInteger(task.uroven)&&task.uroven>=1&&task.uroven<=level?task.uroven:level):task.uroven||level;
     const rows=pool(conf,id,target,level,kind==="bonus");
     const match=rows.find(q=>q.idOtazky===task.idOtazky);
     if(!match)return null;
     const result={...match};
     if(task.navrat)result.navrat=task.navrat;
     if(task.skuska)result.skuska=task.skuska;
+    if(task.pomocnyKrok)result.pomocnyKrok=true;
+    if(task.neopravena)result.neopravena=true;
+    if(Number.isInteger(task.chyby))result.chyby=task.chyby;
     if(task.dveMoznosti && conf.rocnik>=5 && kind==="regular")result.dveMoznosti=true;
     const q=view(conf,id,result,0);
     return q?.why && (kind!=="bonus" || four(q))?result:null;
@@ -173,18 +176,60 @@ const MestoMix = (() => {
     p.spolocnyBonus.due=true;
     return false;
   }
+  function drawEasier(s,warm){
+    if(!warm?.subject)return null;
+    const p=s.priebeh,conf=MestoPredmety.settings(s);
+    if(!subjects(conf).includes(warm.subject))return null;
+    const rec=record(p,warm.subject),attained=rec.uroven;
+    const first=Math.max(1,Math.min(attained,Number.isInteger(warm.preferLevel)?warm.preferLevel:attained-1));
+    const levels=[...new Set([first,attained])];
+    const rankOf=q=>Number.isFinite(q.difficulty)?q.difficulty:Number.isFinite(q.narocnost)?q.narocnost:1;
+    const sameFam=q=>warm.family && MestoHistoria.family(q)===warm.family?0:1;
+    for(const lvl of levels){
+      const cards=pool(conf,warm.subject,lvl,attained).filter(task=>
+        task.idOtazky!==warm.excludeId &&
+        !p.mix.repairs.some(r=>r.subject===warm.subject && r.task.idOtazky===task.idOtazky));
+      if(!cards.length)continue;
+      const ranked=MestoHistoria.order(cards,MestoHistoria.history(p),Math.random,false);
+      ranked.sort((a,b)=>sameFam(a)-sameFam(b) || rankOf(a)-rankOf(b) || (a.prompt||"").length-(b.prompt||"").length);
+      for(const task of ranked){
+        const candidate={...task,uroven:task.uroven||lvl,pomocnyKrok:true,vynimka:"pomocny-krok"};
+        const q=view(conf,warm.subject,candidate,0);
+        if(q?.prompt && q.why?.trim())return candidate;
+      }
+    }
+    return null;
+  }
   function regular(s,target,day) {
     const p=s.priebeh,m=p.mix,conf=MestoPredmety.settings(s),ids=subjects(conf);
-    const due=m.repairs.filter(r=>r.due<=m.order || r.day<day)
+    const due=m.repairs.filter(r=>(Number.isInteger(r.due) && r.due<=m.order) || r.day<day)
       .sort((a,b)=>(a.due??-1)-(b.due??-1));
-    for(const r of due){
-      const later=r.day<day;
-      if(!later && r.subject===m.last && m.order<r.due+2 && ids.length>1)continue;
-      const task=eligible(s,r.subject,r.task,"regular");
-      if(!task)continue;
-      const card=pack(r.subject,{...task,navrat:later?"dalsiDen":"skoro"},"regular",target);
-      if(r.subject===m.last)card.zadanie.vynimka="termin-opravy";
-      return card;
+    function pickDueRepair(){
+      for(const r of due){
+        const later=r.day<day;
+        if(!later && r.subject===m.last && m.order<r.due+2 && ids.length>1)continue;
+        const task=eligible(s,r.subject,r.task,"regular");
+        if(!task)continue;
+        const meta={...task,navrat:later?"dalsiDen":"skoro"};
+        if(r.unfixed)meta.neopravena=true;
+        if(Number.isInteger(r.misses) && r.misses>0)meta.chyby=r.misses;
+        const card=pack(r.subject,meta,"regular",target);
+        if(r.subject===m.last)card.zadanie.vynimka="termin-opravy";
+        return card;
+      }
+      return null;
+    }
+    const sameOrEarlierDay=typeof m.repairDay==="string" && day<=m.repairDay;
+    const repairAllowed=!sameOrEarlierDay || m.order>=(m.nextRepairAt || 0);
+    if(repairAllowed){
+      const rep=pickDueRepair();
+      if(rep)return rep;
+    }
+    if(m.easierNext){
+      const warm=m.easierNext;
+      delete m.easierNext;
+      const easier=drawEasier(s,warm);
+      if(easier)return pack(warm.subject,easier,"regular",target);
     }
     const key=[kodRozhrania(conf),conf.rocnik,...ids].join("/");
     if(m.key!==key || !m.cycle.length){
@@ -210,6 +255,10 @@ const MestoMix = (() => {
       }
       m.cycle=m.cycle.includes(id)?m.cycle.filter(x=>x!==id):[];
       return pack(id,task,"regular",target);
+    }
+    if(!repairAllowed){
+      const fallback=pickDueRepair();
+      if(fallback)return fallback;
     }
     return null;
   }
@@ -289,17 +338,37 @@ const MestoMix = (() => {
     put(s.priebeh,o.subject,rec);
     return open(s,branch);
   }
-  function updateRepairs(m,a,f,day) {
+  function updateRepairs(m,a,f,day,recLevel) {
     ++m.order;
+    if(a.zadanie?.navrat){
+      m.repairDay=day;
+      m.nextRepairAt=m.order+3;
+    }
     const i=m.repairs.findIndex(r=>r.subject===a.subject && r.task.idOtazky===a.zadanie.idOtazky);
     if(!f.spravna && !f.ciastocna){
-      const {navrat,vynimka,...task}=a.zadanie;
+      const {navrat,vynimka,neopravena,chyby,pomocnyKrok,...task}=a.zadanie;
+      const prev=i>=0?m.repairs[i]:null;
+      const prevMisses=Number.isInteger(prev?.misses)?prev.misses:(prev?1:0);
+      const misses=prevMisses+1;
       if(i>=0)m.repairs.splice(i,1);
-      m.repairs.push({subject:a.subject,task,day,due:m.order+3});
+      const entry={subject:a.subject,task,day,misses,unfixed:true};
+      if(misses===1)entry.due=m.order+3;
+      else if(misses===2)entry.due=m.order+7;
+      m.repairs.push(entry);
+      if(m.repairs.length>40)m.repairs.splice(0,m.repairs.length-40);
+      f.chybyOtazky=misses;
+      if(!a.zadanie?.pomocnyKrok && misses>=2){
+        m.easierNext={
+          subject:a.subject,
+          excludeId:task.idOtazky,
+          family:MestoHistoria.family(task)||null,
+          preferLevel:Math.max(1,(recLevel||1)-1),
+        };
+      }
     }else if(i>=0){
       const r=m.repairs[i];
-      if(r.day>=day && !f.ciastocna)delete r.due;
-      else if(f.ciastocna){r.due=m.order+3;r.day=day;}
+      if(f.ciastocna){r.due=m.order+3;r.day=day;}
+      else if(r.day>=day){delete r.due;delete r.unfixed;r.misses=0;}
       else m.repairs.splice(i,1);
     }
   }
@@ -321,6 +390,7 @@ const MestoMix = (() => {
       typ:q.kind||null,answer:q.answers.join(" · "),required:q.required,why:q.why,lang:q.sourceLang||kodRozhrania(conf)};
     if(!f.spravna)f.original=task;
     if(f.ciastocna)f.practice=q;
+    if(task.pomocnyKrok)f.pomocnyKrok=true;
     MestoHistoria.record(p,{...task,subject:id},token,a.kind);
     m.last=id;
     s.cakajuce[slot[a.kind]]=null;
@@ -328,7 +398,7 @@ const MestoMix = (() => {
       const key=id===math?math:MestoUcivo.slot(id);
       vyhodnotitBezneZadanie(p,rec,task,f,day,Math.random,{mixed:true,subject:id,vetva:branch,
         band:id===math?rec.uroven:MestoUcivo.band(id,rec.uroven),badgeKey:key==="fyzika"?"priroda":key});
-      updateRepairs(m,a,f,day);
+      updateRepairs(m,a,f,day,rec.uroven);
       put(p,id,rec);
       if(f.spravna && ++p.spolocnyBonus.pocet===SPRAVNE_NA_BONUS){
         p.spolocnyBonus.pocet=0;

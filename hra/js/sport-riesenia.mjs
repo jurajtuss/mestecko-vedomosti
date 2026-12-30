@@ -56,7 +56,7 @@ export async function explanations(rows,saved,source){
   let why=q.why||saved?.[q.id];
   if(!why?.trim()&&q.id.startsWith('V8/'))why=reserveWhy(q);
   if(!why?.trim()){
-   legacy??=await import('../data/sport-legacy.mjs?v=astra-20261229-4').then(m=>m.legacy).catch(()=>({}));
+   legacy??=await import('../data/sport-legacy.mjs?v=vlna-a-20261230-1').then(m=>m.legacy).catch(()=>({}));
    const prefix=q.locale+'/'+q.grade+'/';
    why=legacy[q.id.startsWith(prefix)?q.id:prefix+q.id];
   }
@@ -78,7 +78,7 @@ export async function explanations(rows,saved,source){
  let index;
  try{
   const [{prepareUpgradeCatalogue},{MATH}]=await Promise.all([
-   import('./garaz-kos.mjs?v=astra-20261229-4'),import('../../preteky/matematika-kos.mjs?v=vlna4-b2')]);
+   import('./garaz-kos.mjs?v=vlna-a-20261230-1'),import('../../preteky/matematika-kos.mjs?v=vlna4-b2')]);
   const bank=await prepareUpgradeCatalogue({jazyk:l==='sk'?'sk':'en',jazykRozhrania:l,rocnik:g,zvolenyJazyk:true});
   index=new Map([...bank.items.map(q=>[q.id,q.why]),...MATH[l+'/'+g].map(q=>[q[0],q[4]])]);
  }catch{/* Retry when the exact bank is available. */}

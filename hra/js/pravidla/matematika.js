@@ -232,6 +232,7 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   const pasmo = predmet.band ?? mat.uroven;
   const seria = spravna ? Math.min(5, (mat.seriePodlaPasma[pasmo] ?? 0) + 1) : 0;
   mat.seriePodlaPasma = { ...mat.seriePodlaPasma, [pasmo]: seria };
+  const opakovanaChyba = Boolean(zadanie.navrat) || Object.hasOwn(mat.chybyOtazok || {}, zadanie.idOtazky);
   if (spravna) {
     if (!predmet.mixed && !staviaPrvyDom) mat.spravneDoBonusu += 1;
     if (seria === 5 && !mat.odznaky.includes(pasmo)) {
@@ -245,7 +246,10 @@ function vyhodnotitBezneZadanie(priebeh, mat, zadanie, vysledok, datum, nahodne,
   const branch = predmet.vetva ?? "domy";
   Object.assign(vysledok, MestoStavba.answer(priebeh, predmet.subject || "matematika", branch, spravna, pravidla, datum, {
     badge: vysledok.odznak ? (predmet.badgeKey || "matematika") + "/" + pasmo : null,
-    partial: vysledok.ciastocna === true, retry: Boolean(zadanie.navrat), fixed: zadanie.navrat === "skoro"
+    partial: vysledok.ciastocna === true,
+    retry: Boolean(zadanie.navrat),
+    fixed: zadanie.navrat === "skoro" || Boolean(zadanie.neopravena),
+    noPenalty: opakovanaChyba,
   }));
   odmenaZaStupen(priebeh,mat,subject,vysledok);
   // A capped answer can earn credit without advancing construction.

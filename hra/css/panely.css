@@ -1203,4 +1203,35 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   text-align:center;
   max-width:100%;
 }
+.pomocny-krok-stitek{
+  margin:0 0 .42rem;
+  padding:.24rem .58rem;
+  border-radius:.62rem;
+  background:#e6f4ee;
+  border:1.5px solid #6db096;
+  color:#144d3e;
+  font-size:.79rem;
+  font-weight:700;
+  line-height:1.25;
+  display:inline-block;
+}
+.opakovana-pomocka{
+  margin:.45rem 0;
+  padding:.52rem .68rem;
+  border-radius:.68rem;
+  background:#fff8e6;
+  border:2px solid #d89b2d;
+  color:#3c2a0d;
+}
+.opakovana-pomocka p{
+  margin:0;
+}
+.opakovana-pomocka-tip{
+  margin:.35rem 0 0;
+  font-size:.86rem;
+  font-weight:700;
+  color:#6b4308;
+  line-height:1.3;
+}
+
 

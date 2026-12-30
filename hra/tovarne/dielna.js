@@ -383,7 +383,7 @@ const FactoryWorkshop = (() => {
     if(s.busy||s.playing||s.question.open)return;
     s.busy=true;
     try{
-      const data=await import("../js/garaz-kos.mjs?v=astra-20261229-4");
+      const data=await import("../js/garaz-kos.mjs?v=vlna-a-20261230-1");
       const bank=await data.prepareUpgradeCatalogue(MestoPredmety.settings(read()));
       if(current!==s)return;
       const f=get(s),mode="tovaren/"+s.id;

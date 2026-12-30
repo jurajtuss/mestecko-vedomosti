@@ -498,8 +498,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     if(e.detail==="TR" && K8Pohar.canEnter(read()) && !launchingRace){
       launchingRace=true;
       try{
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=prevadzky-20261230-1",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
-        if(ok)location.assign("../preteky/index.html?v=prevadzky-20261230-1");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=vlna-a-20261230-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        if(ok)location.assign("../preteky/index.html?v=vlna-a-20261230-1");
       }finally{launchingRace=false;}
     }
     if(e.detail==="STD")globalThis.MestoFutbalVstup?.open(read());

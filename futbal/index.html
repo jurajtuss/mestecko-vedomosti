@@ -71,6 +71,20 @@
   <script defer src="../hra/js/tts.js?v=astra-20261228-1"></script>
   <script defer src="../hra/js/diagramy.js?v=faza5-20261226-1"></script>
   <script defer src="../hra/js/ohnostroj.js?v=ohnostroj-20261226-1"></script>
-  <script type="module" src="./vstup.mjs?v=astra-20261229-4"></script>
+  <script>
+    window.__mestoFutbalFallback = function () {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ protocol: 'mestecko-football-save-v7', type: 'offline' }, location.origin);
+        }
+      } catch (e) {}
+      var btn = document.getElementById('exit');
+      if (btn) {
+        btn.hidden = false;
+        btn.onclick = function () { location.href = '../hra/index.html'; };
+      }
+    };
+  </script>
+  <script type="module" src="./vstup.mjs?v=vlna-a-20261230-1" onerror="window.__mestoFutbalFallback && window.__mestoFutbalFallback()"></script>
 </body>
 </html>

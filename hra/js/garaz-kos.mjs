@@ -1,7 +1,7 @@
 import {openCatalogue} from '../garaz-kos/catalogue.mjs?v=vlna1-m4-20261221';
 import {LOCALES,SUBJECTS} from '../garaz-kos/grade-proof.mjs?v=vlna1-m4-20261221';
-export const revision='KOS-V1-05f9396e3e35ad35db4f7f0122b3b130e0542afaafcb5f3fb6f4855a8e66c34e';
-const indexDigest='f4140f727ce3524b85288132064e5bed17e9e18e207dc8508bee6b3b5cfb17fe';
+export const revision='KOS-V1-ee6591859686b7f20f37b6ddf45b4bd9b1b30dc941b74ac4082118ff5818dc1d';
+const indexDigest='2a3b3500e8a2f27439c8b1f891565629b557f252e51f945f8478c1eb231aa7f7';
 const cellBase=new URL('../garaz-kos/',import.meta.url);
 const hash=async b=>[...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function verified(raw,digest,max){
