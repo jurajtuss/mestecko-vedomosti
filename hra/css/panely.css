@@ -1765,8 +1765,8 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 }
 .hudba-taby{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:.36rem;
+  grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+  gap:.34rem;
   margin:.48rem 0 .45rem;
 }
 .hudba-taby .kronika-tab{
@@ -1775,13 +1775,19 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   min-width:0;
   justify-content:center;
   text-align:center;
-  padding:.38rem .45rem;
-  font-size:.88rem;
+  padding:.38rem .42rem;
+  font-size:.86rem;
   line-height:1.18;
 }
-@media (min-width:520px){
-  .hudba-taby{grid-template-columns:repeat(4,minmax(0,1fr));}
+@media (min-width:360px){
+  .hudba-taby{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
+.hudba-studio-pata{
+  flex-wrap:wrap;
+  gap:.45rem;
+  justify-content:space-between;
+}
+.hudba-studio-pata .stavba-akcia{flex:1 1 auto;}
 .hudba-telo{
   display:grid;
   gap:.45rem;

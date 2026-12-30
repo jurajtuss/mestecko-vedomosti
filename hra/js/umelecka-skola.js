@@ -26,13 +26,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "Veža so zvonicou · Umelecká škola",
       openBtn: "Otvoriť hudbu",
       openFromPiano: "Skladať hudbu mesta",
+      studioTitle: "Vlastná hudobná tvorba · Dom 06",
+      openStudioFromPiano: "Vlastná tvorba · Skladať skladbu",
+      openSchoolFromPiano: "Učiť sa v Hudobnej škole",
+      goStudioBtn: "Tvor vlastnú hudbu doma na pianíne",
+      studioLockedNote: "Vlastná tvorba sa odomkne na Pianíne v obývačke Domu 06, hneď ako ho získaš za bonusové otázky.",
+      goSchoolFromStudio: "Trénovať v Hudobnej škole",
       bannerEarly: "Sprievodca: {g}/6 · Zlož si prvú melódiu!",
       bannerTower: "Sprievodca: {g}/6 · {m}",
       statusCustom: "Vlastná hudba mesta",
       statusDefault: "Pôvodná hudba",
       close: "Zavrieť",
       back: "Späť do mesta",
-      tabs: { guided: "Sprevádzané", free: "Vlastný režim", challenge: "Výzva", bakery: "Pekáreň" },
+      tabs: { guided: "Sprevádzané", challenge: "Výzva", bakery: "Pekáreň" },
       tempoNames: { slow: "Pomalé", medium: "Stredné", fast: "Rýchle" },
       instruments: {
         bell: "Zvonkohra",
@@ -62,7 +68,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "Ukáž ďalší krok",
       guideFillBtn: "Vyplniť vzor",
       guideDoneTitle: "Paráda! Melódia „{t}“ je hotová!",
-      guideDoneText: "Naučil si sa pracovať s tempom {bpm} BPM a pauzami. Teraz ju môžeš upraviť vo Vlastnom režime.",
+      guideDoneText: "Naučil si sa pracovať s tempom {bpm} BPM a pauzami. Vlastnú hudbu potom môžeš tvoriť doma na pianíne.",
       goFreeBtn: "Upraviť vo Vlastnom režime",
       freeIntro: "Tu skladáš celkom po svojom! Ťukni na políčko a pridaj tón; opätovný ťuk urobí pauzu.",
       tempoLabel: "Tempo:",
@@ -106,7 +112,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "Prehrať zvučku",
       bakerySubmit: "Zazvoniť pre pekáreň",
       bakeryDone: "Pekár sa teší! Tvoja zvučka dnes privítala prvé teplé pečivo.",
-      bakeryNeedMore: "Pridaj vo Vlastnom režime alebo v Sprievodcovi aspoň 4 tóny a 2 rôzne výšky.",
+      bakeryNeedMore: "Dokonči v Sprievodcovi (alebo doma na pianíne) melódiu so 4+ tónmi a 2+ výškami.",
       parrotOwn: "Papagáj zaspieval tvoju vlastnú melódiu!",
     },
     en: {
@@ -115,13 +121,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "Bell Tower · Music School",
       openBtn: "Open music",
       openFromPiano: "Compose town music",
+      studioTitle: "My Music Studio · House 06",
+      openStudioFromPiano: "My Music Studio · Compose song",
+      openSchoolFromPiano: "Learn in Music School",
+      goStudioBtn: "Compose your own music at home on the piano",
+      studioLockedNote: "Free composing unlocks on the Piano in House 06 once you earn it from bonus questions.",
+      goSchoolFromStudio: "Practice in Music School",
       bannerEarly: "Guided: {g}/6 · Build your first melody!",
       bannerTower: "Guided: {g}/6 · {m}",
       statusCustom: "Custom town music",
       statusDefault: "Original music",
       close: "Close",
       back: "Back to town",
-      tabs: { guided: "Guided", free: "Free mode", challenge: "Challenge", bakery: "Bakery" },
+      tabs: { guided: "Guided", challenge: "Challenge", bakery: "Bakery" },
       tempoNames: { slow: "Slow", medium: "Medium", fast: "Fast" },
       instruments: {
         bell: "Bell chime",
@@ -151,7 +163,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "Show next step",
       guideFillBtn: "Fill pattern",
       guideDoneTitle: "Awesome! “{t}” is complete!",
-      guideDoneText: "You practiced tempo {bpm} BPM and rests. Now try changing it in Free mode!",
+      guideDoneText: "You practiced tempo {bpm} BPM and rests. Compose your own songs at home on the piano!",
       goFreeBtn: "Edit in Free mode",
       freeIntro: "Compose your own tune! Tap a square to add a note; tap it again for a rest.",
       tempoLabel: "Tempo:",
@@ -195,7 +207,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "Play jingle",
       bakerySubmit: "Ring for the bakery",
       bakeryDone: "The baker loves it! Your chime welcomed the fresh morning loaves.",
-      bakeryNeedMore: "Add at least 4 notes and 2 different pitches in Free or Guided mode.",
+      bakeryNeedMore: "Finish a guided melody (or compose at home on the piano) with 4+ notes and 2+ pitches.",
       parrotOwn: "The parrot sang your custom melody!",
     },
     de: {
@@ -204,13 +216,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "Glockenturm · Musikschule",
       openBtn: "Musik öffnen",
       openFromPiano: "Stadtmusik komponieren",
+      studioTitle: "Eigenes Musikstudio · Haus 06",
+      openStudioFromPiano: "Eigenes Studio · Lied komponieren",
+      openSchoolFromPiano: "In der Musikschule üben",
+      goStudioBtn: "Eigene Musik zu Hause am Klavier komponieren",
+      studioLockedNote: "Freies Komponieren schaltet sich am Klavier in Haus 06 frei, sobald du es durch Bonusfragen erhältst.",
+      goSchoolFromStudio: "In der Musikschule trainieren",
       bannerEarly: "Begleitet: {g}/6 · Baue deine erste Melodie!",
       bannerTower: "Begleitet: {g}/6 · {m}",
       statusCustom: "Eigene Stadtmusik",
       statusDefault: "Originalmusik",
       close: "Schließen",
       back: "Zurück in die Stadt",
-      tabs: { guided: "Begleitet", free: "Freier Modus", challenge: "Aufgabe", bakery: "Bäckerei" },
+      tabs: { guided: "Begleitet", challenge: "Aufgabe", bakery: "Bäckerei" },
       tempoNames: { slow: "Langsam", medium: "Mittel", fast: "Schnell" },
       instruments: {
         bell: "Glockenspiel",
@@ -240,7 +258,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "Nächsten Schritt zeigen",
       guideFillBtn: "Muster füllen",
       guideDoneTitle: "Super! „{t}“ ist fertig!",
-      guideDoneText: "Du hast Tempo {bpm} BPM und Pausen geübt. Ändere sie jetzt im Freien Modus!",
+      guideDoneText: "Du hast Tempo {bpm} BPM und Pausen geübt. Eigene Musik entsteht zu Hause am Klavier!",
       goFreeBtn: "Im Freien Modus ändern",
       freeIntro: "Komponiere frei! Tippe ein Feld für einen Ton an; erneut tippen macht eine Pause.",
       tempoLabel: "Tempo:",
@@ -284,7 +302,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "Signal anhören",
       bakerySubmit: "Für die Bäckerei läuten",
       bakeryDone: "Der Bäcker freut sich! Dein Klang begrüßte das frische Brot.",
-      bakeryNeedMore: "Füge mindestens 4 Töne und 2 verschiedene Höhen hinzu.",
+      bakeryNeedMore: "Schließe ein Muster (oder ein eigenes Lied am Klavier) mit 4+ Tönen und 2+ Höhen ab.",
       parrotOwn: "Der Papagei hat deine eigene Melodie gesungen!",
     },
     ru: {
@@ -293,13 +311,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "Башня с колокольней · Школа искусств",
       openBtn: "Открыть музыку",
       openFromPiano: "Сочинить музыку города",
+      studioTitle: "Своя студия · Дом 06",
+      openStudioFromPiano: "Своё творчество · Сочинить мелодию",
+      openSchoolFromPiano: "Учиться в музыкальной школе",
+      goStudioBtn: "Сочинять свою музыку дома на пианино",
+      studioLockedNote: "Свободное сочинение откроется на пианино в доме 06, когда ты получишь его за бонусные вопросы.",
+      goSchoolFromStudio: "Заниматься в музыкальной школе",
       bannerEarly: "С подсказкой: {g}/6 · Создай первую мелодию!",
       bannerTower: "С подсказкой: {g}/6 · {m}",
       statusCustom: "Своя музыка города",
       statusDefault: "Обычная музыка",
       close: "Закрыть",
       back: "Назад в город",
-      tabs: { guided: "С помощником", free: "Свободно", challenge: "Задачка", bakery: "Пекарня" },
+      tabs: { guided: "С помощником", challenge: "Задачка", bakery: "Пекарня" },
       tempoNames: { slow: "Медленно", medium: "Средне", fast: "Быстро" },
       instruments: {
         bell: "Колокольчики",
@@ -329,7 +353,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "Показать шаг",
       guideFillBtn: "Заполнить образец",
       guideDoneTitle: "Здорово! Мелодия «{t}» готова!",
-      guideDoneText: "Ты попробовал темп {bpm} BPM и паузы. Теперь измени её в свободном режиме!",
+      guideDoneText: "Ты освоил темп {bpm} BPM и паузы. Сочиняй свою музыку дома на пианино!",
       goFreeBtn: "Открыть свободный режим",
       freeIntro: "Сочиняй сам! Нажми клетку, чтобы поставить ноту; повторное нажатие ставит паузу.",
       tempoLabel: "Темп:",
@@ -373,7 +397,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "Послушать звон",
       bakerySubmit: "Позвонить для пекарни",
       bakeryDone: "Пекарь счастлив! Твой звон встретил свежую выпечку.",
-      bakeryNeedMore: "Добавь хотя бы 4 ноты и 2 разные высоты.",
+      bakeryNeedMore: "Собери мелодию с подсказкой (или дома на пианино): от 4 нот и 2 высот.",
       parrotOwn: "Попугай спел твою собственную мелодию!",
     },
     "zh-Hans": {
@@ -382,13 +406,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "钟楼 · 艺术学校",
       openBtn: "打开音乐",
       openFromPiano: "创作小镇音乐",
+      studioTitle: "我的音乐工作室 · 小屋 06",
+      openStudioFromPiano: "自由创作 · 谱写乐曲",
+      openSchoolFromPiano: "去音乐学校学习",
+      goStudioBtn: "回家在钢琴上创作自己的音乐",
+      studioLockedNote: "通过奖励题目获得小屋 06 的钢琴后，就能在家自由创作啦。",
+      goSchoolFromStudio: "回到音乐学校练习",
       bannerEarly: "引导：{g}/6 · 拼出第一段旋律！",
       bannerTower: "引导：{g}/6 · {m}",
       statusCustom: "自创小镇音乐",
       statusDefault: "原本音乐",
       close: "关闭",
       back: "返回小镇",
-      tabs: { guided: "引导创作", free: "自由创作", challenge: "小挑战", bakery: "面包店" },
+      tabs: { guided: "引导创作", challenge: "小挑战", bakery: "面包店" },
       tempoNames: { slow: "慢速", medium: "中速", fast: "快速" },
       instruments: {
         bell: "钟琴",
@@ -418,7 +448,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "提示下一步",
       guideFillBtn: "一键填入",
       guideDoneTitle: "太棒了！《{t}》完成啦！",
-      guideDoneText: "你学会了 {bpm} BPM 速度和休止符，现在去自由创作里改编吧！",
+      guideDoneText: "你学会了 {bpm} BPM 速度和休止符，现在回家用钢琴自由创作吧！",
       goFreeBtn: "去自由创作改编",
       freeIntro: "自由编曲！点格子放入音符，再点一次变成休止符。",
       tempoLabel: "速度：",
@@ -462,7 +492,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "试听铃声",
       bakerySubmit: "为面包店响铃",
       bakeryDone: "面包师开心极了！你的铃声迎来了第一炉热面包。",
-      bakeryNeedMore: "请至少准备 4 个音符和 2 种不同音高。",
+      bakeryNeedMore: "在引导创作（或回家用钢琴）准备至少 4 个音符和 2 种音高。",
       parrotOwn: "鹦鹉唱出了你自己写的旋律！",
     },
     ja: {
@@ -471,13 +501,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "かねのとう・げいじゅつ学校",
       openBtn: "おんがくをひらく",
       openFromPiano: "まちの曲をつくる",
+      studioTitle: "じぶんの音楽スタジオ・いえ 06",
+      openStudioFromPiano: "じゆうに作曲・曲をつくる",
+      openSchoolFromPiano: "音楽学校でまなぶ",
+      goStudioBtn: "おうちのピアノでじぶんの曲をつくる",
+      studioLockedNote: "ボーナスもんだいで いえ 06 のピアノをもらうと、おうちでじゆうに作曲できるよ。",
+      goSchoolFromStudio: "音楽学校でれんしゅうする",
       bannerEarly: "ガイド：{g}/6・さいしょのメロディをつくろう！",
       bannerTower: "ガイド：{g}/6・{m}",
       statusCustom: "じぶんのまちの曲",
       statusDefault: "もとの曲",
       close: "とじる",
       back: "まちにもどる",
-      tabs: { guided: "ガイド", free: "じゆうモード", challenge: "チャレンジ", bakery: "パンや" },
+      tabs: { guided: "ガイド", challenge: "チャレンジ", bakery: "パンや" },
       tempoNames: { slow: "ゆっくり", medium: "ふつう", fast: "はやい" },
       instruments: {
         bell: "ベルチャイム",
@@ -507,7 +543,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "つぎをおしえて",
       guideFillBtn: "ぜんぶいれる",
       guideDoneTitle: "やったね！「{t}」ができたよ！",
-      guideDoneText: "テンポ {bpm} BPM と休符をれんしゅうしたよ。じゆうモードでかえてみよう！",
+      guideDoneText: "テンポ {bpm} BPM と休符をれんしゅうしたよ。おうちのピアノでじゆうにつくろう！",
       goFreeBtn: "じゆうモードへ",
       freeIntro: "じゆうにつくろう！マスをおすと音が入り、もう一度おすと休符になるよ。",
       tempoLabel: "はやさ：",
@@ -551,7 +587,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "ベルをきく",
       bakerySubmit: "パンやさんのために鳴らす",
       bakeryDone: "パンやさんがよろこんだよ！やきたてパンにあういい音だね。",
-      bakeryNeedMore: "4 ついじょうの音と 2 しゅるいの高さをいれてみよう。",
+      bakeryNeedMore: "ガイド（またはおうちのピアノ）で 4 ついじょうの音と 2 しゅるいの高さを入れよう。",
       parrotOwn: "オウムがじぶんのメロディをうたったよ！",
     },
     hi: {
@@ -560,13 +596,19 @@ const MestoHudobnaSkola = (() => {
       mapTitle: "घंटाघर · कला विद्यालय",
       openBtn: "संगीत खोलो",
       openFromPiano: "शहर का संगीत बनाओ",
+      studioTitle: "मेरा संगीत स्टूडियो · घर 06",
+      openStudioFromPiano: "अपनी धुन · नया संगीत बनाओ",
+      openSchoolFromPiano: "संगीत विद्यालय में सीखो",
+      goStudioBtn: "घर के पियानो पर अपनी धुन बनाओ",
+      studioLockedNote: "बोनस प्रश्नों से घर 06 में पियानो मिलते ही तुम खुद धुन बना सकोगे।",
+      goSchoolFromStudio: "संगीत विद्यालय में अभ्यास करो",
       bannerEarly: "गाइड: {g}/6 · पहली धुन बनाओ!",
       bannerTower: "गाइड: {g}/6 · {m}",
       statusCustom: "तुम्हारा शहर संगीत",
       statusDefault: "पुराना संगीत",
       close: "बंद करें",
       back: "शहर वापस जाओ",
-      tabs: { guided: "गाइड के साथ", free: "अपना तरीका", challenge: "चुनौती", bakery: "बेकरी" },
+      tabs: { guided: "गाइड के साथ", challenge: "चुनौती", bakery: "बेकरी" },
       tempoNames: { slow: "धीमा", medium: "मध्यम", fast: "तेज़" },
       instruments: {
         bell: "घंटी तरंग",
@@ -596,7 +638,7 @@ const MestoHudobnaSkola = (() => {
       guideStepBtn: "अगला कदम दिखाओ",
       guideFillBtn: "पूरी धुन भरो",
       guideDoneTitle: "शाबाश! “{t}” धुन पूरी हुई!",
-      guideDoneText: "तुमने गति {bpm} BPM और विराम सीखा। अब अपने तरीके से इसे बदलो!",
+      guideDoneText: "तुमने गति {bpm} BPM और विराम सीखा। अब घर के पियानो पर अपनी धुन बनाओ!",
       goFreeBtn: "अपने तरीके में बदलो",
       freeIntro: "अपनी धुन खुद बनाओ! सुर लगाने के लिए खाना दबाओ; दोबारा दबाने से विराम बनेगा।",
       tempoLabel: "गति:",
@@ -640,7 +682,7 @@ const MestoHudobnaSkola = (() => {
       bakeryPlay: "धुन सुनो",
       bakerySubmit: "बेकरी के लिए बजाओ",
       bakeryDone: "बेकर बहुत खुश हुआ! तुम्हारी धुन ने ताज़ी ब्रेड का स्वागत किया।",
-      bakeryNeedMore: "कम से कम 4 सुर और 2 अलग ऊँचाई जोड़ो।",
+      bakeryNeedMore: "गाइड में (या घर के पियानो पर) कम से कम 4 सुर और 2 अलग ऊँचाई बनाओ।",
       parrotOwn: "तोते ने तुम्हारी अपनी धुन गाई!",
     },
   };
@@ -673,6 +715,14 @@ const MestoHudobnaSkola = (() => {
     const p = priebehFrom(stateOrView);
     if (!p) return false;
     return typeof MusicRules !== "undefined" ? MusicRules.hasEarlyAccess(p) : p.prvyDom == null;
+  }
+
+  function hasHomeStudio(stateOrView) {
+    const p = priebehFrom(stateOrView);
+    if (!p) return false;
+    return typeof MusicRules !== "undefined"
+      ? MusicRules.hasHomeStudio(p)
+      : Boolean(p.prvyDom == null && Array.isArray(p.veci) && p.veci.includes("obyvacka-08"));
   }
 
   function hasBellTower(stateOrView) {
@@ -934,9 +984,11 @@ const MestoHudobnaSkola = (() => {
     return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function open(initialTab = "guided") {
+  function openDialogMode(mode = "school", initialTab = "guided") {
     const initial = deps.read?.();
-    if (!initial || !hasEarlyAccess(initial)) return false;
+    const isStudio = mode === "studio";
+    if (!initial) return false;
+    if (isStudio ? !hasHomeStudio(initial) : !hasEarlyAccess(initial)) return false;
     if (activeDialog?.open) activeDialog.close();
 
     const code = uiCode(initial);
@@ -944,7 +996,7 @@ const MestoHudobnaSkola = (() => {
     const musicInit = MusicRules.readState(initial.priebeh);
     const savedSong = MusicRules.activeSong(initial.priebeh);
 
-    let tab = ["guided", "free", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided";
+    let tab = ["guided", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided";
     let templateId = MusicRules.GUIDED_TEMPLATES.find((tpl) => !musicInit.guidedDone.includes(tpl.id))?.id || "vesela";
     let guidedDraft = new Array(MusicRules.STEPS).fill(-1);
     let guidedRests = new Array(MusicRules.STEPS).fill(false);
@@ -963,10 +1015,11 @@ const MestoHudobnaSkola = (() => {
     let activeCol = -1;
     let bellTimer = null;
 
-    const box = el("dialog", null, "predmet-trening kronika-dialog hudba-dialog");
-    box.dataset.hudbaSkola = "1";
+    const box = el("dialog", null, "predmet-trening kronika-dialog hudba-dialog" + (isStudio ? " hudba-studio-dialog" : ""));
+    if (isStudio) box.dataset.hudbaStudio = "1";
+    else box.dataset.hudbaSkola = "1";
     box.lang = code;
-    const dlgTitle = hasBellTower(initial) ? t.titleTower : t.titleEarly;
+    const dlgTitle = isStudio ? t.studioTitle : (hasBellTower(initial) ? t.titleTower : t.titleEarly);
     box.setAttribute("aria-label", dlgTitle);
 
     const head = el("header", null, "kronika-hlava");
@@ -978,15 +1031,26 @@ const MestoHudobnaSkola = (() => {
     head.append(bellSvg, h2, closeX);
 
     const statusBar = el("div", null, "hudba-stav");
-    const nav = el("div", null, "kronika-taby hudba-taby");
-    nav.setAttribute("role", "tablist");
+    const nav = isStudio ? null : el("div", null, "kronika-taby hudba-taby");
+    if (nav) nav.setAttribute("role", "tablist");
     const body = el("section", null, "hudba-telo");
-    const foot = el("footer", null, "kronika-pata");
-    const doneBtn = el("button", t.back, "stavba-akcia hlavne");
+    const foot = el("footer", null, "kronika-pata" + (isStudio ? " hudba-studio-pata" : ""));
+    if (isStudio) {
+      const schoolBtn = el("button", "🎓 " + t.goSchoolFromStudio, "stavba-akcia kronika-kviz-btn");
+      schoolBtn.type = "button";
+      schoolBtn.dataset.openSchool = "1";
+      schoolBtn.addEventListener("click", () => {
+        box.close();
+        open("guided");
+      });
+      foot.append(schoolBtn);
+    }
+    const doneBtn = el("button", isStudio ? t.close : t.back, "stavba-akcia hlavne");
     doneBtn.type = "button";
     foot.append(doneBtn);
 
-    box.append(head, statusBar, nav, body, foot);
+    if (nav) box.append(head, statusBar, nav, body, foot);
+    else box.append(head, statusBar, body, foot);
 
     function ringBell() {
       if (reducedMotion()) return;
@@ -1082,16 +1146,21 @@ const MestoHudobnaSkola = (() => {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
-      h2.textContent = tower ? t.titleTower : t.titleEarly;
+      h2.textContent = isStudio ? t.studioTitle : (tower ? t.titleTower : t.titleEarly);
       box.setAttribute("aria-label", h2.textContent);
       const b1 = el("span", `🔔 ${t.instruments.bell} · L1`, "hudba-odznak");
-      const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
       const b3 = el("span", ms.useTown ? `♪ ${t.statusCustom}` : `♪ ${t.statusDefault}`, "hudba-odznak" + (ms.useTown ? " aktivny" : ""));
-      statusBar.replaceChildren(b1, b2, b3);
+      if (isStudio) {
+        statusBar.replaceChildren(b1, b3);
+      } else {
+        const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
+        statusBar.replaceChildren(b1, b2, b3);
+      }
     }
 
     function renderTabs() {
-      const nodes = ["guided", "free", "challenge", "bakery"].map((key) => {
+      if (!nav) return;
+      const nodes = ["guided", "challenge", "bakery"].map((key) => {
         const b = el("button", t.tabs[key], "kronika-tab");
         b.type = "button";
         b.setAttribute("role", "tab");
@@ -1330,36 +1399,88 @@ const MestoHudobnaSkola = (() => {
           el("p", t.guideDoneText.replace("{bpm}", String(tpl.bpm)))
         );
         const winBtns = el("div", null, "hudba-akcie");
-        const goFree = el("button", t.goFreeBtn, "stavba-akcia hlavne");
-        goFree.type = "button";
-        goFree.dataset.goFree = "1";
-        goFree.addEventListener("click", () => {
-          stopPlayback(true);
-          freeDraft = tpl.steps.slice();
-          freeBpm = tpl.bpm;
-          freeMsg = "";
-          tab = "free";
+        if (hasHomeStudio(s)) {
+          const goStudio = el("button", "🎹 " + t.goStudioBtn, "stavba-akcia hlavne");
+          goStudio.type = "button";
+          goStudio.dataset.goStudio = "1";
+          goStudio.addEventListener("click", () => {
+            box.close();
+            if (typeof document !== "undefined") {
+              document.dispatchEvent(new CustomEvent("mesto:otvor-izbu", { detail: "obyvacka" }));
+            }
+            openStudio();
+          });
+          winBtns.append(goStudio);
+        }
+
+        if (winBtns.childNodes.length) win.append(winBtns);
+        if (!hasHomeStudio(s)) {
+          const lockNote = el("p", t.studioLockedNote, "kronika-poznamka");
+          lockNote.dataset.studioLocked = "1";
+          win.append(lockNote);
+        }
+        nodes.push(win);
+      } else {
+        if (hasHomeStudio(s)) {
+          const goStudio = el("button", "🎹 " + t.goStudioBtn, "stavba-akcia kronika-kviz-btn");
+          goStudio.type = "button";
+          goStudio.dataset.goStudio = "1";
+          goStudio.addEventListener("click", () => {
+            box.close();
+            if (typeof document !== "undefined") {
+              document.dispatchEvent(new CustomEvent("mesto:otvor-izbu", { detail: "obyvacka" }));
+            }
+            openStudio();
+          });
+          nodes.push(goStudio);
+        } else {
+          const lockNote = el("p", t.studioLockedNote, "kronika-poznamka");
+          lockNote.dataset.studioLocked = "1";
+          nodes.push(lockNote);
+        }
+      }
+
+      if (tower) {
+        const schoolTown = el("section", null, "dom-zaujimavost-karta hudba-mesto-box");
+        schoolTown.append(el("h3", "🔔 " + t.townTitle));
+        const stBtns = el("div", null, "hudba-akcie");
+        const useSaved = el("button", "🔔 " + t.useTownBtn, "stavba-akcia hlavne");
+        useSaved.type = "button";
+        useSaved.dataset.useTown = "1";
+        useSaved.setAttribute("aria-pressed", String(ms.useTown));
+        useSaved.addEventListener("click", async () => {
+          const curSong = MusicRules.activeSong(currentState().priebeh);
+          const stepsToUse = info.done ? tpl.steps : curSong.steps;
+          const bpmToUse = info.done ? tpl.bpm : curSong.bpm;
+          if (MusicRules.countNotes(stepsToUse) < 2) {
+            guidedMsg = t.needTwoNotes;
+            render();
+            return;
+          }
+          await savePriebeh((st) => {
+            MusicRules.saveSong(st.priebeh, { steps: stepsToUse, bpm: bpmToUse, instrument: "bell" });
+            MusicRules.setUseTown(st.priebeh, true);
+          });
+          deps.syncMusic?.();
+          guidedMsg = t.townActiveMsg;
+          renderStatus();
           render();
         });
-        winBtns.append(goFree);
-        if (tower) {
-          const townBtn = el("button", "🔔 " + t.useTownBtn, "stavba-akcia kronika-kviz-btn");
-          townBtn.type = "button";
-          townBtn.dataset.useTown = "1";
-          townBtn.addEventListener("click", async () => {
-            await savePriebeh((st) => {
-              MusicRules.saveSong(st.priebeh, { steps: tpl.steps, bpm: tpl.bpm, instrument: "bell" });
-              MusicRules.setUseTown(st.priebeh, true);
-            });
-            deps.syncMusic?.();
-            guidedMsg = t.townActiveMsg;
-            renderStatus();
-            render();
-          });
-          winBtns.append(townBtn);
-        }
-        win.append(winBtns);
-        nodes.push(win);
+        const restoreBtn = el("button", "🎵 " + t.restoreTownBtn, "stavba-akcia kronika-kviz-btn");
+        restoreBtn.type = "button";
+        restoreBtn.dataset.restoreMusic = "1";
+        restoreBtn.setAttribute("aria-pressed", String(!ms.useTown));
+        restoreBtn.addEventListener("click", async () => {
+          await savePriebeh((st) => { MusicRules.setUseTown(st.priebeh, false); });
+          deps.syncMusic?.();
+          guidedMsg = t.townRestoredMsg;
+          renderStatus();
+          render();
+        });
+        stBtns.append(useSaved, restoreBtn);
+        schoolTown.append(stBtns);
+        if (guidedMsg && info.done) schoolTown.append(el("p", guidedMsg, "dom-zviera-sprava"));
+        nodes.push(schoolTown);
       }
 
       if (s.nastavenia?.zvuk === false || s.nastavenia?.hudba === false) {
@@ -1494,7 +1615,7 @@ const MestoHudobnaSkola = (() => {
         el("p", t.freeIntro, "kronika-uvod"),
         tempoRow,
         instRow,
-        buildGrid({ steps: freeDraft, rests: null, mode: "free", guideInfo: null }),
+        buildGrid({ steps: freeDraft, rests: null, mode: "studio", guideInfo: null }),
         summaryRow,
         actions,
       ];
@@ -1647,9 +1768,12 @@ const MestoHudobnaSkola = (() => {
 
     function render() {
       renderStatus();
+      if (isStudio) {
+        renderFree();
+        return;
+      }
       renderTabs();
       if (tab === "guided") renderGuided();
-      else if (tab === "free") renderFree();
       else if (tab === "challenge") renderChallenge();
       else renderBakery();
     }
@@ -1677,6 +1801,14 @@ const MestoHudobnaSkola = (() => {
     return true;
   }
 
+  function open(initialTab = "guided") {
+    return openDialogMode("school", initialTab);
+  }
+
+  function openStudio() {
+    return openDialogMode("studio", "free");
+  }
+
   return Object.freeze({
     bind(read, write, hooks) {
       if (typeof read === "function") deps.read = read;
@@ -1687,6 +1819,7 @@ const MestoHudobnaSkola = (() => {
       }
     },
     hasEarlyAccess,
+    hasHomeStudio,
     hasBellTower,
     mapTitle,
     progressBannerText,
@@ -1694,6 +1827,7 @@ const MestoHudobnaSkola = (() => {
     playBellNote,
     createTownPlayer,
     open,
+    openStudio,
     close() { if (activeDialog?.open) activeDialog.close(); },
   });
 })();

@@ -1,4 +1,4 @@
-"""Sequential Playwright verification of Vlna C (R09: Music School in Bell Tower 04).
+"""Sequential Playwright verification of Vlna C (R09: Music School 04 learning + House 06 Piano studio).
 Usage:
   python3 tests/vlna-c-overenie.py chromium --preview <path.png> --gif <path.gif>
   python3 tests/vlna-c-overenie.py webkit
@@ -21,8 +21,8 @@ HOME_READY = """document.body.dataset.pohlad === 'dom' &&
   document.querySelector('#dom-platno')?.width > 300 &&
   document.querySelectorAll('#izba-volba button').length >= 6"""
 
-SK_LEAKS = ['Sprevádzané', 'Vlastný režim', 'Hudobný náčrtník', 'Zazvoniť pre pekáreň', 'Vrátiť pôvodnú hudbu']
-EN_LEAKS = ['Music Sketchpad', 'Guided', 'Free mode', 'Play in town', 'Restore original music', 'Ring for the bakery']
+SK_LEAKS = ['Sprevádzané', 'Vlastná hudobná tvorba', 'Hudobný náčrtník', 'Zazvoniť pre pekáreň', 'Vrátiť pôvodnú hudbu', 'Trénovať v Hudobnej škole']
+EN_LEAKS = ['Music Sketchpad', 'My Music Studio', 'Guided', 'Play in town', 'Restore original music', 'Ring for the bakery', 'Practice in Music School']
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -97,8 +97,7 @@ def open_scene(browser, base, save, reduced=False, size=(390, 844), dpr=2, track
     if track_audio:
         init += """
           window.__hudbaPlayCalls = 0;
-          const _origPlay = HTMLMediaElement.prototype.play;
-          HTMLMediaElement.prototype.play = function(...args) {
+          HTMLMediaElement.prototype.play = function() {
             if (this && this.id === 'hudba') window.__hudbaPlayCalls++;
             return Promise.resolve();
           };
@@ -117,13 +116,20 @@ def font_for(size):
     return ImageFont.load_default()
 
 
+def pixel_diff_sum(img_a, img_b):
+    diff_img = ImageChops.difference(img_a, img_b)
+    if hasattr(diff_img, 'get_flattened_data'):
+        return sum(sum(px) for px in diff_img.get_flattened_data())
+    return sum(sum(px) for px in diff_img.getdata())
+
+
 def save_collage(shots, out_path):
     cw, ch, pad, head = 540, 420, 14, 34
     canvas = Image.new('RGB', (cw * 2 + pad * 3, ch * 2 + pad * 3 + head), (242, 236, 222))
     draw = ImageDraw.Draw(canvas)
     f_title = font_for(17)
     f_lbl = font_for(14)
-    draw.text((pad, 9), 'Vlna C (R09) · Umelecká škola vo zvonici 04 (emulovaný prehliadač)', fill=(23, 60, 57), font=f_title)
+    draw.text((pad, 9), 'Vlna C (R09) · Hudobná škola 04 + Domáce štúdio na Pianíne 06 (emulácia)', fill=(23, 60, 57), font=f_title)
     for idx, (label, png_bytes) in enumerate(shots):
         im = Image.open(io.BytesIO(png_bytes)).convert('RGB')
         im.thumbnail((cw, ch - 26), Image.Resampling.LANCZOS)
@@ -151,20 +157,33 @@ def run(engine_name, preview_path=None, gif_path=None):
         with sync_playwright() as pw:
             browser = getattr(pw, engine_name).launch()
 
-            # 1. Early access after House 06 (no Bell Tower 04): progress card, Piano shortcut, Guided mode (6 templates + rest step)
-            ctx, p, errs = open_scene(browser, base, make_save('sk', tower=False))
+            # 1a. Early access WITHOUT obyvacka-08: school has 3 tabs ONLY, Home Studio locked
+            ctx, p, errs = open_scene(browser, base, make_save('sk', tower=False, veci=[]))
             p.locator('#otvor-pokrok').click()
             p.wait_for_selector('[data-pokrok-hudba="1"]')
             p.locator('[data-pokrok-hudba="1"] button').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
+            tabs = p.evaluate("() => [...document.querySelectorAll('[data-hudba-tab]')].map(b => b.dataset.hudbaTab)")
+            assert tabs == ['guided', 'challenge', 'bakery'], tabs
+            assert p.locator('[data-hudba-tab="free"]').count() == 0
+            assert p.locator('[data-studio-locked="1"]').count() == 1
+            assert p.evaluate('() => MestoHudobnaSkola.openStudio()') is False
+            assert not errs, errs
+            ctx.close()
+            print(f'[{engine_name}] Check 1a PASS: School has 3 learning tabs only, studio locked without obyvacka-08', flush=True)
+
+            # 1b. Early access WITH obyvacka-08 (no 04): guided pomala + rests -> bridge to Home Studio + Piano entry
+            ctx, p, errs = open_scene(browser, base, make_save('sk', tower=False, veci=['obyvacka-08']))
+            p.locator('#otvor-pokrok').click()
+            p.locator('[data-pokrok-hudba="1"] button').click()
+            p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
             tpl_ids = p.evaluate("() => [...document.querySelectorAll('[data-template-id]')].map(b => b.dataset.templateId)")
             assert tpl_ids == ['vesela', 'pomala', 'stredna', 'rychla', 'smutna', 'divoka'], tpl_ids
-            # Step through 'pomala' (includes explicit rest confirmations!)
             p.locator('[data-template-id="pomala"]').click()
             p.wait_for_timeout(120)
             p.evaluate("() => { const d = document.querySelector('dialog[data-hudba-skola=\"1\"]'); if (d) d.scrollTop = 0; }")
             if preview_path:
-                shots.append(('1. Sprevádzané skladanie (6 nálad + asistent)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
+                shots.append(('1. Hudobná škola · Sprevádzané skladanie (6 nálad)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
             expected_pomala = [0, -1, 2, -1, 3, 2, 0, -1]
             for i, target in enumerate(expected_pomala):
                 if target == -1:
@@ -172,8 +191,12 @@ def run(engine_name, preview_path=None, gif_path=None):
                 else:
                     p.locator(f'[data-cell="{i}:{target}"][data-guide-target="1"]').click()
             p.wait_for_selector('[data-guide-done="1"]')
-            p.locator('[data-go-free="1"]').click()
-            p.wait_for_selector('[data-town-locked="1"]')
+            # Bridge button takes child directly home to Living Room & opens Home Piano Studio
+            p.locator('[data-go-studio="1"]').click()
+            p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
+            assert p.evaluate("() => document.body.dataset.pohlad") == 'dom'
+            assert p.locator('dialog[data-hudba-studio="1"] [data-hudba-tab]').count() == 0, 'Studio must have no tabs'
+            assert p.locator('[data-town-locked="1"]').count() == 1
             assert p.locator('[data-use-town="1"]').count() == 0, 'Play in town must stay locked before Bell Tower 04'
             p.locator('[data-tempo-bpm="148"]').click()
             p.locator('[data-cell="0:4"]').click()
@@ -181,56 +204,52 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.wait_for_timeout(180)
             st1 = p.evaluate('() => window.readV7().priebeh.hudba')
             assert st1['guidedDone'] == ['pomala'] and st1['useTown'] is False and st1['songs'][0]['bpm'] == 148, st1
+            # Test footer link back to Music School, then close
+            p.locator('[data-open-school="1"]').click()
+            p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
             p.locator('dialog[data-hudba-skola="1"] .zavri').click()
 
-            # Check shortcut from Piano (obyvacka-08) in House 06
-            p.locator('.dok [data-akcia="moj-dom"]').click()
+            # Direct entry from Piano (obyvacka-08) in House 06: both Studio + School buttons present
             p.wait_for_function(HOME_READY)
             p.evaluate("i => document.querySelectorAll('#izba-volba button')[i].click()", 0)
             p.wait_for_selector('[data-dom-akcia="item:obyvacka-08"]')
             p.locator('[data-dom-akcia="item:obyvacka-08"]').click()
+            p.wait_for_selector('[data-piano-open-studio="1"]')
             p.wait_for_selector('[data-piano-open-school="1"]')
-            p.locator('[data-piano-open-school="1"]').click()
-            p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
+            p.locator('[data-piano-open-studio="1"]').click()
+            p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
             assert not errs, errs
             ctx.close()
-            print(f'[{engine_name}] Check 1 PASS: early access (Progress + Piano), 6 templates, guided rests, locked before 04', flush=True)
+            print(f'[{engine_name}] Check 1b PASS: guided rests -> Home Studio bridge, Piano dual buttons, locked before 04', flush=True)
 
-            # 2. Full school with Bell Tower 04 + audio mode switching + ui.js:738 fix + reload persistence + GIF frames
-            ctx, p, errs = open_scene(browser, base, make_save('sk', tower=True, sound=True, music=True), track_audio=True)
-            # First user click enables audio permission
+            # 2. Full flow with Bell Tower 04 + Piano Studio + Play in town + ui.js:745 fix + reload + GIF
+            ctx, p, errs = open_scene(browser, base, make_save('sk', tower=True, sound=True, music=True, veci=['obyvacka-08']), track_audio=True)
             p.locator('#ostrov canvas').click(position={'x': 120, 'y': 120})
             p.wait_for_timeout(150)
-            # Open via accessible island object picker selecting '04'
             p.locator('#mapa-objekt').focus()
             p.wait_for_timeout(120)
-            opt_title = p.evaluate("""() => {
-              const s = document.getElementById('mapa-objekt');
-              const o = [...s.options].find(x => x.value === '04');
-              return o ? o.text : '';
-            }""")
+            opt_title = p.evaluate("() => { const o = [...document.getElementById('mapa-objekt').options].find(x => x.value === '04'); return o ? o.text : ''; }")
             assert 'Umelecká škola' in opt_title, opt_title
             p.select_option('#mapa-objekt', '04')
             p.locator('#mapa-vyber [type="submit"]').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
-            # Fill 'vesela' and switch to Free mode
             p.locator('[data-guide-fill="1"]').click()
-            p.wait_for_timeout(200)
-            p.locator('[data-go-free="1"]').click()
+            p.wait_for_timeout(180)
+            p.locator('[data-go-studio="1"]').click()
+            p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
             p.wait_for_selector('[data-use-town="1"]')
             p.locator('[data-use-town="1"]').click()
-            p.wait_for_timeout(200)
-            p.evaluate("() => { const d = document.querySelector('dialog[data-hudba-skola=\"1\"]'); if (d) d.scrollTop = 0; }")
+            p.wait_for_timeout(180)
+            p.evaluate("() => { const d = document.querySelector('dialog[data-hudba-studio=\"1\"]'); if (d) d.scrollTop = 0; }")
             p.wait_for_timeout(80)
             if preview_path:
-                shots.append(('2. Vlastný režim (tempo + Hrať v meste)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
+                shots.append(('2. Dom 06 · Pianíno → Vlastná tvorba (bez kariet)', p.locator('dialog[data-hudba-studio="1"]').screenshot()))
 
-            # Capture 9-frame animated GIF of live playhead moving across beats 1..8 + bell
             if gif_path:
                 p.locator('[data-play-free="1"]').click()
-                p.evaluate("() => { const g = document.querySelector('[data-hudba-grid=\"free\"]'); const d = document.querySelector('dialog[data-hudba-skola=\"1\"]'); if (d && g) d.scrollTop = Math.max(0, g.offsetTop - 92); }")
+                p.evaluate("() => { const g = document.querySelector('[data-hudba-grid=\"studio\"]'); const d = document.querySelector('dialog[data-hudba-studio=\"1\"]'); if (d && g) d.scrollTop = Math.max(0, g.offsetTop - 92); }")
                 frames = []
-                dlg = p.locator('dialog[data-hudba-skola="1"]')
+                dlg = p.locator('dialog[data-hudba-studio="1"]')
                 step_ms = int(round(60000 / 118))
                 for fi in range(9):
                     if fi > 0:
@@ -243,19 +262,22 @@ def run(engine_name, preview_path=None, gif_path=None):
                 frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=340, loop=0)
                 print(f'Saved GIF: {gif_path} ({len(frames)} frames, {frames[0].width}x{frames[0].height})', flush=True)
 
-            # Close dialog -> custom music should be playing, HTML <audio id="hudba"> stays paused!
-            p.locator('dialog[data-hudba-skola="1"] .zavri').click()
-            p.wait_for_timeout(260)
+            # Close studio -> custom music plays on island, HTML <audio id="hudba"> stays paused!
+            p.locator('dialog[data-hudba-studio="1"] .zavri').click()
+            p.wait_for_timeout(200)
+            # Return to town map and perform trusted gesture
+            p.locator('.dok [data-akcia="mesto"], #dom-spat, [data-akcia="mesto"]').first.click()
+            p.wait_for_function(READY)
+            p.wait_for_timeout(160)
             diag = p.evaluate('() => window.MestoZvukDiag()')
             assert diag['mode'] == 'custom' and diag['playing'] is True and diag['htmlPaused'] is True, diag
             play_before = p.evaluate('() => window.__hudbaPlayCalls')
-            # Trusted gesture on canvas must NOT trigger hudba.mp3 (ui.js:738 fix!)
             p.locator('#ostrov canvas').click(position={'x': 195, 'y': 300})
             p.wait_for_timeout(160)
             play_after = p.evaluate('() => window.__hudbaPlayCalls')
             assert play_after == play_before, f'hudba.mp3 play() called during custom music: {play_before} -> {play_after}'
 
-            # Reload persistence & compact byte size (< 350 B)
+            # Reload persistence (< 350 B) & restore original music from School (works even without opening Piano!)
             p.reload(wait_until='domcontentloaded')
             p.wait_for_function(READY)
             p.wait_for_timeout(220)
@@ -263,12 +285,10 @@ def run(engine_name, preview_path=None, gif_path=None):
             assert persisted['h']['useTown'] is True and persisted['h']['guidedDone'] == ['vesela'], persisted
             assert persisted['size'] < 350, persisted['size']
 
-            # Restore original music
             p.locator('#otvor-pokrok').click()
             p.locator('[data-pokrok-hudba="1"] button').click()
-            p.wait_for_selector('[data-hudba-tab="free"]')
-            p.locator('[data-hudba-tab="free"]').click()
-            p.locator('[data-restore-music="1"]').click()
+            p.wait_for_selector('dialog[data-hudba-skola="1"] [data-restore-music="1"]')
+            p.locator('dialog[data-hudba-skola="1"] [data-restore-music="1"]').click()
             p.wait_for_timeout(160)
             p.locator('dialog[data-hudba-skola="1"] .zavri').click()
             p.wait_for_timeout(160)
@@ -276,7 +296,7 @@ def run(engine_name, preview_path=None, gif_path=None):
             assert diag2['mode'] == 'default', diag2
             assert not errs, errs
             ctx.close()
-            print(f'[{engine_name}] Check 2 PASS: Bell Tower 04, custom music, ui.js:738 fix, reload ({persisted["size"]} B), restore', flush=True)
+            print(f'[{engine_name}] Check 2 PASS: Bell Tower 04, Home Studio, custom music, ui.js:745 fix, reload ({persisted["size"]} B), restore', flush=True)
 
             # 3. Profile isolation (Profile A custom music vs Profile B default music)
             ctx, p, errs = open_scene(browser, base, make_save('sk', tower=True, sound=True, music=True, hudba={
@@ -320,11 +340,10 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.wait_for_selector('[data-hudba-tab="challenge"]')
             p.locator('[data-hudba-tab="challenge"]').click()
             p.wait_for_selector('[data-challenge-answer]')
-            # Seed 0 compare pair is [0, 3] -> higher; click wrong first ('lower'), verify hint, then next -> ending
             p.locator('[data-challenge-answer="lower"]').click()
             p.wait_for_selector('[data-challenge-feedback="wrong"]')
             if preview_path:
-                shots.append(('3. Hudobná výzva (výškové schodíky bez zvuku)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
+                shots.append(('3. Hudobná škola · Výzva (bez zvuku)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
             p.locator('[data-challenge-next="1"]').click()
             p.wait_for_selector('[data-challenge-answer="4"]')
             p.locator('[data-challenge-answer="4"]').click()
@@ -332,18 +351,16 @@ def run(engine_name, preview_path=None, gif_path=None):
             after_econ = p.evaluate('() => ({ m: readV7().priebeh.mince, h: readV7().priebeh.hviezdy, d: readV7().priebeh.denneOdmeny.mince })')
             assert before_econ == after_econ, (before_econ, after_econ)
 
-            # Bakery tab
             p.locator('[data-hudba-tab="bakery"]').click()
             p.wait_for_selector('[data-bakery-submit="1"]')
             assert p.locator('[data-bakery-submit="1"]').is_enabled()
             p.locator('[data-bakery-submit="1"]').click()
             p.wait_for_selector('[data-bakery-done="1"]')
             if preview_path:
-                shots.append(('4. Zvučka pre pekáreň (Zvonica 04)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
+                shots.append(('4. Hudobná škola · Zvučka pre pekáreň', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
             assert p.evaluate('() => readV7().priebeh.hudba.bakeryJingle') is True
             p.locator('dialog[data-hudba-skola="1"] .zavri').click()
 
-            # Parrot in House 06 sings own saved melody
             p.locator('.dok [data-akcia="moj-dom"]').click()
             p.wait_for_function(HOME_READY)
             p.evaluate("i => document.querySelectorAll('#izba-volba button')[i].click()", 4)
@@ -366,47 +383,52 @@ def run(engine_name, preview_path=None, gif_path=None):
             a = Image.open(io.BytesIO(p.locator('dialog[data-hudba-skola="1"]').screenshot())).convert('RGB')
             p.wait_for_timeout(450)
             b = Image.open(io.BytesIO(p.locator('dialog[data-hudba-skola="1"]').screenshot())).convert('RGB')
-            diff = sum(sum(px) for px in ImageChops.difference(a, b).getdata())
+            diff = pixel_diff_sum(a, b)
             assert diff == 0, f'rmDiff expected 0, got {diff}'
             assert not errs, errs
             ctx.close()
             print(f'[{engine_name}] Check 7 PASS: reduced-motion rmDiff = 0', flush=True)
 
-            # 8. 7 languages × (320×568 & 568×320) × 4 tabs = 56 layout/touch/leak checks
+            # 8. 7 languages × (320×568 & 568×320) × (3 school tabs + 1 Home Studio) = 56 checks
             checked = 0
             for lang in LANGS:
                 for vp in ((320, 568), (568, 320)):
-                    ctx, p, errs = open_scene(browser, base, make_save(lang, tower=True), size=vp, dpr=1)
+                    ctx, p, errs = open_scene(browser, base, make_save(lang, tower=True, veci=['obyvacka-08']), size=vp, dpr=1)
                     p.locator('#otvor-pokrok').click()
                     p.locator('[data-pokrok-hudba="1"] button').click()
                     p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
-                    for tab_key in ('guided', 'free', 'challenge', 'bakery'):
-                        p.locator(f'[data-hudba-tab="{tab_key}"]').click()
-                        p.wait_for_timeout(40)
-                        info = p.evaluate("""() => {
-                          const d = document.querySelector('dialog[data-hudba-skola="1"]');
+                    for view_key in ('guided', 'challenge', 'bakery', 'studio'):
+                        if view_key == 'studio':
+                            p.locator('dialog[data-hudba-skola="1"] .zavri').click()
+                            p.evaluate('() => MestoHudobnaSkola.openStudio()')
+                            p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
+                            sel = 'dialog[data-hudba-studio="1"]'
+                        else:
+                            p.locator(f'[data-hudba-tab="{view_key}"]').click()
+                            p.wait_for_timeout(35)
+                            sel = 'dialog[data-hudba-skola="1"]'
+                        info = p.evaluate("""(sel) => {
+                          const d = document.querySelector(sel);
                           const btns = [...d.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent !== null && !b.classList.contains('tts-btn'));
-                          const minH = Math.min(...btns.map(b => b.getBoundingClientRect().height));
                           const small = btns.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0,20) + ':' + b.getBoundingClientRect().height.toFixed(1));
                           return {
                             overflow: Math.max(0, d.scrollWidth - d.clientWidth),
-                            minH,
                             small,
                             text: d.innerText,
                           };
-                        }""")
-                        assert info['overflow'] <= 1, f'{lang} {vp} {tab_key} overflow={info["overflow"]}'
-                        assert not info['small'], f'{lang} {vp} {tab_key} small buttons={info["small"]}'
-                        if lang not in ('sk',):
+                        }""", sel)
+                        assert info['overflow'] <= 1, f'{lang} {vp} {view_key} overflow={info["overflow"]}'
+                        assert not info['small'], f'{lang} {vp} {view_key} small buttons={info["small"]}'
+                        if lang != 'sk':
                             for leak in SK_LEAKS:
-                                assert leak not in info['text'], f'SK leak {leak!r} in {lang}/{tab_key}'
-                        if lang not in ('en',):
+                                assert leak not in info['text'], f'SK leak {leak!r} in {lang}/{view_key}'
+                        if lang != 'en':
                             for leak in EN_LEAKS:
-                                assert leak not in info['text'], f'EN leak {leak!r} in {lang}/{tab_key}'
+                                assert leak not in info['text'], f'EN leak {leak!r} in {lang}/{view_key}'
                         checked += 1
                     assert not errs, f'{lang} {vp}: {errs}'
                     ctx.close()
-            print(f'[{engine_name}] Check 8 PASS: {checked} layout/touch/i18n checks (7 langs x 2 viewports x 4 tabs, 0 overflow, >=44px, 0 leaks)', flush=True)
+            print(f'[{engine_name}] Check 8 PASS: {checked} layout/touch/i18n checks (7 langs x 2 viewports x [3 school + 1 studio], 0 overflow, >=44px, 0 leaks)', flush=True)
 
             browser.close()
 
@@ -419,10 +441,6 @@ def run(engine_name, preview_path=None, gif_path=None):
 
 if __name__ == '__main__':
     eng = sys.argv[1]
-    prev = None
-    gif = None
-    if '--preview' in sys.argv:
-        prev = sys.argv[sys.argv.index('--preview') + 1]
-    if '--gif' in sys.argv:
-        gif = sys.argv[sys.argv.index('--gif') + 1]
+    prev = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
+    gif = sys.argv[sys.argv.index('--gif') + 1] if '--gif' in sys.argv else None
     run(eng, prev, gif)

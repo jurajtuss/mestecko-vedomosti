@@ -152,6 +152,10 @@ const MusicRules = (() => {
     return Boolean(priebeh && priebeh.prvyDom == null);
   }
 
+  function hasHomeStudio(priebeh) {
+    return Boolean(priebeh && priebeh.prvyDom == null && Array.isArray(priebeh.veci) && priebeh.veci.includes("obyvacka-08"));
+  }
+
   function hasBellTower(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return false;
     if ((Number(priebeh.vystavba?.levels?.["04"]) || 0) > 0) return true;
@@ -390,6 +394,7 @@ const MusicRules = (() => {
     distinctNotes,
     unlockedInstruments,
     hasEarlyAccess,
+    hasHomeStudio,
     hasBellTower,
     canUseTownMusic,
     readState,

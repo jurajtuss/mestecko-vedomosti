@@ -26,6 +26,9 @@ assert.ok(MusicRules.guidedTemplate('divoka').bpm >= 150);
 // 2. Access gating: 1 = A (early after house 06; town music + bakery only after bell tower 04)
 assert.equal(MusicRules.hasEarlyAccess({ prvyDom: 5 }), false);
 assert.equal(MusicRules.hasEarlyAccess({ prvyDom: null }), true);
+assert.equal(MusicRules.hasHomeStudio({ prvyDom: 5, veci: ['obyvacka-08'] }), false);
+assert.equal(MusicRules.hasHomeStudio({ prvyDom: null, veci: ['obyvacka-05'] }), false);
+assert.equal(MusicRules.hasHomeStudio({ prvyDom: null, veci: ['obyvacka-08'] }), true);
 assert.equal(MusicRules.hasBellTower({ prvyDom: null, postaveneDomy: ['06', '01'] }), false);
 assert.equal(MusicRules.hasBellTower({ prvyDom: null, postaveneDomy: ['06', '01', '04'] }), true);
 assert.equal(MusicRules.hasBellTower({ prvyDom: null, vystavba: { levels: { '04': 1 } } }), true);

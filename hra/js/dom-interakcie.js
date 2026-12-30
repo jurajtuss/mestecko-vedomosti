@@ -890,14 +890,27 @@ const MestoDomInterakcie = (() => {
       });
       body.append(status, board, lastNote, melLabel, melRow);
       if (typeof MestoHudobnaSkola !== "undefined" && MestoHudobnaSkola.hasEarlyAccess(state)) {
-        const schoolBtn = el("button", "🔔 " + MestoHudobnaSkola.textFor(code).openFromPiano, "stavba-akcia hlavne");
+        const ht = MestoHudobnaSkola.textFor(code);
+        const btnRow = el("div", null, "hudba-akcie");
+        if (MestoHudobnaSkola.hasHomeStudio && MestoHudobnaSkola.hasHomeStudio(state)) {
+          const studioBtn = el("button", "🎹 " + ht.openStudioFromPiano, "stavba-akcia hlavne");
+          studioBtn.type = "button";
+          studioBtn.dataset.pianoOpenStudio = "1";
+          studioBtn.addEventListener("click", () => {
+            box.close();
+            MestoHudobnaSkola.openStudio();
+          });
+          btnRow.append(studioBtn);
+        }
+        const schoolBtn = el("button", "🎓 " + ht.openSchoolFromPiano, "stavba-akcia kronika-kviz-btn");
         schoolBtn.type = "button";
         schoolBtn.dataset.pianoOpenSchool = "1";
         schoolBtn.addEventListener("click", () => {
           box.close();
           MestoHudobnaSkola.open("guided");
         });
-        body.append(schoolBtn);
+        btnRow.append(schoolBtn);
+        body.append(btnRow);
       } else {
         body.append(el("p", t.pianoTeaser, "kronika-poznamka"));
       }
