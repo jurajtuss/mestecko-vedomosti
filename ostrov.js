@@ -333,6 +333,8 @@
   const TASK_BADGE_FILES = {
     pekar: "ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1",
     kapitan: "ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1",
+    babka: "ikony/dok/uloha_babka.webp?v=vlna-b1-20261230-1",
+    dievca: "ikony/dok/uloha_dievca.webp?v=vlna-b1-20261230-1",
   };
   function drawRoundPath(c, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
@@ -550,6 +552,170 @@
     }
     const pixels = seasonBufCtx.getImageData(0, 0, frame.w, frame.h).data;
     frame.hitMask = alphaMask(pixels);
+  }
+
+  function siteMilestone(site) {
+    if (!site || site.id === "06" || site.stoji) return 0;
+    const total = Number(site.prah) || 10;
+    const n = Number(site.postup) || 0;
+    if (total < 10) return 0;
+    if (n >= 7) return 2;
+    if (n >= 3) return 1;
+    return 0;
+  }
+
+  function drawSiteMilestone(g, it, kit, season) {
+    const st = it.siteStage;
+    if (!st || !kit) return;
+    const winter = season === "zima";
+    const x = it.x, y = it.y, w = it.w, h = it.h;
+    const sc = clamp(Math.min(w / 194, h / 112), 0.72, 1.35);
+    const tile = (idx, dx, dy, dw, dh, shade = true) => {
+      if (shade) {
+        g.fillStyle = winter ? "rgba(28,36,48,.22)" : "rgba(55,39,12,.25)";
+        g.beginPath();
+        g.ellipse(dx + dw * 0.54, dy + dh * 0.87, dw * 0.42, Math.max(1.5, dh * 0.11), -0.1, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.drawImage(kit, (idx % 4) * 96, Math.floor(idx / 4) * 96, 96, 96, dx, dy, dw, dh);
+    };
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    const bx = x + w * 0.41;
+    const by = y + h * 0.53;
+    const fw = 36 * sc, fh = 15 * sc;
+    // Soft ground shadow under masonry
+    g.fillStyle = winter ? "rgba(24,34,48,.24)" : "rgba(56,36,16,.24)";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.9, by);
+    g.lineTo(bx + fw * 0.15, by + fh * 1.15);
+    g.lineTo(bx + fw * 1.15, by + fh * 0.1);
+    g.lineTo(bx + fw * 0.05, by - fh * 0.9);
+    g.closePath();
+    g.fill();
+    // Stage 1+: limestone foundation slab inside excavated trench
+    const baseH = 9 * sc;
+    g.fillStyle = winter ? "#b5bec4" : "#b8a88b";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.88, by - baseH);
+    g.lineTo(bx + fw * 0.02, by + fh * 0.85 - baseH);
+    g.lineTo(bx + fw * 0.02, by + fh * 0.85);
+    g.lineTo(bx - fw * 0.88, by);
+    g.closePath();
+    g.fill();
+    g.fillStyle = winter ? "#949fa8" : "#96866a";
+    g.beginPath();
+    g.moveTo(bx + fw * 0.02, by + fh * 0.85 - baseH);
+    g.lineTo(bx + fw * 0.88, by - baseH);
+    g.lineTo(bx + fw * 0.88, by);
+    g.lineTo(bx + fw * 0.02, by + fh * 0.85);
+    g.closePath();
+    g.fill();
+    g.fillStyle = winter ? "#d6dde2" : "#d4c6a9";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.88, by - baseH);
+    g.lineTo(bx + fw * 0.02, by - fh * 0.72 - baseH);
+    g.lineTo(bx + fw * 0.88, by - baseH);
+    g.lineTo(bx + fw * 0.02, by + fh * 0.85 - baseH);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "rgba(68,54,36,.32)";
+    g.lineWidth = Math.max(0.8, 0.9 * sc);
+    g.stroke();
+    // Subtle masonry course lines on top slab & side faces
+    g.strokeStyle = winter ? "rgba(86,98,110,.26)" : "rgba(104,84,56,.26)";
+    g.lineWidth = Math.max(0.65, 0.75 * sc);
+    g.beginPath();
+    g.moveTo(bx - fw * 0.44, by - fh * 0.36 - baseH); g.lineTo(bx + fw * 0.45, by + fh * 0.42 - baseH);
+    g.moveTo(bx - fw * 0.44, by + fh * 0.42 - baseH); g.lineTo(bx + fw * 0.45, by - fh * 0.36 - baseH);
+    g.moveTo(bx - fw * 0.88, by - baseH * 0.48); g.lineTo(bx + fw * 0.02, by + fh * 0.85 - baseH * 0.48);
+    g.lineTo(bx + fw * 0.88, by - baseH * 0.48);
+    g.stroke();
+
+    if (st === 1) {
+      // 3/10 – 6/10: brick/timber pallet & safety barricades from painted 2K kit
+      tile(8, x + w * 0.08, y + h * 0.44, 42 * sc, 42 * sc);
+      tile(11, x + w * 0.62, y + h * 0.48, 36 * sc, 36 * sc);
+      g.restore();
+      return;
+    }
+    // 7/10 – 9/10: rising Mediterranean plaster walls, window openings, roof rafters, mixer, bricks & red-white flag
+    const wallH = 26 * sc;
+    const wy = by - baseH;
+    // Interior shaded wall depth
+    g.fillStyle = winter ? "#747b82" : "#806d54";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.72, wy - wallH);
+    g.lineTo(bx + fw * 0.02, wy - fh * 0.56 - wallH);
+    g.lineTo(bx + fw * 0.72, wy - wallH);
+    g.lineTo(bx + fw * 0.02, wy + fh * 0.56 - wallH);
+    g.closePath();
+    g.fill();
+    // Sunlit left plaster wall
+    g.fillStyle = winter ? "#d3d8db" : "#e6d5b4";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.82, wy - wallH);
+    g.lineTo(bx + fw * 0.02, wy + fh * 0.78 - wallH);
+    g.lineTo(bx + fw * 0.02, wy + fh * 0.78);
+    g.lineTo(bx - fw * 0.82, wy);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "rgba(86,66,42,.35)";
+    g.lineWidth = Math.max(0.8, 0.9 * sc);
+    g.stroke();
+    // Shaded right plaster wall
+    g.fillStyle = winter ? "#b1bcc4" : "#c4ae86";
+    g.beginPath();
+    g.moveTo(bx + fw * 0.02, wy + fh * 0.78 - wallH);
+    g.lineTo(bx + fw * 0.82, wy - wallH);
+    g.lineTo(bx + fw * 0.82, wy);
+    g.lineTo(bx + fw * 0.02, wy + fh * 0.78);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // Terracotta corner brick accents & warm plaster edge highlight
+    g.fillStyle = winter ? "#8d9aa4" : "#b8744e";
+    for (const dyOff of [0.22, 0.5, 0.78]) {
+      g.fillRect(bx - 1.4 * sc, wy - wallH * dyOff + fh * 0.68, 2.8 * sc, 2.6 * sc);
+    }
+    // Dark window openings on left and right facades with warm wood lintels
+    g.fillStyle = "#3f382e";
+    g.beginPath();
+    g.moveTo(bx - fw * 0.56, wy - wallH * 0.7);
+    g.lineTo(bx - fw * 0.28, wy - wallH * 0.7 + fh * 0.26);
+    g.lineTo(bx - fw * 0.28, wy - wallH * 0.28 + fh * 0.26);
+    g.lineTo(bx - fw * 0.56, wy - wallH * 0.28);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(bx + fw * 0.24, wy - wallH * 0.68 + fh * 0.26);
+    g.lineTo(bx + fw * 0.54, wy - wallH * 0.68);
+    g.lineTo(bx + fw * 0.54, wy - wallH * 0.26);
+    g.lineTo(bx + fw * 0.24, wy - wallH * 0.26 + fh * 0.26);
+    g.closePath();
+    g.fill();
+    // Wooden roof joists / rafters spanning the unfinished top
+    g.strokeStyle = "#7b5332";
+    g.lineWidth = Math.max(1.8, 2.2 * sc);
+    g.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const u = 0.14 + i * 0.23;
+      const sx = bx - fw * 0.82 + fw * 0.84 * u;
+      const sy = wy - wallH + fh * 0.78 * u;
+      const ex = bx + fw * 0.02 + fw * 0.8 * u;
+      const ey = wy - fh * 0.72 - wallH + fh * 0.72 * u;
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.lineTo((sx + ex) / 2, (sy + ey) / 2 - 12 * sc);
+      g.lineTo(ex, ey);
+      g.stroke();
+    }
+    // Painted 2K kit props: brick pallet, concrete mixer, and topping-out red-white flag perched on ridge beam
+    tile(8, x + w * 0.04, y + h * 0.45, 38 * sc, 38 * sc);
+    tile(10, x + w * 0.62, y + h * 0.42, 42 * sc, 42 * sc);
+    tile(3, bx + fw * 0.02, wy - wallH - 30 * sc, 24 * sc, 32 * sc, false);
+    g.restore();
   }
 
   function alphaMask(pixels) {
@@ -1743,20 +1909,27 @@
       return badge;
     }
 
-    function residentTaskTargets() {
+    function residentTaskTargets(dayArg) {
       const out = new Map();
       if (screen !== "hra" || !active?.options || document.body.dataset.prvyDom || typeof MestoUlohyObyvatelov === "undefined") {
         return out;
       }
-      const roles = MestoUlohyObyvatelov.availableRoles();
-      for (const role of roles) {
-        if (role === "pekar") {
-          const p = crowd?.poses?.().find(r => r.id === "pekar" && !r.goingHome);
+      const day = dayArg || (typeof miestnyDatum === "function" ? miestnyDatum() : "");
+      const roles = MestoUlohyObyvatelov.availableRoles(undefined, day);
+      if (!roles.length) return out;
+      const poses = crowd?.poses?.();
+      for (let ri = 0; ri < roles.length; ri++) {
+        const role = roles[ri];
+        if (role === "kapitan") {
+          if ((active.harbourProgress || 0) >= 12) out.set("uloha/kapitan", [...MestoUlohyObyvatelov.CAPTAIN_WORLD]);
+        } else if (poses && poses.length) {
+          let p = null;
+          for (let pi = 0; pi < poses.length; pi++) {
+            if (poses[pi].id === role && !poses[pi].goingHome) { p = poses[pi]; break; }
+          }
           if (!p) continue;
           const sc = typeof MestoChodza !== "undefined" && MestoChodza.scaleAt ? MestoChodza.scaleAt(p.y) : 1;
-          out.set("uloha/pekar", [p.x, p.y - 288 * sc]);
-        } else if (role === "kapitan" && (active.harbourProgress || 0) >= 12) {
-          out.set("uloha/kapitan", [...MestoUlohyObyvatelov.CAPTAIN_WORLD]);
+          out.set("uloha/" + role, [p.x, p.y - 288 * sc]);
         }
       }
       return out;
@@ -1788,14 +1961,21 @@
     function residentTaskBadges(cw, ch, s, cx = x, cy = y) {
       const list = [];
       const r = 14;
-      for (const [id, pt] of residentTaskTargets()) {
+      const day = typeof miestnyDatum === "function" ? miestnyDatum() : "";
+      const targets = residentTaskTargets(day);
+      if (!targets.size) return list;
+      const total = typeof MestoUlohyObyvatelov !== "undefined" ? (MestoUlohyObyvatelov.STEPS_PER_STORY || 3) : 3;
+      for (const [id, pt] of targets) {
         const bx = cw / 2 + (pt[0] - cx) * s;
         // Lift bubble center strictly above the head/crates in screen pixels so the sprite stays 100% visible at any zoom.
         const by = ch / 2 + (pt[1] - cy) * s - (r + 9);
         if (bx < -28 || bx > cw + 28 || by < -28 || by > ch + 28) continue;
         const role = id.slice(6);
         ensureTaskBadgeIcon(role);
-        list.push({ role, id, wx: pt[0], wy: pt[1], x: bx, y: by, r });
+        const step = typeof MestoUlohyObyvatelov !== "undefined" && MestoUlohyObyvatelov.stepOf
+          ? MestoUlohyObyvatelov.stepOf(undefined, role, day)
+          : 0;
+        list.push({ role, id, wx: pt[0], wy: pt[1], x: bx, y: by, r, step, total });
       }
       return list;
     }
@@ -1875,6 +2055,27 @@
           ctx.moveTo(4.0, -6.3); ctx.lineTo(4.0, -2.3);
           ctx.moveTo(2.0, -4.3); ctx.lineTo(6.0, -4.3);
           ctx.stroke();
+        } else if (b.role === "babka") {
+          ctx.strokeStyle = "#487447";
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-3, 5); ctx.quadraticCurveTo(0, -1, 3, -5);
+          ctx.stroke();
+          ctx.fillStyle = "#8b6cb2";
+          for (const [lx, ly] of [[2, -5], [0, -2], [3.5, -2.5], [-1.5, 0.5]]) {
+            ctx.beginPath(); ctx.arc(lx, ly, 1.9, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (b.role === "dievca") {
+          ctx.fillStyle = "#b5852e";
+          ctx.strokeStyle = "#7f5818";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(-2.0, 3.8, 3.0, 2.2, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0.6, 3.2); ctx.lineTo(0.6, -5.5); ctx.quadraticCurveTo(5.0, -3.5, 4.0, 0.5);
+          ctx.stroke();
         } else {
           ctx.strokeStyle = "#1c4e6b";
           ctx.lineWidth = 1.65;
@@ -1889,6 +2090,21 @@
           ctx.arc(0, 1.2, 4.7, 0.25 * Math.PI, 0.75 * Math.PI);
           ctx.stroke();
         }
+      }
+      if (b.step > 0 && b.step < (b.total || 3)) {
+        const label = `${b.step}/${b.total || 3}`;
+        ctx.fillStyle = "#fff4d2";
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(1, 3, 21, 12, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#17493e";
+        ctx.font = "700 8.5px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, 11.5, 9.2);
       }
       ctx.restore();
     }
@@ -2480,11 +2696,11 @@
           if (!site.stoji && !levels[site.id] && !parks?.[site.id]) {
             const pKey = `${site.id}/Site`;
             if (parts[pKey]) {
-              drawnItems.push({ key: pKey, id: site.id, isSite: true, site, ...parts[pKey], homeFrame: homeConstruction(site) });
+              drawnItems.push({ key: pKey, id: site.id, isSite: true, site, ...parts[pKey], homeFrame: homeConstruction(site), siteStage: siteMilestone(site) });
             } else {
               const box = siteBounds(site);
               const fy = objects[site.id]?.footY || data.parks?.[site.id]?.footY || (box.y + box.h);
-              drawnItems.push({ key: `${site.id}/Site`, id: site.id, isSite: true, pilot: false, site, x: box.x, y: box.y, w: box.w, h: box.h, footY: fy, z: fy });
+              drawnItems.push({ key: `${site.id}/Site`, id: site.id, isSite: true, pilot: false, site, x: box.x, y: box.y, w: box.w, h: box.h, footY: fy, z: fy, siteStage: siteMilestone(site) });
             }
           }
         }
@@ -2548,7 +2764,7 @@
           ...drawnItems.map(it => it.baseFile).filter(Boolean),
           ...(needBalon ? [shopItems.balon.file] : []),
           ...drawnItems.flatMap(it => it.homeFrame ? [HOME_GROUND, it.homeFrame.file] : []),
-          ...(drawnItems.some(it => it.buildStep) ? [BUILD_KIT] : []),
+          ...(drawnItems.some(it => it.buildStep || it.siteStage > 0) ? [BUILD_KIT] : []),
         ])];
         // Keep only compressed WebPs of the last successful scene, not another
         // decoded 2K canvas. A failed rebuild can then restore it even offline.
@@ -2610,7 +2826,7 @@
             if (it.file) list.push(it.file);
             if (it.baseFile) list.push(it.baseFile);
             if (it.homeFrame) list.push(HOME_GROUND, it.homeFrame.file);
-            if (it.buildStep) list.push(BUILD_KIT);
+            if (it.buildStep || it.siteStage > 0) list.push(BUILD_KIT);
             return list;
           }))];
           const batchImgs = await Promise.all(batchFiles.map(sceneImage));
@@ -2643,6 +2859,7 @@
             drawSeasonalSprite(sceneCtx, spr, it.x, it.y, it.w, it.h, season, it, it.buildStep ? imgByFile.get(BUILD_KIT) : null);
             if (tintedTmp) { tintedTmp.width = 1; tintedTmp.height = 1; }
             if (it.homeFrame) drawHomeConstruction(sceneCtx, it, imgByFile, season);
+            if (it.isSite && it.siteStage > 0) drawSiteMilestone(sceneCtx, it, imgByFile.get(BUILD_KIT), season);
           }
         }
         roadStrip.width = 1; roadStrip.height = 1;
@@ -2697,6 +2914,7 @@
           facades,
           wallHit: hit,
           homeSiteStep: siteById.get("06") && !levels["06"] ? siteById.get("06").postup : null,
+          siteStages: Object.fromEntries(drawnItems.filter(it => it.isSite && it.siteStage > 0).map(it => [it.id, it.siteStage])),
         };
 
         // Use the very same enabled, painted items for depth, walking and
@@ -2989,7 +3207,7 @@
       if (!blocksTask) {
         for (const b of residentTaskBadges(cw, ch, s).reverse()) {
           if (Math.hypot(cx - rect.left - b.x, cy - rect.top - b.y) <= b.r + 6) {
-            if (b.role === "pekar" && id === "pristav") continue;
+            if (b.role !== "kapitan" && id === "pristav") continue;
             notifySelection(b.id);
             return;
           }
@@ -3109,6 +3327,7 @@
           const { cw, ch, s } = geometry();
           return residentTaskBadges(cw, ch, s);
         })(),
+        siteStages: active?.siteStages || {},
       };
     }
 

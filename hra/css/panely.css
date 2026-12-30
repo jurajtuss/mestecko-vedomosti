@@ -271,10 +271,16 @@
 .obyvatel-uloha .obyvatel-vysledok.dobre{background:#dff4e8;color:#144d39}
 .obyvatel-uloha .obyvatel-riesenie{margin:0 0 .45rem;font-weight:600}
 .obyvatel-uloha .obyvatel-vysvetlenie{margin:0 0 .85rem;font-size:.93rem;line-height:1.4;color:#2c4d49}
+.obyvatel-uloha .obyvatel-hlava .obyvatel-krok{display:inline-flex;align-items:center;justify-content:center;padding:.2rem .55rem;border-radius:999px;background:#fff1cf;border:1.5px solid #d49a3a;color:#173c39;font:700 .82rem/1 system-ui,-apple-system,sans-serif;white-space:nowrap;flex:none}
+.obyvatel-uloha .obyvatel-postup-pruh{display:flex;align-items:center;gap:.4rem;margin:0 0 .65rem}
+.obyvatel-uloha .obyvatel-bod{height:.48rem;flex:1;border-radius:999px;background:#e6d9be;border:1px solid #d1bfa0}
+.obyvatel-uloha .obyvatel-bod.hotovo{background:#247a63;border-color:#17594b}
+.obyvatel-uloha .obyvatel-hotovo{padding:.45rem .65rem;border-radius:.65rem;background:#fff4d8;border:1px solid #dfbe78;color:#173c39;font-weight:600}
 .obyvatel-uloha .ucebna-uloha > .obyvatel-neskor{margin-top:.75rem}
 @media (orientation:landscape) and (max-height:420px){
   .obyvatel-uloha{padding:.65rem .85rem}
   .obyvatel-uloha .ucebna-uloha{margin-block:.55rem}
+  .obyvatel-uloha .obyvatel-postup-pruh{margin-bottom:.4rem}
   .obyvatel-uloha .obyvatel-uvod{margin-bottom:.35rem;font-size:.94rem}
   .obyvatel-uloha .obyvatel-poznamka{margin-bottom:.55rem;font-size:.82rem}
 }

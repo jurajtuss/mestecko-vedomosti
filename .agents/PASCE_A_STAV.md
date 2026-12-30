@@ -2,12 +2,13 @@
 
 > Čítaj na začiatku nového okna alebo po kompaktovaní kontextu. Sem zapisujeme iba fakty a chyby, ktoré sa reálne stali.
 
-## 1. Aktuálny technický stav (`main` @ `555140f` + vetva `fix/vlna-a-cisty-stol` / Vlna A)
-- Natívny maľovaný **2K B1 ostrov** bez starého priečinka `assets/` (`sw.js` `mestecko-pwa-v24`, `?v=vlna-a-20261230-1`).
+## 1. Aktuálny technický stav (`main` @ `9a5640b` + vetva `feat/vlna-b1-pribehy-staveniska` / Vlna B1)
+- Natívny maľovaný **2K B1 ostrov** bez starého priečinka `assets/` (`sw.js` `mestecko-pwa-v25`, `?v=vlna-b1-20261230-1`).
 - **2K doplnky & nočné osvetlenie:** 12 lámp pod `lampa`, ukotvené girlandy + domové `C1/C2`, maľovaná lanovka, lode prístavu `1–4`, `4,5 s` zážih rakety, `2,2 s` horák balóna, ohňostroj nad štadiónom (`STD`), organicky zasadená garáž `L1–L5` a `GAR_Site` (`b062dac`).
 - **Dom 06 a prevádzky:** L1–L5 interiér vrátane 6 pozadí L2, 5 masiek stien a 5 zvieratiek; postupné vylepšovanie štvrtí (`1bb0718`, `districtWork`), tovární `F1–F4`, štadióna `STD` a 4 pozemkov (`555140f`, `facilityWork` + `breh`/`pristav`/`okruh`/`trening` `0/12 → 12/12`).
 - **Astra 1.–3. kolo (`0267bfd` → `5d72ad7`):** transakčné profily `v7` (Web Locks, kvóta, non-writing `exportFamily`), `28 777` ID v 7 jazykoch + `sport-legacy.mjs` (`1517`), 8 minihier Variant A, offline ochrana mapy + Pretekov/Futbalu, `Tvoja odpoveď` vedľa správnej (7 jaz.), limity `12/12` krokov a `800` mincí.
-- **Vlna A (`R01–R04`):** max. 1 oprava zo 4 bežných otázok + stupňovaný odstup (`+4`/`+8`/ďalší deň) + bez opakovanej pokuty `-2` + ľahšia medzikroková karta (`pomocnyKrok`) a zvýraznený postup po 2. chybe; priame smerovanie vylepšení cez `activeWork` (`selectWork`); odolný offline návrat Futbalu (nadradené tlačidlo *Späť*, `ready` watchdog, `REQUIRED_ASSETS`) aj Pretekov (`PRETEKY_ASSETS`); skrátené chybné možnosti karty SK/5 `sk-g5-konspekt-skratka-vztah` (`145 → 126 <= 130`).
+- **Vlna A (`9a5640b`, `R01–R04`):** max. 1 oprava zo 4 bežných otázok + stupňovaný odstup (`+3`/`+7`/ďalší deň) + bez opakovanej pokuty `-2` + ľahšia medzikroková karta (`pomocnyKrok`) a zvýraznený postup po 2. chybe; priame smerovanie vylepšení cez `activeWork` (`selectWork`); odolný offline návrat Futbalu (nadradené tlačidlo *Späť*, `ready` watchdog, `REQUIRED_ASSETS`) aj Pretekov (`PRETEKY_ASSETS`); skrátené chybné možnosti karty SK/5 `sk-g5-konspekt-skratka-vztah` (`145 → 126 <= 130`).
+- **Vlna B1 (`R05–R06`):** bezčasové 3-otázkové príbehy 4 obyvateľov (`pekar`, `kapitan`, `babka`, `dievca` s novými medailónmi `uloha_babka.webp` a `uloha_dievca.webp`, **bez zásahu do námestia s fontánou** — dočasné slávnosti patria pod hlavné schody ako `R11a`/`R11b`) a vizuálne medzistupne staveniska `3/10` (základy + materiál) a `7/10` (múry + krokvové trámy + miešačka + glajcha) nad existujúcim atlasom `parcels/vystavba.webp` (`+0,00 MiB` trvalej bitmapovej RAM).
 - **Mechanická QA brána:** `.gitignore`, `.githooks/pre-commit`, `tools/qa/skontroluj-balik.py` (8 kontrol vrátane `skontroluj-otazky.py`), `tools/qa/over-nasadenie.py`, `tools/qa/spusti-node-testy.py`.
 
 ## 2. Overené slepé uličky a pasce (Dead Ends)
@@ -19,7 +20,7 @@
 - **`tests/vylepsenia-pwa-zaloha.py` a `CACHE_NAME`:** Pri každom zvýšení `CACHE_NAME` v `sw.js` treba aktualizovať aj natvrdo zakódované názvy cache v `tests/vylepsenia-pwa-zaloha.py` (vrátane upgrade testu `v(N-1) -> vN`).
 - **WebKit `due to access control checks.`:** Vzniká pri prerušení in-flight fetchov rýchlym `goto`+`reload` → `localStorage` v testoch vždy seeduj cez ľahký `/hra/manifest.webmanifest` pred prvým `goto` a čakaj na ustálenú mapu (`!aria-busy`).
 - **Úpravy súborov:** Nikdy neposielaj dve paralelné editácie toho istého súboru v jednom ťahu (hrozí strata prvej zmeny).
-- **Playwright:** Chromium a WebKit spúšťaj **vždy sekvenčne**, nikdy paralelne (skreslí RAM/FPS). Pri vlastných náhľadových skriptoch nemockuj `requestAnimationFrame` pred bootom hry v `add_init_script`.
+- **Playwright:** Chromium a WebKit spúšťaj **vždy sekvenčne**, nikdy paralelne (skreslí RAM/FPS). Pri vlastných náhľadových skriptoch nemockuj `requestAnimationFrame` pred bootom hry v `add_init_script`. V horúcej slučke `paint()` → `residentTaskTargets()` / `availableRoles()` nikdy nevytváraj `new Set()`, `Object.entries()` ani viacnásobné `new Date()`/`crowd.poses()` na každý snímok; po sérii ťažkých testov nechaj CPU kontajnera 5–10 s ustáliť pred `tests/ostrov-2k.py`.
 - **GitHub Pages `headSha` quirk:** Dynamický workflow `pages-build-deployment` niekedy hlási SHA predchádzajúceho commitu (napr. pri `b7c44e4` vypísal `edd23ae` v `pages/builds`). Skutočnou pravdou je vždy **`python3 tools/qa/over-nasadenie.py --commit <hash>`** (HTTP `200` + SHA-256 + HTTP `404`).
 - **Google Drive CLI:** Vždy `gdrive readonly download <id> --out <cesta>` a `gdrive mutate update <id> <cesta>` **bez `--file`**. Pri `RATE_LIMIT_EXCEEDED` počkaj `15 s` a pokus raz zopakuj.
 - **Tlačidlá s emoji v `#rodic-dialog`:** `iconBtn()` vykresľuje ikonu cez CSS `::before` — prístupné meno v Playwrighte obsahuje ikonu (napr. `🔐 Spravovať PIN`), nie čistý text.

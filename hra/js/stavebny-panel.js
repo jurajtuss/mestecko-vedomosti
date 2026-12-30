@@ -1138,6 +1138,15 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }).catch(()=>{preview.hidden=true;});
     return preview;
   }
+  const etapaStavbyText={
+    sk:["Príprava","Základy","Múry a strecha"],
+    en:["Prep","Foundations","Walls & roof"],
+    de:["Vorbereitung","Fundament","Mauern & Dach"],
+    ru:["Подготовка","Фундамент","Стены и крыша"],
+    "zh-Hans":["准备中","地基","墙体与屋顶"],
+    ja:["じゅんび","きそ","かべと屋根"],
+    hi:["तैयारी","नींव","दीवारें और छत"],
+  };
   const prvyTipText={
     sk:"👆 Ťukni na prvú stavbu nižšie alebo priamo na ostrov!",
     en:"👆 Tap your next building below or directly on the island!",
@@ -1271,6 +1280,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           const part=components[goal.id]?.[goal.faza];
           const next=part?hernyText(conf,...part):words[5+goal.faza];
           detail=next+" · "+progress;
+        }else if(goal.id!=="06" && goal.prah===10 && goal.postup>=3){
+          const stageIdx=goal.postup>=7?2:1;
+          const stageNames=etapaStavbyText[code]||etapaStavbyText.en;
+          detail=stageNames[stageIdx]+" · "+progress;
+          button.dataset.etapaStavby=String(stageIdx);
         }
         button.setAttribute("aria-label",title+" · "+detail);
         const count=node("small",detail,"ciel-postup");

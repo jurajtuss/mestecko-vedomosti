@@ -409,6 +409,8 @@ const MestoKresba = (() => {
     park:()=>art2k("ikony/dok/park.webp?v=ikony-b2-20261227-1"),
     uloha_pekar:()=>art2k("ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1"),
     uloha_kapitan:()=>art2k("ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1"),
+    uloha_babka:()=>art2k("ikony/dok/uloha_babka.webp?v=vlna-b1-20261230-1"),
+    uloha_dievca:()=>art2k("ikony/dok/uloha_dievca.webp?v=vlna-b1-20261230-1"),
   };
   const NIGHT_NATIVE_ICONS=new Set(["noc","lampa","kostym","stadion_ohnostroj"]);
   function shopIconUrl(key){

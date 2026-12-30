@@ -896,6 +896,8 @@
     addUrl("../assets2k/parcels/06_Site.webp");
     addUrl("../assets2k/ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1");
     addUrl("../assets2k/ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1");
+    addUrl("../assets2k/ikony/dok/uloha_babka.webp?v=vlna-b1-20261230-1");
+    addUrl("../assets2k/ikony/dok/uloha_dievca.webp?v=vlna-b1-20261230-1");
     try {
       if (typeof MestoCas !== "undefined" && typeof MestoCas.here === "function") {
         const sea = MestoCas.here()?.season;

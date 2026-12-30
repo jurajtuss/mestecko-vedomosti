@@ -179,15 +179,21 @@ def run_browser(browser, name, base, capture_dir=None):
     p2.locator('dialog.obyvatel-uloha .stavba-akcia.hlavne').tap()
     p2.wait_for_function("!document.querySelector('dialog.obyvatel-uloha[open]')")
 
-    # 2c. Reset session -> test CORRECT answer (+15 coins, v7 persisted, survives reload, 0 double payout!)
+    # 2c. Reset session -> test FULL 3-question story (+45 coins, v7 persisted, decoration choice, survives reload, 0 double payout!)
     p2.evaluate('MestoUlohyObyvatelov.resetSession()')
     p2.evaluate("aktivnyOstrov.selectObject('uloha/pekar')")
     p2.wait_for_selector('dialog.obyvatel-uloha[open]')
     p2.locator('dialog.obyvatel-uloha [data-uloha-akcia="pomoct"]').tap()
-    res_ok = answer_resident_question(p2, correct=True)
-    assert res_ok['good'] and '+15' in res_ok['banner'] and len(res_ok['why'].strip()) > 3, res_ok
-    assert p2.evaluate('readV7().priebeh.mince') == coins_before + 15
+    for step_idx in range(1, 4):
+        res_ok = answer_resident_question(p2, correct=True)
+        assert res_ok['good'] and '+15' in res_ok['banner'] and len(res_ok['why'].strip()) > 3, (step_idx, res_ok)
+        assert p2.evaluate('readV7().priebeh.mince') == coins_before + 15 * step_idx
+        if step_idx < 3:
+            assert p2.evaluate(f"MestoUlohyObyvatelov.stepOf(readV7().priebeh, 'pekar') === {step_idx}")
+            assert not p2.evaluate("MestoUlohyObyvatelov.hasCompletedToday(readV7().priebeh, 'pekar')")
+            p2.locator('dialog.obyvatel-uloha [data-uloha-akcia="dalsia"]').tap()
     assert p2.evaluate("readV7().priebeh.ulohyObyvatelov.pekar === true")
+    assert p2.evaluate("readV7().priebeh.ulohyObyvatelov.hotove.pekar === 1")
     assert p2.evaluate('platnyHernyStav(readV7(), 7)')
     p2.locator('dialog.obyvatel-uloha .stavba-akcia.hlavne').tap()
     p2.wait_for_function("!document.querySelector('dialog.obyvatel-uloha[open]')")
@@ -200,7 +206,7 @@ def run_browser(browser, name, base, capture_dir=None):
     assert p2.evaluate("MestoUlohyObyvatelov.applyCompletion(readV7().priebeh, 'pekar', 1)") is None
     assert not e2, e2
     ctx2.close()
-    print(f'  [{name}] Baker (06 L1) PASS: tap, decline, wrong(0 penalty + why), correct(+15 v7), reload persistent', flush=True)
+    print(f'  [{name}] Baker (06 L1) PASS: tap, decline, wrong(0 penalty + why), 3/3 story(+45 v7), reload persistent', flush=True)
 
     # 3. Full71 Day with Harbour (progress=12): BOTH Baker & Captain + PortGame unblocked + daily cap/rollback
     sv_full = o2k['make_save']('full71', [], False)
