@@ -279,8 +279,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(f.kind==="bonus" && f.zmenaMinci===10)msg.append(node("p",tr("★ Výborne! Získavaš 10 mincí.","★ Well done! You earn 10 coins.")));
         if(f.koniecSkusky)msg.append(node("p",tr("Výsledok skúšky","Test result")+" "+f.koniecSkusky.spravne+"/10 · "+tr("Stupeň","Practice level")+" "+f.koniecSkusky.uroven));
         task.append(msg);
-        const canContinue=!!MestoMix.route(state,branch);
-        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky && !f.limitKrokovNovy && !f.limitMinciNovy;
+        const liveRoute=MestoMix.route(state,branch);
+        const canContinue=Boolean(liveRoute && (liveRoute.ciel || MestoMix.active(state) || (branch==="draha" && MestoDraha.quote(state)) || (branch==="auto" && garageExpansion())));
+        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky && !f.limitKrokovNovy && !f.limitMinciNovy && canContinue && !f.stavba?.prestavba?.hotovo;
         const odmenaInfo=typeof MestoOdmena!=="undefined"?MestoOdmena.peek({
           token:f.id,
           correct:Boolean(f.spravna),
@@ -292,7 +293,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           examResult:f.koniecSkusky || null,
           lang:code,
         }):null;
-        const advanceNow=()=>{clearTimeout(timer);if(panel.mode==="school" && selection===choice){if(canContinue)ask(f.id);else panel.hide();}};
+        const advanceNow=()=>{clearTimeout(timer);if(panel.mode==="school" && selection===choice){if(canContinue)ask(f.id);else panel.back();}};
         if(odmenaInfo && typeof MestoOdmena!=="undefined"){
           MestoOdmena.mount(task,msg,odmenaInfo,{
             ozdoby:state.priebeh?.ozdoby,
@@ -309,7 +310,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         } else {
           const btn=canContinue
             ? action(tr("Ďalšia otázka","Next question"),()=>ask(f.id))
-            : action(tr("Späť do mesta","Back to town"),()=>panel.hide());
+            : action(tr("Späť do mesta","Back to town"),()=>panel.back());
           btn.classList.add("hlavne");
           task.append(btn);
         }
@@ -392,7 +393,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(toast?.button!==button)return;
       badgeQueue.shift();
       layoutToast();
-      if(panel.mode==="school"){panel.hide();selection=null;lastSchoolKey="";}
+      if(panel.mode==="school"){panel.back();}
       else if(dialog.open)dialog.close();
       window.aktivnyOstrov?.focusSite(entry.id);
     };
@@ -885,15 +886,40 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         purchaseButton(tr("Povolenie","Permit"),"land",land.id,"permit",0,undefined,!ready || !MestoStavba.permits(s)));
     }
   }
+  const prestavbaText={
+    sk:{active:"Vylepšovanie domov",go:"Vylepšovať domy",houses:"Domy"},
+    en:{active:"Upgrading houses",go:"Upgrade houses",houses:"Houses"},
+    de:{active:"Häuser ausbauen",go:"Häuser ausbauen",houses:"Häuser"},
+    ru:{active:"Улучшение домов",go:"Улучшать дома",houses:"Дома"},
+    "zh-Hans":{active:"升级房屋",go:"升级房屋",houses:"房屋"},
+    ja:{active:"家を改良中",go:"家を改良する",houses:"家"},
+    hi:{active:"घरों का सुधार",go:"घर सुधारो",houses:"घर"},
+  };
   function upgrades(state,s,host=body,preview){
     const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
     const coins=state.priebeh.mince || 0;
+    const pt=prestavbaText[kodRozhrania(state.nastavenia)]||prestavbaText.en;
     host.append(node("p",tr("Poukazy na štvrť","District vouchers")+" · "+MestoStavba.vouchers(s)));
     for(const [id,n] of Object.entries({...OBVODY,...NAZVY_PREVADZOK})){
       const next=MestoStavba.upgrade(s,id), district=Object.hasOwn(OBVODY,id);
       if(!next){put(id,name(n),"L5");continue;}
+      if(district && next.inProgress){
+        const detail=pt.active+" · "+next.done+"/"+next.total;
+        const goBtn=action(pt.go,()=>{
+          const shopDlg=document.getElementById("mesto-dialog");
+          if(shopDlg?.open)shopDlg.close();
+          if(dialog.open)dialog.close();
+          if(next.nextHouse)window.aktivnyOstrov?.focusSite?.(next.nextHouse);
+          openQuestions("domy");
+        });
+        goBtn.dataset.cataloguePurchase=id+":continue";
+        put(id,name(n)+" · L"+next.level+" → L"+next.target,detail,goBtn);
+        continue;
+      }
       const requirement=district?
-        temaHry("matematika",state.nastavenia)+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
+        ((next.level===1 && s.steps.domy<next.steps)?
+          temaHry("matematika",state.nastavenia)+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps:
+          pt.houses+" L"+next.level+" ✓")+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
         temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
       const buttons=[purchaseButton(money(next.cost),"upgrade",id,"coins",next.cost,next.level,!next.ready || coins<next.cost)];
       if(district)buttons.push(purchaseButton(tr("Poukaz","Voucher"),"upgrade",id,"voucher",0,next.level,!next.ready || !MestoStavba.vouchers(s)));
@@ -974,8 +1000,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=astra-20261229-4",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=astra-20261229-4");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=stvrti-20261230-1",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=stvrti-20261230-1");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
@@ -1145,7 +1171,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         button.append(goalPreview(goal.id),label);
         const progress=goal.postup+"/"+goal.prah;
         let detail=progress;
-        if(goal.celkom>1){
+        if(goal.prestavba){
+          detail="L"+goal.prestavba.from+" → L"+goal.prestavba.to+" · "+progress;
+        }else if(goal.celkom>1){
           const components={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
           const part=components[goal.id]?.[goal.faza];
           const next=part?hernyText(conf,...part):words[5+goal.faza];
@@ -1198,7 +1226,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
               if(closest){
                 const rem=Math.max(1,closest.prah-closest.postup);
                 const gName=closest.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(closest.id,conf);
-                tip=gName+" · "+closest.postup+"/"+closest.prah+(rem===1?" ✓":"");
+                const lvTag=closest.prestavba?" · L"+closest.prestavba.from+" → L"+closest.prestavba.to:"";
+                tip=gName+lvTag+" · "+closest.postup+"/"+closest.prah+(rem===1?" ✓":"");
               }
             }
           }
@@ -1282,6 +1311,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const id=pending?.subject || feedback?.subject || offer?.subject || "matematika";
         const rec=MestoMix.record(state.priebeh,id);
         const goal=feedback?.stavba?.id || route.ciel;
+        const activeGoal=route.vetva==="domy"?MestoStavba.ciele(state).find(g=>g.vetva==="domy"):null;
         const track=route.vetva==="draha"&&MestoDraha.quote(state);
         const expansion=route.vetva==="auto"&&garageExpansion();
         const dayRules=pravidlaOdmenMatematiky(rec);
@@ -1289,6 +1319,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const dayNow=dayData && dayData.datum>=miestnyDatum()?dayData:{mince:0,kroky:0};
         const schoolKey=JSON.stringify([
           kodRozhrania(conf),conf.rocnik,route.vetva,route.ciel||"",
+          activeGoal?.prestavba?[activeGoal.prestavba.district,activeGoal.prestavba.to,activeGoal.faza]:null,
           id,pending?.id||null,feedback?.id||null,offer?.id||null,
           track?[track.level,track.done,track.ready,track.affordable]:null,
           expansion?[expansion.level,expansion.done]:null,
@@ -1305,9 +1336,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           const hint=learn(state,city,host,route,{id,rec,pending,feedback,offer});
           const kind=pending?.kind || feedback?.kind;
           const coins=kind==="regular"?"\n"+textOdmeny(state.priebeh,pravidlaOdmenMatematiky(rec),kodRozhrania(conf)):"";
+          const upgradeTag=feedback?.stavba?.prestavba
+            ?" · L"+feedback.stavba.prestavba.from+" → L"+feedback.stavba.prestavba.to
+            :activeGoal?.prestavba && activeGoal.id===goal
+              ?" · L"+activeGoal.prestavba.from+" → L"+activeGoal.prestavba.to:"";
           const title=kind==="bonus"?"★ "+uvodDomu[kodRozhrania(conf)].bonus:
             MestoStavba.staviaDom(state.priebeh)?uvodDomu[kodRozhrania(conf)].building:
-            goal?nazovStavby(goal,conf):nazovTreningu(id,conf,route.vetva);
+            goal?nazovStavby(goal,conf)+upgradeTag:nazovTreningu(id,conf,route.vetva);
           panel.describe(title,schoolName(id)+" · "+popisStupna(state,pending?.zadanie.uroven||feedback?.level||rec.uroven)+" · "+
             (kind==="exam"||kind==="bonus"?napovedaOtazky(state,kind):name(hints[hint || "dalsia"]))+coins);
         }

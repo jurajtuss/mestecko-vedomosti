@@ -1722,7 +1722,8 @@
     function siteLabel(site, cw, ch, s) {
       const [ax, ay] = siteAnchor(site);
       // The playable track extends above its original construction lot.
-      const box = (site.id === "TR" && parts[`TR/${active?.levels.TR}/body`]) || siteBounds(site);
+      const lv = active?.levels?.[site.id];
+      const box = (lv && (site.id === "TR" || site.prestavba) && parts[`${site.id}/${lv}/body`]) || siteBounds(site);
       const topY = Math.min(box.y, ay - 60);
       const badge = { x: cw / 2 + (ax - x) * s, y: ch / 2 + (topY - y) * s - 22, w: labelWidth(site), h: 29, tip: 0 };
       if (s < 0.35 && badge.y >= 0) badge.y = Math.max(18, badge.y);
@@ -2497,7 +2498,7 @@
             const raceAvailable = id === "TR" && (options?.raceOpen ?? buildStep >= 5);
             // Once racing is available the body launches the track and its badge
             // still offers construction. A standing garage always opens the 3D room.
-            const pickId = site && buildStep && id !== "GAR" && !raceAvailable && buildStep < BUILD_LIMIT[id]
+            const pickId = site && (site.prestavba || (buildStep && id !== "GAR" && !raceAvailable && buildStep < BUILD_LIMIT[id]))
               ? "stavba/" + id : id;
             drawnItems.push({ key: pKey, id, level: lv, isSite: false, ...parts[pKey], buildStep, pickId });
           }
@@ -2852,7 +2853,8 @@
         if (distinctGarage(site, active) || (site.id === "TR" && (active.options.raceOpen ?? site.faza >= 5))) {
           targets.set("stavba/" + site.id, siteAnchor(site));
         } else {
-          const box = siteBounds(site);
+          const lv = active?.levels?.[site.id];
+          const box = (lv && site.prestavba && parts[`${site.id}/${lv}/body`]) || siteBounds(site);
           locate("stavba/" + site.id, box.x, box.y, box.w, box.h);
         }
       }

@@ -22,7 +22,9 @@
       if (id.startsWith("stavba/")) {
         const objekt=id.slice(7);
         if (objekt==="06") return uvodDomu[kod()].building;
-        return uvodDomu[kod()].resume+" · "+nazovStavby(objekt,current);
+        const site=current.staveniska?.find(item=>item.id===objekt);
+        const lvTag=site?.prestavba ? " · L"+site.prestavba.from+" → L"+site.prestavba.to : "";
+        return uvodDomu[kod()].resume+" · "+nazovStavby(objekt,current)+lvTag;
       }
       if(["GAR","TR","STD"].includes(id) && current.staveniska?.some(site=>site.id===id)){
         const label=hernyText(current,"Hrať minihry","Play minigames");

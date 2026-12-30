@@ -48,7 +48,15 @@ function nazovTreningu(predmet,n,vetva=MestoStavba.branches(predmet,MestoPredmet
   return hernyText(n,...mena[vetva]);
 }
 function spravaStavby(stavba,n){
-  const {id,faza,celkom,dalsi}=stavba, words=pokracovanieStavby[kodRozhrania(n)];
+  const {id,faza,celkom,dalsi,prestavba}=stavba, words=pokracovanieStavby[kodRozhrania(n)];
+  if(prestavba){
+    const lines=[[nazovStavby(id,n),"L"+prestavba.to,faza+"/"+celkom].join(" · ")];
+    if(prestavba.hotovo && OBVODY[prestavba.district]){
+      lines.push(words[2]+" "+hernyText(n,...OBVODY[prestavba.district])+" · L"+prestavba.to);
+    }
+    if(dalsi && dalsi!=="k-parkom")lines.push(words[3]+" · "+nazovStavby(dalsi,n));
+    return lines.join("\n");
+  }
   const casti={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
   const part=celkom>1 ? casti[id]?.[faza-1] || stavTovarne(id,faza) : null;
   const lines=[];
@@ -143,7 +151,7 @@ function pripravitOtazkovyDialog(read,goToTown){
   info.onclick=()=>toggle(help.hidden);
   el("otazka-spat").onclick=back;
   dialog.addEventListener("cancel",e=>{e.preventDefault();back();});
-  return {get mode(){return mode;},show,hide,describe(title,tip){
+  return {get mode(){return mode;},show,hide,back,describe(title,tip){
     dialog.lang=kodRozhrania(read().nastavenia);
     el("otazka-nazov").textContent=title;el("otazka-tip").textContent=tip;
     if(mode!=="math")el("cena").hidden=true;

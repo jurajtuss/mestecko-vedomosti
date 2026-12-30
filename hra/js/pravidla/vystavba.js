@@ -3,6 +3,29 @@
 const MestoStavba = (() => {
   const houses = Array.from({length:30}, (_,i)=>String(i+1).padStart(2,"0")).filter(id=>id!=="06");
   const landById = Object.fromEntries(PARCELY.map(p=>[p.id,p]));
+  const districtOrder = Object.keys(OBVODY);
+  const districtHouses = Object.fromEntries(districtOrder.map(d=>[d,houses.filter(id=>districtOf(id)===d)]));
+  const L1_DOMY_HOTOVO = 30 + Object.keys(PODKLADY_STAVBY.parky).length;
+  function activeDistrictWork(s,id) {
+    const raw=s.districtWork?.[id], list=districtHouses[id], base=s.district[id] || 1;
+    if(!list || !raw || typeof raw!=="object")return null;
+    if(!Number.isInteger(raw.target) || raw.target<2 || raw.target>5 || raw.target<=base)return null;
+    if(!Number.isInteger(raw.done) || raw.done<0 || raw.done>=list.length)return null;
+    return {district:id,target:raw.target,from:raw.target-1,done:raw.done,total:list.length,id:list[raw.done]};
+  }
+  function nextDistrictUpgrade(s) {
+    for(const d of districtOrder){
+      const work=activeDistrictWork(s,d);
+      if(work)return work;
+    }
+    return null;
+  }
+  function houseLevel(s,id) {
+    const d=districtOf(id), base=s.district[d] || 1, work=activeDistrictWork(s,d);
+    if(!work)return base;
+    const idx=districtHouses[d].indexOf(id);
+    return idx>=0 && idx<work.done ? work.target : base;
+  }
   function staviaDom(p) { return Number.isInteger(p.prvyDom) && p.prvyDom < 10; }
   function obytneDomy(p,s) { return staviaDom(p) ? [] : ["06", ...houses.slice(0,s.steps.domy)]; }
   function city(p) {
@@ -50,10 +73,16 @@ const MestoStavba = (() => {
   function upgrade(s,id) {
     if (Object.hasOwn(OBVODY,id)) {
       const level=s.district[id] || 1;
-      if(level===5)return null;
-      const [steps,factories,cost]=PRAHY_STVRTI[level-1];
-      const ready=s.steps.domy>=steps && factoryCount(s)>=factories;
-      return {level,cost,ready,steps,factories};
+      if(level>=5)return null;
+      const work=activeDistrictWork(s,id);
+      const [,factories,cost]=PRAHY_STVRTI[level-1];
+      const reqSteps=level===1?L1_DOMY_HOTOVO:PRAHY_STVRTI[0][0];
+      if(work){
+        return {level,target:work.target,cost,ready:false,inProgress:true,
+          done:work.done,total:work.total,nextHouse:work.id,steps:reqSteps,factories};
+      }
+      const ready=s.steps.domy>=reqSteps && factoryCount(s)>=factories;
+      return {level,target:level+1,cost,ready,inProgress:false,steps:reqSteps,factories};
     }
     if (!Object.hasOwn(PREVADZKY,id)) return null;
     const level=s.levels[id] || 1;
@@ -84,7 +113,11 @@ const MestoStavba = (() => {
       const district=Object.hasOwn(OBVODY,id);
       if(method==="voucher"){if(!district || vouchers(s)<1)return null;s.vouchersUsed++;cost=0;}
       else if(method==="coins"){cost=next.cost;}else return null;
-      (district?s.district:s.levels)[id]=next.level+1;
+      if(district){
+        s.districtWork={...(s.districtWork || {}),[id]:{target:next.level+1,done:0}};
+      }else{
+        s.levels[id]=next.level+1;
+      }
     }else return null;
     if(!Number.isFinite(cost) || (order.price!==undefined && cost!==order.price) || (p.mince || 0)<cost)return null;
     if(type==="upgrade" && p.tovarne3d?.[id]?.active)
@@ -147,7 +180,9 @@ const MestoStavba = (() => {
     if(b==="domy"){
       if(n<houses.length)return houses[n];
       if(n===houses.length)return built(s,"GAR")?"k-parkom":"GAR";
-      return Object.keys(PODKLADY_STAVBY.parky).find(id=>n<30+PODKLADY_STAVBY.parky[id].poradie);
+      const park=Object.keys(PODKLADY_STAVBY.parky).find(id=>n<30+PODKLADY_STAVBY.parky[id].poradie);
+      if(park)return park;
+      return nextDistrictUpgrade(s)?.id || null;
     }
     if(casti[b])return n<casti[b].length ? zariadenia[b] : null;
     if(b==="tovarne")return factoryCount(s)<4 ? "F"+(factoryCount(s)+1) : null;
@@ -193,15 +228,35 @@ const MestoStavba = (() => {
           if (uvod) result.nastahovanie=true;
           else {
             s.partial[b]-=rules.prahKroku;
-            const id=cielVetvy(s,b);
-            s.steps[b]++;
-            if(id){
+            const work=b==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
+            if(work){
+              const id=work.id;
+              s.steps[b]++;
+              const nextDone=work.done+1;
+              const hotovo=nextDone>=work.total;
+              s.districtWork={...(s.districtWork || {})};
+              if(hotovo){
+                s.district[work.district]=work.target;
+                delete s.districtWork[work.district];
+                if(!Object.keys(s.districtWork).length)delete s.districtWork;
+              }else{
+                s.districtWork[work.district]={target:work.target,done:nextDone};
+              }
               const dalsi=cielVetvy(s,b);
-              const celkom=hranica(b);
-              result.stavba={id,faza:celkom===1?1:progress(s,id),celkom,
+              result.stavba={id,faza:nextDone,celkom:work.total,
+                prestavba:{district:work.district,from:work.from,to:work.target,hotovo},
                 dalsi:dalsi && dalsi!==id ? dalsi : null};
+            }else{
+              const id=cielVetvy(s,b);
+              s.steps[b]++;
+              if(id){
+                const dalsi=cielVetvy(s,b);
+                const celkom=hranica(b);
+                result.stavba={id,faza:celkom===1?1:progress(s,id),celkom,
+                  dalsi:dalsi && dalsi!==id ? dalsi : null};
+              }
+              if(b==="domy" && s.steps.domy<=houses.length)result.dom=houses[s.steps.domy-1];
             }
-            if(b==="domy" && s.steps.domy<=houses.length)result.dom=houses[s.steps.domy-1];
           }
           const plot=s.land.find(l=>landById[l.id]?.vetva===b && l.progress<KROKY_PARCELY);
           if(plot){
@@ -237,8 +292,14 @@ const MestoStavba = (() => {
       const rec=predmet==="matematika"?stavMatematiky(p):MestoPredmety.stateFor(p,predmet);
       const spolocnaGaraz=id==="GAR" && s.steps.domy===houses.length && !built(s,"GAR");
       const kluc=spolocnaGaraz && vetva==="domy" ? "garaz-domy" : id;
-      targets.push({id,kluc,predmet,vetva,podvozok:spolocnaGaraz && vetva==="auto",celkom:hranica(vetva),postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
-        faza:PREVADZKY[id]?progress(s,id):0,stoji:!!PREVADZKY[id] && built(s,id)});
+      const work=vetva==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
+      const isPrestavba=Boolean(work && work.id===id);
+      targets.push({id,kluc,predmet,vetva,podvozok:spolocnaGaraz && vetva==="auto",
+        celkom:isPrestavba?work.total:hranica(vetva),
+        postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
+        faza:isPrestavba?work.done:(PREVADZKY[id]?progress(s,id):0),
+        stoji:isPrestavba || (!!PREVADZKY[id] && built(s,id)),
+        ...(isPrestavba?{prestavba:{district:work.district,from:work.from,to:work.target}}:{})});
     }
     return targets;
   }
@@ -260,7 +321,7 @@ const MestoStavba = (() => {
   function view(p) {
     const s=city(p), ids=obytneDomy(p,s);
     const levels={},land=activeLand(s).map(plot=>({...plot}));
-    for(const id of ids)levels[id]=id==="06"?HouseRules.home(p).level:(s.district[districtOf(id)] || 1);
+    for(const id of ids)levels[id]=id==="06"?HouseRules.home(p).level:houseLevel(s,id);
     for(const id of Object.keys(PREVADZKY))if(built(s,id))levels[id]=s.levels[id] || 1;
     const parks={};
     for(const [id,park] of Object.entries(PODKLADY_STAVBY.parky))if(s.steps.domy>=30+park.poradie)parks[id]=1;
