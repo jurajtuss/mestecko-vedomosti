@@ -181,9 +181,21 @@ def run(engine_name, preview_path=None, gif_path=None):
             assert tpl_ids == ['vesela', 'pomala', 'stredna', 'rychla', 'smutna', 'divoka'], tpl_ids
             p.locator('[data-template-id="pomala"]').click()
             p.wait_for_timeout(120)
+            assert '1/625' in p.locator('[data-guide-variant="1"]').inner_text()
+            p.locator('[data-guide-part="3"]').click()
+            p.wait_for_timeout(80)
+            v_after_part = p.locator('[data-guide-variant="1"]').inner_text()
+            assert '1/625' not in v_after_part, v_after_part
+            p.locator('[data-guide-shuffle="1"]').click()
+            p.wait_for_timeout(80)
+            v_after_shuffle = p.locator('[data-guide-variant="1"]').inner_text()
+            assert v_after_shuffle != v_after_part, (v_after_part, v_after_shuffle)
+            # Switch back to canonical pomala (#1/625) for screenshot & step-by-step rest test
+            p.locator('[data-template-id="pomala"]').click()
+            p.wait_for_timeout(120)
             p.evaluate("() => { const d = document.querySelector('dialog[data-hudba-skola=\"1\"]'); if (d) d.scrollTop = 0; }")
             if preview_path:
-                shots.append(('1. Hudobná škola · Sprevádzané skladanie (6 nálad)', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
+                shots.append(('1. Hudobná škola · 6 druhov × 5⁴ = 3 750 melódií', p.locator('dialog[data-hudba-skola="1"]').screenshot()))
             expected_pomala = [0, -1, 2, -1, 3, 2, 0, -1]
             for i, target in enumerate(expected_pomala):
                 if target == -1:
@@ -191,6 +203,13 @@ def run(engine_name, preview_path=None, gif_path=None):
                 else:
                     p.locator(f'[data-cell="{i}:{target}"][data-guide-target="1"]').click()
             p.wait_for_selector('[data-guide-done="1"]')
+            # Complete a second variation of the same mood via 'Next variation' -> guidedCount must reach 2!
+            p.locator('[data-guide-next-var="1"]').click()
+            p.wait_for_timeout(100)
+            assert '1/625' not in p.locator('[data-guide-variant="1"]').inner_text()
+            p.locator('[data-guide-fill="1"]').click()
+            p.wait_for_selector('[data-guide-done="1"]')
+            p.wait_for_timeout(120)
             # Bridge button takes child directly home to Living Room & opens Home Piano Studio
             p.locator('[data-go-studio="1"]').click()
             p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
@@ -203,7 +222,7 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.locator('[data-save-song="1"]').click()
             p.wait_for_timeout(180)
             st1 = p.evaluate('() => window.readV7().priebeh.hudba')
-            assert st1['guidedDone'] == ['pomala'] and st1['useTown'] is False and st1['songs'][0]['bpm'] == 148, st1
+            assert st1['guidedDone'] == ['pomala'] and st1['guidedCount'] == 2 and st1['useTown'] is False and st1['songs'][0]['bpm'] == 148, st1
             # Test footer link back to Music School, then close
             p.locator('[data-open-school="1"]').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')

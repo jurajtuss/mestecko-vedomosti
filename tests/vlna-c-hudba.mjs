@@ -124,7 +124,71 @@ const legacy = { prvyDom: null, postaveneDomy: ['06'] };
 const legacyState = MusicRules.readState(legacy);
 assert.equal(legacyState.useTown, false);
 assert.equal(legacyState.guidedDone.length, 0);
+assert.equal(legacyState.guidedCount, 0);
 assert.equal(legacyState.songs[0].instrument, 'bell');
 assert.equal(legacyState.songs[0].steps.length, 8);
 
-console.log(`PASS tests/vlna-c-hudba.mjs (6 templates, compact=${bytes} B)`);
+// 8. Exhaustive combinatorial proof: 6 moods × 5⁴ = 3,750 unique melodies (11,250 with 3 tempos)
+const allMelodies = new Set();
+const allWithTempo = new Set();
+for (const tpl of MusicRules.GUIDED_TEMPLATES) {
+  const moodSet = new Set();
+  assert.equal(tpl.bpms.length, 3);
+  assert.equal(tpl.bpms[0], tpl.bpm);
+  // [0,0,0,0] must equal canonical steps
+  const baseVar = MusicRules.guidedVariation(tpl.id, [0, 0, 0, 0], 0);
+  assert.equal(JSON.stringify(baseVar.steps), JSON.stringify(tpl.steps), `${tpl.id} base steps mismatch`);
+  assert.equal(baseVar.variantNumber, 1);
+
+  for (let idx = 0; idx < MusicRules.GUIDED_VARIATIONS_PER_MOOD; idx++) {
+    const parts = MusicRules.partsFromIndex(idx);
+    assert.equal(MusicRules.indexFromParts(parts), idx);
+    for (let ti = 0; ti < tpl.bpms.length; ti++) {
+      const v = MusicRules.guidedVariation(tpl.id, parts, ti);
+      assert.equal(v.steps.length, 8);
+      assert.ok(v.bpm >= MusicRules.MIN_BPM && v.bpm <= MusicRules.MAX_BPM);
+      assert.ok(v.steps.every((n) => n === -1 || (Number.isInteger(n) && n >= 0 && n < 5)));
+      assert.ok(MusicRules.countNotes(v.steps) >= 4, `${tpl.id}#${idx} has < 4 notes: ${v.steps}`);
+      assert.ok(MusicRules.distinctNotes(v.steps) >= 2, `${tpl.id}#${idx} has < 2 pitches: ${v.steps}`);
+      if (tpl.id === 'pomala' || tpl.id === 'smutna') {
+        assert.ok(v.steps.includes(-1), `${tpl.id}#${idx} missing rest`);
+      }
+      if (ti === 0) moodSet.add(v.steps.join(','));
+      allMelodies.add(`${tpl.id}:${v.steps.join(',')}`);
+      allWithTempo.add(`${tpl.id}:${v.bpm}:${v.steps.join(',')}`);
+    }
+  }
+  assert.equal(moodSet.size, 625, `${tpl.id} expected 625 unique melodies, got ${moodSet.size}`);
+}
+assert.equal(allMelodies.size, 3750);
+assert.equal(allWithTempo.size, 11250);
+
+// nextVariationIndex visits all 625 variations without repeating
+const visited = new Set();
+let curIdx = 0;
+for (let k = 0; k < 625; k++) {
+  visited.add(curIdx);
+  curIdx = MusicRules.nextVariationIndex(curIdx);
+}
+assert.equal(visited.size, 625);
+assert.equal(curIdx, 0);
+
+// Completing 2 variations of the same mood increments guidedCount and stays < 350 B
+const multi = { prvyDom: null, postaveneDomy: ['06', '01', '04'] };
+const vA = MusicRules.guidedVariation('vesela', [0, 0, 0, 0], 0);
+const vB = MusicRules.guidedVariation('vesela', [1, 2, 3, 4], 1);
+assert.equal(MusicRules.markGuidedComplete(multi, 'vesela', true, vA), true);
+assert.equal(MusicRules.markGuidedComplete(multi, 'vesela', true, vB), true);
+const msMulti = MusicRules.readState(multi);
+assert.equal(msMulti.guidedDone.length, 1);
+assert.equal(msMulti.guidedCount, 2);
+assert.equal(JSON.stringify(msMulti.songs[0].steps), JSON.stringify(vB.steps));
+assert.equal(msMulti.songs[0].bpm, vB.bpm);
+assert.ok(MusicRules.byteSize(multi) < 350);
+
+// guidedNextBeat also accepts an explicit steps array
+const nb = MusicRules.guidedNextBeat(new Array(8).fill(-1), new Array(8).fill(false), vB.steps);
+assert.equal(nb.nextBeat, 0);
+assert.equal(nb.expectedNote, vB.steps[0]);
+
+console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, compact=${bytes} B)`);

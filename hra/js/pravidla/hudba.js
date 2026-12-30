@@ -36,48 +36,103 @@ const MusicRules = (() => {
 
   const DEFAULT_STEPS = Object.freeze([0, -1, 2, 3, 4, -1, 2, 0]);
 
+  const GUIDED_PARTS = Object.freeze(["open", "build", "answer", "close"]);
+  const MOTIFS_PER_PART = 5;
+  const GUIDED_VARIATIONS_PER_MOOD = 625; // 5 ** 4
+  const GUIDED_TOTAL_MELODIES = 3750; // 6 * 625
+  const GUIDED_TOTAL_WITH_TEMPO = 11250; // 6 * 625 * 3
+
+  const freezeParts = (obj) => Object.freeze({
+    open: Object.freeze(obj.open.map((p) => Object.freeze(p))),
+    build: Object.freeze(obj.build.map((p) => Object.freeze(p))),
+    answer: Object.freeze(obj.answer.map((p) => Object.freeze(p))),
+    close: Object.freeze(obj.close.map((p) => Object.freeze(p))),
+  });
+
   const GUIDED_TEMPLATES = Object.freeze([
     Object.freeze({
       id: "vesela",
       bpm: 118,
+      bpms: Object.freeze([118, 112, 126]),
       tempoId: "medium",
       instrument: "bell",
       steps: Object.freeze([0, 2, 3, 4, 3, 2, 4, 0]),
+      parts: freezeParts({
+        open: [[0, 2], [0, 3], [2, 3], [0, 1], [1, 2]],
+        build: [[3, 4], [2, 4], [3, 2], [4, 3], [2, 3]],
+        answer: [[3, 2], [4, 2], [2, 4], [3, 4], [4, 3]],
+        close: [[4, 0], [2, 0], [3, 0], [1, 0], [2, 4]],
+      }),
     }),
     Object.freeze({
       id: "pomala",
       bpm: 76,
+      bpms: Object.freeze([76, 70, 82]),
       tempoId: "slow",
       instrument: "bell",
       steps: Object.freeze([0, -1, 2, -1, 3, 2, 0, -1]),
+      parts: freezeParts({
+        open: [[0, -1], [1, -1], [-1, 0], [0, 1], [1, 0]],
+        build: [[2, -1], [-1, 2], [2, 1], [1, 2], [2, 3]],
+        answer: [[3, 2], [4, 3], [3, -1], [4, -1], [3, 4]],
+        close: [[0, -1], [-1, 0], [1, -1], [2, -1], [-1, 1]],
+      }),
     }),
     Object.freeze({
       id: "stredna",
       bpm: 100,
+      bpms: Object.freeze([100, 96, 108]),
       tempoId: "medium",
       instrument: "bell",
       steps: Object.freeze([0, 1, 2, 1, 2, 3, 2, 0]),
+      parts: freezeParts({
+        open: [[0, 1], [1, 2], [0, 2], [2, 1], [1, 0]],
+        build: [[2, 1], [2, 3], [1, 2], [3, 2], [2, -1]],
+        answer: [[2, 3], [3, 2], [3, 4], [4, 3], [1, 3]],
+        close: [[2, 0], [1, 0], [2, 1], [3, 0], [0, -1]],
+      }),
     }),
     Object.freeze({
       id: "rychla",
       bpm: 144,
+      bpms: Object.freeze([144, 138, 152]),
       tempoId: "fast",
       instrument: "bell",
       steps: Object.freeze([0, 2, 4, 2, 3, 1, 2, 4]),
+      parts: freezeParts({
+        open: [[0, 2], [0, 3], [1, 3], [2, 4], [1, 2]],
+        build: [[4, 2], [4, 3], [3, 1], [4, 1], [3, 2]],
+        answer: [[3, 1], [2, 0], [4, 2], [3, 0], [2, 1]],
+        close: [[2, 4], [3, 4], [1, 4], [0, 4], [2, 3]],
+      }),
     }),
     Object.freeze({
       id: "smutna",
       bpm: 72,
+      bpms: Object.freeze([72, 68, 78]),
       tempoId: "slow",
       instrument: "bell",
       steps: Object.freeze([4, -1, 3, 2, 1, -1, 2, -1]),
+      parts: freezeParts({
+        open: [[4, -1], [4, 3], [-1, 4], [3, 4], [4, 2]],
+        build: [[3, 2], [3, -1], [2, -1], [3, 1], [2, 1]],
+        answer: [[1, -1], [2, 1], [1, 0], [-1, 1], [0, 1]],
+        close: [[2, -1], [1, -1], [0, -1], [-1, 1], [-1, 2]],
+      }),
     }),
     Object.freeze({
       id: "divoka",
       bpm: 156,
+      bpms: Object.freeze([156, 148, 160]),
       tempoId: "fast",
       instrument: "bell",
       steps: Object.freeze([0, 4, 1, 4, 2, 0, 4, 3]),
+      parts: freezeParts({
+        open: [[0, 4], [1, 4], [0, 3], [4, 0], [4, 1]],
+        build: [[1, 4], [0, 4], [2, 4], [4, 0], [3, 0]],
+        answer: [[2, 0], [4, 1], [3, 0], [4, 2], [1, 4]],
+        close: [[4, 3], [0, 4], [4, 0], [1, 4], [3, 4]],
+      }),
     }),
   ]);
 
@@ -194,6 +249,10 @@ const MusicRules = (() => {
         if (VALID_TEMPLATE_IDS.has(tid) && !guidedDone.includes(tid)) guidedDone.push(tid);
       }
     }
+    const guidedCountRaw = Number(raw.guidedCount);
+    const guidedCount = Number.isFinite(guidedCountRaw) && guidedCountRaw >= 0
+      ? Math.min(9999, Math.max(guidedDone.length, Math.floor(guidedCountRaw)))
+      : guidedDone.length;
     const challengesDone = Number.isFinite(Number(raw.challengesDone)) && Number(raw.challengesDone) > 0
       ? Math.min(9999, Math.floor(Number(raw.challengesDone)))
       : 0;
@@ -206,6 +265,7 @@ const MusicRules = (() => {
       activeId,
       songs,
       guidedDone,
+      guidedCount,
       challengesDone,
       bakeryJingle,
     };
@@ -257,15 +317,71 @@ const MusicRules = (() => {
     return GUIDED_TEMPLATES.find((t) => t.id === id) || GUIDED_TEMPLATES[0];
   }
 
-  function guidedNextBeat(draftSteps, confirmedRests, templateId) {
+  function normalizeParts(partsIdx) {
+    const out = [0, 0, 0, 0];
+    if (!Array.isArray(partsIdx)) return out;
+    for (let i = 0; i < 4; i++) {
+      const n = Math.floor(Number(partsIdx[i]) || 0);
+      out[i] = ((n % MOTIFS_PER_PART) + MOTIFS_PER_PART) % MOTIFS_PER_PART;
+    }
+    return out;
+  }
+
+  function partsFromIndex(variantIndex) {
+    let idx = ((Math.floor(Number(variantIndex) || 0) % GUIDED_VARIATIONS_PER_MOOD) + GUIDED_VARIATIONS_PER_MOOD) % GUIDED_VARIATIONS_PER_MOOD;
+    const out = [0, 0, 0, 0];
+    for (let i = 3; i >= 0; i--) {
+      out[i] = idx % MOTIFS_PER_PART;
+      idx = Math.floor(idx / MOTIFS_PER_PART);
+    }
+    return out;
+  }
+
+  function indexFromParts(partsIdx) {
+    const parts = normalizeParts(partsIdx);
+    return ((parts[0] * 5 + parts[1]) * 5 + parts[2]) * 5 + parts[3];
+  }
+
+  function nextVariationIndex(currentIndex, step = 137) {
+    const cur = ((Math.floor(Number(currentIndex) || 0) % GUIDED_VARIATIONS_PER_MOOD) + GUIDED_VARIATIONS_PER_MOOD) % GUIDED_VARIATIONS_PER_MOOD;
+    return (cur + step) % GUIDED_VARIATIONS_PER_MOOD;
+  }
+
+  function guidedVariation(templateId, partsIdx = [0, 0, 0, 0], tempoIdx = 0) {
     const tpl = guidedTemplate(templateId);
+    const parts = Array.isArray(partsIdx) ? normalizeParts(partsIdx) : partsFromIndex(partsIdx);
+    const tIdx = ((Math.floor(Number(tempoIdx) || 0) % tpl.bpms.length) + tpl.bpms.length) % tpl.bpms.length;
+    const steps = [];
+    for (let i = 0; i < GUIDED_PARTS.length; i++) {
+      const key = GUIDED_PARTS[i];
+      const pair = tpl.parts[key][parts[i]];
+      steps.push(pair[0], pair[1]);
+    }
+    const variantIndex = indexFromParts(parts);
+    return {
+      id: tpl.id,
+      variantIndex,
+      variantNumber: variantIndex + 1,
+      parts,
+      tempoIdx: tIdx,
+      bpm: tpl.bpms[tIdx],
+      tempoId: tpl.tempoId,
+      instrument: tpl.instrument,
+      steps,
+    };
+  }
+
+  function guidedNextBeat(draftSteps, confirmedRests, templateIdOrSteps) {
+    const targetSteps = Array.isArray(templateIdOrSteps)
+      ? sanitizeSteps(templateIdOrSteps)
+      : guidedTemplate(templateIdOrSteps).steps;
     const draft = sanitizeSteps(draftSteps);
     let completed = 0;
     let nextBeat = -1;
     let expectedNote = -1;
     let isRest = false;
     for (let i = 0; i < STEPS; i++) {
-      const target = tpl.steps[i];
+      const target = targetSteps[i];
       const ok = target === -1
         ? draft[i] === -1 && Boolean(confirmedRests?.[i])
         : draft[i] === target;
@@ -287,14 +403,17 @@ const MusicRules = (() => {
     };
   }
 
-  function markGuidedComplete(priebeh, templateId, applySong = true) {
+  function markGuidedComplete(priebeh, templateId, applySong = true, variation = null) {
     if (!VALID_TEMPLATE_IDS.has(templateId)) return false;
     const state = ensure(priebeh);
     if (!state.guidedDone.includes(templateId)) state.guidedDone.push(templateId);
+    state.guidedCount = Math.min(9999, Math.max(state.guidedDone.length, (state.guidedCount || 0) + 1));
     if (applySong) {
       const tpl = guidedTemplate(templateId);
-      state.songs[0].steps = tpl.steps.slice();
-      state.songs[0].bpm = tpl.bpm;
+      const steps = Array.isArray(variation?.steps) ? sanitizeSteps(variation.steps) : tpl.steps.slice();
+      const bpm = variation?.bpm !== undefined ? clampBpm(variation.bpm) : tpl.bpm;
+      state.songs[0].steps = steps;
+      state.songs[0].bpm = bpm;
       state.songs[0].instrument = tpl.instrument;
     }
     priebeh.hudba = state;
@@ -387,6 +506,11 @@ const MusicRules = (() => {
     INSTRUMENTS,
     TEMPO_PRESETS,
     DEFAULT_STEPS,
+    GUIDED_PARTS,
+    MOTIFS_PER_PART,
+    GUIDED_VARIATIONS_PER_MOOD,
+    GUIDED_TOTAL_MELODIES,
+    GUIDED_TOTAL_WITH_TEMPO,
     GUIDED_TEMPLATES,
     clampBpm,
     sanitizeSteps,
@@ -403,6 +527,10 @@ const MusicRules = (() => {
     saveSong,
     setUseTown,
     guidedTemplate,
+    partsFromIndex,
+    indexFromParts,
+    nextVariationIndex,
+    guidedVariation,
     guidedNextBeat,
     markGuidedComplete,
     isBakeryJingleReady,

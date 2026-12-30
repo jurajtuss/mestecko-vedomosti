@@ -32,6 +32,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "Tvor vlastnú hudbu doma na pianíne",
       studioLockedNote: "Vlastná tvorba sa odomkne na Pianíne v obývačke Domu 06, hneď ako ho získaš za bonusové otázky.",
       goSchoolFromStudio: "Trénovať v Hudobnej škole",
+      partNames: ["1. Rozbeh", "2. Rozvoj", "3. Odpoveď", "4. Záver"],
+      partsIntro: "Každý druh má 4 časti × 5 motívov (5⁴ = 625 variácií, spolu 3 750 melódií). Ťukom na časť zmeníš motív!",
+      variantBadge: "Variácia #{n}/625",
+      shuffleBtn: "Iná variácia",
+      nextVariationBtn: "Ďalšia variácia",
+      guidedCountBadge: "Zložené: {n}",
       bannerEarly: "Sprievodca: {g}/6 · Zlož si prvú melódiu!",
       bannerTower: "Sprievodca: {g}/6 · {m}",
       statusCustom: "Vlastná hudba mesta",
@@ -127,6 +133,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "Compose your own music at home on the piano",
       studioLockedNote: "Free composing unlocks on the Piano in House 06 once you earn it from bonus questions.",
       goSchoolFromStudio: "Practice in Music School",
+      partNames: ["1. Opening", "2. Build", "3. Answer", "4. Ending"],
+      partsIntro: "Each mood has 4 parts × 5 motifs (5⁴ = 625 variations, 3,750 melodies total). Tap a part to swap its motif!",
+      variantBadge: "Variation #{n}/625",
+      shuffleBtn: "Another variation",
+      nextVariationBtn: "Next variation",
+      guidedCountBadge: "Built: {n}",
       bannerEarly: "Guided: {g}/6 · Build your first melody!",
       bannerTower: "Guided: {g}/6 · {m}",
       statusCustom: "Custom town music",
@@ -222,6 +234,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "Eigene Musik zu Hause am Klavier komponieren",
       studioLockedNote: "Freies Komponieren schaltet sich am Klavier in Haus 06 frei, sobald du es durch Bonusfragen erhältst.",
       goSchoolFromStudio: "In der Musikschule trainieren",
+      partNames: ["1. Anfang", "2. Aufbau", "3. Antwort", "4. Schluss"],
+      partsIntro: "Jede Stimmung hat 4 Teile × 5 Motive (5⁴ = 625 Varianten, 3.750 Melodien gesamt). Tippe einen Teil an!",
+      variantBadge: "Variante #{n}/625",
+      shuffleBtn: "Andere Variante",
+      nextVariationBtn: "Nächste Variante",
+      guidedCountBadge: "Gebaut: {n}",
       bannerEarly: "Begleitet: {g}/6 · Baue deine erste Melodie!",
       bannerTower: "Begleitet: {g}/6 · {m}",
       statusCustom: "Eigene Stadtmusik",
@@ -317,6 +335,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "Сочинять свою музыку дома на пианино",
       studioLockedNote: "Свободное сочинение откроется на пианино в доме 06, когда ты получишь его за бонусные вопросы.",
       goSchoolFromStudio: "Заниматься в музыкальной школе",
+      partNames: ["1. Зачин", "2. Развитие", "3. Ответ", "4. Финал"],
+      partsIntro: "В каждом настроении 4 части × 5 мотивов (5⁴ = 625 вариантов, всего 3 750 мелодий). Нажми часть, чтобы сменить мотив!",
+      variantBadge: "Вариант #{n}/625",
+      shuffleBtn: "Другой вариант",
+      nextVariationBtn: "Следующий вариант",
+      guidedCountBadge: "Собрано: {n}",
       bannerEarly: "С подсказкой: {g}/6 · Создай первую мелодию!",
       bannerTower: "С подсказкой: {g}/6 · {m}",
       statusCustom: "Своя музыка города",
@@ -412,6 +436,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "回家在钢琴上创作自己的音乐",
       studioLockedNote: "通过奖励题目获得小屋 06 的钢琴后，就能在家自由创作啦。",
       goSchoolFromStudio: "回到音乐学校练习",
+      partNames: ["1. 开头", "2. 发展", "3. 呼应", "4. 结尾"],
+      partsIntro: "每种情绪都有 4 段 × 5 个动机（5⁴ = 625 种组合，共 3,750 首旋律）。点击分段即可换动机！",
+      variantBadge: "变奏 #{n}/625",
+      shuffleBtn: "换个变奏",
+      nextVariationBtn: "下一首变奏",
+      guidedCountBadge: "已完成：{n}",
       bannerEarly: "引导：{g}/6 · 拼出第一段旋律！",
       bannerTower: "引导：{g}/6 · {m}",
       statusCustom: "自创小镇音乐",
@@ -507,6 +537,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "おうちのピアノでじぶんの曲をつくる",
       studioLockedNote: "ボーナスもんだいで いえ 06 のピアノをもらうと、おうちでじゆうに作曲できるよ。",
       goSchoolFromStudio: "音楽学校でれんしゅうする",
+      partNames: ["1. はじまり", "2. ひろがり", "3. へんじ", "4. おわり"],
+      partsIntro: "どのきぶんも 4 つのぶぶん × 5 つのモチーフ（5⁴ = 625 とおり、ぜんぶで 3,750 きょく）！",
+      variantBadge: "へんそう #{n}/625",
+      shuffleBtn: "べつのきょく",
+      nextVariationBtn: "つぎのへんそう",
+      guidedCountBadge: "つくった数：{n}",
       bannerEarly: "ガイド：{g}/6・さいしょのメロディをつくろう！",
       bannerTower: "ガイド：{g}/6・{m}",
       statusCustom: "じぶんのまちの曲",
@@ -602,6 +638,12 @@ const MestoHudobnaSkola = (() => {
       goStudioBtn: "घर के पियानो पर अपनी धुन बनाओ",
       studioLockedNote: "बोनस प्रश्नों से घर 06 में पियानो मिलते ही तुम खुद धुन बना सकोगे।",
       goSchoolFromStudio: "संगीत विद्यालय में अभ्यास करो",
+      partNames: ["1. शुरुआत", "2. बढ़त", "3. जवाब", "4. अंत"],
+      partsIntro: "हर मूड में 4 हिस्से × 5 धुनें हैं (5⁴ = 625 प्रकार, कुल 3,750 धुनें)। किसी हिस्से को दबाकर धुन बदलो!",
+      variantBadge: "रूप #{n}/625",
+      shuffleBtn: "दूसरा रूप",
+      nextVariationBtn: "अगला रूप",
+      guidedCountBadge: "बनाई: {n}",
       bannerEarly: "गाइड: {g}/6 · पहली धुन बनाओ!",
       bannerTower: "गाइड: {g}/6 · {m}",
       statusCustom: "तुम्हारा शहर संगीत",
@@ -998,6 +1040,8 @@ const MestoHudobnaSkola = (() => {
 
     let tab = ["guided", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided";
     let templateId = MusicRules.GUIDED_TEMPLATES.find((tpl) => !musicInit.guidedDone.includes(tpl.id))?.id || "vesela";
+    let guidedParts = [0, 0, 0, 0];
+    let guidedTempoIdx = 0;
     let guidedDraft = new Array(MusicRules.STEPS).fill(-1);
     let guidedRests = new Array(MusicRules.STEPS).fill(false);
     let guidedMsg = "";
@@ -1123,9 +1167,15 @@ const MestoHudobnaSkola = (() => {
       if (typeof MestoHlas !== "undefined") MestoHlas.stop();
     }
 
-    function resetGuided(newTemplateId) {
+    function activeVariation() {
+      return MusicRules.guidedVariation(templateId, guidedParts, guidedTempoIdx);
+    }
+
+    function resetGuided(newTemplateId, nextParts = [0, 0, 0, 0], nextTempoIdx = 0) {
       stopPlayback(true);
       templateId = newTemplateId;
+      guidedParts = nextParts.slice();
+      guidedTempoIdx = nextTempoIdx;
       guidedDraft = new Array(MusicRules.STEPS).fill(-1);
       guidedRests = new Array(MusicRules.STEPS).fill(false);
       guidedMsg = "";
@@ -1154,7 +1204,8 @@ const MestoHudobnaSkola = (() => {
         statusBar.replaceChildren(b1, b3);
       } else {
         const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
-        statusBar.replaceChildren(b1, b2, b3);
+        const bc = el("span", t.guidedCountBadge.replace("{n}", String(ms.guidedCount || ms.guidedDone.length)), "hudba-odznak");
+        statusBar.replaceChildren(b1, b2, bc, b3);
       }
     }
 
@@ -1219,7 +1270,8 @@ const MestoHudobnaSkola = (() => {
             if (mode === "guided") {
               playBellNote(note.freq, { duration: 0.34, gain: 0.14 });
               ringBell();
-              const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, templateId);
+              const av = activeVariation();
+              const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
               if (info.done) return;
               if (info.isRest) {
                 guidedMsg = t.guideWrongRest.replace("{b}", String(info.nextBeat + 1));
@@ -1230,12 +1282,11 @@ const MestoHudobnaSkola = (() => {
                 guidedDraft[col] = noteIdx;
                 guidedRests[col] = false;
                 guidedMsg = "";
-                const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, templateId);
+                const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
                 if (after.done) {
-                  const tpl = MusicRules.guidedTemplate(templateId);
-                  await savePriebeh((s) => MusicRules.markGuidedComplete(s.priebeh, tpl.id, true));
-                  freeDraft = tpl.steps.slice();
-                  freeBpm = tpl.bpm;
+                  await savePriebeh((s) => MusicRules.markGuidedComplete(s.priebeh, av.id, true, av));
+                  freeDraft = av.steps.slice();
+                  freeBpm = av.bpm;
                   deps.syncMusic?.();
                 }
               } else {
@@ -1266,8 +1317,9 @@ const MestoHudobnaSkola = (() => {
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
       const tpl = MusicRules.guidedTemplate(templateId);
+      const av = activeVariation();
       const [tplName, tplDesc] = t.templates[tpl.id];
-      const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, tpl.id);
+      const info = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
 
       const picker = el("div", null, "dom-pilulky hudba-sablony");
       for (const entry of MusicRules.GUIDED_TEMPLATES) {
@@ -1286,17 +1338,48 @@ const MestoHudobnaSkola = (() => {
 
       const card = el("article", null, "dom-zaujimavost-karta hudba-sablona-karta");
       const metaRow = el("div", null, "hudba-meta-riadok");
+      const varBadge = el("span", t.variantBadge.replace("{n}", String(av.variantNumber)), "hudba-chip hudba-var-badge");
+      varBadge.dataset.guideVariant = "1";
       metaRow.append(
         el("strong", tplName),
-        el("span", `${t.tempoNames[tpl.tempoId]} · ${tpl.bpm} BPM`, "hudba-chip"),
+        el("span", `${t.tempoNames[tpl.tempoId]} · ${av.bpm} BPM`, "hudba-chip"),
+        varBadge,
         el("span", t.stepProgress.replace("{c}", String(info.completed)), "hudba-chip")
       );
       const descEl = el("p", tplDesc, "kronika-vysvetlenie");
+      const partsRow = el("div", null, "hudba-casti");
+      for (let pi = 0; pi < MusicRules.GUIDED_PARTS.length; pi++) {
+        const pb = el("button", `${t.partNames[pi]} · ${guidedParts[pi] + 1}/5`, "kronika-filter hudba-cast-btn");
+        pb.type = "button";
+        pb.dataset.guidePart = String(pi);
+        pb.addEventListener("click", () => {
+          stopPlayback(true);
+          guidedParts[pi] = (guidedParts[pi] + 1) % MusicRules.MOTIFS_PER_PART;
+          for (let b = pi * 2; b < MusicRules.STEPS; b++) {
+            guidedDraft[b] = -1;
+            guidedRests[b] = false;
+          }
+          guidedMsg = "";
+          render();
+        });
+        partsRow.append(pb);
+      }
+      const shuffleBtn = el("button", "🎲 " + t.shuffleBtn, "stavba-akcia kronika-kviz-btn hudba-shuffle-btn");
+      shuffleBtn.type = "button";
+      shuffleBtn.dataset.guideShuffle = "1";
+      shuffleBtn.addEventListener("click", () => {
+        const nextIdx = MusicRules.nextVariationIndex(av.variantIndex);
+        resetGuided(tpl.id, MusicRules.partsFromIndex(nextIdx), (guidedTempoIdx + 1) % tpl.bpms.length);
+        render();
+      });
+      partsRow.append(shuffleBtn);
       card.append(
         metaRow,
         typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
           ? MestoHlas.attachExplanation(descEl, tplDesc, code, code)
-          : descEl
+          : descEl,
+        el("p", t.partsIntro, "hudba-casti-popis"),
+        partsRow
       );
 
       const nodes = [el("p", t.guidedIntro, "kronika-uvod"), picker, card];
@@ -1323,11 +1406,11 @@ const MestoHudobnaSkola = (() => {
           guidedDraft[info.nextBeat] = -1;
           guidedRests[info.nextBeat] = true;
           guidedMsg = "";
-          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, tpl.id);
+          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
           if (after.done) {
-            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, tpl.id, true));
-            freeDraft = tpl.steps.slice();
-            freeBpm = tpl.bpm;
+            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+            freeDraft = av.steps.slice();
+            freeBpm = av.bpm;
             deps.syncMusic?.();
           }
           render();
@@ -1339,12 +1422,12 @@ const MestoHudobnaSkola = (() => {
       const listenBtn = el("button", "♪ " + t.guideListen, "stavba-akcia kronika-kviz-btn");
       listenBtn.type = "button";
       listenBtn.dataset.playTemplate = "1";
-      listenBtn.addEventListener("click", () => playSequence(tpl.steps, tpl.bpm, "template"));
+      listenBtn.addEventListener("click", () => playSequence(av.steps, av.bpm, "template"));
 
       const draftBtn = el("button", "▶ " + t.guidePlayDraft, "stavba-akcia kronika-kviz-btn");
       draftBtn.type = "button";
       draftBtn.dataset.playDraft = "1";
-      draftBtn.addEventListener("click", () => playSequence(guidedDraft, tpl.bpm, "draft"));
+      draftBtn.addEventListener("click", () => playSequence(guidedDraft, av.bpm, "draft"));
       actions.append(listenBtn, draftBtn);
 
       if (!info.done) {
@@ -1352,7 +1435,7 @@ const MestoHudobnaSkola = (() => {
         stepBtn.type = "button";
         stepBtn.dataset.guideStep = "1";
         stepBtn.addEventListener("click", async () => {
-          const cur = MusicRules.guidedNextBeat(guidedDraft, guidedRests, tpl.id);
+          const cur = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
           if (cur.done) return;
           if (cur.isRest) {
             guidedDraft[cur.nextBeat] = -1;
@@ -1363,11 +1446,11 @@ const MestoHudobnaSkola = (() => {
             ringBell();
           }
           guidedMsg = "";
-          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, tpl.id);
+          const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps);
           if (after.done) {
-            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, tpl.id, true));
-            freeDraft = tpl.steps.slice();
-            freeBpm = tpl.bpm;
+            await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+            freeDraft = av.steps.slice();
+            freeBpm = av.bpm;
             deps.syncMusic?.();
           }
           render();
@@ -1377,14 +1460,14 @@ const MestoHudobnaSkola = (() => {
         fillBtn.type = "button";
         fillBtn.dataset.guideFill = "1";
         fillBtn.addEventListener("click", async () => {
-          guidedDraft = tpl.steps.slice();
-          guidedRests = tpl.steps.map((v) => v === -1);
+          guidedDraft = av.steps.slice();
+          guidedRests = av.steps.map((v) => v === -1);
           guidedMsg = "";
-          await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, tpl.id, true));
-          freeDraft = tpl.steps.slice();
-          freeBpm = tpl.bpm;
+          await savePriebeh((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
+          freeDraft = av.steps.slice();
+          freeBpm = av.bpm;
           deps.syncMusic?.();
-          playSequence(tpl.steps, tpl.bpm, "template");
+          playSequence(av.steps, av.bpm, "template");
           render();
         });
         actions.append(stepBtn, fillBtn);
@@ -1396,9 +1479,18 @@ const MestoHudobnaSkola = (() => {
         win.dataset.guideDone = "1";
         win.append(
           el("strong", t.guideDoneTitle.replace("{t}", tplName)),
-          el("p", t.guideDoneText.replace("{bpm}", String(tpl.bpm)))
+          el("p", t.guideDoneText.replace("{bpm}", String(av.bpm)))
         );
         const winBtns = el("div", null, "hudba-akcie");
+        const nextVarBtn = el("button", "🎲 " + t.nextVariationBtn, "stavba-akcia kronika-kviz-btn");
+        nextVarBtn.type = "button";
+        nextVarBtn.dataset.guideNextVar = "1";
+        nextVarBtn.addEventListener("click", () => {
+          const nextIdx = MusicRules.nextVariationIndex(av.variantIndex);
+          resetGuided(tpl.id, MusicRules.partsFromIndex(nextIdx), (guidedTempoIdx + 1) % tpl.bpms.length);
+          render();
+        });
+        winBtns.append(nextVarBtn);
         if (hasHomeStudio(s)) {
           const goStudio = el("button", "🎹 " + t.goStudioBtn, "stavba-akcia hlavne");
           goStudio.type = "button";
@@ -1450,8 +1542,8 @@ const MestoHudobnaSkola = (() => {
         useSaved.setAttribute("aria-pressed", String(ms.useTown));
         useSaved.addEventListener("click", async () => {
           const curSong = MusicRules.activeSong(currentState().priebeh);
-          const stepsToUse = info.done ? tpl.steps : curSong.steps;
-          const bpmToUse = info.done ? tpl.bpm : curSong.bpm;
+          const stepsToUse = info.done ? av.steps : curSong.steps;
+          const bpmToUse = info.done ? av.bpm : curSong.bpm;
           if (MusicRules.countNotes(stepsToUse) < 2) {
             guidedMsg = t.needTwoNotes;
             render();
