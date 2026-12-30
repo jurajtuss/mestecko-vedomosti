@@ -23,7 +23,7 @@
         const objekt=id.slice(7);
         if (objekt==="06") return uvodDomu[kod()].building;
         const site=current.staveniska?.find(item=>item.id===objekt);
-        const lvTag=site?.prestavba ? " · L"+site.prestavba.from+" → L"+site.prestavba.to : "";
+        const lvTag=site?.prestavba ? " · L"+site.prestavba.from+" → L"+site.prestavba.to : site?.parcela ? " · "+site.faza+"/"+site.celkom : "";
         return uvodDomu[kod()].resume+" · "+nazovStavby(objekt,current)+lvTag;
       }
       if(["GAR","TR","STD"].includes(id) && current.staveniska?.some(site=>site.id===id)){

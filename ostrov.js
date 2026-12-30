@@ -504,7 +504,7 @@
   }
 
   function siteAnchor(site) {
-    return objects[site.id]?.anchor || data.parks?.[site.id]?.anchor || PODKLADY_STAVBY?.parky?.[site.id]?.kotva || [1360, 722];
+    return objects[site.id]?.anchor || data.parks?.[site.id]?.anchor || extensions[site.id]?.anchor || PODKLADY_STAVBY?.parky?.[site.id]?.kotva || [1360, 722];
   }
 
   function siteBounds(site) {
@@ -2498,7 +2498,7 @@
             const raceAvailable = id === "TR" && (options?.raceOpen ?? buildStep >= 5);
             // Once racing is available the body launches the track and its badge
             // still offers construction. A standing garage always opens the 3D room.
-            const pickId = site && (site.prestavba || (buildStep && id !== "GAR" && !raceAvailable && buildStep < BUILD_LIMIT[id]))
+            const pickId = site && (Boolean(site?.prestavba?.district) || (buildStep && id !== "GAR" && !raceAvailable && buildStep < BUILD_LIMIT[id]))
               ? "stavba/" + id : id;
             drawnItems.push({ key: pKey, id, level: lv, isSite: false, ...parts[pKey], buildStep, pickId });
           }
@@ -2850,7 +2850,7 @@
         }
       }
       for (const site of active.options?.staveniska || []) {
-        if (distinctGarage(site, active) || (site.id === "TR" && (active.options.raceOpen ?? site.faza >= 5))) {
+        if (distinctGarage(site, active) || (site.id === "TR" && (active.options.raceOpen ?? site.faza >= 5)) || site.prestavba?.facility || site.parcela) {
           targets.set("stavba/" + site.id, siteAnchor(site));
         } else {
           const lv = active?.levels?.[site.id];

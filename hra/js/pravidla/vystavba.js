@@ -26,6 +26,27 @@ const MestoStavba = (() => {
     const idx=districtHouses[d].indexOf(id);
     return idx>=0 && idx<work.done ? work.target : base;
   }
+  const PROGRESSIVE_FACILITIES = Object.freeze({F1:3,F2:3,F3:3,F4:3,STD:CASTI_STADIONA.length});
+  const facilityOrder = Object.freeze({tovarne:["F1","F2","F3","F4"],stadion:["STD"]});
+  const L1_TOVARNE_HOTOVO = 12;
+  function activeFacilityWork(s,id) {
+    const total=PROGRESSIVE_FACILITIES[id], raw=s.facilityWork?.[id], base=s.levels[id] || 1;
+    if(!total || !raw || typeof raw!=="object")return null;
+    if(!Number.isInteger(raw.target) || raw.target<2 || raw.target>5 || raw.target<=base)return null;
+    if(!Number.isInteger(raw.done) || raw.done<0 || raw.done>=total)return null;
+    return {id,vetva:PREVADZKY[id],target:raw.target,from:raw.target-1,done:raw.done,total};
+  }
+  function nextFacilityUpgrade(s,vetva) {
+    for(const id of facilityOrder[vetva] || []){
+      const work=activeFacilityWork(s,id);
+      if(work)return work;
+    }
+    return null;
+  }
+  function activePlotWork(s,vetva) {
+    const plot=s.land.find(l=>landById[l.id]?.vetva===vetva && (l.progress || 0)<KROKY_PARCELY);
+    return plot ? {id:plot.id,vetva,done:plot.progress || 0,total:KROKY_PARCELY} : null;
+  }
   function staviaDom(p) { return Number.isInteger(p.prvyDom) && p.prvyDom < 10; }
   function obytneDomy(p,s) { return staviaDom(p) ? [] : ["06", ...houses.slice(0,s.steps.domy)]; }
   function city(p) {
@@ -84,6 +105,20 @@ const MestoStavba = (() => {
       const ready=s.steps.domy>=reqSteps && factoryCount(s)>=factories;
       return {level,target:level+1,cost,ready,inProgress:false,steps:reqSteps,factories};
     }
+    if (Object.hasOwn(PROGRESSIVE_FACILITIES,id)) {
+      const level=s.levels[id] || 1;
+      if(level>=5)return null;
+      const entry=PODKLADY_STAVBY.o3[level];
+      const cost=id==="STD"?PRAHY_STADIONA[level-1][1]:entry.cena_minci;
+      const reqSteps=id==="STD"?CASTI_STADIONA.length:L1_TOVARNE_HOTOVO;
+      const work=activeFacilityWork(s,id);
+      if(work){
+        return {level,target:work.target,cost,ready:false,inProgress:true,progressive:true,
+          done:work.done,total:work.total,steps:reqSteps};
+      }
+      const ready=s.steps[PREVADZKY[id]]>=reqSteps;
+      return {level,target:level+1,cost,ready,inProgress:false,progressive:true,steps:reqSteps};
+    }
     if (!Object.hasOwn(PREVADZKY,id)) return null;
     const level=s.levels[id] || 1;
     if (level===5) return null;
@@ -115,12 +150,14 @@ const MestoStavba = (() => {
       else if(method==="coins"){cost=next.cost;}else return null;
       if(district){
         s.districtWork={...(s.districtWork || {}),[id]:{target:next.level+1,done:0}};
+      }else if(Object.hasOwn(PROGRESSIVE_FACILITIES,id)){
+        s.facilityWork={...(s.facilityWork || {}),[id]:{target:next.level+1,done:0}};
       }else{
         s.levels[id]=next.level+1;
       }
     }else return null;
     if(!Number.isFinite(cost) || (order.price!==undefined && cost!==order.price) || (p.mince || 0)<cost)return null;
-    if(type==="upgrade" && p.tovarne3d?.[id]?.active)
+    if(type==="upgrade" && !Object.hasOwn(PROGRESSIVE_FACILITIES,id) && p.tovarne3d?.[id]?.active)
       FactoryRules.settle(p.tovarne3d[id],id,expected,Date.now());
     return {...p,mince:(p.mince || 0)-cost,vystavba:s};
   }
@@ -184,8 +221,19 @@ const MestoStavba = (() => {
       if(park)return park;
       return nextDistrictUpgrade(s)?.id || null;
     }
-    if(casti[b])return n<casti[b].length ? zariadenia[b] : null;
-    if(b==="tovarne")return factoryCount(s)<4 ? "F"+(factoryCount(s)+1) : null;
+    if(b==="tovarne"){
+      if(factoryCount(s)<4)return "F"+(factoryCount(s)+1);
+      return nextFacilityUpgrade(s,"tovarne")?.id || activePlotWork(s,"tovarne")?.id || null;
+    }
+    if(b==="stadion"){
+      if(n<CASTI_STADIONA.length)return "STD";
+      return nextFacilityUpgrade(s,"stadion")?.id || activePlotWork(s,"stadion")?.id || null;
+    }
+    if(b==="draha"){
+      if(n<CASTI_DRAHY.length)return "TR";
+      return activePlotWork(s,"draha")?.id || null;
+    }
+    if(b==="auto")return n<CASTI_AUTA.length ? "GAR" : null;
     return null;
   }
   function cielVetvy(s,b){
@@ -225,30 +273,73 @@ const MestoStavba = (() => {
         if (uvod ? p.prvyDom===10 : s.partial[b]>=rules.prahKroku) {
           daily.kroky++;
           result.krok=true;
-          if (uvod) result.nastahovanie=true;
-          else {
+          function advancePlot(){
+            const plot=s.land.find(l=>landById[l.id]?.vetva===b && (l.progress || 0)<KROKY_PARCELY);
+            if(plot){
+              plot.progress=(plot.progress || 0)+1;
+              result.parcela=plot.id;
+              result.postupParcely=plot.progress;
+              if(plot.progress>=KROKY_PARCELY)result.parcelaHotovo=true;
+            }
+          }
+          if (uvod) {
+            result.nastahovanie=true;
+            advancePlot();
+          } else {
             s.partial[b]-=rules.prahKroku;
-            const work=b==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
-            if(work){
-              const id=work.id;
+            const dWork=b==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
+            const fWork=(b==="tovarne" && factoryCount(s)>=4) || (b==="stadion" && s.steps.stadion>=CASTI_STADIONA.length) ? nextFacilityUpgrade(s,b) : null;
+            const prevId=!dWork && !fWork ? cielVetvy(s,b) : null;
+            const isPlotOnly=Boolean(prevId && Object.hasOwn(landById,prevId));
+            if(dWork){
+              const id=dWork.id;
               s.steps[b]++;
-              const nextDone=work.done+1;
-              const hotovo=nextDone>=work.total;
+              const nextDone=dWork.done+1;
+              const hotovo=nextDone>=dWork.total;
               s.districtWork={...(s.districtWork || {})};
               if(hotovo){
-                s.district[work.district]=work.target;
-                delete s.districtWork[work.district];
+                s.district[dWork.district]=dWork.target;
+                delete s.districtWork[dWork.district];
                 if(!Object.keys(s.districtWork).length)delete s.districtWork;
               }else{
-                s.districtWork[work.district]={target:work.target,done:nextDone};
+                s.districtWork[dWork.district]={target:dWork.target,done:nextDone};
               }
+              advancePlot();
               const dalsi=cielVetvy(s,b);
-              result.stavba={id,faza:nextDone,celkom:work.total,
-                prestavba:{district:work.district,from:work.from,to:work.target,hotovo},
+              result.stavba={id,faza:nextDone,celkom:dWork.total,
+                prestavba:{district:dWork.district,from:dWork.from,to:dWork.target,hotovo},
                 dalsi:dalsi && dalsi!==id ? dalsi : null};
-            }else{
-              const id=cielVetvy(s,b);
+            }else if(fWork){
+              const id=fWork.id;
               s.steps[b]++;
+              const nextDone=fWork.done+1;
+              const hotovo=nextDone>=fWork.total;
+              s.facilityWork={...(s.facilityWork || {})};
+              if(hotovo){
+                if(typeof FactoryRules!=="undefined" && p.tovarne3d?.[id]?.active)
+                  FactoryRules.settle(p.tovarne3d[id],id,fWork.from,Date.now());
+                s.levels[id]=fWork.target;
+                delete s.facilityWork[id];
+                if(!Object.keys(s.facilityWork).length)delete s.facilityWork;
+              }else{
+                s.facilityWork[id]={target:fWork.target,done:nextDone};
+              }
+              advancePlot();
+              const dalsi=cielVetvy(s,b);
+              result.stavba={id,faza:nextDone,celkom:fWork.total,
+                prestavba:{facility:id,from:fWork.from,to:fWork.target,hotovo},
+                dalsi:dalsi && dalsi!==id ? dalsi : null};
+            }else if(isPlotOnly){
+              s.steps[b]++;
+              advancePlot();
+              if(result.parcelaHotovo){
+                const dalsi=cielVetvy(s,b);
+                if(dalsi && dalsi!==prevId)result.dalsiaParcela=dalsi;
+              }
+            }else{
+              const id=prevId;
+              s.steps[b]++;
+              advancePlot();
               if(id){
                 const dalsi=cielVetvy(s,b);
                 const celkom=hranica(b);
@@ -257,10 +348,6 @@ const MestoStavba = (() => {
               }
               if(b==="domy" && s.steps.domy<=houses.length)result.dom=houses[s.steps.domy-1];
             }
-          }
-          const plot=s.land.find(l=>landById[l.id]?.vetva===b && l.progress<KROKY_PARCELY);
-          if(plot){
-            plot.progress++;result.parcela=plot.id;result.postupParcely=plot.progress;
           }
           credit(25+landBonus(s));
         }
@@ -292,14 +379,20 @@ const MestoStavba = (() => {
       const rec=predmet==="matematika"?stavMatematiky(p):MestoPredmety.stateFor(p,predmet);
       const spolocnaGaraz=id==="GAR" && s.steps.domy===houses.length && !built(s,"GAR");
       const kluc=spolocnaGaraz && vetva==="domy" ? "garaz-domy" : id;
-      const work=vetva==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
-      const isPrestavba=Boolean(work && work.id===id);
+      const dWork=vetva==="domy" && s.steps.domy>=L1_DOMY_HOTOVO ? nextDistrictUpgrade(s) : null;
+      const fWork=(vetva==="tovarne" && factoryCount(s)>=4) || (vetva==="stadion" && s.steps.stadion>=CASTI_STADIONA.length) ? nextFacilityUpgrade(s,vetva) : null;
+      const pWork=!dWork && !fWork && Object.hasOwn(landById,id) ? activePlotWork(s,vetva) : null;
+      const isDistrictPrestavba=Boolean(dWork && dWork.id===id);
+      const isFacilityPrestavba=Boolean(fWork && fWork.id===id);
+      const isParcela=Boolean(pWork && pWork.id===id);
       targets.push({id,kluc,predmet,vetva,podvozok:spolocnaGaraz && vetva==="auto",
-        celkom:isPrestavba?work.total:hranica(vetva),
+        celkom:isDistrictPrestavba?dWork.total:isFacilityPrestavba?fWork.total:isParcela?pWork.total:hranica(vetva),
         postup:s.partial[vetva] || 0,prah:pravidlaOdmenMatematiky(rec).prahKroku,
-        faza:isPrestavba?work.done:(PREVADZKY[id]?progress(s,id):0),
-        stoji:isPrestavba || (!!PREVADZKY[id] && built(s,id)),
-        ...(isPrestavba?{prestavba:{district:work.district,from:work.from,to:work.target}}:{})});
+        faza:isDistrictPrestavba?dWork.done:isFacilityPrestavba?fWork.done:isParcela?pWork.done:(PREVADZKY[id]?progress(s,id):0),
+        stoji:isDistrictPrestavba || isFacilityPrestavba || isParcela || (!!PREVADZKY[id] && built(s,id)),
+        ...(isDistrictPrestavba?{prestavba:{district:dWork.district,from:dWork.from,to:dWork.target}}
+          :isFacilityPrestavba?{prestavba:{facility:fWork.id,from:fWork.from,to:fWork.target}}:{}),
+        ...(isParcela?{parcela:true}:{})});
     }
     return targets;
   }

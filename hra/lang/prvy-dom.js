@@ -30,6 +30,8 @@ function nazovStavby(id,nastavenia) {
   if(id==="k-parkom")return pokracovanieStavby[kodRozhrania(nastavenia)][0];
   if(/^P[1-3]$/.test(id))return words[2]+" "+id.slice(1);
   if(NAZVY_PREVADZOK[id]) return hernyText(nastavenia,...NAZVY_PREVADZOK[id]);
+  const plot=PARCELY.find(p=>p.id===id);
+  if(plot) return hernyText(nastavenia,...plot.meno);
   return hernyText(nastavenia,MESTO_DATA.objects[id].name,houseNamesEn[Number(id)-1]);
 }
 
@@ -50,6 +52,15 @@ function nazovTreningu(predmet,n,vetva=MestoStavba.branches(predmet,MestoPredmet
 function spravaStavby(stavba,n){
   const {id,faza,celkom,dalsi,prestavba}=stavba, words=pokracovanieStavby[kodRozhrania(n)];
   if(prestavba){
+    if(prestavba.facility){
+      const part=id==="STD"?CASTI_STADIONA[faza-1]:null;
+      const items=[nazovStavby(id,n),"L"+prestavba.to];
+      if(part)items.push(hernyText(n,...part));
+      items.push(faza+"/"+celkom);
+      const lines=[(prestavba.hotovo?words[2]+" ":"")+items.join(" · ")];
+      if(dalsi && dalsi!=="k-parkom")lines.push(words[3]+" · "+nazovStavby(dalsi,n));
+      return lines.join("\n");
+    }
     const lines=[[nazovStavby(id,n),"L"+prestavba.to,faza+"/"+celkom].join(" · ")];
     if(prestavba.hotovo && OBVODY[prestavba.district]){
       lines.push(words[2]+" "+hernyText(n,...OBVODY[prestavba.district])+" · L"+prestavba.to);
@@ -72,7 +83,13 @@ function spravaStavby(stavba,n){
 function spravaParcely(vysledok,n){
   if(!Number.isInteger(vysledok.postupParcely))return "";
   const plot=PARCELY.find(item=>item.id===vysledok.parcela);
-  return plot ? hernyText(n,...plot.meno)+" · "+vysledok.postupParcely+"/"+KROKY_PARCELY : "";
+  if(!plot)return "";
+  const words=pokracovanieStavby[kodRozhrania(n)];
+  const done=vysledok.postupParcely>=KROKY_PARCELY;
+  const lines=[(done?words[2]+" ":"")+hernyText(n,...plot.meno)+" · "+vysledok.postupParcely+"/"+KROKY_PARCELY];
+  if(vysledok.dalsiaParcela && vysledok.dalsiaParcela!=="k-parkom")
+    lines.push(words[3]+" · "+nazovStavby(vysledok.dalsiaParcela,n));
+  return lines.join("\n");
 }
 
 // Texty detskej navigácie a kontextová pomoc.

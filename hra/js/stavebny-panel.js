@@ -281,7 +281,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         task.append(msg);
         const liveRoute=MestoMix.route(state,branch);
         const canContinue=Boolean(liveRoute && (liveRoute.ciel || MestoMix.active(state) || (branch==="draha" && MestoDraha.quote(state)) || (branch==="auto" && garageExpansion())));
-        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky && !f.limitKrokovNovy && !f.limitMinciNovy && canContinue && !f.stavba?.prestavba?.hotovo;
+        const autoAdvance=f.spravna && f.kind!=="bonus" && !f.koniecSkusky && !f.limitKrokovNovy && !f.limitMinciNovy && canContinue && !f.stavba?.prestavba?.hotovo && !f.parcelaHotovo;
         const odmenaInfo=typeof MestoOdmena!=="undefined"?MestoOdmena.peek({
           token:f.id,
           correct:Boolean(f.spravna),
@@ -873,11 +873,30 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   function plots(state,s,host=body,preview) {
     const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
     const coins=state.priebeh.mince || 0,price=MestoStavba.landPrice(s);
+    const pt=prestavbaText[kodRozhrania(state.nastavenia)]||prestavbaText.en;
     host.append(node("p",tr("Stavebné povolenia","Building permits")+" · "+MestoStavba.permits(s)+"   ·   "+tr("Príplatok za krok","Extra per step")+" +"+MestoStavba.landBonus(s)));
     for(const land of PARCELY){
       const own=s.land.find(l=>l.id===land.id),title=name(land.meno);
       if(own){
-        put(land.id,title,lokalizovat(kodRozhrania(state.nastavenia),popisPriebehuParcely(land,s.land,state.nastavenia.jazyk)));continue;
+        const status=lokalizovat(kodRozhrania(state.nastavenia),popisPriebehuParcely(land,s.land,state.nastavenia.jazyk));
+        const doneSteps=own.progress || 0;
+        if(doneSteps<KROKY_PARCELY){
+          const activeInBranch=s.land.find(l=>PARCELY.find(v=>v.id===l.id)?.vetva===land.vetva && (l.progress || 0)<KROKY_PARCELY);
+          const detail=doneSteps+"/"+KROKY_PARCELY+" · "+status;
+          if(activeInBranch?.id===land.id){
+            const buildBtn=action(pt.plotGo,()=>{
+              const shopDlg=document.getElementById("mesto-dialog");
+              if(shopDlg?.open)shopDlg.close();
+              if(dialog.open)dialog.close();
+              window.aktivnyOstrov?.focusSite?.(land.id);
+              openQuestions(land.vetva);
+            });
+            buildBtn.dataset.cataloguePurchase=land.id+":build";
+            put(land.id,title,detail,buildBtn);continue;
+          }
+          put(land.id,title,detail);continue;
+        }
+        put(land.id,title,status);continue;
       }
       const ready=MestoStavba.unlocked(s,land);
       const count=s.steps[land.vetva];
@@ -887,13 +906,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
   }
   const prestavbaText={
-    sk:{active:"Vylepšovanie domov",go:"Vylepšovať domy",houses:"Domy"},
-    en:{active:"Upgrading houses",go:"Upgrade houses",houses:"Houses"},
-    de:{active:"Häuser ausbauen",go:"Häuser ausbauen",houses:"Häuser"},
-    ru:{active:"Улучшение домов",go:"Улучшать дома",houses:"Дома"},
-    "zh-Hans":{active:"升级房屋",go:"升级房屋",houses:"房屋"},
-    ja:{active:"家を改良中",go:"家を改良する",houses:"家"},
-    hi:{active:"घरों का सुधार",go:"घर सुधारो",houses:"घर"},
+    sk:{active:"Vylepšovanie domov",go:"Vylepšovať domy",houses:"Domy",facActive:"Vylepšovanie",facGo:"Vylepšovať",facReady:"Budova",plotGo:"Stavať pozemok"},
+    en:{active:"Upgrading houses",go:"Upgrade houses",houses:"Houses",facActive:"Upgrading",facGo:"Upgrade",facReady:"Building",plotGo:"Build plot"},
+    de:{active:"Häuser ausbauen",go:"Häuser ausbauen",houses:"Häuser",facActive:"Ausbau läuft",facGo:"Ausbauen",facReady:"Gebäude",plotGo:"Grundstück bauen"},
+    ru:{active:"Улучшение домов",go:"Улучшать дома",houses:"Дома",facActive:"Улучшение",facGo:"Улучшать",facReady:"Здание",plotGo:"Строить участок"},
+    "zh-Hans":{active:"升级房屋",go:"升级房屋",houses:"房屋",facActive:"升级中",facGo:"继续升级",facReady:"建筑",plotGo:"建造地块"},
+    ja:{active:"家を改良中",go:"家を改良する",houses:"家",facActive:"改良中",facGo:"改良する",facReady:"建物",plotGo:"土地をつくる"},
+    hi:{active:"घरों का सुधार",go:"घर सुधारो",houses:"घर",facActive:"सुधार जारी",facGo:"सुधारो",facReady:"इमारत",plotGo:"ज़मीन बनाओ"},
   };
   function upgrades(state,s,host=body,preview){
     const put=(id,title,detail,...buttons)=>rowIn(host,title,detail,buttons,preview&&{id,preview});
@@ -916,11 +935,28 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         put(id,name(n)+" · L"+next.level+" → L"+next.target,detail,goBtn);
         continue;
       }
+      if(!district && next.inProgress){
+        const detail=pt.facActive+" · "+next.done+"/"+next.total;
+        const goBtn=action(pt.facGo,()=>{
+          const shopDlg=document.getElementById("mesto-dialog");
+          if(shopDlg?.open)shopDlg.close();
+          if(dialog.open)dialog.close();
+          window.aktivnyOstrov?.focusSite?.(id);
+          openQuestions(PREVADZKY[id]);
+        });
+        goBtn.dataset.cataloguePurchase=id+":continue";
+        put(id,name(n)+" · L"+next.level+" → L"+next.target,detail,goBtn);
+        continue;
+      }
       const requirement=district?
         ((next.level===1 && s.steps.domy<next.steps)?
           temaHry("matematika",state.nastavenia)+" "+Math.min(s.steps.domy,next.steps)+"/"+next.steps:
           pt.houses+" L"+next.level+" ✓")+" · "+tr("Továrne","Factories")+" "+Math.min(MestoStavba.factoryCount(s),next.factories)+"/"+next.factories:
-        temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
+        next.progressive?
+          ((next.level===1 && !next.ready)?
+            temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps:
+            pt.facReady+" L"+next.level+" ✓"):
+          temaVetvy(PREVADZKY[id],state.nastavenia)+" "+Math.min(s.steps[PREVADZKY[id]],next.steps)+"/"+next.steps;
       const buttons=[purchaseButton(money(next.cost),"upgrade",id,"coins",next.cost,next.level,!next.ready || coins<next.cost)];
       if(district)buttons.push(purchaseButton(tr("Poukaz","Voucher"),"upgrade",id,"voucher",0,next.level,!next.ready || !MestoStavba.vouchers(s)));
       const item=put(id,name(n)+" · L"+next.level+" → L"+(next.level+1),requirement,...buttons);
@@ -1000,8 +1036,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=stvrti-20261230-1",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=stvrti-20261230-1");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=prevadzky-20261230-1",["../preteky/k5.js?v=astra-20261229-4"],kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=prevadzky-20261230-1");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;
@@ -1172,7 +1208,11 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const progress=goal.postup+"/"+goal.prah;
         let detail=progress;
         if(goal.prestavba){
-          detail="L"+goal.prestavba.from+" → L"+goal.prestavba.to+" · "+progress;
+          detail=goal.prestavba.facility
+            ?"L"+goal.prestavba.from+" → L"+goal.prestavba.to+" · "+goal.faza+"/"+goal.celkom+" · "+progress
+            :"L"+goal.prestavba.from+" → L"+goal.prestavba.to+" · "+progress;
+        }else if(goal.parcela){
+          detail=goal.faza+"/"+goal.celkom+" · "+progress;
         }else if(goal.celkom>1){
           const components={GAR:CASTI_AUTA,TR:CASTI_DRAHY,STD:CASTI_STADIONA};
           const part=components[goal.id]?.[goal.faza];
@@ -1226,7 +1266,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
               if(closest){
                 const rem=Math.max(1,closest.prah-closest.postup);
                 const gName=closest.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(closest.id,conf);
-                const lvTag=closest.prestavba?" · L"+closest.prestavba.from+" → L"+closest.prestavba.to:"";
+                const lvTag=closest.prestavba?" · L"+closest.prestavba.from+" → L"+closest.prestavba.to:closest.parcela?" · "+closest.faza+"/"+closest.celkom:"";
                 tip=gName+lvTag+" · "+closest.postup+"/"+closest.prah+(rem===1?" ✓":"");
               }
             }
@@ -1310,8 +1350,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const offer=!feedback && !pending?MestoMix.offer(state):null;
         const id=pending?.subject || feedback?.subject || offer?.subject || "matematika";
         const rec=MestoMix.record(state.priebeh,id);
-        const goal=feedback?.stavba?.id || route.ciel;
-        const activeGoal=route.vetva==="domy"?MestoStavba.ciele(state).find(g=>g.vetva==="domy"):null;
+        const goal=feedback?.stavba?.id || feedback?.parcela || route.ciel;
+        const activeGoal=MestoStavba.ciele(state).find(g=>g.vetva===route.vetva) || null;
         const track=route.vetva==="draha"&&MestoDraha.quote(state);
         const expansion=route.vetva==="auto"&&garageExpansion();
         const dayRules=pravidlaOdmenMatematiky(rec);
@@ -1319,7 +1359,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const dayNow=dayData && dayData.datum>=miestnyDatum()?dayData:{mince:0,kroky:0};
         const schoolKey=JSON.stringify([
           kodRozhrania(conf),conf.rocnik,route.vetva,route.ciel||"",
-          activeGoal?.prestavba?[activeGoal.prestavba.district,activeGoal.prestavba.to,activeGoal.faza]:null,
+          activeGoal?.prestavba?[activeGoal.prestavba.district||activeGoal.prestavba.facility,activeGoal.prestavba.to,activeGoal.faza]:activeGoal?.parcela?[activeGoal.id,activeGoal.faza]:null,
           id,pending?.id||null,feedback?.id||null,offer?.id||null,
           track?[track.level,track.done,track.ready,track.affordable]:null,
           expansion?[expansion.level,expansion.done]:null,
@@ -1339,7 +1379,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           const upgradeTag=feedback?.stavba?.prestavba
             ?" · L"+feedback.stavba.prestavba.from+" → L"+feedback.stavba.prestavba.to
             :activeGoal?.prestavba && activeGoal.id===goal
-              ?" · L"+activeGoal.prestavba.from+" → L"+activeGoal.prestavba.to:"";
+              ?" · L"+activeGoal.prestavba.from+" → L"+activeGoal.prestavba.to
+              :activeGoal?.parcela && activeGoal.id===goal
+                ?" · "+activeGoal.faza+"/"+activeGoal.celkom:"";
           const title=kind==="bonus"?"★ "+uvodDomu[kodRozhrania(conf)].bonus:
             MestoStavba.staviaDom(state.priebeh)?uvodDomu[kodRozhrania(conf)].building:
             goal?nazovStavby(goal,conf)+upgradeTag:nazovTreningu(id,conf,route.vetva);
