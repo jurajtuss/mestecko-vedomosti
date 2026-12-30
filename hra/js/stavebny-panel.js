@@ -733,6 +733,24 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
     body.append(hero);
 
+    if(typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(state)){
+      const kt=MestoKronika.textFor(code);
+      const kronikaCard=node("section",undefined,"pokrok-kronika-karta");
+      kronikaCard.dataset.pokrokKronika="1";
+      const kInfo=node("div",undefined,"pokrok-kronika-text");
+      const kIcon=node("span","📖","pokrok-kronika-ikona");kIcon.setAttribute("aria-hidden","true");
+      const kBody=node("div");
+      kBody.append(node("strong",kt.title),node("small",MestoKronika.progressBannerText(state,code)));
+      kInfo.append(kIcon,kBody);
+      const kBtn=action(kt.openBtn,()=>{
+        if(dialog.open)dialog.close();
+        MestoKronika.open();
+      });
+      kBtn.classList.add("pokrok-kronika-btn");
+      kronikaCard.append(kInfo,kBtn);
+      body.append(kronikaCard);
+    }
+
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
       const idx=MestoProfily.list();
       if(idx&&idx.profily.length>1&&mot&&mt){

@@ -17,6 +17,7 @@
     function titleFor(id, name) {
       if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined")return MestoUlohyObyvatelov.titleFor(id.slice(6),kod());
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
+      if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current))return MestoKronika.mapTitle(kod());
       if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
         return FactoryWorkshop.mapTitle(id);
       if (id.startsWith("stavba/")) {
@@ -65,6 +66,11 @@
       if(id==="06"){
         label.hidden=true;
         houseButton.click();
+        return;
+      }
+      if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current)){
+        label.hidden=true;
+        MestoKronika.open();
         return;
       }
       const title=titleFor(id,name);

@@ -419,6 +419,14 @@ const MestoMix = (() => {
       }
       put(p,id,rec);
     }
+    if(f.spravna && (a.kind==="regular" || a.kind==="bonus") && typeof MestoKronika!=="undefined"){
+      MestoKronika.recordAnswer(p,{
+        id:task.idOtazky,subject:id,prompt:q.prompt||"",answer:f.answer||"",why:f.why||"",
+        lang:f.lang||kodRozhrania(conf),day,
+        fixed:a.kind==="regular" && (task.navrat==="skoro" || Boolean(task.neopravena)),
+        result:f
+      });
+    }
     s.posledne[slot[a.kind]]={id:token,vysledok:f};
     m.feedback=f;
     return true;

@@ -504,6 +504,9 @@ const MestoUlohyObyvatelov = (() => {
       denneOdmeny: { ...daily, mince: (daily.mince || 0) + paid },
       ulohyObyvatelov: prev,
     };
+    if (completed && typeof MestoKronika !== "undefined" && MestoKronika.recordMilestone) {
+      MestoKronika.recordMilestone(next, "story:" + role, day);
+    }
     return { priebeh: next, paid, hitCap, step: nextStep, total: STEPS_PER_STORY, completed };
   }
 

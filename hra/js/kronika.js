@@ -1,0 +1,1154 @@
+"use strict";
+
+/**
+ * R07 · Kníhkupectvo (01) — Mestská kronika a Kniha zvládnutých otázok.
+ * - +0,00 MiB novej bitmapovej RAM (čisto HTML/CSS dialóg + SVG/emoji).
+ * - Voliteľný kompaktný záznam `priebeh.kronika` v uložení v7 (spätne kompatibilné s 6 profilmi).
+ * - Tri záložky: Časová os mesta (míľniky), Pokorené ťažké otázky a Kniha vedomostí
+ *   s cvičným režimom „Zakryť a skúsiť si odpoveď“ (bez mincí a bez pokuty).
+ */
+const MestoKronika = (() => {
+  const MAX_MILESTONES = 80;
+  const MAX_CONQUERED = 30;
+  const MAX_CARDS = 48;
+  const HOUSE_MILESTONES = new Set(["01", "04", "10", "20", "30"]);
+  const FACILITY_MILESTONES = new Set(["F1", "F2", "F3", "F4", "STD", "GAR", "TR", "P1", "P2", "P3"]);
+  const DISTRICT_KEYS = Object.freeze(["sever", "juhozapad", "juhovychod"]);
+  const FACILITY_KEYS = Object.freeze(["F1", "F2", "F3", "F4", "STD", "GAR", "TR"]);
+  const STORY_KEYS = Object.freeze(["pekar", "kapitan", "babka", "dievca"]);
+  const SUBJECT_ORDER = Object.freeze([
+    "matematika", "slovencina", "anglictina", "prirodoveda", "fyzika", "chemia", "logika",
+  ]);
+  const MILESTONE_ORDER = Object.freeze([
+    "06", "01", "F1", "04", "STD", "GAR", "TR", "F2", "10", "F3", "20", "F4", "30",
+    "P1", "P2", "P3",
+    "land:breh", "land:pristav", "land:okruh", "land:trening",
+    "story:pekar", "story:kapitan", "story:babka", "story:dievca",
+  ]);
+  const MILESTONE_ICONS = Object.freeze({
+    "06": "🏠", "01": "📖", "04": "🔔", "10": "🏡", "20": "🏘️", "30": "🏙️",
+    F1: "🏭", F2: "🏭", F3: "🏭", F4: "🏭", STD: "🏟️", GAR: "🚗", TR: "🏁",
+    P1: "🌳", P2: "🌳", P3: "🌳",
+    "land:breh": "🌊", "land:pristav": "⚓", "land:okruh": "🛣️", "land:trening": "⚽",
+    "story:pekar": "🥖", "story:kapitan": "⚓", "story:babka": "🌿", "story:dievca": "🎵",
+  });
+
+  const COPY = {
+    sk: {
+      title: "Mestská kronika",
+      mapTitle: "Kníhkupectvo · Kronika",
+      openBtn: "Otvoriť Kroniku mesta",
+      bannerSub: "Míľniky: {m} · Pokorené: {c} · Kartičky: {k}",
+      close: "Zavrieť",
+      back: "Späť do mesta",
+      tabTimeline: "Časová os",
+      tabConquered: "Pokorené",
+      tabKnowledge: "Kniha vedomostí",
+      statHouses: "Domy",
+      statStars: "Hviezdy",
+      statFixes: "Opravy",
+      statBadges: "Odznaky",
+      timelineIntro: "Príbeh toho, ako tvoje mestečko rástlo od prvého domu až po veľké projekty.",
+      timelineEmpty: "Postav ďalšiu budovu alebo dokonči príbeh obyvateľa a pribudne sem prvý záznam.",
+      legacyTag: "Z histórie mesta",
+      conqueredIntro: "Ťažké otázky, ktoré si najskôr pomýlil a potom sám správne pokoril.",
+      conqueredFixesNote: "Spolu opravených ťažkých otázok: {n}. Nové opravy sa sem ukladajú aj s vysvetlením.",
+      conqueredEmpty: "Zatiaľ tu nie je žiadna opravená otázka. Keď sa k ťažkej otázke vrátiš a správne ju vyriešiš, pribudne sem!",
+      knowledgeIntro: "Prelistuj si svoje zvládnuté kartičky s vysvetleniami podľa predmetu.",
+      knowledgeEmpty: "Vyrieš ďalšiu otázku v meste a objaví sa tu tvoja prvá vedomostná kartička.",
+      filterAll: "Všetky",
+      quizToggleOn: "Zakryť a skúsiť si odpoveď",
+      quizToggleOff: "Zobraziť všetky odpovede",
+      quizHint: "Cvičné kartičky · bez mincí a bez pokuty",
+      revealBtn: "Ukázať odpoveď",
+      hideBtn: "Skryť odpoveď",
+      answerLabel: "Odpoveď",
+      whyLabel: "Prečo",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "Budova alebo štvrť vyrástla na úroveň {lv}.",
+      subjects: {
+        matematika: "Matematika",
+        slovencina: "Slovenčina",
+        anglictina: "Angličtina",
+        prirodoveda: "Prírodoveda",
+        fyzika: "Fyzika",
+        chemia: "Chémia",
+        logika: "Logika",
+      },
+      places: {
+        sever: "Severná štvrť",
+        juhozapad: "Juhozápadná štvrť",
+        juhovychod: "Juhovýchodná štvrť",
+        F1: "Prvá továreň",
+        F2: "Druhá továreň",
+        F3: "Tretia továreň",
+        F4: "Štvrtá továreň",
+        STD: "Štadión",
+        GAR: "Garáž",
+        TR: "Pretekárska dráha",
+      },
+      milestones: {
+        "06": ["Prvý domov · Môj dom", "Postavil si svoj prvý domček na ostrove."],
+        "01": ["Kníhkupectvo otvorené", "Prvá budova v meste — Kronika teraz uchováva tvoje úspechy."],
+        "04": ["Veža so zvonicou", "Zvony zvonice sa ozývajú nad celým severným námestím."],
+        "10": ["Desiaty dom v meste", "Štvrť ožíva a do mestečka prichádzajú noví susedia."],
+        "20": ["Dvadsiaty dom v meste", "Z malého ostrova sa stáva rušné a útulné mestečko."],
+        "30": ["Tridsiaty dom v meste", "Všetky obytné domy v meste už hrdo stoja!"],
+        F1: ["Prvá továreň", "Mestečko rozbehlo prvú dielňu a výrobu."],
+        F2: ["Druhá továreň", "Tvoja priemyselná časť mesta sa ďalej rozrástla."],
+        F3: ["Tretia továreň", "Ďalšia dielňa pomáha zveľaďovať ostrov."],
+        F4: ["Štvrtá továreň", "Všetky štyri továrne pracujú naplno."],
+        STD: ["Štadión stojí", "Mesto má vlastné ihrisko pre veľké zápasy."],
+        GAR: ["Garáž otvorená", "V garáži čaká tvoje prvé vlastné auto."],
+        TR: ["Pretekárska dráha", "Rýchla okruhová dráha je pripravená na preteky."],
+        P1: ["Prvý park", "Zeleň priniesla do mesta tieň a spev vtákov."],
+        P2: ["Druhý park", "Ďalšie stromy a lavičky spríjemnili prechádzky."],
+        P3: ["Tretí park", "Ostrov dýcha sviežou zeleňou."],
+        "land:breh": ["Priemyselný breh", "Rozšírené pobrežie pre továrne je hotové (12/12)."],
+        "land:pristav": ["Prístav", "Nové mólo a maják otvárajú cestu na more (12/12)."],
+        "land:okruh": ["Testovací okruh", "Nový skúšobný okruh pre autá je dokončený (12/12)."],
+        "land:trening": ["Tréningové centrum", "Športovci majú moderné ihrisko na tréning (12/12)."],
+        "story:pekar": ["Pekárov príbeh", "Pomohol si pekárovi pripraviť slávnostné pečivo."],
+        "story:kapitan": ["Kapitánova plavba", "Pomohol si kapitánovi nachystať loď na cestu."],
+        "story:babka": ["Babkina záhrada", "Pomohol si babke nazbierať voňavé bylinky."],
+        "story:dievca": ["Stratené tóny", "Pomohol si dievčaťu nájsť noty pre zvonicu."],
+      },
+    },
+    en: {
+      title: "Town Chronicle",
+      mapTitle: "Bookshop · Chronicle",
+      openBtn: "Open Town Chronicle",
+      bannerSub: "Milestones: {m} · Mastered: {c} · Cards: {k}",
+      close: "Close",
+      back: "Back to town",
+      tabTimeline: "Timeline",
+      tabConquered: "Conquered",
+      tabKnowledge: "Knowledge book",
+      statHouses: "Houses",
+      statStars: "Stars",
+      statFixes: "Fixes",
+      statBadges: "Badges",
+      timelineIntro: "The story of how your island town grew from its very first house.",
+      timelineEmpty: "Build another landmark or finish a resident story to add your first entry.",
+      legacyTag: "Town history",
+      conqueredIntro: "Tricky questions you missed once and later solved on your own.",
+      conqueredFixesNote: "Total tricky questions fixed: {n}. New fixes appear here with explanations.",
+      conqueredEmpty: "No conquered questions yet. Return to a tricky question and solve it to save it here!",
+      knowledgeIntro: "Browse your mastered knowledge cards and explanations by subject.",
+      knowledgeEmpty: "Answer a question in town to add your first knowledge card.",
+      filterAll: "All",
+      quizToggleOn: "Hide & try answering",
+      quizToggleOff: "Show all answers",
+      quizHint: "Practice cards · no coins, no penalty",
+      revealBtn: "Show answer",
+      hideBtn: "Hide answer",
+      answerLabel: "Answer",
+      whyLabel: "Why",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "This building or district reached level {lv}.",
+      subjects: {
+        matematika: "Mathematics",
+        slovencina: "English",
+        anglictina: "English vocabulary",
+        prirodoveda: "Science",
+        fyzika: "Physics",
+        chemia: "Chemistry",
+        logika: "Logic",
+      },
+      places: {
+        sever: "North district",
+        juhozapad: "Southwest district",
+        juhovychod: "Southeast district",
+        F1: "First factory",
+        F2: "Second factory",
+        F3: "Third factory",
+        F4: "Fourth factory",
+        STD: "Stadium",
+        GAR: "Garage",
+        TR: "Race track",
+      },
+      milestones: {
+        "06": ["First home · My house", "You built your very first house on the island."],
+        "01": ["Bookshop opened", "The town's first building — the Chronicle keeps your story."],
+        "04": ["Bell tower", "The tower bells ring warmly across the north square."],
+        "10": ["Tenth house built", "The neighbourhood is lively and welcoming new friends."],
+        "20": ["Twentieth house built", "Your small island is turning into a cosy town."],
+        "30": ["Thirtieth house built", "All thirty town houses now stand proudly!"],
+        F1: ["First factory", "Your town opened its first busy workshop."],
+        F2: ["Second factory", "The industrial corner of the island expanded."],
+        F3: ["Third factory", "Another workshop helps your town flourish."],
+        F4: ["Fourth factory", "All four workshops are running smoothly."],
+        STD: ["Stadium built", "The town now has its own arena for big matches."],
+        GAR: ["Garage opened", "Your very first car awaits inside the garage."],
+        TR: ["Race track", "The winding circuit is ready for friendly races."],
+        P1: ["First park", "Trees brought cool shade and birdsong to town."],
+        P2: ["Second park", "More greenery and benches line the paths."],
+        P3: ["Third park", "The island feels bright and full of nature."],
+        "land:breh": ["Industrial shore", "The expanded factory shore is complete (12/12)."],
+        "land:pristav": ["Harbour", "The new pier and lighthouse open the sea (12/12)."],
+        "land:okruh": ["Test circuit", "The proving circuit for cars is complete (12/12)."],
+        "land:trening": ["Training centre", "Athletes now have a modern training ground (12/12)."],
+        "story:pekar": ["Baker's story", "You helped the baker finish festive bread."],
+        "story:kapitan": ["Captain's voyage", "You helped the captain prepare the ship."],
+        "story:babka": ["Grandma's garden", "You helped Grandma gather fragrant herbs."],
+        "story:dievca": ["Lost notes", "You helped the girl find notes for the bell tower."],
+      },
+    },
+    de: {
+      title: "Stadtchronik",
+      mapTitle: "Buchhandlung · Chronik",
+      openBtn: "Stadtchronik öffnen",
+      bannerSub: "Meilensteine: {m} · Gemeistert: {c} · Karten: {k}",
+      close: "Schließen",
+      back: "Zurück in die Stadt",
+      tabTimeline: "Zeitachse",
+      tabConquered: "Gemeistert",
+      tabKnowledge: "Wissensbuch",
+      statHouses: "Häuser",
+      statStars: "Sterne",
+      statFixes: "Korrekturen",
+      statBadges: "Abzeichen",
+      timelineIntro: "Die Geschichte deiner Inselstadt — vom ersten Haus bis zu großen Projekten.",
+      timelineEmpty: "Baue ein weiteres Gebäude oder hilf einem Bewohner für den ersten Eintrag.",
+      legacyTag: "Stadtgeschichte",
+      conqueredIntro: "Knifflige Fragen, die du zuerst verfehlt und später selbst gelöst hast.",
+      conqueredFixesNote: "Insgesamt gemeisterte Fragen: {n}. Neue Erfolge werden hier mit Erklärung gespeichert.",
+      conqueredEmpty: "Noch keine gemeisterte Frage. Löse eine knifflige Rückkehr-Frage, damit sie hier erscheint!",
+      knowledgeIntro: "Blättere durch deine gemeisterten Wissenskarten nach Fach.",
+      knowledgeEmpty: "Beantworte eine Frage in der Stadt für deine erste Wissenskarte.",
+      filterAll: "Alle",
+      quizToggleOn: "Verdecken und selbst testen",
+      quizToggleOff: "Alle Antworten zeigen",
+      quizHint: "Übungskarten · ohne Münzen und ohne Abzug",
+      revealBtn: "Antwort zeigen",
+      hideBtn: "Antwort verdecken",
+      answerLabel: "Antwort",
+      whyLabel: "Warum",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "Dieses Gebäude oder Viertel erreichte Stufe {lv}.",
+      subjects: {
+        matematika: "Mathematik",
+        slovencina: "Deutsch",
+        anglictina: "Englisch-Wortschatz",
+        prirodoveda: "Sachkunde",
+        fyzika: "Physik",
+        chemia: "Chemie",
+        logika: "Logik",
+      },
+      places: {
+        sever: "Nordviertel",
+        juhozapad: "Südwestviertel",
+        juhovychod: "Südostviertel",
+        F1: "Erste Fabrik",
+        F2: "Zweite Fabrik",
+        F3: "Dritte Fabrik",
+        F4: "Vierte Fabrik",
+        STD: "Stadion",
+        GAR: "Garage",
+        TR: "Rennstrecke",
+      },
+      milestones: {
+        "06": ["Erstes Zuhause · Mein Haus", "Du hast dein erstes Haus auf der Insel gebaut."],
+        "01": ["Buchhandlung eröffnet", "Das erste Gebäude — die Chronik bewahrt deine Erfolge."],
+        "04": ["Glockenturm", "Die Glocken klingen warm über den Nordplatz."],
+        "10": ["Zehntes Haus", "Das Viertel wird lebendig und gewinnt neue Nachbarn."],
+        "20": ["Zwanzigstes Haus", "Deine Insel wird zur gemütlichen Stadt."],
+        "30": ["Dreißigstes Haus", "Alle dreißig Wohnhäuser stehen stolz!"],
+        F1: ["Erste Fabrik", "Die erste Werkstatt der Stadt wurde eröffnet."],
+        F2: ["Zweite Fabrik", "Der Werkbereich am Ufer ist gewachsen."],
+        F3: ["Dritte Fabrik", "Eine weitere Werkstatt hilft der Stadt."],
+        F4: ["Vierte Fabrik", "Alle vier Fabriken laufen rund."],
+        STD: ["Stadion gebaut", "Die Stadt hat ein eigenes Stadion für große Spiele."],
+        GAR: ["Garage eröffnet", "Dein erstes Auto wartet in der Garage."],
+        TR: ["Rennstrecke", "Die Strecke ist bereit für freundliche Rennen."],
+        P1: ["Erster Park", "Bäume schenken Schatten und Vogelgesang."],
+        P2: ["Zweiter Park", "Weitere Bänke und Grünflächen laden zum Spaziergang ein."],
+        P3: ["Dritter Park", "Die Insel grünt und blüht."],
+        "land:breh": ["Industrieufer", "Das ausgebaute Ufer ist fertig (12/12)."],
+        "land:pristav": ["Hafen", "Neuer Steg und Leuchtturm öffnen das Meer (12/12)."],
+        "land:okruh": ["Teststrecke", "Die Teststrecke für Autos ist fertig (12/12)."],
+        "land:trening": ["Trainingszentrum", "Sportler haben einen modernen Platz (12/12)."],
+        "story:pekar": ["Geschichte des Bäckers", "Du hast dem Bäcker beim Festgebäck geholfen."],
+        "story:kapitan": ["Reise des Kapitäns", "Du hast das Schiff für die Fahrt vorbereitet."],
+        "story:babka": ["Omas Kräutergarten", "Du hast Oma bei den duftenden Kräutern geholfen."],
+        "story:dievca": ["Verlorene Töne", "Du hast die Noten für den Glockenturm gefunden."],
+      },
+    },
+    ru: {
+      title: "Городская хроника",
+      mapTitle: "Книжный магазин · Хроника",
+      openBtn: "Открыть хронику города",
+      bannerSub: "Вехи: {m} · Покорено: {c} · Карточки: {k}",
+      close: "Закрыть",
+      back: "Назад в город",
+      tabTimeline: "История",
+      tabConquered: "Покорённые",
+      tabKnowledge: "Книга знаний",
+      statHouses: "Дома",
+      statStars: "Звёзды",
+      statFixes: "Исправления",
+      statBadges: "Значки",
+      timelineIntro: "История того, как рос твой городок с самого первого дома.",
+      timelineEmpty: "Построй ещё одно здание или закончи историю жителя для первой записи.",
+      legacyTag: "Из истории города",
+      conqueredIntro: "Трудные вопросы, в которых ты сначала ошибся, а потом сам справился.",
+      conqueredFixesNote: "Всего исправлено трудных вопросов: {n}. Новые победы сохраняются здесь с объяснением.",
+      conqueredEmpty: "Пока нет покорённых вопросов. Вернись к трудному вопросу и реши его правильно!",
+      knowledgeIntro: "Листай свои карточки знаний с объяснениями по предметам.",
+      knowledgeEmpty: "Ответь на вопрос в городе, чтобы здесь появилась первая карточка.",
+      filterAll: "Все",
+      quizToggleOn: "Скрыть и проверить себя",
+      quizToggleOff: "Показать все ответы",
+      quizHint: "Карточки для тренировки · без монет и без штрафа",
+      revealBtn: "Показать ответ",
+      hideBtn: "Скрыть ответ",
+      answerLabel: "Ответ",
+      whyLabel: "Почему",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "Здание или район выросли до уровня {lv}.",
+      subjects: {
+        matematika: "Математика",
+        slovencina: "Русский язык",
+        anglictina: "Английские слова",
+        prirodoveda: "Природоведение",
+        fyzika: "Физика",
+        chemia: "Химия",
+        logika: "Логика",
+      },
+      places: {
+        sever: "Северный район",
+        juhozapad: "Юго-западный район",
+        juhovychod: "Юго-восточный район",
+        F1: "Первая фабрика",
+        F2: "Вторая фабрика",
+        F3: "Третья фабрика",
+        F4: "Четвёртая фабрика",
+        STD: "Стадион",
+        GAR: "Гараж",
+        TR: "Гоночная трасса",
+      },
+      milestones: {
+        "06": ["Первый дом · Мой дом", "Ты построил свой первый дом на острове."],
+        "01": ["Книжный магазин открыт", "Первое здание — хроника бережно хранит твои успехи."],
+        "04": ["Колокольня", "Звон колоколов слышен над всей северной площадью."],
+        "10": ["Десятый дом", "Район оживает и встречает новых соседей."],
+        "20": ["Двадцатый дом", "Остров превращается в уютный городок."],
+        "30": ["Тридцатый дом", "Все тридцать жилых домов уже построены!"],
+        F1: ["Первая фабрика", "В городе открылась первая мастерская."],
+        F2: ["Вторая фабрика", "Производственный берег вырос."],
+        F3: ["Третья фабрика", "Ещё одна мастерская помогает городу."],
+        F4: ["Четвёртая фабрика", "Все четыре фабрики работают полным ходом."],
+        STD: ["Стадион построен", "У города есть собственная арена для матчей."],
+        GAR: ["Гараж открыт", "В гараже ждёт твоя первая машина."],
+        TR: ["Гоночная трасса", "Трасса готова к дружеским заездам."],
+        P1: ["Первый парк", "Деревья принесли тень и пение птиц."],
+        P2: ["Второй парк", "Больше зелени и скамеек для прогулок."],
+        P3: ["Третий парк", "Весь остров утопает в зелени."],
+        "land:breh": ["Промышленный берег", "Берег для фабрик полностью готов (12/12)."],
+        "land:pristav": ["Порт", "Новый причал и маяк открывают путь в море (12/12)."],
+        "land:okruh": ["Тестовый трек", "Трек для испытания машин готов (12/12)."],
+        "land:trening": ["Тренировочный центр", "Спортсмены получили современную площадку (12/12)."],
+        "story:pekar": ["История пекаря", "Ты помог пекарю приготовить праздничную выпечку."],
+        "story:kapitan": ["Плавание капитана", "Ты помог капитану подготовить корабль."],
+        "story:babka": ["Сад бабушки", "Ты помог бабушке собрать душистые травы."],
+        "story:dievca": ["Потерянные ноты", "Ты нашёл ноты для колокольни."],
+      },
+    },
+    "zh-Hans": {
+      title: "小镇编年史",
+      mapTitle: "书店 · 编年史",
+      openBtn: "打开小镇编年史",
+      bannerSub: "里程碑：{m} · 攻克：{c} · 知识卡：{k}",
+      close: "关闭",
+      back: "返回小镇",
+      tabTimeline: "大事记",
+      tabConquered: "已攻克",
+      tabKnowledge: "知识手册",
+      statHouses: "房屋",
+      statStars: "星星",
+      statFixes: "订正",
+      statBadges: "徽章",
+      timelineIntro: "记录你的小岛从第一座房子一步步长大的故事。",
+      timelineEmpty: "再建一座建筑或完成居民故事，这里就会出现第一条记录。",
+      legacyTag: "小镇历史",
+      conqueredIntro: "这些难题你曾经答错，后来又靠自己成功答对了。",
+      conqueredFixesNote: "累计订正难题：{n}。新的订正会连同解析一起保存在这里。",
+      conqueredEmpty: "还没有已攻克的难题。下次答对曾做错的题目就会出现在这里！",
+      knowledgeIntro: "按学科翻看你已掌握的知识卡片和解析。",
+      knowledgeEmpty: "在小镇里答对一题，就会保存你的第一张知识卡。",
+      filterAll: "全部",
+      quizToggleOn: "遮住答案自测",
+      quizToggleOff: "显示全部答案",
+      quizHint: "练习卡片 · 不扣分也不计金币",
+      revealBtn: "显示答案",
+      hideBtn: "遮住答案",
+      answerLabel: "答案",
+      whyLabel: "解析",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "建筑或街区已升至 {lv} 级。",
+      subjects: {
+        matematika: "数学",
+        slovencina: "中文",
+        anglictina: "英语词汇",
+        prirodoveda: "科学",
+        fyzika: "物理",
+        chemia: "化学",
+        logika: "逻辑",
+      },
+      places: {
+        sever: "北区",
+        juhozapad: "西南区",
+        juhovychod: "东南区",
+        F1: "第一工厂",
+        F2: "第二工厂",
+        F3: "第三工厂",
+        F4: "第四工厂",
+        STD: "体育场",
+        GAR: "车库",
+        TR: "赛道",
+      },
+      milestones: {
+        "06": ["第一个家 · 我的家", "你在小岛上建好了第一座房子。"],
+        "01": ["书店开业", "小镇的第一座建筑，编年史开始记录你的成长。"],
+        "04": ["钟楼", "温暖的钟声回荡在北广场上空。"],
+        "10": ["第十座房子", "街区热闹起来，新邻居陆续搬入。"],
+        "20": ["第二十座房子", "小岛正变成温馨繁荣的小镇。"],
+        "30": ["第三十座房子", "小镇的全部三十座住宅已建成！"],
+        F1: ["第一工厂", "小镇的第一座工坊开张了。"],
+        F2: ["第二工厂", "海边的工坊区继续扩展。"],
+        F3: ["第三工厂", "又一座工坊助力小镇成长。"],
+        F4: ["第四工厂", "四座工坊全部顺利运转。"],
+        STD: ["体育场落成", "小镇拥有了自己的比赛场地。"],
+        GAR: ["车库启用", "你的第一辆小车正在车库里等你。"],
+        TR: ["赛车场", "赛道已准备好迎接友谊赛。"],
+        P1: ["第一座公园", "大树带来清凉树荫和鸟鸣。"],
+        P2: ["第二座公园", "更多绿意和长椅点缀步道。"],
+        P3: ["第三座公园", "小岛处处生机盎然。"],
+        "land:breh": ["工业海岸", "扩展后的工坊海岸已完成（12/12）。"],
+        "land:pristav": ["港口", "新码头和灯塔通向大海（12/12）。"],
+        "land:okruh": ["测试赛道", "汽车测试环道已建成（12/12）。"],
+        "land:trening": ["训练中心", "运动员有了现代化的训练场（12/12）。"],
+        "story:pekar": ["面包师的故事", "你帮面包师做好了节日面包。"],
+        "story:kapitan": ["船长的航行", "你帮船长准备好了远航货船。"],
+        "story:babka": ["奶奶的香草园", "你帮奶奶收集了清香的草药。"],
+        "story:dievca": ["遗失的音符", "你帮女孩找回了钟楼的音符。"],
+      },
+    },
+    ja: {
+      title: "まちの年代記",
+      mapTitle: "本屋 · 年代記",
+      openBtn: "まちの年代記をひらく",
+      bannerSub: "きろく: {m} · こくふく: {c} · カード: {k}",
+      close: "とじる",
+      back: "まちにもどる",
+      tabTimeline: "れきし",
+      tabConquered: "こくふく",
+      tabKnowledge: "ちしき帳",
+      statHouses: "いえ",
+      statStars: "ほし",
+      statFixes: "なおした",
+      statBadges: "バッジ",
+      timelineIntro: "さいしょの家から町が大きくなるまでのきろくです。",
+      timelineEmpty: "たてものを建てるか、住人のお話をクリアするとさいしょの記録がふえます。",
+      legacyTag: "これまでの記録",
+      conqueredIntro: "いちどまちがえても、あとでじぶんの力でとけた問題です。",
+      conqueredFixesNote: "これまでになおした問題: {n}。新しいきろくはかいせつ付きでのります。",
+      conqueredEmpty: "まだありません。むずかしい問題に再チャレンジしてとけるとここにふえます！",
+      knowledgeIntro: "教科ごとに、とけた問題カードとかいせつをみかえせます。",
+      knowledgeEmpty: "町で問題にせいかいすると、さいしょのカードがここに入ります。",
+      filterAll: "すべて",
+      quizToggleOn: "こたえをかくしてれんしゅう",
+      quizToggleOff: "ぜんぶのこたえをみる",
+      quizHint: "れんしゅう用カード · コインや減点なし",
+      revealBtn: "こたえをみる",
+      hideBtn: "かくす",
+      answerLabel: "こたえ",
+      whyLabel: "りゆう",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "たてものや地区がレベル {lv} になりました。",
+      subjects: {
+        matematika: "算数・数学",
+        slovencina: "日本語",
+        anglictina: "えいごのことば",
+        prirodoveda: "理科",
+        fyzika: "物理",
+        chemia: "化学",
+        logika: "ろんり",
+      },
+      places: {
+        sever: "北の地区",
+        juhozapad: "南西の地区",
+        juhovychod: "南東の地区",
+        F1: "だい1こうじょう",
+        F2: "だい2こうじょう",
+        F3: "だい3こうじょう",
+        F4: "だい4こうじょう",
+        STD: "スタジアム",
+        GAR: "ガレージ",
+        TR: "サーキット",
+      },
+      milestones: {
+        "06": ["はじめての家", "しまにさいしょのマイホームを建てました。"],
+        "01": ["本屋オープン", "町でさいしょのたてもの。年代記がきろくをはじめます。"],
+        "04": ["かねのとう", "北の広場にかねの音色がひびきます。"],
+        "10": ["10けん目の家", "まちがにぎやかになってきました。"],
+        "20": ["20けん目の家", "しまがたのしい町にそだっています。"],
+        "30": ["30けん目の家", "30けんすべての家がそろいました！"],
+        F1: ["だい1こうじょう", "さいしょの工房がうごきだしました。"],
+        F2: ["だい2こうじょう", "海辺のこうじょうが広がりました。"],
+        F3: ["だい3こうじょう", "あたらしい工房が町をささえます。"],
+        F4: ["だい4こうじょう", "4つのこうじょうが元気にかどう中。"],
+        STD: ["スタジアムかんせい", "大きな試合のためのスタジアムができました。"],
+        GAR: ["ガレージオープン", "はじめてのクルマがガレージで待っています。"],
+        TR: ["レースコース", "たのしいレースのコースができました。"],
+        P1: ["1つ目の公園", "木かげと小鳥のこえがふえました。"],
+        P2: ["2つ目の公園", "ベンチとみどりでさんぽがたのしいです。"],
+        P3: ["3つ目の公園", "しま中がしぜんでいっぱいです。"],
+        "land:breh": ["こうぎょうの海辺", "こうじょうの海辺がかんせい（12/12）。"],
+        "land:pristav": ["みなと", "さんばしと灯台が海をひらきます（12/12）。"],
+        "land:okruh": ["テストコース", "クルマのテストコースがかんせい（12/12）。"],
+        "land:trening": ["トレーニング広場", "あたらしい練習場ができました（12/12）。"],
+        "story:pekar": ["パンやさんのお話", "お祝いのパンづくりを手つだいました。"],
+        "story:kapitan": ["せんちょうの航海", "ふねの準備を手つだいました。"],
+        "story:babka": ["おばあちゃんの庭", "ハーブあつめを手つだいました。"],
+        "story:dievca": ["きえた音符", "かねのとうの音符をみつけました。"],
+      },
+    },
+    hi: {
+      title: "नगर कथा",
+      mapTitle: "पुस्तक दुकान · नगर कथा",
+      openBtn: "नगर कथा खोलें",
+      bannerSub: "पड़ाव: {m} · जीते प्रश्न: {c} · कार्ड: {k}",
+      close: "बंद करें",
+      back: "नगर लौटें",
+      tabTimeline: "समय-रेखा",
+      tabConquered: "जीते प्रश्न",
+      tabKnowledge: "ज्ञान पुस्तक",
+      statHouses: "घर",
+      statStars: "तारे",
+      statFixes: "सुधार",
+      statBadges: "बैज",
+      timelineIntro: "पहले घर से लेकर बड़े निर्माणों तक तुम्हारे नगर की पूरी कहानी।",
+      timelineEmpty: "पहली झलक पाने के लिए एक और इमारत बनाओ या किसी निवासी की मदद करो।",
+      legacyTag: "नगर के इतिहास से",
+      conqueredIntro: "वे कठिन प्रश्न जो पहले गलत हुए थे और बाद में तुमने खुद सही हल कर लिए।",
+      conqueredFixesNote: "कुल सुधारे गए कठिन प्रश्न: {n}। नए सुधार अब व्याख्या के साथ यहाँ दिखेंगे।",
+      conqueredEmpty: "अभी कोई जीता हुआ कठिन प्रश्न नहीं है। कठिन प्रश्न सही हल करते ही यहाँ जुड़ जाएगा!",
+      knowledgeIntro: "विषय के अनुसार अपने सीखे हुए ज्ञान कार्ड और उनकी व्याख्याएँ देखो।",
+      knowledgeEmpty: "नगर में एक प्रश्न सही हल करो और तुम्हारा पहला ज्ञान कार्ड यहाँ जुड़ जाएगा।",
+      filterAll: "सभी",
+      quizToggleOn: "उत्तर छिपाकर अभ्यास करो",
+      quizToggleOff: "सभी उत्तर दिखाओ",
+      quizHint: "अभ्यास कार्ड · बिना सिक्के और बिना दंड",
+      revealBtn: "उत्तर दिखाओ",
+      hideBtn: "उत्तर छिपाओ",
+      answerLabel: "उत्तर",
+      whyLabel: "क्यों",
+      upgTitle: "{name} · L{lv}",
+      upgDesc: "यह इमारत या इलाका स्तर {lv} पर पहुँच गया।",
+      subjects: {
+        matematika: "गणित",
+        slovencina: "हिन्दी",
+        anglictina: "अंग्रेज़ी शब्दावली",
+        prirodoveda: "विज्ञान",
+        fyzika: "भौतिकी",
+        chemia: "रसायन",
+        logika: "तर्क",
+      },
+      places: {
+        sever: "उत्तरी क्षेत्र",
+        juhozapad: "दक्षिण-पश्चिम क्षेत्र",
+        juhovychod: "दक्षिण-पूर्व क्षेत्र",
+        F1: "पहला कारखाना",
+        F2: "दूसरा कारखाना",
+        F3: "तीसरा कारखाना",
+        F4: "चौथा कारखाना",
+        STD: "स्टेडियम",
+        GAR: "गैरेज",
+        TR: "रेस ट्रैक",
+      },
+      milestones: {
+        "06": ["पहला घर · मेरा घर", "तुमने द्वीप पर अपना पहला घर बनाया।"],
+        "01": ["पुस्तक दुकान खुली", "नगर की पहली इमारत — नगर कथा अब तुम्हारी उपलब्धियाँ सँजोती है।"],
+        "04": ["घंटाघर", "उत्तरी चौक में घंटियों की मीठी आवाज़ गूँजती है।"],
+        "10": ["दसवाँ घर", "मोहल्ला अब नए पड़ोसियों से चहक उठा है।"],
+        "20": ["बीसवाँ घर", "तुम्हारा द्वीप एक प्यारे नगर में बदल रहा है।"],
+        "30": ["तीसवाँ घर", "सभी तीस घर अब शान से खड़े हैं!"],
+        F1: ["पहला कारखाना", "नगर की पहली कार्यशाला शुरू हुई।"],
+        F2: ["दूसरा कारखाना", "समुद्र तट का कार्य क्षेत्र और बढ़ा।"],
+        F3: ["तीसरा कारखाना", "एक और कार्यशाला नगर की मदद कर रही है।"],
+        F4: ["चौथा कारखाना", "चारों कारखाने पूरी तरह काम कर रहे हैं।"],
+        STD: ["स्टेडियम तैयार", "अब बड़े खेलों के लिए अपना मैदान है।"],
+        GAR: ["गैरेज खुला", "तुम्हारी पहली कार गैरेज में तैयार है।"],
+        TR: ["रेस ट्रैक", "दोस्ताना दौड़ के लिए ट्रैक तैयार है।"],
+        P1: ["पहला उद्यान", "पेड़ों ने ठंडी छाया और चिड़ियों की चहचहाहट दी।"],
+        P2: ["दूसरा उद्यान", "टहलने के लिए और हरियाली व बेंच जुड़े।"],
+        P3: ["तीसरा उद्यान", "पूरा द्वीप हरियाली से महक रहा है।"],
+        "land:breh": ["औद्योगिक तट", "कारखानों का बढ़ा हुआ तट पूरा हुआ (12/12)।"],
+        "land:pristav": ["बंदरगाह", "नया घाट और प्रकाशस्तंभ समुद्र की राह खोलते हैं (12/12)।"],
+        "land:okruh": ["परीक्षण पथ", "कारों का परीक्षण पथ तैयार हो गया (12/12)।"],
+        "land:trening": ["प्रशिक्षण केंद्र", "खिलाड़ियों के लिए नया अभ्यास मैदान बना (12/12)।"],
+        "story:pekar": ["नानबाई की कहानी", "तुमने उत्सव की रोटी बनाने में मदद की।"],
+        "story:kapitan": ["कप्तान की यात्रा", "तुमने जहाज़ को यात्रा के लिए तैयार किया।"],
+        "story:babka": ["दादी का बगीचा", "तुमने खुशबूदार जड़ी-बूटियाँ जुटाने में मदद की।"],
+        "story:dievca": ["खोए सुर", "तुमने घंटाघर के लिए सुर ढूँढ़ लिए।"],
+      },
+    },
+  };
+
+  let readState = null;
+  let activeDialog = null;
+
+  function textFor(code) {
+    return COPY[code] || COPY.en;
+  }
+
+  function mapTitle(code) {
+    return textFor(code).mapTitle;
+  }
+
+  function today() {
+    return typeof miestnyDatum === "function" ? miestnyDatum() : "";
+  }
+
+  function validDay(raw) {
+    return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
+  }
+
+  function trimText(raw, limit) {
+    const clean = String(raw ?? "").replace(/\s+/g, " ").trim();
+    if (clean.length <= limit) return clean;
+    return clean.slice(0, Math.max(1, limit - 1)).trimEnd() + "…";
+  }
+
+  function formatDate(day, code) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || "");
+    if (!m) return "";
+    const [, y, mo, d] = m;
+    if (code === "zh-Hans" || code === "ja") return `${y}年${Number(mo)}月${Number(d)}日`;
+    if (code === "en" || code === "hi") return `${Number(d)}/${Number(mo)}/${y}`;
+    return `${Number(d)}. ${Number(mo)}. ${y}`;
+  }
+
+  function cityState(priebeh) {
+    if (!priebeh || typeof priebeh !== "object") return { steps: {}, district: {}, levels: {}, land: [], tasks: {} };
+    if (typeof MestoStavba !== "undefined" && MestoStavba.city) {
+      return MestoStavba.city(priebeh);
+    }
+    return priebeh.vystavba && typeof priebeh.vystavba === "object"
+      ? priebeh.vystavba
+      : { steps: {}, district: {}, levels: {}, land: [], tasks: {} };
+  }
+
+  function isUnlocked(target) {
+    if (!target || typeof target !== "object") return false;
+    const p = target.priebeh && typeof target.priebeh === "object" ? target.priebeh : target;
+    if (p.prvyDom != null) return false;
+    if (Array.isArray(p.postaveneDomy) && p.postaveneDomy.includes("01")) return true;
+    return (p.vystavba?.steps?.domy || 0) >= 1;
+  }
+
+  function ensureStore(priebeh) {
+    const cur = priebeh.kronika && typeof priebeh.kronika === "object" && !Array.isArray(priebeh.kronika)
+      ? priebeh.kronika
+      : {};
+    const milniky = Array.isArray(cur.milniky)
+      ? cur.milniky.filter((e) => e && typeof e.k === "string" && e.k)
+      : [];
+    const pokorene = Array.isArray(cur.pokorene)
+      ? cur.pokorene.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
+      : [];
+    const karty = Array.isArray(cur.karty)
+      ? cur.karty.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
+      : [];
+    const next = { milniky, pokorene, karty };
+    priebeh.kronika = next;
+    return next;
+  }
+
+  function recordMilestone(priebeh, key, day) {
+    if (!priebeh || typeof priebeh !== "object" || typeof key !== "string" || !key) return false;
+    const store = ensureStore(priebeh);
+    if (store.milniky.some((e) => e.k === key)) return false;
+    const stamp = validDay(day) || validDay(today());
+    store.milniky.push(stamp ? { k: key, d: stamp } : { k: key, d: "" });
+    if (store.milniky.length > MAX_MILESTONES) {
+      store.milniky.splice(0, store.milniky.length - MAX_MILESTONES);
+    }
+    return true;
+  }
+
+  function upsertCard(list, entry, max) {
+    const idx = list.findIndex((e) => e.id === entry.id);
+    if (idx >= 0) list.splice(idx, 1);
+    list.unshift(entry);
+    if (list.length > max) list.splice(max);
+  }
+
+  function recordAnswer(priebeh, info) {
+    if (!priebeh || typeof priebeh !== "object" || !info || typeof info !== "object") return false;
+    const store = ensureStore(priebeh);
+    const stamp = validDay(info.day) || validDay(today());
+    const id = typeof info.id === "string" ? info.id.trim() : "";
+    const subject = typeof info.subject === "string" ? info.subject.trim() : "";
+    const prompt = trimText(info.prompt, 140);
+    const answer = trimText(info.answer, 80);
+    const why = trimText(info.why, 200);
+    const lang = typeof info.lang === "string" && info.lang ? info.lang : "sk";
+    let changed = false;
+
+    if (id && subject && prompt && answer && why) {
+      upsertCard(store.karty, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CARDS);
+      changed = true;
+    }
+    if (info.fixed === true && id && subject && prompt && answer) {
+      upsertCard(store.pokorene, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CONQUERED);
+      changed = true;
+    }
+
+    const r = info.result;
+    if (r && typeof r === "object") {
+      if (r.nastahovanie && recordMilestone(priebeh, "06", stamp)) changed = true;
+      if (r.dom && HOUSE_MILESTONES.has(r.dom) && recordMilestone(priebeh, r.dom, stamp)) changed = true;
+      if (r.stavba && typeof r.stavba === "object") {
+        const p = r.stavba.prestavba;
+        if (p?.hotovo) {
+          if (p.district && recordMilestone(priebeh, "upg:" + p.district + ":" + p.to, stamp)) changed = true;
+          if (p.facility && recordMilestone(priebeh, "upg:" + p.facility + ":" + p.to, stamp)) changed = true;
+        } else if (!p && r.stavba.id) {
+          const sid = r.stavba.id;
+          if (HOUSE_MILESTONES.has(sid) && recordMilestone(priebeh, sid, stamp)) changed = true;
+          else if (FACILITY_MILESTONES.has(sid) && Number(r.stavba.faza) >= Number(r.stavba.celkom || 1)) {
+            if (recordMilestone(priebeh, sid, stamp)) changed = true;
+          }
+        }
+      }
+      if (r.parcelaHotovo && r.parcela && recordMilestone(priebeh, "land:" + r.parcela, stamp)) changed = true;
+    }
+    return changed;
+  }
+
+  function buildTimeline(state) {
+    const p = state?.priebeh && typeof state.priebeh === "object" ? state.priebeh : (state || {});
+    const s = cityState(p);
+    const steps = s.steps || {};
+    const dated = new Map();
+    const rawList = Array.isArray(p.kronika?.milniky) ? p.kronika.milniky : [];
+    for (const entry of rawList) {
+      if (entry && typeof entry.k === "string" && entry.k && !dated.has(entry.k)) {
+        dated.set(entry.k, validDay(entry.d));
+      }
+    }
+
+    const keys = [];
+    const seen = new Set();
+    const push = (k) => {
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      keys.push(k);
+    };
+
+    const builtHouses = new Set(Array.isArray(p.postaveneDomy) ? p.postaveneDomy : []);
+    const domySteps = Number(steps.domy) || 0;
+    if (p.prvyDom == null) push("06");
+    if (builtHouses.has("01") || domySteps >= 1) push("01");
+    if (Math.floor((Number(steps.tovarne) || 0) / 3) >= 1) push("F1");
+    if (builtHouses.has("04") || domySteps >= 4) push("04");
+    if ((Number(steps.stadion) || 0) >= 5) push("STD");
+    if ((Number(steps.auto) || 0) >= 1 || domySteps >= 30) push("GAR");
+    if ((Number(steps.draha) || 0) >= 10) push("TR");
+    if (Math.floor((Number(steps.tovarne) || 0) / 3) >= 2) push("F2");
+    if (builtHouses.has("10") || domySteps >= 10) push("10");
+    if (Math.floor((Number(steps.tovarne) || 0) / 3) >= 3) push("F3");
+    if (builtHouses.has("20") || domySteps >= 20) push("20");
+    if (Math.floor((Number(steps.tovarne) || 0) / 3) >= 4) push("F4");
+    if (builtHouses.has("30") || domySteps >= 30) push("30");
+    if (domySteps >= 31 || p.mesto?.parky?.P1) push("P1");
+    if (domySteps >= 32 || p.mesto?.parky?.P2) push("P2");
+    if (domySteps >= 33 || p.mesto?.parky?.P3) push("P3");
+
+    for (const plot of Array.isArray(s.land) ? s.land : []) {
+      if (plot && typeof plot.id === "string" && (Number(plot.progress) || 0) >= 12) {
+        push("land:" + plot.id);
+      }
+    }
+    for (const d of DISTRICT_KEYS) {
+      const lv = Math.min(5, Math.floor(Number(s.district?.[d]) || 1));
+      for (let i = 2; i <= lv; i++) push("upg:" + d + ":" + i);
+    }
+    for (const fid of FACILITY_KEYS) {
+      const lv = Math.min(5, Math.floor(Number(s.levels?.[fid]) || 1));
+      for (let i = 2; i <= lv; i++) push("upg:" + fid + ":" + i);
+    }
+    const hotove = p.ulohyObyvatelov?.hotove;
+    if (hotove && typeof hotove === "object") {
+      for (const role of STORY_KEYS) {
+        if ((Number(hotove[role]) || 0) > 0) push("story:" + role);
+      }
+    }
+    for (const k of dated.keys()) push(k);
+
+    const canonicalIdx = (k) => {
+      const idx = MILESTONE_ORDER.indexOf(k);
+      return idx >= 0 ? idx : MILESTONE_ORDER.length + 1;
+    };
+
+    const items = keys.map((k, idx) => {
+      const date = dated.get(k) || null;
+      return {
+        key: k,
+        icon: MILESTONE_ICONS[k] || (k.startsWith("upg:") ? "✨" : "⭐"),
+        date,
+        legacy: !date,
+        _ord: idx,
+      };
+    });
+
+    items.sort((a, b) => {
+      if (a.date && b.date) return b.date.localeCompare(a.date) || canonicalIdx(b.key) - canonicalIdx(a.key) || b._ord - a._ord;
+      if (a.date) return -1;
+      if (b.date) return 1;
+      return canonicalIdx(b.key) - canonicalIdx(a.key) || b._ord - a._ord;
+    });
+
+    return items.map(({ _ord, ...rest }) => rest);
+  }
+
+  function summaryCounts(state) {
+    const p = state?.priebeh && typeof state.priebeh === "object" ? state.priebeh : (state || {});
+    const s = cityState(p);
+    const domySteps = Number(s.steps?.domy) || 0;
+    const houses = p.prvyDom != null
+      ? 0
+      : Array.isArray(p.postaveneDomy)
+        ? p.postaveneDomy.length
+        : 1 + Math.min(29, domySteps);
+    const badges = (typeof MestoOdznaky !== "undefined" && MestoOdznaky.evaluate)
+      ? MestoOdznaky.evaluate(state).earnedCount
+      : Array.isArray(s.tasks?.badges) ? s.tasks.badges.length : 0;
+    const conquered = Array.isArray(p.kronika?.pokorene) ? p.kronika.pokorene.length : 0;
+    const cards = Array.isArray(p.kronika?.karty) ? p.kronika.karty.length : 0;
+    return {
+      houses,
+      stars: Number(p.hviezdy) || 0,
+      fixes: Number(s.tasks?.fixes) || 0,
+      badges,
+      milestones: buildTimeline(state).length,
+      conquered,
+      cards,
+    };
+  }
+
+  function progressBannerText(state, code) {
+    const t = textFor(code);
+    const counts = summaryCounts(state);
+    return t.bannerSub
+      .replace("{m}", String(counts.milestones))
+      .replace("{c}", String(counts.conquered))
+      .replace("{k}", String(counts.cards));
+  }
+
+  function describeMilestone(key, t) {
+    if (Object.hasOwn(t.milestones, key)) {
+      const [title, desc] = t.milestones[key];
+      return { title, desc };
+    }
+    const upg = /^upg:([^:]+):(\d+)$/.exec(key);
+    if (upg) {
+      const name = t.places[upg[1]] || upg[1];
+      return {
+        title: t.upgTitle.replace("{name}", name).replace("{lv}", upg[2]),
+        desc: t.upgDesc.replace("{lv}", upg[2]),
+      };
+    }
+    return { title: key, desc: "" };
+  }
+
+  function el(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function close() {
+    if (activeDialog?.open) activeDialog.close();
+  }
+
+  function open(initialTab = "timeline") {
+    if (!readState || activeDialog?.open) return false;
+    const state = readState();
+    if (!state || state.nastavenia?.vek == null || !isUnlocked(state)) return false;
+
+    const conf = typeof MestoPredmety !== "undefined" ? MestoPredmety.settings(state) : state.nastavenia;
+    const code = typeof kodRozhrania === "function" ? kodRozhrania(conf) : (conf.jazykRozhrania || conf.jazyk || "sk");
+    const t = textFor(code);
+
+    const box = el("dialog", null, "predmet-trening kronika-dialog");
+    box.dataset.kronika = "1";
+    box.lang = code;
+    box.setAttribute("aria-label", t.title);
+
+    const head = el("header", null, "obyvatel-hlava kronika-hlava");
+    const icon = el("span", "📖", "obyvatel-znak");
+    icon.setAttribute("aria-hidden", "true");
+    const heading = el("h2", t.title);
+    const closeX = el("button", "×", "zavri");
+    closeX.type = "button";
+    closeX.setAttribute("aria-label", t.close);
+    head.append(icon, heading, closeX);
+
+    const tabNav = el("nav", null, "kronika-taby");
+    tabNav.setAttribute("role", "tablist");
+    const body = el("section", null, "kronika-telo");
+    const foot = el("footer", null, "kronika-pata");
+    const backBtn = el("button", t.back, "stavba-akcia hlavne");
+    backBtn.type = "button";
+    foot.append(backBtn);
+
+    box.append(head, tabNav, body, foot);
+
+    let tab = ["timeline", "conquered", "knowledge"].includes(initialTab) ? initialTab : "timeline";
+    let subjectFilter = "all";
+    let quizMode = false;
+    const revealed = new Set();
+
+    function stopVoice() {
+      if (typeof MestoHlas !== "undefined") MestoHlas.stop();
+    }
+
+    function renderTabs(counts) {
+      const defs = [
+        ["timeline", t.tabTimeline, counts.milestones, "🗓️"],
+        ["conquered", t.tabConquered, counts.conquered, "💪"],
+        ["knowledge", t.tabKnowledge, counts.cards, "📚"],
+      ];
+      tabNav.replaceChildren();
+      for (const [id, label, count, ico] of defs) {
+        const btn = el("button", null, "kronika-tab");
+        btn.type = "button";
+        btn.dataset.kronikaTab = id;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(tab === id));
+        btn.setAttribute("aria-pressed", String(tab === id));
+        const ic = el("span", ico, "kronika-tab-ikona");
+        ic.setAttribute("aria-hidden", "true");
+        const pill = el("span", String(count), "kronika-tab-pocet");
+        btn.append(ic, el("span", label), pill);
+        btn.addEventListener("click", () => {
+          if (tab === id) return;
+          stopVoice();
+          tab = id;
+          revealed.clear();
+          render();
+        });
+        tabNav.append(btn);
+      }
+    }
+
+    function renderCard(entry, keyPrefix) {
+      const cardKey = keyPrefix + ":" + entry.id;
+      const card = el("article", null, "kronika-karta");
+      card.dataset.kartaId = entry.id;
+      const meta = el("div", null, "kronika-karta-meta");
+      const subjName = t.subjects[entry.s] || entry.s;
+      meta.append(el("span", subjName, "kronika-predmet-stitek"));
+      if (entry.d) meta.append(el("small", formatDate(entry.d, code), "kronika-datum"));
+      card.append(meta, el("h3", entry.q, "kronika-otazka"));
+
+      const isHidden = quizMode && !revealed.has(cardKey);
+      if (isHidden) {
+        const btn = el("button", t.revealBtn, "stavba-akcia kronika-odhalit");
+        btn.type = "button";
+        btn.dataset.odhalitId = entry.id;
+        btn.addEventListener("click", () => {
+          revealed.add(cardKey);
+          render();
+        });
+        card.append(btn);
+      } else {
+        const ans = el("p", null, "kronika-odpoved");
+        ans.append(el("strong", t.answerLabel + ": "), document.createTextNode(entry.a));
+        card.append(ans);
+        if (entry.w) {
+          const whyEl = el("p", `${t.whyLabel}: ${entry.w}`, "kronika-vysvetlenie");
+          const whyNode = typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
+            ? MestoHlas.attachExplanation(whyEl, entry.w, entry.l || code, code)
+            : whyEl;
+          card.append(whyNode);
+        }
+        if (quizMode) {
+          const hideBtn = el("button", t.hideBtn, "stavba-akcia kronika-skryt");
+          hideBtn.type = "button";
+          hideBtn.addEventListener("click", () => {
+            stopVoice();
+            revealed.delete(cardKey);
+            render();
+          });
+          card.append(hideBtn);
+        }
+      }
+      return card;
+    }
+
+    function renderQuizBar(showToggle) {
+      if (!showToggle) return null;
+      const bar = el("div", null, "kronika-ovladanie");
+      const toggle = el("button", quizMode ? t.quizToggleOff : t.quizToggleOn, "stavba-akcia kronika-kviz-btn");
+      toggle.type = "button";
+      toggle.dataset.kronikaKviz = quizMode ? "on" : "off";
+      toggle.setAttribute("aria-pressed", String(quizMode));
+      toggle.addEventListener("click", () => {
+        stopVoice();
+        quizMode = !quizMode;
+        revealed.clear();
+        render();
+      });
+      bar.append(toggle, el("small", t.quizHint, "kronika-poznamka"));
+      return bar;
+    }
+
+    function render() {
+      const cur = readState();
+      if (!cur || !box.open) return;
+      const p = cur.priebeh || {};
+      const counts = summaryCounts(cur);
+      box.dataset.tab = tab;
+      renderTabs(counts);
+
+      if (tab === "timeline") {
+        const stats = el("div", null, "kronika-suhrn");
+        for (const [label, val] of [
+          [t.statHouses, counts.houses],
+          [t.statStars, counts.stars],
+          [t.statFixes, counts.fixes],
+          [t.statBadges, counts.badges],
+        ]) {
+          const tile = el("div", null, "kronika-stat");
+          tile.append(el("strong", String(val)), el("span", label));
+          stats.append(tile);
+        }
+        const items = buildTimeline(cur);
+        const nodes = [el("p", t.timelineIntro, "kronika-uvod"), stats];
+        if (!items.length) {
+          nodes.push(el("p", t.timelineEmpty, "kronika-prazdne"));
+        } else {
+          const list = el("ol", null, "kronika-os");
+          for (const item of items) {
+            const { title, desc } = describeMilestone(item.key, t);
+            const li = el("li", null, "kronika-milnik");
+            li.dataset.milnik = item.key;
+            const ic = el("span", item.icon, "kronika-milnik-ikona");
+            ic.setAttribute("aria-hidden", "true");
+            const txt = el("div", null, "kronika-milnik-text");
+            const top = el("div", null, "kronika-milnik-vrch");
+            top.append(el("strong", title));
+            const tagText = item.date ? formatDate(item.date, code) : t.legacyTag;
+            top.append(el("small", tagText, item.date ? "kronika-datum" : "kronika-legacy"));
+            txt.append(top);
+            if (desc) txt.append(el("p", desc));
+            li.append(ic, txt);
+            list.append(li);
+          }
+          nodes.push(list);
+        }
+        body.replaceChildren(...nodes);
+        return;
+      }
+
+      if (tab === "conquered") {
+        const entries = Array.isArray(p.kronika?.pokorene) ? p.kronika.pokorene : [];
+        const nodes = [el("p", t.conqueredIntro, "kronika-uvod")];
+        if (counts.fixes > entries.length) {
+          nodes.push(el("p", t.conqueredFixesNote.replace("{n}", String(counts.fixes)), "kronika-info"));
+        }
+        const bar = renderQuizBar(entries.length > 0);
+        if (bar) nodes.push(bar);
+        if (!entries.length) {
+          nodes.push(el("p", t.conqueredEmpty, "kronika-prazdne"));
+        } else {
+          const list = el("div", null, "kronika-karty");
+          for (const e of entries) list.append(renderCard(e, "c"));
+          nodes.push(list);
+        }
+        body.replaceChildren(...nodes);
+        return;
+      }
+
+      // Knowledge book tab
+      const allCards = Array.isArray(p.kronika?.karty) ? p.kronika.karty : [];
+      const presentSubjects = SUBJECT_ORDER.filter((s) => allCards.some((c) => c.s === s));
+      for (const c of allCards) {
+        if (c.s && !presentSubjects.includes(c.s)) presentSubjects.push(c.s);
+      }
+      if (subjectFilter !== "all" && !presentSubjects.includes(subjectFilter)) subjectFilter = "all";
+
+      const nodes = [el("p", t.knowledgeIntro, "kronika-uvod")];
+      if (presentSubjects.length > 0) {
+        const filters = el("div", null, "kronika-filtre");
+        filters.setAttribute("role", "group");
+        const makePill = (val, label) => {
+          const b = el("button", label, "kronika-filter");
+          b.type = "button";
+          b.dataset.kronikaPredmet = val;
+          b.setAttribute("aria-pressed", String(subjectFilter === val));
+          b.addEventListener("click", () => {
+            stopVoice();
+            subjectFilter = val;
+            render();
+          });
+          return b;
+        };
+        filters.append(makePill("all", t.filterAll));
+        for (const s of presentSubjects) filters.append(makePill(s, t.subjects[s] || s));
+        nodes.push(filters);
+      }
+
+      const shown = subjectFilter === "all" ? allCards : allCards.filter((c) => c.s === subjectFilter);
+      const bar = renderQuizBar(shown.length > 0);
+      if (bar) nodes.push(bar);
+      if (!shown.length) {
+        nodes.push(el("p", t.knowledgeEmpty, "kronika-prazdne"));
+      } else {
+        const list = el("div", null, "kronika-karty");
+        for (const e of shown) list.append(renderCard(e, "k"));
+        nodes.push(list);
+      }
+      body.replaceChildren(...nodes);
+    }
+
+    closeX.addEventListener("click", () => box.close());
+    backBtn.addEventListener("click", () => box.close());
+    box.addEventListener("close", () => {
+      stopVoice();
+      if (activeDialog === box) activeDialog = null;
+      box.remove();
+    });
+
+    document.body.append(box);
+    activeDialog = box;
+    box.showModal();
+    render();
+    closeX.focus({ preventScroll: true });
+    return true;
+  }
+
+  return Object.freeze({
+    MAX_MILESTONES,
+    MAX_CONQUERED,
+    MAX_CARDS,
+    bind(fn) { readState = typeof fn === "function" ? fn : null; },
+    isUnlocked,
+    recordMilestone,
+    recordAnswer,
+    buildTimeline,
+    summaryCounts,
+    progressBannerText,
+    mapTitle,
+    textFor,
+    open,
+    close,
+  });
+})();
+
+if (typeof globalThis !== "undefined") globalThis.MestoKronika = MestoKronika;

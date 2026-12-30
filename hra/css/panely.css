@@ -1240,4 +1240,334 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   line-height:1.3;
 }
 
-
+/* R07 · Kníhkupectvo (01) — Mestská kronika a Kniha zvládnutých otázok */
+.pokrok-kronika-karta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:12px 0;
+  padding:11px 13px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#fffaf0,#f3f8f4);
+  border:1.5px solid rgba(23,73,62,.2);
+}
+.pokrok-kronika-text{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  flex:1 1 11rem;
+}
+.pokrok-kronika-ikona{
+  width:2.3rem;
+  height:2.3rem;
+  border-radius:12px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:#fff1cf;
+  border:1.5px solid #d49a3a;
+  font-size:1.25rem;
+  flex:none;
+}
+.pokrok-kronika-text>div{display:grid;gap:2px;min-width:0;}
+.pokrok-kronika-text strong{color:#17493e;font-size:.98rem;line-height:1.2;overflow-wrap:break-word;}
+.pokrok-kronika-text small{color:#4a635e;font-size:.82rem;line-height:1.25;overflow-wrap:break-word;}
+.pokrok-kronika-btn{
+  min-height:44px;
+  padding:.5rem .9rem;
+  border-radius:.75rem;
+  background:#1f6f5b;
+  color:#fff;
+  border:1.5px solid #17594b;
+  font-weight:700;
+  font-size:.9rem;
+  cursor:pointer;
+  flex:0 1 auto;
+}
+.kronika-dialog{
+  width:min(560px,95vw);
+  max-height:92dvh;
+  padding:1rem;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+}
+.kronika-hlava{display:flex;align-items:center;gap:.55rem;padding-bottom:.55rem;border-bottom:1px solid #e7d7b8;}
+.kronika-hlava h2{margin:0;flex:1;min-width:0;font-size:1.15rem;line-height:1.25;color:#173c39;overflow-wrap:break-word;}
+.kronika-hlava .obyvatel-znak{display:inline-flex;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;border-radius:999px;background:#fff1cf;border:1.5px solid #d49a3a;font-size:1.1rem;flex:none;}
+.kronika-hlava .zavri{min-width:44px;min-height:44px;border-radius:.75rem;border:1px solid #c5a36d;background:#fff4dc;color:#173c39;font-size:1.35rem;line-height:1;cursor:pointer;flex:none;}
+.kronika-dialog .stavba-akcia.hlavne{background:#1f6f5b;color:#fff;border:1.5px solid #17594b;font-weight:700;}
+.kronika-taby{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.4rem;
+  margin:.75rem 0 .65rem;
+}
+.kronika-tab{
+  flex:1 1 auto;
+  max-width:100%;
+  min-height:44px;
+  padding:.42rem .6rem;
+  border-radius:.75rem;
+  border:1.5px solid #d4b982;
+  background:#fff4dc;
+  color:#173c39;
+  font:700 .86rem/1.18 system-ui,-apple-system,sans-serif;
+  display:inline-flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:.3rem;
+  cursor:pointer;
+  overflow-wrap:break-word;
+  text-align:center;
+}
+.kronika-tab[aria-selected="true"]{
+  background:#1f6f5b;
+  border-color:#17594b;
+  color:#fff;
+}
+.kronika-tab-ikona{font-size:1rem;flex:none;}
+.kronika-tab-pocet{
+  min-width:1.45rem;
+  padding:.14rem .4rem;
+  border-radius:999px;
+  background:rgba(23,60,57,.12);
+  font-size:.78rem;
+  line-height:1;
+  flex:none;
+}
+.kronika-tab[aria-selected="true"] .kronika-tab-pocet{
+  background:rgba(255,255,255,.24);
+  color:#fff;
+}
+.kronika-telo{min-width:0;display:grid;gap:.65rem;}
+.kronika-uvod{margin:0;font-size:.93rem;line-height:1.4;color:#2e4e4a;overflow-wrap:break-word;}
+.kronika-info{
+  margin:0;
+  padding:.5rem .7rem;
+  border-radius:.7rem;
+  background:#fff3cd;
+  border:1px solid #d19a38;
+  color:#5a3706;
+  font-size:.86rem;
+  font-weight:600;
+  line-height:1.35;
+}
+.kronika-suhrn{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(68px,1fr));
+  gap:.45rem;
+}
+.kronika-stat{
+  padding:.5rem .45rem;
+  border-radius:.75rem;
+  background:#fffdf6;
+  border:1px solid #dfd0b2;
+  display:grid;
+  gap:2px;
+  text-align:center;
+  min-width:0;
+}
+.kronika-stat strong{font-size:1.12rem;color:#17493e;line-height:1.1;}
+.kronika-stat span{font-size:.76rem;color:#4f6661;font-weight:600;overflow-wrap:break-word;}
+.kronika-os{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:.5rem;
+}
+.kronika-milnik{
+  display:flex;
+  align-items:flex-start;
+  gap:.65rem;
+  padding:.62rem .75rem;
+  border-radius:.85rem;
+  background:#fffdf6;
+  border:1px solid #dfd0b2;
+  min-width:0;
+}
+.kronika-milnik-ikona{
+  width:2.1rem;
+  height:2.1rem;
+  border-radius:999px;
+  background:#fff1cf;
+  border:1.5px solid #d49a3a;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.1rem;
+  flex:none;
+}
+.kronika-milnik-text{min-width:0;flex:1;display:grid;gap:.2rem;}
+.kronika-milnik-vrch{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:.25rem .6rem;
+}
+.kronika-milnik-vrch strong{color:#173c39;font-size:.96rem;line-height:1.25;overflow-wrap:break-word;}
+.kronika-datum,.kronika-legacy{
+  font-size:.77rem;
+  font-weight:700;
+  color:#5f5133;
+  background:#f4ead2;
+  padding:.14rem .46rem;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.kronika-legacy{background:#e9f2ee;color:#2c5e4e;}
+.kronika-milnik-text p{margin:0;font-size:.87rem;line-height:1.35;color:#3b5a55;overflow-wrap:break-word;}
+.kronika-ovladanie{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.45rem .7rem;
+}
+.kronika-kviz-btn{
+  min-height:44px;
+  padding:.45rem .8rem;
+  border-radius:.75rem;
+  border:1.5px solid #1f6f5b;
+  background:#eaf6f0;
+  color:#144d39;
+  font-weight:700;
+  font-size:.88rem;
+  cursor:pointer;
+}
+.kronika-kviz-btn[aria-pressed="true"]{
+  background:#1f6f5b;
+  color:#fff;
+}
+.kronika-poznamka{font-size:.8rem;color:#516462;font-weight:600;overflow-wrap:break-word;}
+.kronika-filtre{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.38rem;
+}
+.kronika-filter{
+  min-height:44px;
+  padding:.38rem .72rem;
+  border-radius:999px;
+  border:1.5px solid #cfb88c;
+  background:#fffaf0;
+  color:#173c39;
+  font:700 .84rem/1.15 system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+}
+.kronika-filter[aria-pressed="true"]{
+  background:#17493e;
+  border-color:#17493e;
+  color:#fff;
+}
+.kronika-karty{display:grid;gap:.55rem;}
+.kronika-karta{
+  padding:.72rem .82rem;
+  border-radius:.85rem;
+  background:#fffdf6;
+  border:1.5px solid #dfd0b2;
+  display:grid;
+  gap:.45rem;
+  min-width:0;
+}
+.kronika-karta-meta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.35rem;
+}
+.kronika-predmet-stitek{
+  padding:.16rem .55rem;
+  border-radius:999px;
+  background:#e6f4ee;
+  border:1px solid #8fc1ab;
+  color:#144d39;
+  font-size:.78rem;
+  font-weight:700;
+}
+.kronika-otazka{
+  margin:0;
+  font-size:.98rem;
+  line-height:1.35;
+  color:#173c39;
+  overflow-wrap:break-word;
+}
+.kronika-odpoved{
+  margin:0;
+  padding:.42rem .6rem;
+  border-radius:.62rem;
+  background:#eaf6f0;
+  color:#144d39;
+  font-size:.92rem;
+  line-height:1.32;
+  overflow-wrap:break-word;
+}
+.kronika-vysvetlenie{
+  margin:0;
+  font-size:.87rem;
+  line-height:1.38;
+  color:#31524d;
+  overflow-wrap:break-word;
+}
+.kronika-dialog .tts-btn.tts-why{
+  min-width:44px;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.kronika-odhalit,.kronika-skryt{
+  min-height:44px;
+  padding:.48rem .85rem;
+  border-radius:.72rem;
+  font-weight:700;
+  font-size:.9rem;
+  cursor:pointer;
+  justify-self:start;
+}
+.kronika-odhalit{
+  background:#1f6f5b;
+  color:#fff;
+  border:1.5px solid #17594b;
+}
+.kronika-skryt{
+  background:#fff4dc;
+  color:#173c39;
+  border:1.5px solid #c5a36d;
+}
+.kronika-prazdne{
+  margin:0;
+  padding:.85rem .9rem;
+  border-radius:.85rem;
+  background:#fffdf6;
+  border:1px dashed #cdb484;
+  color:#48635e;
+  font-size:.92rem;
+  line-height:1.4;
+}
+.kronika-pata{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:.85rem;
+  padding-top:.65rem;
+  border-top:1px solid #e7d7b8;
+}
+.kronika-pata .stavba-akcia{min-height:44px;padding:.5rem 1.05rem;}
+@media (max-width:440px){
+  .kronika-dialog{padding:.68rem;width:min(96vw,38rem);}
+  .kronika-tab{flex:1 1 100%;justify-content:flex-start;padding:.45rem .65rem;}
+  .kronika-suhrn{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .pokrok-kronika-btn{width:100%;}
+}
+@media (orientation:landscape) and (max-height:420px){
+  .kronika-dialog{padding:.55rem .75rem;max-height:94dvh;}
+  .kronika-taby{margin:.45rem 0;}
+  .kronika-pata{margin-top:.5rem;padding-top:.45rem;}
+}

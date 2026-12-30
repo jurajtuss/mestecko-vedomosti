@@ -149,6 +149,9 @@
   if (typeof MestoUlohyObyvatelov !== "undefined") {
     MestoUlohyObyvatelov.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
   }
+  if (typeof MestoKronika !== "undefined") {
+    MestoKronika.bind(() => stav);
+  }
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
       const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):
