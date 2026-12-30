@@ -751,6 +751,25 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       body.append(kronikaCard);
     }
 
+    if(typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasEarlyAccess(state)){
+      const ht=MestoHudobnaSkola.textFor(code);
+      const hudbaCard=node("section",undefined,"pokrok-kronika-karta");
+      hudbaCard.dataset.pokrokHudba="1";
+      const hInfo=node("div",undefined,"pokrok-kronika-text");
+      const hIcon=node("span","🔔","pokrok-kronika-ikona");hIcon.setAttribute("aria-hidden","true");
+      const hBody=node("div");
+      const hTitle=MestoHudobnaSkola.hasBellTower(state)?ht.titleTower:ht.titleEarly;
+      hBody.append(node("strong",hTitle),node("small",MestoHudobnaSkola.progressBannerText(state,code)));
+      hInfo.append(hIcon,hBody);
+      const hBtn=action(ht.openBtn,()=>{
+        if(dialog.open)dialog.close();
+        MestoHudobnaSkola.open();
+      });
+      hBtn.classList.add("pokrok-kronika-btn");
+      hudbaCard.append(hInfo,hBtn);
+      body.append(hudbaCard);
+    }
+
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
       const idx=MestoProfily.list();
       if(idx&&idx.profily.length>1&&mot&&mt){
@@ -1107,8 +1126,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=vlna-a-20261230-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=vlna-a-20261230-1");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=vlna-c-20261230-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=vlna-c-20261230-1");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;

@@ -152,6 +152,12 @@
   if (typeof MestoKronika !== "undefined") {
     MestoKronika.bind(() => stav);
   }
+  if (typeof MestoHudobnaSkola !== "undefined") {
+    MestoHudobnaSkola.bind(() => stav, ulozitMinihru, {
+      onEditorChange: (open) => zvuk.setEditorOpen(open),
+      syncMusic: () => zvuk.syncTownMusic(stav?.priebeh),
+    });
+  }
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
       const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):
@@ -498,6 +504,7 @@
     }
     if (zvukBolZapnuty && !zapnuty && menenyZvuk !== true) zvuk.zastavit();
     else if (hudbaBolaZapnuta !== hudbaZapnuta && menenaHudba === null) zvuk.syncMusic();
+    zvuk.syncTownMusic?.(stav.priebeh);
 
     const { priebeh } = stav;
     const mat = stavMatematiky(priebeh);
@@ -735,7 +742,7 @@
 
   function prehratPriGeste(udalost, ovladaZvuk) {
     const hudbaMaHrat = menenaHudba ?? (stav?.nastavenia.hudba !== false);
-    if (udalost.isTrusted && !ovladaZvuk && (!zvukSkusany || (hudbaMaHrat && prvok("hudba").paused)) &&
+    if (udalost.isTrusted && !ovladaZvuk && (!zvukSkusany || (hudbaMaHrat && !zvuk.isMusicPlaying())) &&
         (menenyZvuk ?? stav?.nastavenia.zvuk)) skusitZvuk();
   }
 

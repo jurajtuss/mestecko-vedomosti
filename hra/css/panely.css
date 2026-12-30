@@ -1730,3 +1730,271 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .dom-hvezdy-svg{max-width:260px;}
 }
 
+/* R09 · Umelecká škola vo zvonici (04) */
+.hudba-dialog{width:min(580px,95vw);}
+.hudba-zvon-svg{width:34px;height:34px;flex:0 0 34px;transform-origin:50% 6px;}
+@keyframes hudba-zvon-swing{
+  0%{transform:rotate(0deg);}
+  22%{transform:rotate(-16deg);}
+  50%{transform:rotate(14deg);}
+  78%{transform:rotate(-7deg);}
+  100%{transform:rotate(0deg);}
+}
+.hudba-zvon-svg.zvoni{animation:hudba-zvon-swing .34s ease-out;}
+.hudba-stav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.36rem;
+  margin-top:.4rem;
+}
+.hudba-odznak{
+  display:inline-flex;
+  align-items:center;
+  padding:.22rem .58rem;
+  border-radius:999px;
+  background:#f4ead2;
+  border:1px solid #d4be92;
+  color:#173c39;
+  font-size:.78rem;
+  font-weight:700;
+}
+.hudba-odznak.aktivny{
+  background:#1f6f5b;
+  border-color:#17594b;
+  color:#fff;
+}
+.hudba-taby{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.36rem;
+  margin:.48rem 0 .45rem;
+}
+.hudba-taby .kronika-tab{
+  flex:none;
+  width:100%;
+  min-width:0;
+  justify-content:center;
+  text-align:center;
+  padding:.38rem .45rem;
+  font-size:.88rem;
+  line-height:1.18;
+}
+@media (min-width:520px){
+  .hudba-taby{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+.hudba-telo{
+  display:grid;
+  gap:.45rem;
+  min-width:0;
+}
+.hudba-sablony{gap:.3rem;}
+.hudba-sablony .kronika-filter{min-height:44px;padding:.3rem .56rem;}
+.hudba-sablona-karta{gap:.3rem;padding:.52rem .68rem;}
+.hudba-meta-riadok{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.38rem;
+}
+.hudba-meta-riadok strong{font-size:1rem;color:#173c39;margin-right:auto;}
+.hudba-chip{
+  padding:.18rem .5rem;
+  border-radius:999px;
+  background:#eaf6f0;
+  border:1px solid #5ba388;
+  color:#144d39;
+  font-size:.78rem;
+  font-weight:700;
+}
+.hudba-asistent{
+  margin:0;
+  padding:.48rem .72rem;
+  border-radius:.75rem;
+  background:#fff4cc;
+  border:1.5px solid #e0b94f;
+  color:#3c2c05;
+  font-size:.9rem;
+  font-weight:700;
+  line-height:1.32;
+}
+.hudba-mriezka{
+  display:grid;
+  grid-template-columns:28px repeat(8,minmax(0,1fr));
+  gap:4px;
+  padding:.5rem .42rem;
+  border-radius:.85rem;
+  background:#f4ead2;
+  border:1.5px solid #cfb88c;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.hudba-roh{display:block;}
+.hudba-doba{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:22px;
+  font-size:.74rem;
+  font-weight:800;
+  color:#4c4230;
+  border-radius:6px;
+}
+.hudba-doba.ciel{
+  background:#f2c45a;
+  color:#2b1f02;
+}
+.hudba-doba.hudba-doba-aktivna{
+  background:#1f6f5b;
+  color:#fff;
+}
+.hudba-riadok-nota{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  border-radius:7px;
+  font-size:.82rem;
+  font-weight:800;
+  color:#173c39;
+  border:1px solid #173c3926;
+}
+.hudba-nota-0{background:#ffd7d2;}
+.hudba-nota-1{background:#ffe8b8;}
+.hudba-nota-2{background:#dff3cf;}
+.hudba-nota-3{background:#cfeafa;}
+.hudba-nota-4{background:#e7dbfc;}
+.hudba-bunka{
+  min-width:0;
+  min-height:44px;
+  padding:0;
+  border-radius:8px;
+  border:1.5px solid #173c3930;
+  color:#173c39;
+  font:800 .86rem/1 system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  opacity:.74;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hudba-bunka.aktivna{
+  opacity:1;
+  border-color:#173c39;
+  box-shadow:inset 0 -3px 0 rgba(23,60,57,.28);
+  font-weight:900;
+}
+.hudba-bunka.playhead{
+  outline:3px solid #e0a010;
+  outline-offset:-2px;
+  opacity:1;
+}
+@keyframes hudba-pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(224,160,16,.75);}
+  50%{box-shadow:0 0 0 4px rgba(224,160,16,.28);}
+}
+.hudba-bunka[data-guide-target="1"]{
+  opacity:1;
+  border:2.5px solid #b56c00;
+  color:#8f4c00;
+  font-size:1.1rem;
+  animation:hudba-pulse 1.15s ease-in-out infinite;
+}
+.hudba-pauza-btn{min-height:44px;width:100%;}
+.hudba-akcie{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.45rem;
+}
+.hudba-akcie .stavba-akcia{
+  min-height:44px;
+  flex:1 1 7.6rem;
+  padding:.42rem .72rem;
+}
+.hudba-volby-riadok{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.38rem;
+}
+.hudba-volby-riadok .kronika-filter{min-height:44px;}
+.hudba-nastroj:disabled{opacity:.58;cursor:not-allowed;}
+.hudba-zhrnutie-not{
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:4px;
+  padding:.25rem .42rem .25rem calc(28px + .42rem + 4px);
+  text-align:center;
+}
+.hudba-nota-znak{
+  font-size:.82rem;
+  font-weight:800;
+  color:#173c39;
+}
+.hudba-oslavena{
+  padding:.68rem .8rem;
+  border-radius:.85rem;
+  background:#dff4e8;
+  border:1.5px solid #5ba388;
+  color:#144d39;
+  display:grid;
+  gap:.42rem;
+}
+.hudba-oslavena p{margin:0;font-size:.88rem;line-height:1.35;}
+.hudba-mesto-box{gap:.48rem;padding:.68rem .78rem;}
+.hudba-vyzva-karta{gap:.55rem;padding:.72rem .8rem;}
+.hudba-schodiky{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:1.1rem;
+  min-height:112px;
+  padding:.6rem;
+  border-radius:.75rem;
+  background:#f4ead2;
+}
+.hudba-schod-stlpec{
+  display:grid;
+  justify-items:center;
+  gap:.28rem;
+}
+.hudba-schod{
+  width:50px;
+  border-radius:10px 10px 4px 4px;
+  border:2px solid #173c39;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding-bottom:.3rem;
+  font-weight:900;
+  color:#173c39;
+}
+.hudba-schod-stlpec small{font-size:.76rem;font-weight:700;color:#2c4d49;}
+.hudba-chyba-sprava{
+  margin:0;
+  padding:.5rem .7rem;
+  border-radius:.7rem;
+  background:#fff0dc;
+  border:1.5px solid #d98e3a;
+  color:#6c3605;
+  font-size:.9rem;
+  font-weight:700;
+  line-height:1.35;
+}
+.hudba-zoznam{margin:0;padding-left:1.1rem;display:grid;gap:.25rem;font-weight:700;color:#173c39;}
+@media (prefers-reduced-motion:reduce){
+  .hudba-zvon-svg.zvoni,.hudba-bunka[data-guide-target="1"]{animation:none !important;}
+}
+@media (max-width:380px){
+  .hudba-mriezka{grid-template-columns:22px repeat(8,minmax(0,1fr));gap:2px;padding:.35rem .25rem;}
+  .hudba-riadok-nota{font-size:.74rem;}
+  .hudba-bunka{font-size:.74rem;border-radius:6px;}
+  .hudba-zhrnutie-not{gap:2px;padding:.2rem .25rem .2rem calc(22px + .25rem + 2px);}
+  .hudba-dialog{padding:.65rem .6rem;}
+}
+@media (orientation:landscape) and (max-height:420px){
+  .hudba-dialog{padding:.5rem .7rem;max-height:94dvh;}
+  .hudba-telo{gap:.42rem;}
+}
+
+

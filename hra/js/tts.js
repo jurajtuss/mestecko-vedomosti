@@ -147,6 +147,7 @@ const MestoHlas = (() => {
   }
 
   function resetBtn() {
+    const wasActive = Boolean(activeBtn);
     if (activeBtn) {
       activeBtn.setAttribute("aria-pressed", "false");
       if (activeLabel) {
@@ -156,6 +157,9 @@ const MestoHlas = (() => {
     }
     activeBtn = null;
     activeLabel = "";
+    if (wasActive && typeof document !== "undefined") {
+      document.dispatchEvent(new CustomEvent("mesto:tts", { detail: { active: false } }));
+    }
   }
 
   function stop() {
@@ -189,6 +193,9 @@ const MestoHlas = (() => {
       btn.title = stopLabel;
       u.onend = () => { if (activeBtn === btn) resetBtn(); };
       u.onerror = () => { if (activeBtn === btn) resetBtn(); };
+      if (typeof document !== "undefined") {
+        document.dispatchEvent(new CustomEvent("mesto:tts", { detail: { active: true } }));
+      }
       window.speechSynthesis.speak(u);
     } catch {
       resetBtn();

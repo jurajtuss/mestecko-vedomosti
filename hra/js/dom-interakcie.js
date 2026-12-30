@@ -888,7 +888,19 @@ const MestoDomInterakcie = (() => {
         });
         melRow.append(mb);
       });
-      body.append(status, board, lastNote, melLabel, melRow, el("p", t.pianoTeaser, "kronika-poznamka"));
+      body.append(status, board, lastNote, melLabel, melRow);
+      if (typeof MestoHudobnaSkola !== "undefined" && MestoHudobnaSkola.hasEarlyAccess(state)) {
+        const schoolBtn = el("button", "🔔 " + MestoHudobnaSkola.textFor(code).openFromPiano, "stavba-akcia hlavne");
+        schoolBtn.type = "button";
+        schoolBtn.dataset.pianoOpenSchool = "1";
+        schoolBtn.addEventListener("click", () => {
+          box.close();
+          MestoHudobnaSkola.open("guided");
+        });
+        body.append(schoolBtn);
+      } else {
+        body.append(el("p", t.pianoTeaser, "kronika-poznamka"));
+      }
       return true;
     }
 
@@ -1087,11 +1099,18 @@ const MestoDomInterakcie = (() => {
         singBtn.type = "button";
         singBtn.dataset.parrotSing = "1";
         singBtn.addEventListener("click", () => {
-          [0, 2, 4, 3, 2].forEach((nIdx, i) => {
+          const ownSong = typeof MusicRules !== "undefined" ? MusicRules.activeSong(deps.read()?.priebeh) : null;
+          const ownNotes = ownSong ? ownSong.steps.filter((n) => n >= 0) : [];
+          const useOwn = ownNotes.length >= 2 && Boolean(deps.read()?.priebeh?.hudba);
+          const seq = useOwn ? ownNotes : [0, 2, 4, 3, 2];
+          seq.forEach((nIdx, i) => {
             playTone(PIANO_NOTES[nIdx].freq * 1.25, 0.16, i * 0.14, "sine", 0.08);
           });
           onReact?.();
-          notes.textContent = "♪ ♫ ♪ " + t.parrotSongNote;
+          const label = useOwn && typeof MestoHudobnaSkola !== "undefined"
+            ? MestoHudobnaSkola.textFor(code).parrotOwn
+            : t.parrotSongNote;
+          notes.textContent = "♪ ♫ ♪ " + label;
           const tid = setTimeout(() => { if (box.open) notes.textContent = "♪ ♫ ♪"; }, 2200);
           timers.push(tid);
         });
