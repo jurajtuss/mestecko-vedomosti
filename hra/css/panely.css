@@ -1571,3 +1571,162 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .kronika-taby{margin:.45rem 0;}
   .kronika-pata{margin-top:.5rem;padding-top:.45rem;}
 }
+
+/* R08 · Živé predmety v Dome 06 a pozitívna starostlivosť o zvieratká */
+.dom-interakcia-pas{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:.38rem;
+  margin-top:.32rem;
+  max-width:100%;
+}
+.dom-interakcia-pas[hidden]{display:none !important;}
+.dom-interakcia-pilulka{
+  min-height:44px;
+  padding:.38rem .72rem;
+  border-radius:999px;
+  border:1.5px solid #c5a36d;
+  background:#fff8e6;
+  color:#173c39;
+  font:700 .84rem/1.15 system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.dom-interakcia-pilulka.dom-interakcia-zviera{
+  background:#eaf6f0;
+  border-color:#5ba388;
+  color:#144d39;
+}
+.dom-interakcia-pilulka.aktivna{
+  background:#1f6f5b;
+  border-color:#17594b;
+  color:#fff;
+  box-shadow:0 0 0 2px rgba(242,196,90,.65);
+}
+.dom-interakcia-telo{
+  display:grid;
+  gap:.65rem;
+  margin-top:.75rem;
+  min-width:0;
+}
+.dom-sekcia-nadpis{margin:0;font-size:.86rem;font-weight:700;color:#2c4d49;}
+.dom-pilulky{display:flex;flex-wrap:wrap;gap:.38rem;}
+.dom-zaujimavost-karta{
+  padding:.78rem .85rem;
+  border-radius:.85rem;
+  background:#fffdf6;
+  border:1.5px solid #dfd0b2;
+  display:grid;
+  gap:.48rem;
+  min-width:0;
+}
+.dom-zaujimavost-karta h3{margin:0;font-size:1.04rem;color:#173c39;overflow-wrap:break-word;}
+.dom-pozdrav{margin:0;font-size:.94rem;font-weight:700;color:#144d39;overflow-wrap:break-word;}
+.dom-piano-doska{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:.42rem;
+  align-items:end;
+  padding:.65rem;
+  border-radius:.85rem;
+  background:#f4ead2;
+  border:1.5px solid #cfb88c;
+}
+.dom-piano-klaves{
+  min-height:86px;
+  border-radius:.65rem;
+  border:2px solid #173c3933;
+  font:800 1.05rem/1 system-ui,-apple-system,sans-serif;
+  color:#173c39;
+  cursor:pointer;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding-bottom:.65rem;
+  transition:transform .08s ease,box-shadow .08s ease;
+}
+.dom-klaves-0{background:#ffd7d2;height:112px;}
+.dom-klaves-1{background:#ffe8b8;height:104px;}
+.dom-klaves-2{background:#dff3cf;height:96px;}
+.dom-klaves-3{background:#cfeafa;height:90px;}
+.dom-klaves-4{background:#e7dbfc;height:86px;}
+.dom-piano-klaves.hra{
+  transform:translateY(3px) scale(.97);
+  box-shadow:0 0 0 3px #f2c45a;
+}
+.dom-piano-stav{
+  margin:0;
+  min-height:1.2rem;
+  font-size:.9rem;
+  font-weight:700;
+  color:#144d39;
+  text-align:center;
+}
+.dom-hvezdy-svg{
+  display:block;
+  width:100%;
+  max-width:340px;
+  height:auto;
+  margin-inline:auto;
+  border-radius:12px;
+  border:1.5px solid #2b4a6e;
+}
+.dom-zviera-akcie{display:flex;flex-wrap:wrap;gap:.5rem;}
+.dom-zviera-akcie .stavba-akcia{min-height:44px;flex:1 1 8.5rem;padding:.45rem .8rem;}
+.dom-zviera-meno-form{
+  display:grid;
+  gap:.35rem;
+  padding:.65rem .75rem;
+  border-radius:.75rem;
+  background:#fffdf6;
+  border:1px solid #dfd0b2;
+}
+.dom-zviera-meno-form label{font-size:.86rem;font-weight:700;color:#173c39;}
+.dom-zviera-riadok{display:flex;flex-wrap:wrap;gap:.45rem;}
+.dom-zviera-riadok input{
+  flex:1 1 8rem;
+  min-width:0;
+  min-height:44px;
+  padding:.4rem .65rem;
+  border-radius:.65rem;
+  border:1.5px solid #c5a36d;
+  background:#fff;
+  color:#173c39;
+  font:600 .95rem/1.2 system-ui,-apple-system,sans-serif;
+}
+.dom-zviera-sprava{
+  margin:0;
+  padding:.5rem .7rem;
+  border-radius:.7rem;
+  background:#dff4e8;
+  color:#144d39;
+  font-size:.9rem;
+  font-weight:700;
+  line-height:1.35;
+}
+.dom-papagaj-noty{
+  margin:0;
+  min-height:1.25rem;
+  font-size:.92rem;
+  font-weight:700;
+  color:#1f6f5b;
+}
+@media (prefers-reduced-motion:reduce){
+  .dom-piano-klaves{transition:none;}
+}
+@media (max-width:440px){
+  .dom-interakcia-pilulka{font-size:.8rem;padding:.35rem .6rem;}
+  .dom-klaves-0{height:94px;}
+  .dom-klaves-1{height:88px;}
+  .dom-klaves-2{height:82px;}
+  .dom-klaves-3{height:78px;}
+  .dom-klaves-4{height:74px;}
+  .dom-piano-klaves{min-height:64px;}
+}
+@media (orientation:landscape) and (max-height:420px){
+  .dom-interakcia-pas{margin-top:.18rem;}
+  .dom-hvezdy-svg{max-width:260px;}
+}
+

@@ -541,7 +541,7 @@
     mesto.vzhlad.raceOpen=K8Pohar.canEnter(stav);
     document.dispatchEvent(new CustomEvent("mestecko:stav", {
       detail: { jazyk, jazykRozhrania:kod, obrazovka, matematikaOtvorena: otvorena, mince, hviezdy, uroven: mat.uroven,
-        postaveneDomy, garazL1:MestoGarazUpravy.view(stav), garageExpansion:stavebnyPanel.garageExpansion(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto, veci, zbierka },
+        postaveneDomy, walkPet: HouseRules.walkPet(priebeh), garazL1:MestoGarazUpravy.view(stav), garageExpansion:stavebnyPanel.garageExpansion(), lakGaraze:MestoGarazLak.view(stav), garageShop, garageCars, lakUkladanie:stavUlozenia==="dostupne", prvyDom:priebeh.prvyDom, staveniska:MestoStavba.staveniska(stav), meno:priebeh.mesto?.meno, mesto, veci, zbierka },
     }));
   }
 

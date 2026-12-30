@@ -427,6 +427,9 @@ const MestoMix = (() => {
         result:f
       });
     }
+    if(a.kind==="regular" && f.spravna && typeof HouseRules!=="undefined" && HouseRules.addTreatProgress){
+      HouseRules.addTreatProgress(p);
+    }
     s.posledne[slot[a.kind]]={id:token,vysledok:f};
     m.feedback=f;
     return true;

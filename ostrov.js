@@ -1558,6 +1558,50 @@
     const ctx = canvas.getContext("2d", { alpha: false });
     const pointers = new Map();
     const walker = fit === "cover" ? MestoChodza.create() : null;
+    const companion = { species: null, x: 1344, y: 856, facing: 1, moving: false, pose: "idle", phase: 0, lift: 0, water: false, companion: true };
+    function syncCompanion(dt, settleNow) {
+      const sp = active?.options?.walkPet;
+      const valid = (sp === "psik" || sp === "macka") ? sp : null;
+      if (!valid || !walker) {
+        companion.species = null;
+        return;
+      }
+      const wp = walker.pose();
+      const bx = wp.target ? -Math.sin(wp.heading || 0) * 16 : -16;
+      const by = wp.target ? -Math.cos(wp.heading || 0) * 6 + 3 : 3;
+      const tx = wp.x + bx;
+      const ty = wp.y + by;
+      if (companion.species !== valid || settleNow || motion.matches || Math.hypot(tx - companion.x, ty - companion.y) > 140) {
+        companion.species = valid;
+        companion.x = tx;
+        companion.y = ty;
+        companion.moving = false;
+        companion.pose = "idle";
+        companion.lift = 0;
+        companion.phase = 0;
+        companion.facing = wp.facing || 1;
+        return;
+      }
+      if (dt <= 0) return;
+      const dx = tx - companion.x;
+      const dy = ty - companion.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 4.5) {
+        const speed = valid === "psik" ? 78 : 66;
+        const step = Math.min(dist, speed * dt);
+        companion.x += (dx / dist) * step;
+        companion.y += (dy / dist) * step;
+        companion.facing = dx >= 0 ? 1 : -1;
+        companion.moving = true;
+        companion.pose = "walk";
+        companion.phase += dt * (valid === "psik" ? 9.5 : 7.8);
+        companion.lift = -Math.abs(Math.sin(companion.phase)) * (valid === "psik" ? 2.1 : 1.0);
+      } else {
+        companion.moving = false;
+        companion.pose = "idle";
+        companion.lift = 0;
+      }
+    }
     const crowd = fit === "cover" && typeof MestoObyvatelia !== "undefined" ? MestoObyvatelia.create() : null;
     const animals = fit === "cover" && typeof MestoZvieratka !== "undefined" ? MestoZvieratka.create() : null;
     const cars = fit === "cover" && typeof MestoAuta !== "undefined" ? MestoAuta.create() : null;
@@ -1748,6 +1792,7 @@
         wasUiBusy = uiBusy;
         if (screen === "hra" && !uiBusy) {
           if (pose?.target || pose?.turning || pose?.wave != null) walker?.advance(dt);
+          syncCompanion(dt, false);
           if (doors && active) doors.advance(dt, walker?.pose());
           if (crowd && active?.streets) crowd.advance(dt, Boolean(active.night));
           if (animals && active?.streets) animals.advance(dt, Boolean(active.night));
@@ -1769,7 +1814,7 @@
       if (frame) cancelAnimationFrame(frame);
       if (paintQueued) { cancelAnimationFrame(paintQueued); paintQueued = 0; }
       frame = 0; previous = 0;
-      if (motion.matches) { walker?.settle(); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); stadiumFireworksAt = null; rocketFireAt = null; balloonFlareAt = null; if (active) { active.rocketFireAt = null; active.balloonFlareAt = null; } }
+      if (motion.matches) { walker?.settle(); syncCompanion(0, true); crowd?.settle(); animals?.settle(); cars?.settle(); doors?.settle(); playground?.settle(); reactions?.settle(crowd, playground); stadiumFireworksAt = null; rocketFireAt = null; balloonFlareAt = null; if (active) { active.rocketFireAt = null; active.balloonFlareAt = null; } }
       if (moving()) frame = requestAnimationFrame(animate);
       else if (active) paint();
     }
@@ -2190,7 +2235,8 @@
           ctx.save();
           ctx.translate(left, top);
           ctx.scale(s, s);
-          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses());
+          syncCompanion(0, false);
+          MestoKresba.draw(ctx, active, clock, motion.matches, walker?.pose(), 1, null, view, crowd?.poses(), animals?.poses(), cars?.poses(), doors?.poses(), playground?.poses(), reactions?.poses(), companion.species ? companion : null);
           ctx.restore();
           if (hasMargin && top > 20 && !modalCovered && typeof MestoProstredie !== "undefined" && typeof MestoProstredie.drawSeamlessSkyClouds === "function") {
             MestoProstredie.drawSeamlessSkyClouds(ctx, active, { cw, ch, left, top, right, bottom, s }, wTime, motion.matches, wNow);
@@ -2666,12 +2712,16 @@
         const itemsObj = options?.items || {};
         const { kostym, tricko, ciapka, okuliare, ...mapItems } = itemsObj;
         const mapKey = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth,
-          options && { ...options, color: null, items: mapItems }]);
+          options && { ...options, color: null, walkPet: null, items: mapItems }]);
         const colorChanged = options?.color !== active?.options?.color;
         if (!baking && walker && options && active?.mapKey === mapKey && (!colorChanged || homePatch)) {
           const ready = await dress(itemsObj);
           if (tick !== version) return;
           if (!ready) throw new Error("Nepodarilo sa načítať oblečenie postavičky.");
+          if ((options.walkPet === "psik" || options.walkPet === "macka") && MestoKresba.loadAnimals) {
+            await MestoKresba.loadAnimals();
+            if (tick !== version) return;
+          }
           if (colorChanged) recolourHome(options.color);
           active.options = options;
           finishCompose();
@@ -2965,7 +3015,8 @@
               P2: parks?.P2 ? resolveParkLevel("P2", parks.P2, levels) : 0,
               P3: parks?.P3 ? resolveParkLevel("P3", parks.P3, levels) : 0,
             };
-            if (MestoZvieratka.hasAny(levels, parkLevels, model.night) && MestoKresba.loadAnimals) {
+            const hasWalkPet = options?.walkPet === "psik" || options?.walkPet === "macka";
+            if ((MestoZvieratka.hasAny(levels, parkLevels, model.night) || hasWalkPet) && MestoKresba.loadAnimals) {
               await MestoKresba.loadAnimals();
               if (tick !== version) return;
             }
@@ -3314,6 +3365,7 @@
         minFps,
         walkerPose: walker?.pose() || null,
         walkerPath: walker?.debugPath?.() || [],
+        companionPose: companion.species ? { species: companion.species, x: companion.x, y: companion.y, moving: companion.moving, pose: companion.pose } : null,
         crowdPoses: crowd?.poses() || [],
         animalPoses: animals?.poses() || [],
         carPoses: cars?.poses() || [],

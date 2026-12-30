@@ -51,13 +51,60 @@ function prepareHouse({read,write,goHome}) {
   const colorsEn = ["Sea","Peach","Sage","Sky","Sand","Rose","Lavender","Mint","Honey","Azure","Rust","Olive","Lilac","Pearl","Teal","Apricot","Slate blue","Amber","Jade","Plum"];
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   let room=null, key="", images=new Map(), layers=[], filled=null, sceneVersion=0, frame=0, selected=0;
-  let preview=null, mode="", busy=false, lastNotice=0;
+  let preview=null, mode="", busy=false, lastNotice=0, lastTappedItem=null;
   const detailButton=$("dom-detail");
   let detailed=false, layingOut=false, layoutSeq=0, actor=null,actorKey="", light=null, intensity=0, homeImage=null, pendingFocus=null;
   const positions = new Map();
+  if (typeof MestoDomInterakcie !== "undefined") {
+    MestoDomInterakcie.bind({
+      read,
+      write,
+      goTown: () => document.querySelector('#interier [data-akcia="mesto"]')?.click(),
+    });
+  }
   function name(o) {
     const i = room.veci.indexOf(o);
-    return i >= 0 ? tr(o.nazov,namesEn[room.id][i]) : tr(petsSk[room.zvieratko.id],petsEn[room.zvieratko.id]);
+    if (i >= 0) return tr(o.nazov,namesEn[room.id][i]);
+    const petId = room.zvieratko.id;
+    const base = tr(petsSk[petId],petsEn[petId]);
+    const custom = HouseRules.petName ? HouseRules.petName(read().priebeh, petId) : "";
+    return custom ? base + " · " + custom : base;
+  }
+  function renderInteractions(highlightKey = null) {
+    const strip = $("dom-interakcia-pas");
+    if (!strip || !room || typeof MestoDomInterakcie === "undefined") return;
+    const st = read();
+    if (!st) return;
+    const p = st.priebeh, h = HouseRules.home(p);
+    const code = kodRozhrania(st.nastavenia);
+    const pills = [];
+    for (const o of room.veci) {
+      if (p.veci?.includes(o.idUlozenia) && MestoDomInterakcie.isInteractive(o.idUlozenia)) {
+        const keyId = "item:" + o.idUlozenia;
+        const b = button(`${MestoDomInterakcie.ITEM_ICONS[o.idUlozenia]} ${MestoDomInterakcie.itemLabel(o.idUlozenia, code)}`, () => MestoDomInterakcie.openItem(o.idUlozenia));
+        b.className = "dom-interakcia-pilulka" + (highlightKey === keyId ? " aktivna" : "");
+        b.dataset.domAkcia = keyId;
+        pills.push(b);
+      }
+    }
+    const pet = room.zvieratko;
+    if (pet && h.activated && h.pets.includes(pet.id)) {
+      const keyId = "pet:" + pet.id;
+      const custom = HouseRules.petName(p, pet.id);
+      const treats = HouseRules.petTreats(p);
+      const walking = HouseRules.walkPet(p) === pet.id;
+      const parts = [MestoDomInterakcie.PET_ICONS[pet.id] || "🐾", custom || MestoDomInterakcie.petLabel(pet.id, code)];
+      if (walking) parts.push("🚶");
+      if (treats > 0) parts.push("🦴" + treats);
+      const b = button(parts.join(" "), () => MestoDomInterakcie.openPet(pet.id, () => {
+        if (actor && !media.matches) actor.react?.();
+      }));
+      b.className = "dom-interakcia-pilulka dom-interakcia-zviera" + (highlightKey === keyId ? " aktivna" : "");
+      b.dataset.domAkcia = keyId;
+      pills.push(b);
+    }
+    strip.hidden = !pills.length;
+    strip.replaceChildren(...pills);
   }
   function layout(reset=false) {
     if (!room || !view.clientWidth || !view.clientHeight) return;
@@ -378,6 +425,7 @@ function prepareHouse({read,write,goHome}) {
         }
       }
       scene(MestoCas.here().night);layout(changed || Boolean(pendingFocus));
+      renderInteractions();
       if(pendingFocus && pendingFocus.roomId===room.id){
         const target=pendingFocus.petId && room.zvieratko?.id===pendingFocus.petId
           ? room.zvieratko.zviera
@@ -394,6 +442,8 @@ function prepareHouse({read,write,goHome}) {
   function focusItem(o){
     const focus=actor && o===room.zvieratko.zviera?actor.x:o.x+o.w/2;
     caption.textContent=name(o);
+    if(o===room.zvieratko?.zviera)renderInteractions("pet:"+room.zvieratko.id);
+    else if(o?.idUlozenia && typeof MestoDomInterakcie!=="undefined" && MestoDomInterakcie.isInteractive(o.idUlozenia))renderInteractions("item:"+o.idUlozenia);
     if(detailed)positions.set(room.pozadie,focus);
     layout(true);
     if(view.scrollWidth>view.clientWidth){
@@ -429,7 +479,19 @@ function prepareHouse({read,write,goHome}) {
         if(!actor && o===pet?.domov && pet.id==="papagaj")continue;
         const hitPet=(isPet && actor) || (o===pet?.domov && fishPixel && actor);
         caption.textContent=o===pet?.domov?(fishPixel?name(pet.zviera):""):name(o);
-        if(hitPet && !media.matches)actor.react?.(px,py);
+        if(hitPet){
+          if(!media.matches)actor.react?.(px,py);
+          lastTappedItem=null;
+          renderInteractions("pet:"+pet.id);
+        }else if(o?.idUlozenia && typeof MestoDomInterakcie!=="undefined" && MestoDomInterakcie.isInteractive(o.idUlozenia)){
+          const same=lastTappedItem===o.idUlozenia;
+          lastTappedItem=o.idUlozenia;
+          renderInteractions("item:"+o.idUlozenia);
+          if(same)MestoDomInterakcie.openItem(o.idUlozenia);
+        }else{
+          lastTappedItem=null;
+          renderInteractions();
+        }
         return;
       }
       if(isPet && actor && finger){
@@ -449,8 +511,12 @@ function prepareHouse({read,write,goHome}) {
     if(near||fishPixel){
       caption.textContent=name(pet.zviera);
       if(actor && !media.matches)actor.react?.(px,py);
+      lastTappedItem=null;
+      renderInteractions("pet:"+pet.id);
     }else{
       caption.textContent="";
+      lastTappedItem=null;
+      renderInteractions();
     }
   };
   function open(title,type,helpText) {

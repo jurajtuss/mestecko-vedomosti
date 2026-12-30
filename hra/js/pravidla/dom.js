@@ -201,6 +201,81 @@ const HouseRules = (() => {
     psik: ["zahrada", "Psík", "Dog", "predsien", "Psík", "Dog"],
     papagaj: ["kuchyna", "Papagáj", "Parrot"],
   });
+  const WALKABLE_PETS = Object.freeze(["psik", "macka"]);
+  const MAX_TREATS = 15;
+  const ANSWERS_PER_TREAT = 3;
+  const MAX_PET_NAME = 16;
+  function petName(progress, petId) {
+    const raw = home(progress).petNames?.[petId];
+    return typeof raw === "string" ? raw : "";
+  }
+  function petTreats(progress) {
+    const n = Number(home(progress).petTreats);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.min(MAX_TREATS, Math.floor(n));
+  }
+  function petTreatStep(progress) {
+    const n = Number(home(progress).petTreatStep);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.min(ANSWERS_PER_TREAT - 1, Math.floor(n));
+  }
+  function petCareCount(progress, petId) {
+    const n = Number(home(progress).petCare?.[petId]);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.floor(n);
+  }
+  function walkPet(progress) {
+    const h = home(progress);
+    return h.activated && WALKABLE_PETS.includes(h.walkPet) && h.pets.includes(h.walkPet) ? h.walkPet : null;
+  }
+  function setPetName(progress, petId, rawName) {
+    const h = home(progress);
+    if (!h.activated || !h.pets.includes(petId)) return null;
+    const cleaned = String(rawName ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    const safe = Array.from(cleaned).slice(0, MAX_PET_NAME).join("").trim();
+    const nextNames = h.petNames && typeof h.petNames === "object" ? { ...h.petNames } : {};
+    if (safe) nextNames[petId] = safe;
+    else delete nextNames[petId];
+    const next = { ...h };
+    if (Object.keys(nextNames).length) next.petNames = nextNames;
+    else delete next.petNames;
+    progress.dom06 = next;
+    return progress;
+  }
+  function addTreatProgress(progress) {
+    const h = home(progress);
+    if (!h.activated || !h.pets.length) return false;
+    let step = petTreatStep(progress) + 1;
+    let treats = petTreats(progress);
+    if (step >= ANSWERS_PER_TREAT) {
+      step = 0;
+      treats = Math.min(MAX_TREATS, treats + 1);
+    }
+    progress.dom06 = { ...h, petTreatStep: step, petTreats: treats };
+    return true;
+  }
+  function giveTreat(progress, petId) {
+    const h = home(progress);
+    const treats = petTreats(progress);
+    if (!h.activated || !h.pets.includes(petId) || treats < 1) return null;
+    const nextCare = h.petCare && typeof h.petCare === "object" ? { ...h.petCare } : {};
+    nextCare[petId] = petCareCount(progress, petId) + 1;
+    progress.dom06 = { ...h, petTreats: treats - 1, petCare: nextCare };
+    return progress;
+  }
+  function setWalkPet(progress, petId) {
+    const h = home(progress);
+    if (petId == null || petId === "") {
+      if (!Object.hasOwn(h, "walkPet") || h.walkPet == null) return null;
+      const next = { ...h };
+      delete next.walkPet;
+      progress.dom06 = next;
+      return progress;
+    }
+    if (!h.activated || !WALKABLE_PETS.includes(petId) || !h.pets.includes(petId)) return null;
+    progress.dom06 = { ...h, walkPet: petId };
+    return progress;
+  }
   function rewardInfo(id, isPet, level = 1) {
     const row = isPet ? PET_META[id] : REWARD_META[id];
     if (!row) return null;
@@ -211,5 +286,7 @@ const HouseRules = (() => {
     const room = ROOM_META[roomId] || ["", ""];
     return { id, isPet: Boolean(isPet), roomId, sk, en, roomSk: room[0], roomEn: room[1] };
   }
-  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,counts,daysInPeriod,week,rewardInfo};
+  return {home,collection,choices,roomAt,give,applyColor,eligible,renovate,record,counts,daysInPeriod,week,rewardInfo,
+    WALKABLE_PETS,MAX_TREATS,ANSWERS_PER_TREAT,MAX_PET_NAME,
+    petName,petTreats,petTreatStep,petCareCount,walkPet,setPetName,addTreatProgress,giveTreat,setWalkPet};
 })();

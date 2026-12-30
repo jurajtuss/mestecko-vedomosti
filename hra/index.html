@@ -82,7 +82,7 @@
   <script defer src="js/stavebny-panel.js?v=vlna-b2-20261230-1"></script>
   <script defer src="js/pravidla/historia.js?v=vlna4-b2"></script>
   <script defer src="js/pravidla/matematika.js?v=vlna-a-20261230-1"></script>
-  <script defer src="js/pravidla/spolocny-kos.js?v=vlna-b2-20261230-1"></script>
+  <script defer src="js/pravidla/spolocny-kos.js?v=vlna-b3-20261230-1"></script>
   <script defer src="js/ulozenie.js?v=vylepsenia-20261223-1"></script>
   <script defer src="lang/profily.js?v=profily-20261223-1"></script>
   <script defer src="js/profily.js?v=astra-20261229-2"></script>
@@ -106,16 +106,17 @@
   <script defer src="js/ostrov-pocasie.js?v=etapa-b-20261225-2"></script>
   <script defer src="js/ostrov-detaily.js?v=balik-auta-mesiac-bojky-20261225-1"></script>
   <script defer src="js/ostrov-prostredie.js?v=doplnky-20261227-1"></script>
-  <script defer src="js/zive-mesto.js?v=vlna-b1-20261230-1"></script>
+  <script defer src="js/zive-mesto.js?v=vlna-b3-20261230-1"></script>
   <script defer src="js/uvodny-dom.js?v=vlna2-v01-20261221"></script>
   <script defer src="js/ohnostroj.js?v=ohnostroj-20261226-1"></script>
-  <script defer src="../ostrov.js?v=vlna-b1-20261230-1"></script>
+  <script defer src="../ostrov.js?v=vlna-b3-20261230-1"></script>
   <script defer src="js/ostrov-cesta.js"></script>
   <script defer src="data/dom-config.js"></script>
-  <script defer src="js/pravidla/dom.js?v=astra-20261228-1"></script>
+  <script defer src="js/pravidla/dom.js?v=vlna-b3-20261230-1"></script>
   <script defer src="data/zvieratka.js?v=3"></script>
   <script defer src="js/zvieratka.js?v=zvieratka-20261227-1"></script>
-  <script defer src="js/dom.js?v=astra-20261228-1"></script>
+  <script defer src="js/dom-interakcie.js?v=vlna-b3-20261230-1"></script>
+  <script defer src="js/dom.js?v=vlna-b3-20261230-1"></script>
   <script defer src="js/rodic.js?v=vlna-d-20261226-2"></script>
   <script defer src="js/pravidla/prah-predmetov.js?v=vlna4-b2"></script>
   <script defer src="js/pravidla/garaz-seria.js?v=vlna1-20261221"></script>
@@ -136,7 +137,7 @@
   <script defer src="pristav/most.js?v=vlna-a-20261230-1"></script>
   <script defer src="js/kronika.js?v=vlna-b2-20261230-1"></script>
   <script defer src="js/ostrov-ulohy.js?v=vlna-b2-20261230-1"></script>
-  <script defer src="js/scena.js?v=vlna-b2-20261230-1"></script>
+  <script defer src="js/scena.js?v=vlna-b3-20261230-1"></script>
   <script defer src="data/obchod.js?v=leto-zaklad-20261222"></script>
   <script defer src="js/pravidla/obchod.js?v=mesto-20d645b149e5"></script>
   <script defer src="js/futbal-most.js?v=vlna-a-20261230-1"></script>
@@ -144,8 +145,8 @@
   <script defer src="lang/odznaky.js?v=sk-20261211"></script>
   <script defer src="js/pravidla/odznaky.js?v=leto-zaklad-20261222"></script>
   <script defer src="js/obchod-panel.js?v=vlna-a-20261230-1"></script>
-  <script defer src="js/ui.js?v=vlna-b2-20261230-1"></script>
-  <link rel="stylesheet" href="css/panely.css?v=vlna-b2-20261230-1">
+  <script defer src="js/ui.js?v=vlna-b3-20261230-1"></script>
+  <link rel="stylesheet" href="css/panely.css?v=vlna-b3-20261230-1">
 </head>
 <body>
   <main class="svet">
@@ -264,6 +265,7 @@
       <div id="izba-kresba" tabindex="0"><canvas id="dom-platno"></canvas><div id="dom-trofeje" class="dom-trofeje" hidden></div></div>
       <div class="dom-ovladanie"><nav id="izba-volba" data-label-sk="Izby v dome" data-label-en="Rooms in the house" aria-label="Izby v dome"></nav><div class="dom-nastroje"><button id="dom-detail" type="button" aria-pressed="false" hidden></button><button id="dom-farby" type="button"></button><button id="dom-prerob" type="button" hidden></button><button id="dom-zoznam" type="button"></button></div></div>
       <output id="izba-veci" aria-live="polite"></output>
+      <div id="dom-interakcia-pas" class="dom-interakcia-pas" hidden></div>
     </section>
     <div class="nastroje">
       <div class="jazyk-volba"><label for="jazyk" class="sr-only" data-sk="Jazyk" data-en="Language">Jazyk</label><select id="jazyk"></select></div>

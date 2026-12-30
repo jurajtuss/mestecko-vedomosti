@@ -1271,7 +1271,7 @@ const MestoKresba = (() => {
     // One 26 s trip, with zero speed only at each reversal.
     return .5-.5*Math.cos((time%26)*Math.PI/13);
   }
-  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors,playground,reactions){
+  function draw(c,active,t,reducedMotion,walker,harbourPhase=1,harbourStep,view,crowd,animals,cars,doors,playground,reactions,companion){
     const {items:m,stages}=active.options,night=active.night;
     const time=reducedMotion ? 0 : t;
     if(window.MESTO_DATA?.v2k){
@@ -1286,6 +1286,7 @@ const MestoKresba = (() => {
         if(walker && dressed(m)){
           c.save();
           pedestrian(c,walker,m,active,view?.scale,null);
+          if(companion?.species && animalsImg && animalsMeta)drawAnimal(c,companion,active);
           c.restore();
         }
         return;
@@ -1330,6 +1331,7 @@ const MestoKresba = (() => {
       // 3. Unified Y-sorted actors: player walker + Z01 residents + Z02 animals + Z03 vehicles + Z05 kids!
       const actors=[];
       if(walker && dressed(m))actors.push({y:walker.y,kind:0,pose:walker});
+      if(companion?.species && animalsImg && animalsMeta && dressed(m))actors.push({y:companion.y,kind:2,pose:companion});
       if(crowd && crowd.length && residentsImg && residentsMeta){
         for(const r of crowd){
           if(view && (r.x+36<view.left || r.x-36>view.right || r.y+14<view.top || r.y-68>view.bottom))continue;
