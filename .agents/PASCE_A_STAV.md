@@ -2,8 +2,8 @@
 
 > Čítaj na začiatku nového okna alebo po kompaktovaní kontextu. Sem zapisujeme iba fakty a chyby, ktoré sa reálne stali.
 
-## 1. Aktuálny technický stav (`main` @ `a30ba94` + vetva `feat/vlna-e-atelier`)
-- Natívny maľovaný **2K B1 ostrov** bez starého priečinka `assets/` (`sw.js` `mestecko-pwa-v39`, `?v=vlna-e-r13-20261231-1`).
+## 1. Aktuálny technický stav (`main` @ `9cee520` + vetva `hotfix/bez-znaciek-minihry`)
+- Natívny maľovaný **2K B1 ostrov** bez starého priečinka `assets/` (`sw.js` `mestecko-pwa-v40`, `?v=bez-znaciek-20261231-1`).
 - **2K doplnky & nočné osvetlenie:** 12 lámp pod `lampa`, ukotvené girlandy + domové `C1/C2`, maľovaná lanovka, lode prístavu `1–4`, `4,5 s` zážih rakety, `2,2 s` horák balóna, ohňostroj nad štadiónom (`STD`), organicky zasadená garáž `L1–L5` a `GAR_Site` (`b062dac`).
 - **Dom 06 a prevádzky:** L1–L5 interiér vrátane 6 pozadí L2, 5 masiek stien a 5 zvieratiek; postupné vylepšovanie štvrtí (`1bb0718`, `districtWork`), tovární `F1–F4`, štadióna `STD` a 4 pozemkov (`555140f`, `facilityWork` + `breh`/`pristav`/`okruh`/`trening` `0/12 → 12/12`).
 - **Astra 1.–3. kolo (`0267bfd` → `5d72ad7`):** transakčné profily `v7` (Web Locks, kvóta, non-writing `exportFamily`), `28 777` ID v 7 jazykoch + `sport-legacy.mjs` (`1517`), 8 minihier Variant A, offline ochrana mapy + Pretekov/Futbalu, `Tvoja odpoveď` vedľa správnej (7 jaz.), limity `12/12` krokov a `800` mincí.
@@ -22,7 +22,8 @@
 - **Opravy auditu `5656011` (`f90b94b`, LIVE):** `A1–A8` + dvojča `A2` v `R12` (`mestecko-pwa-v36`, GitHub Pages run `52987691993`, `over-nasadenie` `9/9` SHA-256 PASS).
 - **Detské UX `B1–B5` + `2. A` (`ba54fcb`, LIVE):** `mestecko-pwa-v37`, GitHub Pages run `52996891502` (`51 s`), `over-nasadenie` `12/12` SHA-256 PASS.
 - **Presun Hudobnej školy na viditeľný dom `02` + odznaky `🔔`/`📖` (`a30ba94`, LIVE):** `mestecko-pwa-v38`, GitHub Pages run `53010280411` (`45 s`), `over-nasadenie` `9/9` live SHA-256 PASS; dom `02` (100 % viditeľný na `L1–L5`, spätná kompatibilita `"04"`), kešované offscreen sprity `🔔`/`📖` (`+0,07 MiB` pri DPR 2), oprava fokusu Safari/WebKit (`clearCanvasFocus()` v `scena.js`).
-- **Vlna E · `R13` Výtvarný ateliér (vetva `feat/vlna-e-atelier`, na schválenie):** `hra/js/pravidla/atelier.js` + `hra/js/atelier.js` (`1. B` dom **`26`** *Dom s arkádou* s odznakom `🎨` + *Môj pokrok* + Dom `06` obraz v Obývačke + `detska-05` *Kriedová tabuľa*; `2. A` čisto skladací vektorový ateliér, 7 jazykov, 3 karty: *Mestský erb*, *Obraz do domu* 3 sloty, *Farby a tvary* 16 bezpokutových výziev, `priebeh.atelier` `342 B`); 4-snímkový strip vejúcej vlajky mesta (`128×46 px`, `+0,02 MiB`, `rmDiff=0`) na Dome `06`, `STD` a prístave (`harbourProgress >= 6`), erb v hlavičke Kroniky + míľnik `art:crest`, predpečené `glow()` sprity v `zive-mesto.js` (`~0,03 MiB`) + dávkové `drawLandmarkBadges()` v `ostrov.js`, `sw.js` `mestecko-pwa-v39`.
+- **Vlna E · `R13` Výtvarný ateliér (`9cee520`, LIVE):** `mestecko-pwa-v39`, Pages run `53029285980`, `over-nasadenie` `13/13` SHA-256 PASS; dom `26` + *Môj pokrok* + Dom `06` obraz v Obývačke + `detska-05` *Kriedová tabuľa*, čisto skladací vektorový ateliér (`priebeh.atelier` `342 B`), 3 vejúce vlajky (`06`/`STD`/`pristav`), erb v hlavičke Kroniky (`art:crest`), predpečené `glow()` sprity (`+0,05 MiB`), 7 jazykov.
+- **Hotfix · odstránenie značiek z budov + `Hudba`/`Ateliér`/`Kronika` v `🎮 Minihry` (vetva `hotfix/bez-znaciek-minihry`, na schválenie):** odstránené plávajúce špendlíky z `01`/`02`/`26` v `ostrov.js` (`landmarkBadges: []`, `-0,12 MiB` RAM), zachované vlajky, staveniská, slávnosť, úlohy obyvateľov aj priamy klik na budovy `01`/`02`/`26`; pridané 3 SVG dlaždice (`hudba`, `atelier`, `kronika`, `+0,00 MiB` RAM, 7 jazykov) do spodnej lišty `🎮 Minihry` (`stavebny-panel.js`, `panely.css`), `sw.js` `mestecko-pwa-v40`.
 - **Mechanická QA brána:** `.gitignore`, `.githooks/pre-commit`, `tools/qa/skontroluj-balik.py` (8 kontrol vrátane `skontroluj-otazky.py`), `tools/qa/over-nasadenie.py`, `tools/qa/spusti-node-testy.py`.
 
 ## 2. Overené slepé uličky a pasce (Dead Ends)

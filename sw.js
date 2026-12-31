@@ -7,7 +7,7 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v39";
+const CACHE_NAME = "mestecko-pwa-v40";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
@@ -23,7 +23,7 @@ const SHELL_URLS = [
   "./hra/js/pravidla/atelier.js?v=vlna-e-r13-20261231-1",
   "./hra/js/atelier.js?v=vlna-e-r13-20261231-1",
   "./katalog.js?v=garaz-20261229-1",
-  "./ostrov.js?v=vlna-e-r13-20261231-1",
+  "./ostrov.js?v=bez-znaciek-20261231-1",
   "./assets2k/V0_start_leto.webp",
   "./assets2k/parcels/06_Site.webp",
   "./assets2k/sviatky/plaz_svetla.webp?v=vlna-d1b-20261231-1",

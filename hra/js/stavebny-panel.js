@@ -1274,6 +1274,23 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     ja:"👆 下の建物か島を直接タップしよう！",
     hi:"👆 नीचे इमारत पर या सीधे द्वीप पर टैप करो!",
   };
+  const miniExtraLabels={
+    hudba:{sk:"Hudba",en:"Music",de:"Musik",ru:"Музыка","zh-Hans":"音乐",ja:"音楽",hi:"संगीत"},
+    atelier:{sk:"Ateliér",en:"Art",de:"Atelier",ru:"Ателье","zh-Hans":"画室",ja:"アトリエ",hi:"कला"},
+    kronika:{sk:"Kronika",en:"Book",de:"Chronik",ru:"Хроника","zh-Hans":"编年史",ja:"年代記",hi:"इतिहास"},
+  };
+  function miniExtraIcon(id){
+    const wrap=node("span",undefined,"fw-picture mini-pic-svg mini-pic-"+id);
+    wrap.setAttribute("aria-hidden","true");
+    if(id==="hudba"){
+      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#fff4d6" stroke="#c78e34" stroke-width="1.4"/><path d="M19 5c-4.2 0-6.8 2.8-6.8 7v3.6l-1.9 2.1h17.4l-1.9-2.1V12c0-4.2-2.6-7-6.8-7Z" fill="#e9b244" stroke="#8a5a14" stroke-width="1.2" stroke-linejoin="round"/><circle cx="19" cy="19.2" r="2.1" fill="#8a5a14"/><circle cx="16.4" cy="10.4" r="1.4" fill="#fff8dc"/><path d="M29 6.5v6.4a2.1 2.1 0 1 1-1.2-1.9V7.8l4-1v4.4a2.1 2.1 0 1 1-1.2-1.9V6.1L29 6.5Z" fill="#1f6f5b"/></svg>';
+    }else if(id==="atelier"){
+      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#fff5e0" stroke="#c78e34" stroke-width="1.4"/><path d="M18.5 4.8C12 4.8 7.5 8.5 7.5 13c0 4 3.4 7.2 7.8 7.2 1.7 0 2.5-.9 2.5-2s-.7-1.7-.7-2.6c0-1.1 1.1-1.8 2.6-1.8h2.6c3.7 0 6.5-2.1 6.5-4.7 0-2.6-4.1-4.3-10.3-4.3Z" fill="#d9a566" stroke="#7c5130" stroke-width="1.2"/><circle cx="12.5" cy="11.2" r="2" fill="#dc6954"/><circle cx="16.8" cy="8.2" r="1.9" fill="#e5a93b"/><circle cx="22.1" cy="8.4" r="1.9" fill="#4a93c9"/><circle cx="11.9" cy="15.7" r="1.9" fill="#1f7a6e"/><circle cx="24.8" cy="11.5" r="1.8" fill="#f7efdc" stroke="#7c5130" stroke-width=".9"/><path d="M23.5 18.8l8.8-8.2 1.5 1.5-8.8 8.2-2.4.8.9-2.3Z" fill="#7c5130"/><path d="M22.6 21.1l1.2-2.2 1.3 1.3-2.5.9Z" fill="#dc6954"/></svg>';
+    }else{
+      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#eef6f2" stroke="#2e6f68" stroke-width="1.4"/><path d="M19 7c-3.5-2.1-7.5-2-11-.6v12.2c3.5-1.4 7.5-1.5 11 .6V7Z" fill="#fffaf0" stroke="#7c5130" stroke-width="1.2" stroke-linejoin="round"/><path d="M19 7c3.5-2.1 7.5-2 11-.6v12.2c-3.5-1.4-7.5-1.5-11 .6V7Z" fill="#f7ebd0" stroke="#7c5130" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.8 10h5.4M10.8 13h5.4M21.8 10h5.4M21.8 13h5.4" stroke="#8b7352" stroke-width="1.1" stroke-linecap="round"/><path d="M23.6 5.3v7.2l1.6-1.2 1.6 1.2V5.3Z" fill="#d99b31"/></svg>';
+    }
+    return wrap;
+  }
   let stripTab="stavby";
   let stripCollapsed=false;
   function goalStrip(strip,state) {
@@ -1286,6 +1303,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(MestoStavba.progress(city,"STD")===5)games.push("STD");
       games.push(...FactoryRules.ids.filter(id=>FactoryRules.available(state.priebeh,id)));
       if(PortGame.available())games.push("pristav");
+      if(typeof MestoHudobnaSkola!=="undefined" && MestoHudobnaSkola.hasBellTower(state))games.push("hudba");
+      if(typeof MestoAtelier!=="undefined" && MestoAtelier.hasEarlyAccess(state) && (MestoAtelier.hasArtHouse(state) || (typeof MestoKronika!=="undefined" && MestoKronika.isUnlocked(state))))games.push("atelier");
+      if(typeof MestoKronika!=="undefined" && MestoKronika.isUnlocked(state))games.push("kronika");
     }
     const nextLock=state.priebeh.prvyDom==null?MestoStavba.dalsieOdomknutie(city):null;
     const builtTotal=(MestoStavba.view(state.priebeh)?.postaveneObjekty || []).length;
@@ -1466,20 +1486,31 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       miniPanel.dataset.pataPanel="minihry";
       const list=node("div",undefined,"mini-tiles");
       for(const id of games){
-        const factory=FactoryRules.ids.includes(id);
-        const name=id==="pristav"?PortText.get(code,"port"):factory?FactoryText.get(code,id):nazovStavby(id,conf);
+        const extra=Boolean(miniExtraLabels[id]);
+        const factory=!extra && FactoryRules.ids.includes(id);
+        const name=id==="hudba"?MestoHudobnaSkola.textFor(code).title
+          :id==="atelier"?MestoAtelier.textFor(code).title
+          :id==="kronika"?MestoKronika.textFor(code).title
+          :id==="pristav"?PortText.get(code,"port")
+          :factory?FactoryText.get(code,id)
+          :nazovStavby(id,conf);
         const tile=action("",()=>{
-          if(id==="pristav")PortGame.open();
+          if(id==="hudba")MestoHudobnaSkola.open();
+          else if(id==="atelier")MestoAtelier.open();
+          else if(id==="kronika")MestoKronika.open();
+          else if(id==="pristav")PortGame.open();
           else if(factory)FactoryWorkshop.open(id);
           else if(id==="GAR")window.aktivnyOstrov?.selectObject(id);
           else document.dispatchEvent(new CustomEvent("mesto:mini",{detail:id}));
         });
-        const tileKey="tile"+(id==="pristav"?"Pristav":id);
-        const tileLabel=node("span",FactoryText.get(code,tileKey),"mini-label");
+        const labelText=extra
+          ?(miniExtraLabels[id][code]||miniExtraLabels[id].en)
+          :FactoryText.get(code,"tile"+(id==="pristav"?"Pristav":id));
+        const tileLabel=node("span",labelText,"mini-label");
         tileLabel.setAttribute("aria-hidden","true");
         tile.className="mini-tile";tile.dataset.game=id;
         tile.setAttribute("aria-label",name);tile.title=name;
-        tile.append(FactoryWorkshop.picture(id),tileLabel);list.append(tile);
+        tile.append(extra?miniExtraIcon(id):FactoryWorkshop.picture(id),tileLabel);list.append(tile);
       }
       miniPanel.append(list);
       strip.append(miniPanel);

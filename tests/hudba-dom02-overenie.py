@@ -154,59 +154,75 @@ def run_browser(browser, name, base, preview_path=None):
     print(f"START {name} {browser.version} HUDBA-DOM02", flush=True)
     shots = []
 
-    # 1. Pre-02 state: only 06 and 01 built -> only 📖 badge visible, NO 🔔 badge, town music locked
+    # 1. Pre-02 state: only 06 and 01 built -> 0 floating badges, Minihry has kronika+atelier (no hudba), town music locked
     sv_pre = make_save("sk", built=["06", "01"], level=1, domy_steps=1, with_piano=True)
     ctx, p, errs = d1b["open_scene"](browser, base, sv_pre, size=(390, 844), dpr=1, fixed_time="2026-07-14T10:00:00Z")
     center_on_houses(p)
     bm = badge_map(p)
-    assert "01" in bm and "02" not in bm, f"{name} pre-02 badges mismatch: {bm}"
+    assert bm == {}, f"{name} pre-02 expected zero building badges, got: {bm}"
     assert p.evaluate("() => MestoHudobnaSkola.hasBellTower(readV7())") is False
-    # Clicking 📖 opens Kronika
-    b01 = bm["01"]
-    rect = p.locator("#ostrov canvas").bounding_box()
-    p.mouse.click(rect["x"] + b01["x"], rect["y"] + b01["y"])
+    # Open Minihry tab: kronika + atelier visible, hudba NOT visible
+    p.locator('[data-pata-tab="minihry"], .mini-section').first.wait_for(timeout=8000)
+    if p.locator('[data-pata-tab="minihry"]').count():
+        p.locator('[data-pata-tab="minihry"]').click()
+    p.wait_for_selector('[data-game="kronika"]')
+    assert p.locator('[data-game="atelier"]').count() == 1
+    assert p.locator('[data-game="hudba"]').count() == 0
+    # Tapping kronika tile opens Kronika
+    p.locator('[data-game="kronika"]').click()
+    p.wait_for_selector("dialog.kronika-dialog[open]", timeout=8000)
+    close_open_dialogs(p)
+    # Direct click on painted house 01 also opens Kronika
+    pt01 = find_screen_point_for_id(p, "01", skip_badges=False)
+    assert pt01 is not None, f"{name} pre-02 house 01 body not clickable"
+    p.mouse.click(pt01["x"], pt01["y"])
     p.wait_for_selector("dialog.kronika-dialog[open]", timeout=8000)
     assert not errs, f"{name} pre-02 errs: {errs}"
     ctx.close()
-    print(f"  [{name}] Check 1 PASS: pre-02 shows only 📖, town music locked, click 📖 opens Kronika", flush=True)
+    print(f"  [{name}] Check 1 PASS: pre-02 has 0 building badges, Minihry has kronika+atelier (no hudba), body(01) opens Kronika", flush=True)
 
-    # 2. L1 (06, 01, 02) -> both 🔔 and 📖, click 🔔, click body of 02, check #mapa-objekt
+    # 2. L1 (06, 01, 02) -> 0 floating badges, Minihry has hudba+atelier+kronika, click body(02)/tile opens Music School
     sv_l1 = make_save("sk", built=["06", "01", "02"], level=1, domy_steps=2, with_piano=True)
     ctx, p, errs = d1b["open_scene"](browser, base, sv_l1, size=(390, 844), dpr=1, fixed_time="2026-07-14T10:00:00Z")
     center_on_houses(p)
     bm = badge_map(p)
-    assert "01" in bm and "02" in bm, f"{name} L1 badges mismatch: {bm}"
-    assert bm["02"]["icon"] == "🔔" and bm["01"]["icon"] == "📖", bm
+    assert bm == {}, f"{name} L1 expected zero building badges, got: {bm}"
+    # Open Minihry tab and verify hudba + atelier + kronika
+    if p.locator('[data-pata-tab="minihry"]').count():
+        p.locator('[data-pata-tab="minihry"]').click()
+    p.wait_for_selector('[data-game="hudba"]')
+    assert p.locator('[data-game="atelier"]').count() == 1 and p.locator('[data-game="kronika"]').count() == 1
     if preview_path:
-        shots.append(("1. L1 ostrov (02 Hudobna skola + 01 Kronika)", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
+        shots.append(("1. L1 ostrov bez znaciek + Minihry", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
     # Check #mapa-objekt title
     p.locator("#ostrov canvas").click(position={"x": 40, "y": 400})
     p.wait_for_timeout(120)
     opt02 = p.evaluate("() => { const o = [...document.getElementById('mapa-objekt').options].find(x => x.value === '02'); return o ? o.text : ''; }")
     assert opt02 == "Hudobná škola (dom 02)", f"{name} unexpected option 02: {opt02!r}"
-    # Click 🔔 badge
-    rect = p.locator("#ostrov canvas").bounding_box()
-    p.mouse.click(rect["x"] + bm["02"]["x"], rect["y"] + bm["02"]["y"])
+    # Click Minihry tile hudba opens Music School
+    p.locator('[data-game="hudba"]').click()
     p.wait_for_selector("dialog[data-hudba-skola='1'][open]", timeout=8000)
     h2 = p.locator("dialog[data-hudba-skola='1'] h2").inner_text()
     assert "Hudobná škola" in h2, h2
     if preview_path:
-        shots.append(("4. Klik na odznak 02 -> Hudobna skola", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
+        shots.append(("4. Klik na Minihry -> Hudobna skola", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
     close_open_dialogs(p)
-    # Click body of 02 (outside badge)
-    pt02 = find_screen_point_for_id(p, "02", skip_badges=True)
+    # Click body of 02 directly opens Music School
+    pt02 = find_screen_point_for_id(p, "02", skip_badges=False)
     assert pt02 is not None, f"{name} L1 no visible body pixel for 02"
     p.mouse.click(pt02["x"], pt02["y"])
     p.wait_for_selector("dialog[data-hudba-skola='1'][open]", timeout=8000)
     close_open_dialogs(p)
-    # Click 📖 badge
-    p.mouse.click(rect["x"] + bm["01"]["x"], rect["y"] + bm["01"]["y"])
+    # Click body of 01 directly opens Kronika
+    pt01 = find_screen_point_for_id(p, "01", skip_badges=False)
+    assert pt01 is not None, f"{name} L1 no visible body pixel for 01"
+    p.mouse.click(pt01["x"], pt01["y"])
     p.wait_for_selector("dialog.kronika-dialog[open]", timeout=8000)
     assert not errs, f"{name} L1 errs: {errs}"
     ctx.close()
-    print(f"  [{name}] Check 2 PASS: L1 🔔+📖, click 🔔/body(02) opens Music School, click 📖 opens Kronika, picker={opt02!r}", flush=True)
+    print(f"  [{name}] Check 2 PASS: L1 0 badges, Minihry hudba+atelier+kronika, body(02)/tile open Music School, picker={opt02!r}", flush=True)
 
-    # 3. Full town L3 & L5 (390x844 day, 1280x800 night), rmDiff = 0, click 04 must NOT open Music School
+    # 3. Full town L3 & L5 (390x844 day, 1280x800 night), 0 badges, rmDiff = 0, click 04 must NOT open Music School
     for lv, vp, tstamp, tag in [
         (3, (390, 844), "2026-07-14T10:00:00Z", "L3-390-day"),
         (5, (390, 844), "2026-07-14T10:00:00Z", "L5-390-day"),
@@ -216,16 +232,13 @@ def run_browser(browser, name, base, preview_path=None):
         ctx, p, errs = d1b["open_scene"](browser, base, sv_full, size=vp, dpr=1, fixed_time=tstamp, reduced=True)
         center_on_houses(p)
         bm = badge_map(p)
-        assert "01" in bm and "02" in bm, f"{name} {tag} missing badges: {bm}"
-        bar_b = top_bar_bottom(p)
-        for bid in ("01", "02"):
-            assert bm[bid]["y"] - bm[bid]["r"] > bar_b, f"{name} {tag} badge {bid} overlaps top UI: {bm[bid]} vs bar_b={bar_b}"
+        assert bm == {}, f"{name} {tag} expected zero building badges, got: {bm}"
         if preview_path and tag == "L5-390-day":
-            shots.append(("2. L5 ostrov 390x844 (den, odznak 02 pod listou)", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
+            shots.append(("2. L5 ostrov 390x844 (bez znaciek)", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
         if preview_path and tag == "L5-1280-night":
-            shots.append(("3. L5 ostrov 1280x800 (noc, halo 02 + 01)", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
+            shots.append(("3. L5 ostrov 1280x800 (noc bez znaciek)", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
 
-        # Check rmDiff = 0 on L5-390-day (matching reduced-motion convention + exact badge check)
+        # Check rmDiff = 0 on L5-390-day
         if tag == "L5-390-day":
             raw1 = Image.open(io.BytesIO(p.locator("#ostrov canvas").screenshot())).convert("RGB")
             p.wait_for_timeout(500)
@@ -235,13 +248,8 @@ def run_browser(browser, name, base, preview_path=None):
             rm_diff = 0 if bbox is None else sum(1 for px in diff.get_flattened_data() if px != (0, 0, 0))
             assert rm_diff == 0, f"{name} rmDiff != 0: {rm_diff} bbox={bbox}"
 
-        # Click 🔔 opens Music School
-        rect = p.locator("#ostrov canvas").bounding_box()
-        p.mouse.click(rect["x"] + bm["02"]["x"], rect["y"] + bm["02"]["y"])
-        p.wait_for_selector("dialog[data-hudba-skola='1'][open]", timeout=8000)
-        close_open_dialogs(p)
         # Click 02 body opens Music School
-        pt02 = find_screen_point_for_id(p, "02", skip_badges=True)
+        pt02 = find_screen_point_for_id(p, "02", skip_badges=False)
         assert pt02 is not None, f"{name} {tag} 02 body not clickable"
         p.mouse.click(pt02["x"], pt02["y"])
         p.wait_for_selector("dialog[data-hudba-skola='1'][open]", timeout=8000)
@@ -252,7 +260,7 @@ def run_browser(browser, name, base, preview_path=None):
         assert p.locator("dialog[data-hudba-skola='1'][open]").count() == 0, f"{name} {tag} selecting 04 must NOT open Music School"
         assert not errs, f"{name} {tag} errs: {errs}"
         ctx.close()
-        print(f"  [{name}] Check 3 ({tag}) PASS: badges below bar ({bar_b:.0f}px), 🔔 & 02 click open, 04 does not", flush=True)
+        print(f"  [{name}] Check 3 ({tag}) PASS: 0 badges, body(02) opens Music School, 04 does not", flush=True)
 
     # 4. 7-language check: mapTitle, titleTower, townLocked, bakeryLocked, pianoTeaser, melodyOwn
     for lang, (exp_title, exp_map, exp_num) in EXPECTED_LANG.items():

@@ -178,8 +178,7 @@ def run_browser(browser, name, base, preview_path=None, gif_path=None):
     ctx, p, errs = d1b["open_scene"](browser, base, sv_full, size=(1280, 800), dpr=1, fixed_time="2026-07-14T10:00:00Z", reduced=True)
     center_on(p, 1600, 920)
     m = p.evaluate("() => ({ lm: window.aktivnyOstrov.metrics().landmarkBadges, flags: window.aktivnyOstrov.metrics().townFlags })")
-    bm = {b["id"]: b for b in m["lm"]}
-    assert "26" in bm and bm["26"]["icon"] == "🎨", m
+    assert m["lm"] == [], f"{name} expected zero floating building badges, got: {m['lm']}"
     assert {f["id"] for f in m["flags"]} == {"06", "STD", "pristav"}, m
     # Reduced motion rmDiff = 0
     r1 = Image.open(io.BytesIO(p.locator("#ostrov canvas").screenshot())).convert("RGB")
@@ -188,9 +187,29 @@ def run_browser(browser, name, base, preview_path=None, gif_path=None):
     assert ImageChops.difference(r1, r2).getbbox() is None, f"{name} island rmDiff != 0"
     if preview_path:
         shots.append(("4. L5 ostrov - dom 26 + vlajky mesta", Image.open(io.BytesIO(p.screenshot())).convert("RGB")))
-    # Click house 26 badge opens Art Studio
-    rect = p.locator("#ostrov canvas").bounding_box()
-    p.mouse.click(rect["x"] + bm["26"]["x"], rect["y"] + bm["26"]["y"])
+    # Click painted building body 26 opens Art Studio
+    pt26 = p.evaluate("""() => {
+      const o = window.aktivnyOstrov;
+      const g = o.geometry();
+      const rect = document.querySelector('#ostrov canvas').getBoundingClientRect();
+      for (let sy = Math.floor(rect.top + 80); sy < Math.floor(rect.bottom - 60); sy += 8) {
+        for (let sx = Math.floor(rect.left + 16); sx < Math.floor(rect.right - 16); sx += 8) {
+          const wx = g.x + (sx - rect.left - g.cw / 2) / g.s;
+          const wy = g.y + (sy - rect.top - g.ch / 2) / g.s;
+          if (o.pick(wx, wy) === '26') return { x: sx, y: sy };
+        }
+      }
+      return null;
+    }""")
+    assert pt26 is not None, f"{name} house 26 body not clickable"
+    p.mouse.click(pt26["x"], pt26["y"])
+    p.wait_for_selector("dialog[data-atelier='1'][open]")
+    p.locator("dialog[data-atelier='1'] .zavri").click()
+    # Minihry panel tile opens Art Studio
+    if p.locator('[data-pata-tab="minihry"]').count():
+        p.locator('[data-pata-tab="minihry"]').click()
+    p.wait_for_selector('[data-game="atelier"]')
+    p.locator('[data-game="atelier"]').click()
     p.wait_for_selector("dialog[data-atelier='1'][open]")
     p.locator("dialog[data-atelier='1'] .zavri").click()
     # Verify #mapa-objekt option 26
