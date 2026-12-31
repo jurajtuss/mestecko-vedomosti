@@ -52,6 +52,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "Parádne skúšanie! Tvoje vysvetlenie veľmi pomohlo.",
       praiseLow: "Super tréning! Vysvetľovať iným je najlepší spôsob, ako sa sám ešte viac naučiť.",
       milestoneBanner: "🎓 Nový míľnik v Kronike: Malý učiteľ!",
+      saveMilestoneFailed: "Úložisko je plné — míľnik sa nepodarilo uložiť do Kroniky.",
       statusOk: "Správne",
       statusAlmost: "Vysvetlené",
       againBtn: "Vyskúšať znova (iné 3)",
@@ -94,6 +95,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "Awesome quiz! Your explanation really helped.",
       praiseLow: "Great practice! Teaching someone else helps you remember even better.",
       milestoneBanner: "🎓 New Chronicle milestone: Little Teacher!",
+      saveMilestoneFailed: "Storage is full — the milestone could not be saved to your Chronicle.",
       statusOk: "Correct",
       statusAlmost: "Explained",
       againBtn: "Try again (3 new cards)",
@@ -136,6 +138,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "Starkes Quiz! Deine Erklärung hat sehr geholfen.",
       praiseLow: "Super Übung! Anderen etwas zu erklären stärkt dein eigenes Wissen.",
       milestoneBanner: "🎓 Neuer Meilenstein in der Chronik: Kleine Lehrkraft!",
+      saveMilestoneFailed: "Speicher ist voll — der Meilenstein konnte nicht in der Chronik gespeichert werden.",
       statusOk: "Richtig",
       statusAlmost: "Erklärt",
       againBtn: "Nochmal (3 andere)",
@@ -178,6 +181,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "Отличный опрос! Твоё объяснение очень помогло.",
       praiseLow: "Классная тренировка! Объяснять другим — лучший способ запомнить самому.",
       milestoneBanner: "🎓 Новое событие в Хронике: Юный учитель!",
+      saveMilestoneFailed: "Память заполнена — событие не удалось сохранить в Хронике.",
       statusOk: "Верно",
       statusAlmost: "Объяснено",
       againBtn: "Ещё раз (другие 3)",
@@ -220,6 +224,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "非常精彩！你的讲解真的很有帮助。",
       praiseLow: "很棒的练习！给别人讲解能让你记得更牢。",
       milestoneBanner: "🎓 编年史新里程碑：小老师！",
+      saveMilestoneFailed: "存储空间已满，里程碑未能保存到编年史。",
       statusOk: "答对了",
       statusAlmost: "已讲解",
       againBtn: "再考一次（换 3 题）",
@@ -262,6 +267,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "いいクイズだったね！きみの説明がとっても役に立ったよ。",
       praiseLow: "ナイス練習！だれかに教えると自分ももっとよくおぼえられるよ。",
       milestoneBanner: "🎓 年代記のあたらしい記録：ちいさな先生！",
+      saveMilestoneFailed: "ほぞん場所がいっぱいで、年代記に記録できませんでした。",
       statusOk: "せいかい",
       statusAlmost: "説明した",
       againBtn: "もう一回（べつの3問）",
@@ -304,6 +310,7 @@ const MestoVyskusajRodica = (() => {
       praise2: "बढ़िया क्विज़! तुम्हारी व्याख्या बहुत काम आई।",
       praiseLow: "अच्छा अभ्यास! दूसरों को समझाने से अपनी याददाश्त और मज़बूत होती है।",
       milestoneBanner: "🎓 नगर कथा में नया पड़ाव: नन्हा शिक्षक!",
+      saveMilestoneFailed: "स्टोरेज भरा है — यह पड़ाव नगर कथा में सहेजा नहीं जा सका।",
       statusOk: "सही",
       statusAlmost: "समझाया",
       againBtn: "फिर से (3 नए)",
@@ -330,6 +337,16 @@ const MestoVyskusajRodica = (() => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  function isStandaloneCard(item) {
+    if (typeof MestoKronika !== "undefined" && typeof MestoKronika.isStandaloneCard === "function") {
+      return MestoKronika.isStandaloneCard(item);
+    }
+    if (!item || typeof item !== "object" || item.kind || Number(item.required) > 1) return false;
+    const p = String(item.q ?? item.prompt ?? "").replace(/\s+/g, " ").trim();
+    const a = String(item.a ?? item.answer ?? "").replace(/\s+/g, " ").trim();
+    return Boolean(p && a && p.length <= 140 && a.length <= 80 && !p.endsWith("…") && !p.endsWith("..."));
+  }
+
   function poolFromState(state) {
     const p = state?.priebeh && typeof state.priebeh === "object" ? state.priebeh : (state || {});
     const k = p.kronika && typeof p.kronika === "object" ? p.kronika : {};
@@ -343,6 +360,7 @@ const MestoVyskusajRodica = (() => {
         const q = typeof item.q === "string" ? item.q.trim() : "";
         const a = typeof item.a === "string" ? item.a.trim() : "";
         if (!id || !q || !a || seen.has(id)) continue;
+        if (!isStandaloneCard(item)) continue;
         seen.add(id);
         out.push({
           id,
@@ -419,7 +437,7 @@ const MestoVyskusajRodica = (() => {
   function applyFirstMilestone(priebeh, day = currentDay()) {
     if (!priebeh || typeof priebeh !== "object") return null;
     const oldList = Array.isArray(priebeh.kronika?.milniky) ? priebeh.kronika.milniky : [];
-    if (oldList.some((e) => e && e.k === MILESTONE_KEY)) return null;
+    if (priebeh.kronika?.ucitelPrvy === true || oldList.some((e) => e && e.k === MILESTONE_KEY)) return null;
 
     const next = {
       ...priebeh,
@@ -434,9 +452,11 @@ const MestoVyskusajRodica = (() => {
       return added ? next : null;
     }
     const stamp = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "";
+    next.kronika.ucitelPrvy = true;
     next.kronika.milniky.push({ k: MILESTONE_KEY, d: stamp });
-    if (next.kronika.milniky.length > MAX_MILESTONES) {
-      next.kronika.milniky.splice(0, next.kronika.milniky.length - MAX_MILESTONES);
+    while (next.kronika.milniky.length > MAX_MILESTONES) {
+      const dropIdx = next.kronika.milniky.findIndex((e) => e && e.k !== MILESTONE_KEY);
+      next.kronika.milniky.splice(dropIdx >= 0 ? dropIdx : 0, 1);
     }
     return next;
   }
@@ -488,6 +508,7 @@ const MestoVyskusajRodica = (() => {
     let revealed = false;
     let results = [];
     let awardedNow = false;
+    let milestoneSaveFailed = false;
     let savingMilestone = false;
 
     const stopVoice = () => {
@@ -563,6 +584,7 @@ const MestoVyskusajRodica = (() => {
         randBtn.addEventListener("click", () => {
           const filtered = subjectFilter === "all" ? pool : pool.filter((c) => c.s === subjectFilter);
           const source = filtered.length >= QUIZ_SIZE ? filtered : pool;
+          if (filtered.length < QUIZ_SIZE && subjectFilter !== "all") subjectFilter = "all";
           selectedIds = pickRandom(source, QUIZ_SIZE).map((c) => c.id);
           render();
         });
@@ -687,7 +709,9 @@ const MestoVyskusajRodica = (() => {
               return;
             }
             const cur = readState();
-            const already = Boolean(cur?.priebeh?.kronika?.milniky?.some((e) => e && e.k === MILESTONE_KEY));
+            const already = cur?.priebeh?.kronika?.ucitelPrvy === true ||
+              Boolean(cur?.priebeh?.kronika?.milniky?.some((e) => e && e.k === MILESTONE_KEY));
+            milestoneSaveFailed = false;
             if (!already && writeState) {
               savingMilestone = true;
               let wrote = false;
@@ -699,6 +723,7 @@ const MestoVyskusajRodica = (() => {
               }).catch(() => false);
               savingMilestone = false;
               awardedNow = Boolean(okSave && wrote);
+              milestoneSaveFailed = Boolean(wrote && !okSave);
             }
             stage = "summary";
             render();
@@ -736,6 +761,10 @@ const MestoVyskusajRodica = (() => {
         const mb = el("p", t.milestoneBanner, "rodic-kviz-milnik");
         mb.dataset.rodicKvizMilnik = "1";
         nodes.push(mb);
+      } else if (milestoneSaveFailed) {
+        const errEl = el("p", t.saveMilestoneFailed, "hudba-chyba-ulozenia");
+        errEl.dataset.rodicSaveFailed = "1";
+        nodes.push(errEl);
       }
 
       const list = el("ol", null, "rodic-kviz-prehlad");
@@ -761,6 +790,7 @@ const MestoVyskusajRodica = (() => {
         results = [];
         revealed = false;
         awardedNow = false;
+        milestoneSaveFailed = false;
         stage = "select";
         render();
       });

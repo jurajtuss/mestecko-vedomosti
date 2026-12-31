@@ -666,6 +666,44 @@ const MestoKronika = (() => {
     return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
   }
 
+  const NON_STANDALONE_WIDGET_RE = /(poskladaj\s+vetu|zoraď\s+slová|zoraď\s+vety|nájdi\s+chybu|ťukni\s+na\s+chybu|označ\s+chybu|rozdeľ\s+na\s+slabiky|put\s+the\s+words\s+in\s+(?:the\s+)?(?:right\s+)?order|arrange\s+the\s+words|tap\s+the\s+mistake|find\s+the\s+mistake|split\s+into\s+syllables|bring\s+die\s+wörter\s+in\s+die\s+richtige\s+reihenfolge|tippe\s+auf\s+den\s+fehler|finde\s+den\s+fehler|составь\s+предложение|сложи\s+предложение|расставь\s+слова|найди\s+ошибку|нажми\s+на\s+ошибку|把词语连成句子|把词连成句子|排列成句子|找出错别字|点出错误|言葉を並べ替え|文を並べ替え|まちがいをタップ|間違いを見つけて|शब्दों\s+को\s+सही\s+क्रम|गलती\s+पर\s+टैप|गलती\s+खोजो)/i;
+  const _L = '(?:^|[\\s„“"\'()—–:,.!?])';
+  const _R = '(?=$|[\\s“”"\'.,!?:;—–()])';
+  const NON_STANDALONE_CHOICE_RE = new RegExp([
+    _L + 'ktor[áéýí]\\s+(?:veta|slovo|tvrdenie|možnosť|odpoveď|tvar|dvojica|trojica|príklad|ponúknut[áéýí]|z\\s+(?:nich|týchto|ponuky|uvedených)|zo\\s+(?:slov|viet|možností|uvedených))' + _R,
+    _L + 'vyber\\s+(?:správn[úéý]|vhodn[úéý]|možnosť|odpoveď|tvrdenie|vetu|slovo|tvar|neurčitý|privlastňovacie)',
+    _L + 'označ\\s+(?:správn|vhodn|pravdiv|nepravdiv|chybn)',
+    _L + 'čo\\s+z\\s+(?:toho|ponuky|nasledujúcich|uvedených)',
+    _L + 'ktorý\\s+ponúknutý',
+    _L + 'nájdi\\s+(?:správn|vhodn|pravdiv|nepravdiv|chybn)[úéýí]?\\s+(?:vet|slov|tvrden|možnosť|odpoveď)',
+    '\\bwhich\\s+(?:sentence|word|statement|option|answer|choice|form|pair|one|of\\s+these|of\\s+the\\s+following|offered|given)\\b',
+    '\\bchoose\\s+(?:the\\s+)?(?:correct|right|best|suitable|true|false|sentence|word|option|answer|form|statement)\\b',
+    '\\b(?:pick|select)\\s+the\\s+(?:correct|right|best|true|false)\\b',
+    _L + 'welch(?:e|er|es)\\s+(?:satz|wort|aussage|antwort|option|form|möglichkeit|davon|aussagen|der\\s+folgenden)' + _R,
+    _L + 'wähle\\s+(?:den|die|das)\\s+(?:richtig|passend|wahr|falsch)',
+    _L + '(?:какое|какая|какой|какие)\\s+(?:предложение|слово|утверждение|ответ|вариант|форма|пара|из\\s+этих|из\\s+предложенных|из\\s+следующих)',
+    _L + 'выбери(?:те)?\\s+(?:правильн|верн|подходящ|нужн|ответ|вариант|предложение|слово)',
+    '(哪一句|哪个句子|哪个词|哪一项|哪一个选项|哪一个说法|哪项说法|下列哪|选择正确|选出正确|选出最合适|选出合适)',
+    '(どの文|どの言葉|どの選択肢|どれが正し|正しい文|正しいもの|正しい答えを選|適切なものを選|つぎのうち|次のうち)',
+    '(कौन\\s*सा\\s*(?:वाक्य|शब्द|विकल्प|उत्तर|कथन|रूप)|कौन\\s*सी\\s*(?:बात|पंक्ति|जोड़ी)|सही\\s*(?:वाक्य|विकल्प|उत्तर|कथन|शब्द)\\s*चुन|निम्नलिखित\\s*में\\s*से)',
+  ].join('|'), 'i');
+
+  function isStandaloneCard(info) {
+    if (!info || typeof info !== "object") return false;
+    if (info.kind) return false;
+    if (Number(info.required) > 1) return false;
+    const rawPrompt = info.prompt ?? info.q;
+    const rawAnswer = info.answer ?? info.a;
+    const p = String(rawPrompt ?? "").replace(/\s+/g, " ").trim();
+    const a = String(rawAnswer ?? "").replace(/\s+/g, " ").trim();
+    if (!p || !a) return false;
+    if (p.length > 140 || a.length > 80) return false;
+    if (p.endsWith("…") || p.endsWith("...")) return false;
+    if (NON_STANDALONE_WIDGET_RE.test(p)) return false;
+    if (NON_STANDALONE_CHOICE_RE.test(p)) return false;
+    return true;
+  }
+
   function trimText(raw, limit) {
     const clean = String(raw ?? "").replace(/\s+/g, " ").trim();
     if (clean.length <= limit) return clean;
@@ -713,6 +751,9 @@ const MestoKronika = (() => {
       ? cur.karty.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
       : [];
     const next = { milniky, pokorene, karty };
+    if (cur.ucitelPrvy === true || milniky.some((e) => e.k === "teacher:first")) {
+      next.ucitelPrvy = true;
+    }
     priebeh.kronika = next;
     return next;
   }
@@ -720,11 +761,14 @@ const MestoKronika = (() => {
   function recordMilestone(priebeh, key, day) {
     if (!priebeh || typeof priebeh !== "object" || typeof key !== "string" || !key) return false;
     const store = ensureStore(priebeh);
+    if (key === "teacher:first" && store.ucitelPrvy === true) return false;
     if (store.milniky.some((e) => e.k === key)) return false;
     const stamp = validDay(day) || validDay(today());
+    if (key === "teacher:first") store.ucitelPrvy = true;
     store.milniky.push(stamp ? { k: key, d: stamp } : { k: key, d: "" });
-    if (store.milniky.length > MAX_MILESTONES) {
-      store.milniky.splice(0, store.milniky.length - MAX_MILESTONES);
+    while (store.milniky.length > MAX_MILESTONES) {
+      const dropIdx = store.milniky.findIndex((e) => e && e.k !== "teacher:first");
+      store.milniky.splice(dropIdx >= 0 ? dropIdx : 0, 1);
     }
     return true;
   }
@@ -748,11 +792,12 @@ const MestoKronika = (() => {
     const lang = typeof info.lang === "string" && info.lang ? info.lang : "sk";
     let changed = false;
 
-    if (id && subject && prompt && answer && why) {
+    const standalone = isStandaloneCard(info);
+    if (standalone && id && subject && prompt && answer && why) {
       upsertCard(store.karty, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CARDS);
       changed = true;
     }
-    if (info.fixed === true && id && subject && prompt && answer) {
+    if (standalone && info.fixed === true && id && subject && prompt && answer) {
       upsertCard(store.pokorene, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CONQUERED);
       changed = true;
     }
@@ -1409,6 +1454,7 @@ const MestoKronika = (() => {
     MAX_CARDS,
     bind(fn) { readState = typeof fn === "function" ? fn : null; },
     isUnlocked,
+    isStandaloneCard,
     recordMilestone,
     recordAnswer,
     buildTimeline,

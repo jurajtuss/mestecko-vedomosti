@@ -2995,6 +2995,8 @@
         // 4. Sequential low-RAM Stage C: Batch-load & bake static sprites transiently (8 items/batch -> < 2 MiB active!)
         // Keep only the small house patch needed for later colour changes.
         const homeColor = options?.color || null;
+        const optionalFiles = new Set(drawnItems.filter(it => it.isFestival && it.file).map(it => it.file));
+        let festivalLoaded = Boolean(fest);
         const BATCH_SIZE = 8;
         for (let bi = 0; bi < drawnItems.length; bi += BATCH_SIZE) {
           const batch = drawnItems.slice(bi, bi + BATCH_SIZE);
@@ -3006,10 +3008,10 @@
             if (it.buildStep || it.siteStage > 0) list.push(BUILD_KIT);
             return list;
           }))];
-          const batchImgs = await Promise.all(batchFiles.map(sceneImage));
+          const batchImgs = await Promise.all(batchFiles.map(f => optionalFiles.has(f) ? sceneImage(f).catch(() => null) : sceneImage(f)));
           if (tick !== version) return;
           const imgByFile = new Map(batchFiles.map((f, idx) => [f, batchImgs[idx]]));
-          recordPeakRam("compose:during-parcels-batch", batchFiles.map((f, idx) => ({ name: "transient:" + f, img: batchImgs[idx] })));
+          recordPeakRam("compose:during-parcels-batch", batchFiles.map((f, idx) => batchImgs[idx] ? { name: "transient:" + f, img: batchImgs[idx] } : null).filter(Boolean));
 
           for (const it of batch) {
             if (walker && options) rememberHome(it, imgByFile.get(it.file));
@@ -3019,7 +3021,10 @@
             }
             if (!it.file) continue;
             let spr = imgByFile.get(it.file);
-            if (!spr) continue;
+            if (!spr) {
+              if (it.isFestival) festivalLoaded = false;
+              continue;
+            }
             if (it.isShop && it.id === "lampa") {
               drawLampGroup(sceneCtx, spr, it, season, extraLamps);
               if (extraLamps.some(lp => lp.foreground)) {
@@ -3039,6 +3044,8 @@
             if (it.isSite && it.siteStage > 0) drawSiteMilestone(sceneCtx, it, imgByFile.get(BUILD_KIT), season);
           }
         }
+        const finalItems = festivalLoaded ? drawnItems : drawnItems.filter(it => !it.isFestival);
+        const finalFest = festivalLoaded ? fest : null;
         roadStrip.width = 1; roadStrip.height = 1;
         releaseSeasonBuf();
         // Keep ONLY animated floating hot-air balloon cached live (0.05 MiB) when owned!
@@ -3051,7 +3058,7 @@
         recordPeakRam("compose:after-parcels");
 
         // 5. Phase 6: 4-phase Day/Night atmospheric grading (svitanie / den / sumrak / noc) + festive night lights ("noc")
-        applyDayNightAtmosphere(sceneCtx, phase, effectiveNight, drawnItems, revealed, festiveNight, season, extraLamps);
+        applyDayNightAtmosphere(sceneCtx, phase, effectiveNight, finalItems, revealed, festiveNight, season, extraLamps);
 
         const siteIcons = new Map(await Promise.all(
           sites.filter(s => s.id !== "06").map(async s => [s.id, await sitePicture(s.id)])
@@ -3062,15 +3069,15 @@
         }
 
         const facades = new Map();
-        for (const it of drawnItems) {
+        for (const it of finalItems) {
           if (!it.isSite && !it.isExtension && (it.isShop || it.id !== "fontana")) facades.set(it.pickId || it.id, it);
         }
 
         const model = {
           mapKey, sources, light, parks,
           scene: sceneCanvas,
-          drawnItems,
-          front: drawnItems.filter(it => !it.isSite),
+          drawnItems: finalItems,
+          front: finalItems.filter(it => !it.isSite),
           regions: [],
           levels,
           options,
@@ -3081,23 +3088,23 @@
           nightFraction: effectiveNight,
           growth,
           harbourProgress,
-          festival: fest,
+          festival: finalFest,
           balonImg,
           extraLamps,
           lampPostSprites,
-          usedWebPs: [...parcelFiles],
+          usedWebPs: [...parcelFiles].filter(f => festivalLoaded || !optionalFiles.has(f)),
           revealedSegments: revealed.segments,
           revealedPlazas: revealed.plazas,
           siteIcons,
           facades,
           wallHit: hit,
           homeSiteStep: siteById.get("06") && !levels["06"] ? siteById.get("06").postup : null,
-          siteStages: Object.fromEntries(drawnItems.filter(it => it.isSite && it.siteStage > 0).map(it => [it.id, it.siteStage])),
+          siteStages: Object.fromEntries(finalItems.filter(it => it.isSite && it.siteStage > 0).map(it => [it.id, it.siteStage])),
         };
 
         // Use the very same enabled, painted items for depth, walking and
         // cache invalidation. An owned but switched-off item leaves no obstacle.
-        const fixtures = drawnItems.filter(it => it.isShop);
+        const fixtures = finalItems.filter(it => it.isShop);
         const streetKey = walker && options
           ? JSON.stringify([revealed.segments.map(s => s.id), revealed.plazas.map(p => p.id), Object.keys(levels).sort(),
               fixtures.map(it => it.key),

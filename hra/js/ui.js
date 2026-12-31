@@ -149,20 +149,20 @@
   if (typeof MestoUlohyObyvatelov !== "undefined") {
     MestoUlohyObyvatelov.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
   }
-  if (typeof MestoSlavnosti !== "undefined") {
-    MestoSlavnosti.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
-  }
-  if (typeof MestoKronika !== "undefined") {
-    MestoKronika.bind(() => stav);
-  }
-  if (typeof MestoVyskusajRodica !== "undefined") {
-    MestoVyskusajRodica.bind(() => stav, ulozitMinihru);
-  }
   const ulozitHudbuTrvalo = async change => {
     const snapshot = await ulozenie.upravitPriebeh(change, { lenTrvalo: true, znovaOverit: true });
     if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
     return snapshot.vysledok === "ulozene";
   };
+  if (typeof MestoSlavnosti !== "undefined") {
+    MestoSlavnosti.bind(() => stav, ulozitHudbuTrvalo, () => document.dispatchEvent(new Event("mesto:ulohy")));
+  }
+  if (typeof MestoKronika !== "undefined") {
+    MestoKronika.bind(() => stav);
+  }
+  if (typeof MestoVyskusajRodica !== "undefined") {
+    MestoVyskusajRodica.bind(() => stav, ulozitHudbuTrvalo);
+  }
   if (typeof MestoHudobnaSkola !== "undefined") {
     MestoHudobnaSkola.bind(() => stav, ulozitHudbuTrvalo, {
       onEditorChange: (open) => zvuk.setEditorOpen(open),
@@ -919,6 +919,10 @@
     addUrl("../assets2k/ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1");
     addUrl("../assets2k/ikony/dok/uloha_babka.webp?v=vlna-b1-20261230-1");
     addUrl("../assets2k/ikony/dok/uloha_dievca.webp?v=vlna-b1-20261230-1");
+    addUrl("../assets2k/sviatky/plaz_svetla.webp?v=vlna-d1b-20261231-1");
+    addUrl("../assets2k/sviatky/plaz_jar.webp?v=vlna-d1b-20261231-1");
+    addUrl("../assets2k/sviatky/plaz_tradicia.webp?v=vlna-d1b-20261231-1");
+    addUrl("../assets2k/sviatky/plaz_zima.webp?v=vlna-d1b-20261231-1");
     try {
       if (typeof MestoCas !== "undefined" && typeof MestoCas.here === "function") {
         const sea = MestoCas.here()?.season;

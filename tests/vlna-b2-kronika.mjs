@@ -78,10 +78,25 @@ assert.equal(K.recordAnswer(p, {
   result: { nastahovanie: true, dom: '01', stavba: { id: 'F1', faza: 3, celkom: 3 }, parcelaHotovo: true, parcela: 'breh' },
 }), true);
 
+// A1: overlong prompt/answer must NOT enter karty or pokorene, while milestones above still record
+assert.equal(p.kronika.karty.length, 0);
+assert.equal(p.kronika.pokorene.length, 0);
+
+// Complete standalone card with overlong explanation IS stored with why trimmed <= 200 chars
+assert.equal(K.recordAnswer(p, {
+  id: 'mat-1b',
+  subject: 'matematika',
+  prompt: 'Koľko je 7 × 8?',
+  answer: '56',
+  why: 'w '.repeat(150).trim(),
+  lang: 'sk',
+  day: '2026-07-14',
+  fixed: true,
+}), true);
 assert.equal(p.kronika.karty.length, 1);
 assert.equal(p.kronika.pokorene.length, 1);
-assert.ok(p.kronika.karty[0].q.length <= 140 && p.kronika.karty[0].q.endsWith('…'));
-assert.ok(p.kronika.karty[0].a.length <= 80 && p.kronika.karty[0].a.endsWith('…'));
+assert.equal(p.kronika.karty[0].q, 'Koľko je 7 × 8?');
+assert.equal(p.kronika.karty[0].a, '56');
 assert.ok(p.kronika.karty[0].w.length <= 200 && p.kronika.karty[0].w.endsWith('…'));
 
 // Duplicate milestone preserves earliest date

@@ -436,6 +436,7 @@ const MestoMix = (() => {
     if(f.spravna && (a.kind==="regular" || a.kind==="bonus") && typeof MestoKronika!=="undefined"){
       MestoKronika.recordAnswer(p,{
         id:task.idOtazky,subject:id,prompt:q.prompt||"",answer:f.answer||"",why:f.why||"",
+        kind:q.kind||"",required:Number(q.required)||1,
         lang:f.lang||kodRozhrania(conf),day,
         fixed:a.kind==="regular" && (task.navrat==="skoro" || Boolean(task.neopravena)),
         result:f
