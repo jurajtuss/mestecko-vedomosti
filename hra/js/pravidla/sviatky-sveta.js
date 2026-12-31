@@ -2,7 +2,7 @@
 
 /**
  * R11a · Svetový kalendár štátnych a kultúrnych sviatkov 7 krajín.
- * - 100 % offline, +0,00 MiB bitmapovej RAM, bez zmeny schémy v7.
+ * - R11a + R11b · 100 % offline, +0,00 MiB trvalej bitmapovej RAM (lazy-load 1 plážového spritu).
  * - 21 sviatkov (3 pre každú zo 7 jazykových krajín: SK, EN, DE, RU, zh-Hans, JA, HI).
  * - Pokrýva všetkých 12 mesiacov každého roka vrátane tabuliek 2026–2035 a algoritmov
  *   (Deň vďakyvzdania, Maslenica, Sviatok lampiónov) a 7-jazyčných opisov pre deti.
@@ -28,6 +28,24 @@ const MestoSviatky = (() => {
     "zh-Hans": "🇨🇳",
     ja: "🇯🇵",
     hi: "🇮🇳",
+  });
+
+  const FESTIVAL_SPAN_DAYS = 1;
+  const BEACH_SETS = Object.freeze(["svetla", "jar", "tradicia", "zima"]);
+  const THEME_TO_BEACH_SET = Object.freeze({
+    lantern: "svetla",
+    lights: "svetla",
+    stars: "svetla",
+    moon: "svetla",
+    spring: "jar",
+    joy: "jar",
+    nature: "jar",
+    sun: "jar",
+    heritage: "tradicia",
+    space: "tradicia",
+    school: "tradicia",
+    harvest: "tradicia",
+    winter: "zima",
   });
 
   const MOVABLE_TABLES = Object.freeze({
@@ -94,7 +112,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Najbližší: {flag} {name} ({date})",
       globeHolidaysTitle: "Sviatky tejto krajiny",
       globeHolidaysBtn: "Otvoriť kalendár sviatkov",
-      beachNote: "Počas sviatku vyrastú v ďalšej etape na voľnej pláži pod hlavnými schodami dočasné slávnostné stánky.",
+      beachNote: "Počas každého sviatku (deň vopred, deň sviatku aj deň po) vyrastú na voľnej pláži pod hlavnými schodami dočasné maľované stánky a po sviatku zas zmiznú.",
       countries: Object.freeze({
         sk: "Slovensko", en: "Anglický svet", de: "Nemecko", ru: "Rusko",
         "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
@@ -122,7 +140,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Next: {flag} {name} ({date})",
       globeHolidaysTitle: "Holidays in this country",
       globeHolidaysBtn: "Open holiday calendar",
-      beachNote: "In the next update, temporary festive stalls will appear on the open beach under the main stairs.",
+      beachNote: "For every holiday (the day before, the holiday itself, and the day after), temporary painted stalls appear on the open beach under the main stairs and disappear afterward.",
       countries: Object.freeze({
         sk: "Slovakia", en: "English world", de: "Germany", ru: "Russia",
         "zh-Hans": "China", ja: "Japan", hi: "India",
@@ -150,7 +168,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Bald: {flag} {name} ({date})",
       globeHolidaysTitle: "Feste dieses Landes",
       globeHolidaysBtn: "Festkalender öffnen",
-      beachNote: "Im nächsten Schritt entstehen während eines Festes temporäre Stände am freien Strand unter der Haupttreppe.",
+      beachNote: "Bei jedem Fest (am Vortag, am Festtag und am Tag danach) entstehen am freien Strand unter der Haupttreppe temporäre bemalte Stände und verschwinden danach wieder.",
       countries: Object.freeze({
         sk: "Slowakei", en: "Englische Welt", de: "Deutschland", ru: "Russland",
         "zh-Hans": "China", ja: "Japan", hi: "Indien",
@@ -178,7 +196,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Скоро: {flag} {name} ({date})",
       globeHolidaysTitle: "Праздники этой страны",
       globeHolidaysBtn: "Открыть календарь праздников",
-      beachNote: "На следующем этапе во время праздников на свободном пляже под главной лестницей появятся временные ярмарочные палатки.",
+      beachNote: "Во время каждого праздника (за день до него, в сам праздник и на следующий день) на свободном пляже под главной лестницей появляются временные расписные палатки, а потом исчезают.",
       countries: Object.freeze({
         sk: "Словакия", en: "Английский мир", de: "Германия", ru: "Россия",
         "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
@@ -206,7 +224,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "下个：{flag} {name}（{date}）",
       globeHolidaysTitle: "这个国家的节日",
       globeHolidaysBtn: "打开节日日历",
-      beachNote: "下一步更新中，节日期间主楼梯下方的海滩会临时搭起节日小摊和装饰。",
+      beachNote: "每个节日（前一天、当天和后一天），主楼梯下方的海滩会临时搭起手绘节日小摊，节后自动收起。",
       countries: Object.freeze({
         sk: "斯洛伐克", en: "英语世界", de: "德国", ru: "俄罗斯",
         "zh-Hans": "中国", ja: "日本", hi: "印度",
@@ -234,7 +252,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "つぎ：{flag} {name}（{date}）",
       globeHolidaysTitle: "この国の祝日・まつり",
       globeHolidaysBtn: "祝日カレンダーをひらく",
-      beachNote: "つぎの更新では、お祝いの日に大階段の下の砂浜に楽しい屋台がかざられます。",
+      beachNote: "祝日やまつりの前後3日間（前日・当日・翌日）、大階段の下の砂浜にかわいい屋台が登場し、終わるときれいに消えます。",
       countries: Object.freeze({
         sk: "スロバキア", en: "英語圏", de: "ドイツ", ru: "ロシア",
         "zh-Hans": "中国", ja: "日本", hi: "インド",
@@ -262,7 +280,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "अगला: {flag} {name} ({date})",
       globeHolidaysTitle: "इस देश के त्योहार",
       globeHolidaysBtn: "त्योहार कैलेंडर खोलें",
-      beachNote: "अगले चरण में त्योहारों के समय मुख्य सीढ़ियों के नीचे खुले तट पर अस्थायी उत्सव स्टॉल सजेंगे।",
+      beachNote: "हर त्योहार के दौरान (एक दिन पहले, त्योहार के दिन और अगले दिन) मुख्य सीढ़ियों के नीचे खुले तट पर अस्थायी सजे हुए स्टॉल लगते हैं और फिर गायब हो जाते हैं।",
       countries: Object.freeze({
         sk: "स्लोवाकिया", en: "अंग्रेज़ी जगत", de: "जर्मनी", ru: "रूस",
         "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
@@ -561,7 +579,27 @@ const MestoSviatky = (() => {
     return allForYear(parsed.y).filter((h) => h.date === parsed.iso);
   }
 
-  function activeFestival(dateStr, spanDays = 1) {
+  function beachSetFor(holidayOrIdOrTheme) {
+    if (!holidayOrIdOrTheme) return "tradicia";
+    if (typeof holidayOrIdOrTheme === "object") {
+      return THEME_TO_BEACH_SET[holidayOrIdOrTheme.theme] || "tradicia";
+    }
+    if (typeof holidayOrIdOrTheme === "string") {
+      const h = HOLIDAY_MAP.get(holidayOrIdOrTheme);
+      if (h) return THEME_TO_BEACH_SET[h.theme] || "tradicia";
+      if (Object.hasOwn(THEME_TO_BEACH_SET, holidayOrIdOrTheme)) {
+        return THEME_TO_BEACH_SET[holidayOrIdOrTheme];
+      }
+      if (BEACH_SETS.includes(holidayOrIdOrTheme)) return holidayOrIdOrTheme;
+    }
+    return "tradicia";
+  }
+
+  function beachSpriteFile(holidayOrId) {
+    return `sviatky/plaz_${beachSetFor(holidayOrId)}.webp`;
+  }
+
+  function activeFestival(dateStr, spanDays = FESTIVAL_SPAN_DAYS) {
     const parsed = parseIso(dateStr);
     if (!parsed) return null;
     const span = Math.max(0, Math.floor(Number(spanDays) || 0));
@@ -579,7 +617,14 @@ const MestoSviatky = (() => {
         bestDist = dist;
       }
     }
-    return best;
+    if (!best) return null;
+    const beachSet = beachSetFor(best);
+    return {
+      ...best,
+      beachSet,
+      spriteFile: `sviatky/plaz_${beachSet}.webp`,
+      dayOffset: diffDays(best.date, parsed.iso),
+    };
   }
 
   function upcoming(dateStr, count = 4) {
@@ -639,6 +684,10 @@ const MestoSviatky = (() => {
   return Object.freeze({
     COUNTRIES,
     HOLIDAYS,
+    FESTIVAL_SPAN_DAYS,
+    BEACH_SETS,
+    beachSetFor,
+    beachSpriteFile,
     countryFlag,
     dateForYear,
     allForYear,

@@ -259,6 +259,12 @@ const MestoKresba = (() => {
     raketa:()=>art2k("shop/raketa.webp?v=vyrez-20261228-1"),
     ovocny_strom_zima:()=>art2k("shop/ovocny_strom_zima.webp?v=vyrez-20261228-1"),
   };
+  const FESTIVAL_SPRITES={
+    svetla:()=>art2k("sviatky/plaz_svetla.webp?v=vlna-d1b-20261231-1"),
+    jar:()=>art2k("sviatky/plaz_jar.webp?v=vlna-d1b-20261231-1"),
+    tradicia:()=>art2k("sviatky/plaz_tradicia.webp?v=vlna-d1b-20261231-1"),
+    zima:()=>art2k("sviatky/plaz_zima.webp?v=vlna-d1b-20261231-1"),
+  };
   let balonGraded=null,balonGradedKey="";
   function bitmapMetrics(){
     const list=[];
@@ -1683,6 +1689,41 @@ const MestoKresba = (() => {
           }
         }
 
+        // R11b · Cozy live lantern glow over temporary beach festival stalls at dusk/night
+        if(active.festival && inView(active.festival.x+active.festival.w*0.5,active.festival.y+active.festival.h*0.5,active.festival.w*0.65,140)){
+          const f=active.festival;
+          const bSet=f.beachSet || "tradicia";
+          const tF=reducedMotion ? 0 : time;
+          const strong=(bSet==="svetla" || bSet==="zima");
+          const colA=bSet==="svetla"?"255,196,92":(bSet==="zima"?"255,214,124":"255,230,152");
+          const colB=bSet==="svetla"?"255,126,64":(bSet==="zima"?"255,180,96":"255,204,116");
+          const pts=bSet==="svetla"
+            ? [[1346,1282,18],[1398,1258,18],[1456,1250,24],[1498,1260,16],[1544,1246,24],[1608,1254,24],[1664,1264,24],[1704,1284,18]]
+            : bSet==="zima"
+            ? [[1418,1266,18],[1454,1260,22],[1502,1252,22],[1566,1246,24],[1618,1252,22],[1664,1268,20]]
+            : bSet==="jar"
+            ? [[1408,1274,14],[1466,1256,19],[1548,1250,19],[1634,1268,19]]
+            : [[1420,1276,14],[1468,1254,19],[1564,1248,19],[1668,1268,19]];
+          const baseAl=(strong?0.58:0.34)*starAl;
+          c.save();
+          for(let i=0;i<pts.length;i++){
+            const [lx,ly,rad]=pts[i];
+            const tw=0.80+0.20*Math.sin(tF*(strong?2.1:1.3)+i*1.37);
+            glow(c,lx,ly,rad*tw,rad*0.72*tw,i%2===0?colA:colB,baseAl*tw);
+            oval(c,lx,ly-1,strong?2.1:1.6,strong?2.1:1.6,`rgba(255,248,220,${(Math.min(1,(strong?0.92:0.70)*starAl*tw)).toFixed(3)})`);
+          }
+          // Subtle festoon fairy-light arcs linking stall canopies
+          const gPairs=bSet==="svetla"
+            ? [[1490,1244,1546,1240,10,5],[1598,1246,1648,1258,10,5]]
+            : bSet==="zima"
+            ? [[1486,1250,1540,1244,8,4],[1592,1244,1638,1254,8,4]]
+            : [];
+          for(const [x1,y1,x2,y2,sag,bulbs] of gPairs){
+            drawGarland(c,x1,y1,x2,y2,sag,bulbs,tF,0.90*starAl,1.35);
+          }
+          c.restore();
+        }
+
         // Rich live 2K festive night lights when "noc" is purchased
         if(m.noc){
           const tG=reducedMotion ? 0 : time;
@@ -1904,5 +1945,5 @@ const MestoKresba = (() => {
       return;
     }
   }
-  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,shopIcon,shopIconUrl,housePreview,balonUrl:BALON_SPRITE_URL,draw,hitPedestrian,visibleStop,bitmapMetrics};
+  return {load,loadResidents,loadAnimals,loadCars,loadPlayground,loadEnvironment,dress,dressed,evictUnusedOutfit,preview,shopIcon,shopIconUrl,housePreview,balonUrl:BALON_SPRITE_URL,festivalSpriteUrl:(k)=>FESTIVAL_SPRITES[k]?.()||null,draw,hitPedestrian,visibleStop,bitmapMetrics};
 })();

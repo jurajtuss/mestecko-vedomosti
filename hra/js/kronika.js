@@ -56,6 +56,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Upraviť",
       storyAddEndingBtn: "🎵 Pridať vlastný záver",
       storyMelodyNote: "Melódia príbehu:",
+      festMilestoneDesc: "Oslávil si plážovú slávnosť a zvládol slávnostnú výzvu.",
       conqueredIntro: "Ťažké otázky, ktoré si najskôr pomýlil a potom sám správne pokoril.",
       conqueredFixesNote: "Spolu opravených ťažkých otázok: {n}. Nové opravy sa sem ukladajú aj s vysvetlením.",
       conqueredEmpty: "Zatiaľ tu nie je žiadna opravená otázka. Keď sa k ťažkej otázke vrátiš a správne ju vyriešiš, pribudne sem!",
@@ -141,6 +142,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Edit",
       storyAddEndingBtn: "🎵 Add your ending",
       storyMelodyNote: "Story melody:",
+      festMilestoneDesc: "You celebrated the beach festival and completed the festive challenge.",
       conqueredIntro: "Tricky questions you missed once and later solved on your own.",
       conqueredFixesNote: "Total tricky questions fixed: {n}. New fixes appear here with explanations.",
       conqueredEmpty: "No conquered questions yet. Return to a tricky question and solve it to save it here!",
@@ -226,6 +228,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Bearbeiten",
       storyAddEndingBtn: "🎵 Eigenes Ende ergänzen",
       storyMelodyNote: "Geschichtenmelodie:",
+      festMilestoneDesc: "Du hast das Strandfest gefeiert und die Fest-Herausforderung geschafft.",
       conqueredIntro: "Knifflige Fragen, die du zuerst verfehlt und später selbst gelöst hast.",
       conqueredFixesNote: "Insgesamt gemeisterte Fragen: {n}. Neue Erfolge werden hier mit Erklärung gespeichert.",
       conqueredEmpty: "Noch keine gemeisterte Frage. Löse eine knifflige Rückkehr-Frage, damit sie hier erscheint!",
@@ -311,6 +314,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Изменить",
       storyAddEndingBtn: "🎵 Добавить свой финал",
       storyMelodyNote: "Мелодия истории:",
+      festMilestoneDesc: "Ты отметил праздник на пляже и прошёл праздничный квиз.",
       conqueredIntro: "Трудные вопросы, в которых ты сначала ошибся, а потом сам справился.",
       conqueredFixesNote: "Всего исправлено трудных вопросов: {n}. Новые победы сохраняются здесь с объяснением.",
       conqueredEmpty: "Пока нет покорённых вопросов. Вернись к трудному вопросу и реши его правильно!",
@@ -396,6 +400,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ 修改",
       storyAddEndingBtn: "🎵 添加结尾旋律",
       storyMelodyNote: "故事旋律：",
+      festMilestoneDesc: "你参加了海滩庆典并完成了节日小挑战。",
       conqueredIntro: "这些难题你曾经答错，后来又靠自己成功答对了。",
       conqueredFixesNote: "累计订正难题：{n}。新的订正会连同解析一起保存在这里。",
       conqueredEmpty: "还没有已攻克的难题。下次答对曾做错的题目就会出现在这里！",
@@ -481,6 +486,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ かえる",
       storyAddEndingBtn: "🎵 じぶんのしめを足す",
       storyMelodyNote: "ものがたりのメロディ：",
+      festMilestoneDesc: "砂浜のおまつりを楽しんでチャレンジを達成しました。",
       conqueredIntro: "いちどまちがえても、あとでじぶんの力でとけた問題です。",
       conqueredFixesNote: "これまでになおした問題: {n}。新しいきろくはかいせつ付きでのります。",
       conqueredEmpty: "まだありません。むずかしい問題に再チャレンジしてとけるとここにふえます！",
@@ -566,6 +572,7 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ बदलें",
       storyAddEndingBtn: "🎵 अपना अंत जोड़ें",
       storyMelodyNote: "कहानी की धुन:",
+      festMilestoneDesc: "तुमने तट उत्सव मनाया और उत्सव चुनौती पूरी की।",
       conqueredIntro: "वे कठिन प्रश्न जो पहले गलत हुए थे और बाद में तुमने खुद सही हल कर लिए।",
       conqueredFixesNote: "कुल सुधारे गए कठिन प्रश्न: {n}। नए सुधार अब व्याख्या के साथ यहाँ दिखेंगे।",
       conqueredEmpty: "अभी कोई जीता हुआ कठिन प्रश्न नहीं है। कठिन प्रश्न सही हल करते ही यहाँ जुड़ जाएगा!",
@@ -832,7 +839,7 @@ const MestoKronika = (() => {
       const date = dated.get(k) || null;
       return {
         key: k,
-        icon: MILESTONE_ICONS[k] || (k.startsWith("upg:") ? "✨" : "⭐"),
+        icon: MILESTONE_ICONS[k] || (k.startsWith("fest:") && typeof MestoSviatky !== "undefined" ? (MestoSviatky.describe(k.split(":")[1], "sk")?.icon || "🎉") : (k.startsWith("upg:") ? "✨" : "⭐")),
         date,
         legacy: !date,
         _ord: idx,
@@ -883,10 +890,18 @@ const MestoKronika = (() => {
       .replace("{k}", String(counts.cards));
   }
 
-  function describeMilestone(key, t) {
+  function describeMilestone(key, t, code = "sk") {
     if (Object.hasOwn(t.milestones, key)) {
       const [title, desc] = t.milestones[key];
       return { title, desc };
+    }
+    const fest = /^fest:([^:]+):(\d{4})$/.exec(key);
+    if (fest) {
+      const info = typeof MestoSviatky !== "undefined" ? MestoSviatky.describe(fest[1], code) : null;
+      return {
+        title: info ? `${info.flag} ${info.name} (${fest[2]})` : `${fest[1]} (${fest[2]})`,
+        desc: t.festMilestoneDesc || "",
+      };
     }
     const upg = /^upg:([^:]+):(\d+)$/.exec(key);
     if (upg) {
@@ -1097,7 +1112,7 @@ const MestoKronika = (() => {
         } else {
           const list = el("ol", null, "kronika-os");
           for (const item of items) {
-            const { title, desc } = describeMilestone(item.key, t);
+            const { title, desc } = describeMilestone(item.key, t, code);
             const li = el("li", null, "kronika-milnik");
             li.dataset.milnik = item.key;
             const ic = el("span", item.icon, "kronika-milnik-ikona");

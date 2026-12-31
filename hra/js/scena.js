@@ -16,6 +16,7 @@
     const namesEn={fontana:"Fountain",bicykel:"Bicycle",stojan:"Bicycle rack","zahony-01-02":"Shared flower bed"};
     function titleFor(id, name) {
       if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined")return MestoUlohyObyvatelov.titleFor(id.slice(6),kod());
+      if(id==="slavnost"&&typeof MestoSlavnosti!=="undefined")return MestoSlavnosti.mapTitle(kod());
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
       if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current))return MestoKronika.mapTitle(kod());
       if(id==="04"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current))return MestoHudobnaSkola.mapTitle(kod());
@@ -55,6 +56,7 @@
       label.hidden=!id;
       if(!id)return;
       if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined"){label.hidden=true;MestoUlohyObyvatelov.open(id.slice(6));return;}
+      if(id==="slavnost"&&typeof MestoSlavnosti!=="undefined"){label.hidden=true;MestoSlavnosti.open();return;}
       if(id==="pristav"&&PortGame.available()){label.hidden=true;PortGame.open();return;}
       if(id==="GAR"&&MestoGarazL1.open(current)){label.hidden=true;return;}
       if(id.startsWith("stavba/")) {

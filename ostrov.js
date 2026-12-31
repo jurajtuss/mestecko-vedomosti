@@ -336,6 +336,14 @@
     babka: "ikony/dok/uloha_babka.webp?v=vlna-b1-20261230-1",
     dievca: "ikony/dok/uloha_dievca.webp?v=vlna-b1-20261230-1",
   };
+  const FESTIVAL_BEACH = {
+    x: 1280,
+    y: 1182,
+    w: 520,
+    h: 170,
+    footY: 1344,
+    badgeAnchor: [1545, 1196],
+  };
   function drawRoundPath(c, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     c.beginPath();
@@ -1043,7 +1051,7 @@
   function drawSeasonalSprite(dstCtx, spr, x, y, dw, dh, season, it, kit = null) {
     if (!spr) return;
     // Summer uses original crisp painted pixels directly (0 ms overhead); winter fruit tree already uses dedicated fruitless sprite
-    if (!kit && !it?.coverFruit && (season === "leto" || (season === "zima" && it?.id === "ovocny_strom"))) {
+    if (!kit && !it?.coverFruit && (season === "leto" || it?.isFestival || (season === "zima" && it?.id === "ovocny_strom"))) {
       dstCtx.drawImage(spr, x, y, dw, dh);
       return;
     }
@@ -2154,6 +2162,103 @@
       ctx.restore();
     }
 
+    function resolveActiveFestival(levels) {
+      if (!levels || !levels["06"] || typeof MestoSviatky === "undefined") return null;
+      const fest = MestoSviatky.activeFestival(MestoSviatky.todayDate(), MestoSviatky.FESTIVAL_SPAN_DAYS ?? 1);
+      if (!fest) return null;
+      const beachSet = fest.beachSet || MestoSviatky.beachSetFor?.(fest) || "tradicia";
+      return {
+        id: fest.id,
+        date: fest.date,
+        dayOffset: fest.dayOffset || 0,
+        flag: fest.flag || "🌍",
+        icon: fest.icon || "🎉",
+        theme: fest.theme || "heritage",
+        beachSet,
+        file: `sviatky/plaz_${beachSet}.webp`,
+        ...FESTIVAL_BEACH,
+      };
+    }
+
+    function festivalBadge(cw, ch, s, cx = x, cy = y) {
+      const f = active?.festival;
+      if (screen !== "hra" || !f || document.body.dataset.prvyDom) return null;
+      const [ax, ay] = f.badgeAnchor || [f.x + f.w * 0.5, f.y + 14];
+      const bx = cw / 2 + (ax - cx) * s;
+      const by = ch / 2 + (ay - cy) * s - 22;
+      const r = 16;
+      if (bx < -36 || bx > cw + 36 || by < -36 || by > ch + 36) return null;
+      const done = Boolean(typeof MestoSlavnosti !== "undefined" && MestoSlavnosti.isDone?.(undefined, f));
+      return { id: "slavnost", x: bx, y: by, r, icon: f.icon || "🎉", flag: f.flag || "", beachSet: f.beachSet, done };
+    }
+
+    function drawFestivalBadge(b, dpr) {
+      const bob = motion.matches ? 0 : Math.sin(clock * 2.1 + 0.8) * 2.2;
+      const r = b.r;
+      const rimCol = active?.night ? "#f3c766" : "#c78e34";
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(b.x, b.y + bob);
+      ctx.fillStyle = "rgba(18, 36, 34, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(0, r + 5, 9, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (active?.night) {
+        const halo = ctx.createRadialGradient(0, 0, r * 0.65, 0, 0, r + 8);
+        halo.addColorStop(0, "rgba(255, 210, 110, 0.44)");
+        halo.addColorStop(1, "rgba(255, 210, 110, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#f5e3be";
+      ctx.beginPath();
+      ctx.moveTo(-5, r - 2.5);
+      ctx.lineTo(0, r + 5.5);
+      ctx.lineTo(5, r - 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.7;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-4.8, r - 1.5);
+      ctx.lineTo(0, r + 5.5);
+      ctx.lineTo(4.8, r - 1.5);
+      ctx.stroke();
+
+      const bg = ctx.createRadialGradient(-3, -4, 2, 0, 0, r);
+      bg.addColorStop(0, "#fffdf5");
+      bg.addColorStop(1, b.beachSet === "zima" ? "#eaf2fa" : "#f7e3bb");
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "16px system-ui, Apple Color Emoji, Segoe UI Emoji, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.icon, 0, 1);
+
+      if (b.done) {
+        ctx.fillStyle = "#176b56";
+        ctx.strokeStyle = "#fff9eb";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(r - 2, -r + 3, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 8.5px system-ui, sans-serif";
+        ctx.fillText("✓", r - 2, -r + 3.5);
+      }
+      ctx.restore();
+    }
+
     function paint(at) {
       // The visible canvas already holds the last complete frame. Never copy a
       // half-baked terrain, even on a resize, a manual paint or a late load.
@@ -2291,6 +2396,8 @@
       for (let bi = 0; bi < taskBadges.length; bi++) {
         drawResidentTaskBadge(taskBadges[bi], bi, dpr);
       }
+      const festBadge = festivalBadge(cw, ch, s, cx, cy);
+      if (festBadge) drawFestivalBadge(festBadge, dpr);
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
         const badge = siteLabel(site, cw, ch, s);
@@ -2398,6 +2505,8 @@
           } else if (hit(it, wx, wy)) {
             return it.pickId;
           }
+        } else if (it.isFestival) {
+          if (wx >= it.x + 8 && wx < it.x + it.w - 8 && wy >= it.y + 14 && wy < it.y + it.h - 4) return "slavnost";
         } else if (it.isShop) {
           if (hit(it, wx, wy)) return it.pickId;
         } else {
@@ -2701,7 +2810,9 @@
 
     async function compose(requested, light = "den", parks = {}, growth = null, options = null, fraction = 0, restoring = false) {
       const effectiveNight = light === "noc" ? 1 : light === "prechod" ? clamp(fraction || 0, 0, 1) : 0;
-      const key = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth, options]);
+      const fest = resolveActiveFestival(requested);
+      const festKey = fest ? `${fest.id}:${fest.beachSet}:${fest.dayOffset}` : "";
+      const key = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth, options, festKey]);
       if (key === savedKey) return pending;
       savedKey = key;
       const tick = ++version;
@@ -2712,7 +2823,7 @@
         const itemsObj = options?.items || {};
         const { kostym, tricko, ciapka, okuliare, ...mapItems } = itemsObj;
         const mapKey = JSON.stringify([requested, light, Math.round(effectiveNight * 20), parks, growth,
-          options && { ...options, color: null, walkPet: null, items: mapItems }]);
+          options && { ...options, color: null, walkPet: null, items: mapItems }, festKey]);
         const colorChanged = options?.color !== active?.options?.color;
         if (!baking && walker && options && active?.mapKey === mapKey && (!colorChanged || homePatch)) {
           const ready = await dress(itemsObj);
@@ -2802,6 +2913,20 @@
             anchor: sh.anchor,
           });
         }
+        // R11b · Temporary painted 2K B1 festival stalls on the open beach under the main stairs
+        if (fest) {
+          drawnItems.push({
+            key: `festival/${fest.beachSet}`,
+            id: "slavnost",
+            pickId: "slavnost",
+            isSite: false,
+            isFestival: true,
+            file: fest.file,
+            x: fest.x, y: fest.y, w: fest.w, h: fest.h,
+            footY: fest.footY, z: fest.footY,
+            anchor: [1360, 1230],
+          });
+        }
         // Strict back-to-front draw order by footY (ties broken deterministically: site behind standing building!)
         drawnItems.sort((a, b) => (a.footY || a.z || 0) - (b.footY || b.z || 0) || (b.isSite ? 1 : 0) - (a.isSite ? 1 : 0) || a.key.localeCompare(b.key));
         const extraLamps = computeExtraLamps(itemsObj, revealed);
@@ -2822,7 +2947,9 @@
         async function sceneImage(file) {
           let blob = active?.sources.get(file);
           if (!blob) {
-            const response = await fetch(source2k(file));
+            const festMatch = /^sviatky\/plaz_(svetla|jar|tradicia|zima)\.webp$/.exec(file);
+            const url = (festMatch && typeof MestoKresba !== "undefined" && MestoKresba.festivalSpriteUrl?.(festMatch[1])) || source2k(file);
+            const response = await fetch(url);
             if (!response.ok) throw new Error("Nepodarilo sa načítať 2K kresbu " + file);
             blob = await response.blob();
           }
@@ -2954,6 +3081,7 @@
           nightFraction: effectiveNight,
           growth,
           harbourProgress,
+          festival: fest,
           balonImg,
           extraLamps,
           lampPostSprites,
@@ -3145,7 +3273,7 @@
     }
 
     function isEnterable(id) {
-      if (!id || id.startsWith("stavba/") || id.startsWith("ozdoba/")) return false;
+      if (!id || id === "slavnost" || id.startsWith("stavba/") || id.startsWith("ozdoba/")) return false;
       if (id === "06" || id === "GAR" || id === "TR" || id === "STD" || id === "pristav") return true;
       if (["F1", "F2", "F3", "F4"].includes(id) && active?.options?.stages?.[id] === 3) return true;
       return false;
@@ -3183,14 +3311,14 @@
       selectOrEnter(...pt, id);
     }
 
-    function objectName(id) { return objects[id]?.name || publicNames[id]; }
+    function objectName(id) { if (id === "slavnost") return (typeof MestoSlavnosti !== "undefined" ? MestoSlavnosti.mapTitle("sk") : "Slávnosť na pláži"); return objects[id]?.name || publicNames[id]; }
     function notifySelection(id) {
       const level = id && active ? levelOf(id, active.levels) : 0;
       onSelect(id, id && objectName(id), { level });
     }
 
     function walkTo(wx, wy, id) {
-      if (id === "ozdoba/balon") return;
+      if (id === "ozdoba/balon" || id === "slavnost") return;
       if (!walker || !active?.streets || screen !== "hra") return;
       const cleanId = id?.startsWith("stavba/") ? id.slice(7) : id?.startsWith("ozdoba/") ? id.slice(7) : id;
       // The public basin and the garden decoration share a name, not a location.
@@ -3263,6 +3391,11 @@
             return;
           }
         }
+      }
+      const fbHit = festivalBadge(cw, ch, s);
+      if (fbHit && Math.hypot(cx - rect.left - fbHit.x, cy - rect.top - fbHit.y) <= fbHit.r + 8) {
+        notifySelection("slavnost");
+        return;
       }
       if (cars && (!id || (!id.startsWith("stavba/") && !isEnterable(id)))) {
         const hitCar = cars.tapAt(wx, wy, clamp(22 / s, 18, 34), motion.matches);
@@ -3380,6 +3513,14 @@
           return residentTaskBadges(cw, ch, s);
         })(),
         siteStages: active?.siteStages || {},
+        activeFestival: active?.festival
+          ? { id: active.festival.id, beachSet: active.festival.beachSet, date: active.festival.date, dayOffset: active.festival.dayOffset, rect: [active.festival.x, active.festival.y, active.festival.w, active.festival.h] }
+          : null,
+        festivalBadge: (() => {
+          const { cw, ch, s } = geometry();
+          const b = festivalBadge(cw, ch, s);
+          return b ? { x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, r: b.r, done: b.done } : null;
+        })(),
       };
     }
 

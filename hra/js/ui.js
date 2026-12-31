@@ -149,6 +149,9 @@
   if (typeof MestoUlohyObyvatelov !== "undefined") {
     MestoUlohyObyvatelov.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
   }
+  if (typeof MestoSlavnosti !== "undefined") {
+    MestoSlavnosti.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
+  }
   if (typeof MestoKronika !== "undefined") {
     MestoKronika.bind(() => stav);
   }

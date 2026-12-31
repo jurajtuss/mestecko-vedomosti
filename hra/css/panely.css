@@ -2330,3 +2330,60 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 @media (prefers-reduced-motion:reduce){
   .kronika-melodia-nota.hraje{transform:none;}
 }
+
+/* R11b · Plážové slávnosti pod hlavnými schodami */
+dialog.plaz-slavnost{
+  width:min(34rem,calc(100vw - 1rem));
+  max-height:calc(100dvh - 1rem);
+  overflow-y:auto;
+  overflow-x:hidden;
+  box-sizing:border-box;
+  padding:clamp(.8rem,3vw,1.15rem);
+  border-radius:1.15rem;
+  border:2px solid #c78e34;
+  background:#fffaf0;
+  color:#173c39;
+}
+.slavnost-hlavicka{display:flex;align-items:center;gap:.65rem;}
+.slavnost-ikona{
+  width:46px;height:46px;flex:0 0 46px;
+  display:grid;place-items:center;
+  font-size:1.55rem;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fffdf5,#f5dfb1);
+  border:2px solid #c78e34;
+}
+.slavnost-titulok{flex:1 1 auto;min-width:0;}
+.slavnost-titulok h2{margin:0;font-size:clamp(1.02rem,3.6vw,1.25rem);line-height:1.2;word-break:break-word;}
+.slavnost-titulok small{display:block;color:#51655e;font-weight:700;font-size:.82rem;margin-top:.12rem;}
+.slavnost-telo{display:flex;flex-direction:column;gap:.68rem;margin-top:.6rem;}
+.slavnost-stitky{display:flex;flex-wrap:wrap;gap:.4rem;}
+.slavnost-stitok{
+  display:inline-flex;align-items:center;
+  padding:.24rem .62rem;border-radius:999px;
+  font-size:.78rem;font-weight:800;
+  background:#f1e8d3;color:#3b4e49;border:1px solid #d7c39c;
+}
+.slavnost-stitok.hlavny{background:#17594b;color:#fffdf5;border-color:#17594b;}
+.slavnost-karta,.slavnost-hudba,.slavnost-vyzva{
+  background:#fffdf8;
+  border:1.5px solid #decba5;
+  border-radius:.95rem;
+  padding:.72rem .85rem;
+  display:flex;flex-direction:column;gap:.45rem;
+  min-width:0;
+}
+.slavnost-hudba{background:#f5faf7;border-color:#b8d4cb;}
+.slavnost-vyzva{background:#fdf7e9;border-color:#d8b775;}
+.slavnost-karta h3,.slavnost-hudba h3,.slavnost-vyzva h3{margin:0;font-size:.96rem;color:#173c39;}
+.slavnost-popis{margin:0;font-size:.94rem;line-height:1.45;}
+.slavnost-pozdrav{margin:0;font-size:.9rem;color:#17594b;}
+.slavnost-poznamka{margin:0;font-size:.82rem;color:#4f645e;}
+.slavnost-splnene{margin:0;font-weight:800;color:#176b56;}
+.slavnost-btn{min-height:44px;width:100%;box-sizing:border-box;}
+.plaz-slavnost .stavba-akcia.hlavne{background:#1f6f5b;color:#fff;border:1.5px solid #17594b;font-weight:700;}
+.slavnost-patka{display:flex;flex-wrap:wrap;gap:.5rem;}
+.slavnost-patka .slavnost-btn{flex:1 1 9.5rem;}
+@media (max-width:460px){
+  .slavnost-patka{flex-direction:column;}
+}

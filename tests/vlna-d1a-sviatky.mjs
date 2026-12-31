@@ -151,4 +151,34 @@ for (const lang of S.COUNTRIES) {
   assert.equal(ed.origin, "world", `origin world for ${lang}`);
   assert.equal(ed.flag, "🌍", `world flag for ${lang}`);
 }
-console.log(`PASS tests/vlna-d1a-sviatky.mjs (21 holidays x 7 langs = ${totalEntries} entries, 2026-2035 tables + algorithms + P2 origin flags verified)`);
+
+// === R11b: beachSet mapping, 3-day window (dayOffset -1/0/+1) and updated beachNote ===
+assert.equal(S.FESTIVAL_SPAN_DAYS, 1);
+assert.deepEqual([...S.BEACH_SETS], ["svetla", "jar", "tradicia", "zima"]);
+const beachCounts = { svetla: 0, jar: 0, tradicia: 0, zima: 0 };
+for (const h of S.HOLIDAYS) {
+  const bs = S.beachSetFor(h);
+  assert.ok(S.BEACH_SETS.includes(bs), `valid beachSet for ${h.id}: ${bs}`);
+  assert.equal(S.beachSetFor(h.id), bs);
+  assert.equal(S.beachSetFor(h.theme), bs);
+  assert.equal(S.beachSpriteFile(h.id), `sviatky/plaz_${bs}.webp`);
+  beachCounts[bs]++;
+}
+assert.deepEqual(beachCounts, { svetla: 7, jar: 7, tradicia: 6, zima: 1 });
+assert.equal(S.activeFestival("2026-05-30"), null);
+assert.equal(S.activeFestival("2026-05-31")?.id, "sk_den_deti");
+assert.equal(S.activeFestival("2026-05-31")?.dayOffset, -1);
+assert.equal(S.activeFestival("2026-05-31")?.beachSet, "jar");
+assert.equal(S.activeFestival("2026-06-01")?.dayOffset, 0);
+assert.equal(S.activeFestival("2026-06-02")?.dayOffset, 1);
+assert.equal(S.activeFestival("2026-06-03"), null);
+assert.equal(S.activeFestival("2026-11-08")?.beachSet, "svetla");
+assert.equal(S.activeFestival("2026-04-12")?.beachSet, "tradicia");
+assert.equal(S.activeFestival("2026-12-06")?.beachSet, "zima");
+
+const FUTURE_LEAKS = ["v ďalšej etape", "In the next update", "Im nächsten Schritt", "На следующем этапе", "下一步更新", "つぎの更新", "अगले चरण"];
+for (const lang of S.COUNTRIES) {
+  const bn = S.uiText(lang).beachNote;
+  for (const fl of FUTURE_LEAKS) assert.ok(!bn.includes(fl), `Old future beachNote in ${lang}: ${fl}`);
+}
+console.log(`PASS tests/vlna-d1a-sviatky.mjs (21 holidays x 7 langs = ${totalEntries} entries, 2026-2035 tables + R11b beachSet & 3-day window verified)`);
