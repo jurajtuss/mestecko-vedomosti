@@ -442,6 +442,10 @@ const MestoMix = (() => {
         result:f
       });
     }
+    if(f.spravna && (a.kind==="regular" || a.kind==="bonus") &&
+       ["prirodoveda","fyzika","chemia"].includes(id) && typeof LabRules!=="undefined"){
+      LabRules.recordScienceAnswer(p);
+    }
     if(a.kind==="regular" && f.spravna && typeof HouseRules!=="undefined" && HouseRules.addTreatProgress){
       HouseRules.addTreatProgress(p);
     }

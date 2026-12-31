@@ -155,7 +155,7 @@ def run_browser(browser, name, base, preview_path=None):
     p.wait_for_function(READY, timeout=25000)
     p.evaluate("async () => { await navigator.serviceWorker.ready; if (window.__mestoSyncOfflineCache) await window.__mestoSyncOfflineCache(); }")
     has_winter = p.evaluate("""async () => {
-      const c = await caches.open('mestecko-pwa-v40');
+      const c = await caches.open('mestecko-pwa-v41');
       const keys = (await c.keys()).map(k => k.url);
       return ['plaz_svetla', 'plaz_jar', 'plaz_tradicia', 'plaz_zima'].every(s => keys.some(u => u.includes(s + '.webp')));
     }""")

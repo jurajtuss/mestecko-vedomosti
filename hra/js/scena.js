@@ -21,6 +21,7 @@
       if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current))return MestoKronika.mapTitle(kod());
       if(id==="02"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current))return MestoHudobnaSkola.mapTitle(kod());
       if(id==="26"&&typeof MestoAtelier!=="undefined"&&MestoAtelier.hasArtHouse(current))return MestoAtelier.mapTitle(kod());
+      if(id==="09"&&typeof MestoLaboratorium!=="undefined"&&MestoLaboratorium.isUnlocked(current))return MestoLaboratorium.mapTitle(kod());
       if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
         return FactoryWorkshop.mapTitle(id);
       if (id.startsWith("stavba/")) {
@@ -89,6 +90,12 @@
         label.hidden=true;
         clearCanvasFocus();
         MestoAtelier.open();
+        return;
+      }
+      if(id==="09"&&typeof MestoLaboratorium!=="undefined"&&MestoLaboratorium.isUnlocked(current)){
+        label.hidden=true;
+        clearCanvasFocus();
+        MestoLaboratorium.open();
         return;
       }
       const title=titleFor(id,name);

@@ -7,21 +7,23 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v40";
+const CACHE_NAME = "mestecko-pwa-v41";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
   "./hra/js/banky-loader.js?v=vlna-a-20261230-1",
   "./hra/js/pravidla/sviatky-sveta.js?v=detske-ux-20261231-1",
-  "./hra/js/kronika.js?v=vlna-e-r13-20261231-1",
+  "./hra/js/kronika.js?v=vlna-e-r14-20261231-1",
   "./hra/js/vyskusaj-rodica.js?v=detske-ux-20261231-1",
   "./hra/js/slavnosti.js?v=hudba-dom02-20261231-1",
-  "./hra/js/dom-interakcie.js?v=vlna-e-r13-20261231-1",
+  "./hra/js/dom-interakcie.js?v=vlna-e-r14-20261231-1",
   "./hra/js/pravidla/hudba.js?v=hudba-dom02-20261231-1",
   "./hra/js/umelecka-skola.js?v=hudba-dom02-20261231-1",
   "./hra/js/pravidla/atelier.js?v=vlna-e-r13-20261231-1",
   "./hra/js/atelier.js?v=vlna-e-r13-20261231-1",
+  "./hra/js/pravidla/laboratorium.js?v=vlna-e-r14-20261231-1",
+  "./hra/js/laboratorium.js?v=vlna-e-r14-20261231-1",
   "./katalog.js?v=garaz-20261229-1",
   "./ostrov.js?v=bez-znaciek-20261231-1",
   "./assets2k/V0_start_leto.webp",

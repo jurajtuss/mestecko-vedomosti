@@ -818,17 +818,17 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     padding:.14rem .26rem .18rem;
   }
   #island-subjects .mini-section{display:block;width:100%;}
-  #island-subjects .mini-tiles{display:flex;flex-wrap:nowrap;gap:4px;}
+  #island-subjects .mini-tiles{display:flex;flex-wrap:nowrap;gap:3px;}
   #island-subjects .mini-tile{
     flex:0 1 92px;
     width:auto;
     min-width:56px;
     height:46px;
     min-height:44px;
-    padding:2px 3px 2px;
+    padding:2px 1px 2px;
   }
   #island-subjects .mini-tile .fw-picture{width:36px;height:24px;}
-  #island-subjects .mini-tile .mini-label{font-size:.62rem;}
+  #island-subjects .mini-tile .mini-label{font-size:.59rem;}
   #island-subjects .ciel-volby button{
     grid-template-columns:1.98rem minmax(0,1fr);
     min-height:44px;
@@ -2560,7 +2560,8 @@ dialog.skuska-rodica[open]{display:flex;flex-direction:column;}
 .pokrok-skratky-mriezka .pokrok-kronika-btn,
 .pokrok-skratky-mriezka .pokrok-hudba-btn,
 .pokrok-skratky-mriezka .pokrok-sviatky-btn,
-.pokrok-skratky-mriezka .pokrok-rodic-btn{
+.pokrok-skratky-mriezka .pokrok-rodic-btn,
+.pokrok-skratky-mriezka .pokrok-lab-btn{
   width:100%;min-height:44px;padding:.38rem .48rem;font-size:.78rem;line-height:1.15;text-align:center;
 }
 @media (max-width:340px){
@@ -2748,3 +2749,154 @@ dialog.atelier-dialog .kronika-pata button{min-height:44px;}
   .atelier-scena{padding:.35rem;}
   .atelier-obraz-obal svg{max-height:132px;width:auto;}
 }
+
+/* R14 · Vedecké laboratórium a Observatórium (dom 09) */
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-kronika-karta{
+  padding:.34rem .46rem;
+  gap:.22rem;
+}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-kronika-text{
+  flex-direction:row;
+  align-items:center;
+  gap:.34rem;
+}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-kronika-text > div{min-width:0;}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-kronika-text strong{font-size:.81rem;line-height:1.14;}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-kronika-text small{
+  font-size:.7rem;line-height:1.12;-webkit-line-clamp:1;
+}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-atelier-riadok{
+  grid-column:auto;
+  flex-direction:column;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  justify-content:space-between;
+  padding:.34rem .46rem;
+  gap:.22rem;
+}
+.pokrok-skratky-mriezka:has([data-pokrok-lab="1"]) .pokrok-atelier-riadok .pokrok-atelier-btn{
+  width:100%;
+  padding:.32rem .42rem;
+  font-size:.76rem;
+  white-space:normal;
+}
+dialog.lab-dialog{
+  width:min(34rem,calc(100vw - .9rem));
+  max-width:calc(100vw - .9rem);
+  max-height:94dvh;
+}
+dialog.lab-dialog .lab-taby{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:.3rem;
+}
+dialog.lab-dialog .lab-taby .kronika-tab{
+  flex:none;width:100%;min-height:44px;justify-content:center;
+  padding:.36rem .3rem;font-size:.79rem;line-height:1.12;
+}
+@media (max-width:520px){
+  dialog.lab-dialog .lab-taby{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (min-width:720px){
+  dialog.lab-dialog{width:min(54rem,calc(100vw - 1.5rem));}
+  dialog.lab-dialog .lab-dvojica{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,0.98fr);gap:.8rem;align-items:start;}
+}
+.lab-telo{display:flex;flex-direction:column;gap:.65rem;padding:.35rem 0 .2rem;min-width:0;}
+.lab-sub-taby{display:flex;flex-wrap:wrap;gap:.35rem;}
+.lab-sub-btn{min-height:44px;flex:1 1 auto;justify-content:center;font-size:.82rem;}
+.lab-dvojica{display:flex;flex-direction:column;gap:.65rem;min-width:0;}
+.lab-scena{
+  display:flex;flex-direction:column;gap:.38rem;padding:.48rem;
+  border-radius:1rem;border:1.5px solid #d5c197;background:#fffaf0;min-width:0;
+}
+.lab-svg-obal{display:flex;justify-content:center;width:100%;}
+.lab-svg{width:100%;max-width:340px;height:auto;display:block;border-radius:.85rem;}
+.lab-stav{
+  margin:0;padding:.38rem .58rem;border-radius:.68rem;text-align:center;
+  font-size:.84rem;font-weight:800;line-height:1.22;
+}
+.lab-stav.svieti{background:#e7f6ee;border:1.5px solid #2b8361;color:#124634;}
+.lab-stav.tma{background:#f4efe4;border:1.5px solid #c9b48d;color:#544028;}
+.lab-ovladanie{display:flex;flex-direction:column;gap:.44rem;min-width:0;}
+.lab-switch-btn{width:100%;min-height:44px;font-weight:800;}
+.lab-sekcia-label{font-size:.76rem;font-weight:800;color:#27534e;letter-spacing:.01em;}
+.lab-cip-riadok{display:flex;flex-wrap:wrap;gap:.32rem;}
+.lab-cip{
+  min-height:44px;padding:.3rem .58rem;border-radius:.72rem;
+  display:inline-flex;align-items:center;justify-content:center;gap:.32rem;
+  font-size:.8rem;font-weight:700;flex:1 1 auto;
+}
+.lab-mat-mriezka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem;}
+.lab-planet-grid,.lab-moon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.32rem;}
+@media (min-width:440px){
+  .lab-planet-grid,.lab-moon-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+@media (max-width:340px){
+  .lab-mat-mriezka{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.lab-mat-bod{width:11px;height:11px;border-radius:999px;border:1.2px solid rgba(23,60,57,.35);flex:0 0 11px;}
+.lab-why-karta{
+  padding:.52rem .65rem;border-radius:.85rem;border:1.5px solid #d5c197;background:#fffdf6;
+  display:flex;flex-direction:column;gap:.2rem;
+}
+.lab-why-karta strong{font-size:.82rem;color:#17594b;}
+.lab-why-karta .kronika-vysvetlenie{margin:0;font-size:.84rem;line-height:1.34;}
+.lab-hyp-box{
+  padding:.58rem .68rem;border-radius:.95rem;border:1.5px solid #b9d5cf;background:#f2faf7;
+  display:flex;flex-direction:column;gap:.42rem;
+}
+.lab-hyp-nadpis{margin:0;font-size:.86rem;color:#144d41;}
+.lab-hyp-pilulky{display:flex;flex-wrap:wrap;gap:.3rem;}
+.lab-hyp-chip{min-height:44px;font-size:.76rem;padding:.28rem .52rem;}
+.lab-hyp-chip.hotove{border-color:#2b8361;background:#e6f6ee;color:#124634;}
+.lab-hyp-chip.hotove[aria-pressed="true"]{background:#1c6d51;border-color:#1c6d51;color:#fffdf6;}
+.lab-hyp-otazka{display:flex;flex-direction:column;gap:.38rem;}
+.lab-hyp-prompt{margin:0;font-size:.88rem;font-weight:800;color:#173c39;line-height:1.28;}
+.lab-hyp-moznosti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;}
+@media (max-width:440px){
+  .lab-hyp-moznosti{grid-template-columns:minmax(0,1fr);}
+}
+.lab-hyp-opt{min-height:44px;font-size:.8rem;line-height:1.18;padding:.38rem .46rem;}
+.lab-hyp-opt.spravne{background:#e3f6eb !important;border-color:#228b5e !important;color:#0f442d !important;}
+.lab-hyp-opt.zle{background:#fff0eb !important;border-color:#c96f55 !important;color:#6c2817 !important;}
+.lab-hyp-fb{margin:0;padding:.4rem .56rem;border-radius:.68rem;font-size:.82rem;font-weight:700;line-height:1.3;}
+.lab-hyp-fb.ok{background:#e3f6eb;border:1.5px solid #2b8361;color:#114633;}
+.lab-hyp-fb.tip{background:#fff5dc;border:1.5px solid #d4a13c;color:#624207;}
+.lab-book-suhrn{display:flex;flex-direction:column;gap:.3rem;}
+.lab-book-suhrn .kronika-uvod{margin:0;}
+.lab-book-filtre .lab-cip{flex:0 1 auto;}
+.lab-book-mriezka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.46rem;}
+@media (max-width:460px){
+  .lab-book-mriezka{grid-template-columns:minmax(0,1fr);}
+}
+.lab-disc-karta{
+  padding:.58rem .66rem;border-radius:.9rem;border:1.5px solid #d7c39c;background:#fffdf6;
+  display:flex;flex-direction:column;gap:.32rem;min-width:0;
+}
+.lab-disc-karta.odomknute{border-color:#2e8267;background:#f4fbf7;}
+.lab-disc-karta.zamknute{background:#f7f2e7;border-style:dashed;}
+.lab-disc-hlava{display:flex;align-items:center;gap:.36rem;flex-wrap:wrap;}
+.lab-disc-ikona{font-size:1.15rem;flex:0 0 auto;}
+.lab-disc-hlava h3{margin:0;font-size:.88rem;line-height:1.18;color:#173c39;flex:1 1 auto;min-width:0;}
+.lab-disc-zdroj{
+  font-size:.69rem;font-weight:800;padding:.14rem .42rem;border-radius:999px;
+  background:#17594b;color:#fffdf6;flex:0 0 auto;
+}
+.lab-disc-karta .kronika-vysvetlenie,.lab-disc-karta .kronika-poznamka{margin:0;font-size:.8rem;line-height:1.3;}
+.lab-jump-btn{min-height:44px;font-size:.8rem;align-self:flex-start;}
+dialog.lab-dialog .stavba-akcia.hlavne:hover{background:#12493d;color:#fffdf6;}
+dialog.lab-dialog .hudba-chyba-ulozenia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem;}
+dialog.lab-dialog .hudba-chyba-ulozenia[hidden]{display:none;}
+@media (orientation:landscape) and (max-height:420px){
+  dialog.lab-dialog{width:min(54rem,calc(100vw - 1rem));padding:.42rem .7rem;}
+  dialog.lab-dialog .lab-dvojica{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:.6rem;align-items:start;}
+  .lab-svg{max-height:152px;width:auto;}
+}
+@keyframes labFlowDash{to{stroke-dashoffset:-32;}}
+@keyframes labBubbleFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+.lab-wire-flow{animation:labFlowDash 1.1s linear infinite;}
+.lab-bubble{animation:labBubbleFloat 1.6s ease-in-out infinite;}
+@media (prefers-reduced-motion:reduce){
+  .lab-wire-flow,.lab-bubble,.lab-bulb-halo{animation:none !important;transition:none !important;}
+}
+

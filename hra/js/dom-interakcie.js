@@ -121,6 +121,8 @@ const MestoDomInterakcie = (() => {
         hi: ["India", "V Indii stojí biely mramorový Tádž Mahal a ľudia oslavujú pestrý sviatok farieb Holi aj svetiel Diwali."],
       },
       scopeIntro: "Vyber súhvezdie a pozri sa na nočnú oblohu.",
+      scopeLabBtn: "Otvoriť Observatórium",
+      scopeLabTeaser: "Keď postavíš Vežu s kupolou (dom 09), otvorí sa ti Vedecké laboratórium a Observatórium!",
       constellations: {
         ursa_major: ["Veľký voz", "Sedem jasných hviezd tvorí tvar voza alebo naberačky — pomôže ti nájsť sever."],
         ursa_minor: ["Malý voz a Polárka", "Na konci oja svieti Polárka, ktorá ukazuje takmer presne na sever."],
@@ -204,6 +206,8 @@ const MestoDomInterakcie = (() => {
         hi: ["India", "India is home to the marble Taj Mahal and joyful festivals like Holi and Diwali."],
       },
       scopeIntro: "Choose a constellation to explore the night sky.",
+      scopeLabBtn: "Open Observatory",
+      scopeLabTeaser: "Once you build the Domed Tower (house 09), the Science Lab and Observatory will unlock!",
       constellations: {
         ursa_major: ["Big Dipper", "Seven bright stars form a ladle shape that helps you spot the northern sky."],
         ursa_minor: ["Little Dipper & North Star", "At the tip of the handle shines Polaris, pointing almost straight north."],
@@ -287,6 +291,8 @@ const MestoDomInterakcie = (() => {
         hi: ["Indien", "In Indien steht der weiße Taj Mahal und es werden bunte Feste wie Holi und Diwali gefeiert."],
       },
       scopeIntro: "Wähle ein Sternbild für deinen Blick in den Nachthimmel.",
+      scopeLabBtn: "Sternwarte öffnen",
+      scopeLabTeaser: "Sobald du den Kuppelturm (Haus 09) baust, öffnet sich das Forschungslabor!",
       constellations: {
         ursa_major: ["Großer Wagen", "Sieben helle Sterne formen eine Kelle und helfen dir, Norden zu finden."],
         ursa_minor: ["Kleiner Wagen & Polarstern", "An der Spitze der Deichsel leuchtet der Polarstern fast genau nach Norden."],
@@ -370,6 +376,8 @@ const MestoDomInterakcie = (() => {
         hi: ["Индия", "В Индии стоит белоснежный Тадж-Махал и отмечают яркие праздники Холи и Дивали."],
       },
       scopeIntro: "Выбери созвездие, чтобы заглянуть в ночное небо.",
+      scopeLabBtn: "Открыть обсерваторию",
+      scopeLabTeaser: "Когда построишь Башню с куполом (дом 09), откроется Научная лаборатория!",
       constellations: {
         ursa_major: ["Большая Медведица", "Семь ярких звёзд образуют ковш и помогают найти север."],
         ursa_minor: ["Малая Медведица и Полярная звезда", "На кончике ручки сияет Полярная звезда — почти точно на север."],
@@ -453,6 +461,8 @@ const MestoDomInterakcie = (() => {
         hi: ["印度", "印度有洁白的泰姬陵，还有热闹的洒红节和排灯节。"],
       },
       scopeIntro: "选一个星座，一起望向夜空。",
+      scopeLabBtn: "打开天文台",
+      scopeLabTeaser: "建成圆顶塔（09号楼）后，科学实验室和天文台就会解锁！",
       constellations: {
         ursa_major: ["北斗七星", "七颗亮星排成勺子形状，能帮我们辨认北方。"],
         ursa_minor: ["小熊座与北极星", "勺柄末端亮着北极星，几乎正指着北方。"],
@@ -536,6 +546,8 @@ const MestoDomInterakcie = (() => {
         hi: ["インド", "白いタージ・マハルや、カラフルなホーリー祭・ディワリ祭が有名です。"],
       },
       scopeIntro: "星座をえらんで、夜空をのぞいてみよう。",
+      scopeLabBtn: "天文台をひらく",
+      scopeLabTeaser: "ドームの塔（09番の家）を建てると、かがく研究室と天文台がひらくよ！",
       constellations: {
         ursa_major: ["北斗七星", "7つの明るい星がひしゃくの形になり、北をさがす目印になります。"],
         ursa_minor: ["こぐま座と北極星", "えのさきに光る北極星は、ほぼまっすぐ北をさしています。"],
@@ -619,6 +631,8 @@ const MestoDomInterakcie = (() => {
         hi: ["भारत", "भारत में सफ़ेद ताजमहल है और होली व दिवाली जैसे रंग-बिरंगे त्योहार मनाए जाते हैं।"],
       },
       scopeIntro: "रात के आकाश को देखने के लिए कोई तारामंडल चुनो।",
+      scopeLabBtn: "वेधशाला खोलो",
+      scopeLabTeaser: "जब तुम गुंबद वाली मीनार (घर 09) बना लोगे, तो विज्ञान प्रयोगशाला खुल जाएगी!",
       constellations: {
         ursa_major: ["सप्तर्षि (बड़ा रथ)", "सात चमकते तारे करछुल जैसा आकार बनाकर उत्तर दिशा दिखाते हैं।"],
         ursa_minor: ["लघु सप्तर्षि व ध्रुव तारा", "हैंडल के सिरे पर ध्रुव तारा चमकता है, जो लगभग ठीक उत्तर की ओर है।"],
@@ -1020,7 +1034,25 @@ const MestoDomInterakcie = (() => {
         card.append(typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
           ? MestoHlas.attachExplanation(storyEl, story, code, code)
           : storyEl);
-        body.replaceChildren(el("p", t.scopeIntro, "kronika-uvod"), pills, card);
+        const nodes = [el("p", t.scopeIntro, "kronika-uvod"), pills, card];
+        const curState = deps.read();
+        if (typeof MestoLaboratorium !== "undefined") {
+          if (MestoLaboratorium.isUnlocked(curState)) {
+            const labBtn = el("button", `🔭 ${t.scopeLabBtn}`, "stavba-akcia hlavne");
+            labBtn.type = "button";
+            labBtn.dataset.dalekohladLab = "1";
+            labBtn.addEventListener("click", () => {
+              box.close();
+              MestoLaboratorium.open("observatory", "planets");
+            });
+            nodes.push(labBtn);
+          } else {
+            const teaser = el("p", t.scopeLabTeaser, "kronika-poznamka");
+            teaser.dataset.dalekohladLabTeaser = "1";
+            nodes.push(teaser);
+          }
+        }
+        body.replaceChildren(...nodes);
       };
       renderSky();
       return true;

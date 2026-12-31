@@ -174,6 +174,9 @@
       onArtChange: () => { if (stav) vykreslit(); },
     });
   }
+  if (typeof MestoLaboratorium !== "undefined") {
+    MestoLaboratorium.bind(() => stav, ulozitHudbuTrvalo);
+  }
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
       const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):

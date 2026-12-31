@@ -199,7 +199,7 @@ def run_suite(engine_name, capture_dir=None):
                 wait_settled(page)
                 assert page.locator(".mini-section").is_visible()
 
-            # Verify tapping Hudba, Atelier, and Kronika tiles opens and closes cleanly
+            # Verify tapping Hudba, Atelier, and Kronika tiles opens and closes cleanly (Veda tested on full71)
             for gid, dsel in [
                 ("hudba", "dialog[data-hudba-skola='1'][open]"),
                 ("atelier", "dialog[data-atelier='1'][open]"),
@@ -253,7 +253,7 @@ def run_suite(engine_name, capture_dir=None):
             assert ep.locator("#island-subjects").bounding_box()["height"] <= 62
             ep.close()
 
-            # 3) Late game full71 (11 minigames: 3 rows on 390x844 <=205px, 1x11 row on 844x390 & 1280x720)
+            # 3) Late game full71 (12 minigames: exact 3x4 rows on 390x844 <=205px, 1x12 row on 844x390 & 1280x720)
             full = common["make_save"]("full71", [], False)
             full["nastavenia"].update(jazykRozhrania="sk", jazyk="sk")
             fp = fixtures["scene"](browser, url, errors, full, (390, 844))
@@ -261,12 +261,18 @@ def run_suite(engine_name, capture_dir=None):
             wait_settled(fp)
             assert fp.locator("[data-pata-tab]").count() == 0
             assert fp.locator(".pata-nadpis").is_visible()
-            assert fp.locator(".mini-tile").count() == 11
+            assert fp.locator(".mini-tile").count() == 12
             assert_labeled_tiles_no_overlap(fp, max_rows=3)
             fh = fp.locator("#island-subjects").bounding_box()["height"]
             assert fh <= 205, f"full71 bar too tall on 390x844: {fh:.1f}px"
             metrics["full71_390"] = round(fh, 1)
             check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
+            fp.tap('[data-game="veda"]')
+            fp.wait_for_selector("dialog[data-lab='1'][open]", timeout=8000)
+            fp.locator("dialog[data-lab='1'] .zavri").click()
+            fp.wait_for_function("!document.querySelector(\"dialog[data-lab='1'][open]\")", timeout=5000)
+            wait_settled(fp)
+            assert fp.locator(".mini-section").is_visible()
             if capture_dir:
                 fp.evaluate("document.activeElement?.blur()")
                 wait_settled(fp)
@@ -289,9 +295,9 @@ def run_suite(engine_name, capture_dir=None):
             assert not fp.locator(".mini-section").is_visible()
             fp.close()
 
-            # 4) All 7 UI languages on 390x844 (3 rows), 844x390 (1x11), and narrow 320x568 (3 rows), zero clip & zero overlap
+            # 4) All 7 UI languages on 390x844 (3x4), 844x390 (1x12), and narrow 320x568 (3x4), zero clip & zero overlap
             for lang in LANGS:
-                ls = fixtures["profile"](2, 10, 10, 12, 5, 4)
+                ls = fixtures["profile"](8, 10, 10, 12, 5, 4)
                 ls["priebeh"]["vystavba"]["land"] = common["make_save"]()["priebeh"]["vystavba"]["land"]
                 ls["nastavenia"].update(jazykRozhrania=lang, jazyk="sk" if lang == "sk" else "en")
                 lp = fixtures["scene"](browser, url, errors, ls, (320, 568))
@@ -301,6 +307,7 @@ def run_suite(engine_name, capture_dir=None):
                 check_controls(lp, ".pata-hlava button, .ciel-volby button", scroll=False)
                 lp.tap('[data-pata-tab="minihry"]')
                 wait_settled(lp)
+                assert lp.locator(".mini-tile").count() == 12
                 assert_labeled_tiles_no_overlap(lp, max_rows=3)
                 check_controls(lp, ".pata-hlava button, .mini-tile", scroll=False)
                 lp.set_viewport_size(dict(width=390, height=844))
