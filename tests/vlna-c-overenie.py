@@ -31,9 +31,9 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def make_save(lang_code='sk', tower=False, sound=False, music=False, veci=None, dom06=None, hudba=None):
-    built = ['06', '01', '04'] if tower else ['06', '01']
-    domy_steps = 4 if tower else 1
-    levels = {'06': 1, '04': 1} if tower else {'06': 1}
+    built = ['06', '01', '02'] if tower else ['06', '01']
+    domy_steps = 2 if tower else 1
+    levels = {'06': 1, '02': 1} if tower else {'06': 1}
     p = {
         'prvyDom': None,
         'hviezdy': 60 if tower else 25,
@@ -266,9 +266,9 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.wait_for_timeout(150)
             p.locator('#mapa-objekt').focus()
             p.wait_for_timeout(120)
-            opt_title = p.evaluate("() => { const o = [...document.getElementById('mapa-objekt').options].find(x => x.value === '04'); return o ? o.text : ''; }")
-            assert 'Umelecká škola' in opt_title, opt_title
-            p.select_option('#mapa-objekt', '04')
+            opt_title = p.evaluate("() => { const o = [...document.getElementById('mapa-objekt').options].find(x => x.value === '02'); return o ? o.text : ''; }")
+            assert 'Hudobná škola' in opt_title, opt_title
+            p.select_option('#mapa-objekt', '02')
             p.locator('#mapa-vyber [type="submit"]').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
             complete_guided_manual(p)

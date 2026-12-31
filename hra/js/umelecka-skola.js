@@ -1534,6 +1534,10 @@ const MestoHudobnaSkola = (() => {
 
   const COPY_UX = {
     sk: {
+      titleTower: "Hudobná škola",
+      mapTitle: "Hudobná škola (dom 02)",
+      townLocked: "Skladbu si už môžeš uložiť a cvičiť. Keď postavíš Hudobnú školu (dom 02), rozozvučíš ju po celom meste!",
+      bakeryLocked: "Zákazka pre pekáreň sa odomkne po postavení Hudobnej školy (dom 02).",
       tabs: { guided: "Ukáž mi ako", challenge: "Výzva", bakery: "Koncerty" },
       musicChip: "Hudba · L{l}",
       guideNoteHint: "Ťukni na blikajúcu bodku ({n})",
@@ -1542,6 +1546,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "Ťukaj do políčok a vytvor si vlastnú melódiu!",
     },
     en: {
+      titleTower: "Music School",
+      mapTitle: "Music School (house 02)",
+      townLocked: "You can already save and practice songs. Build the Music School (house 02) to play them across town!",
+      bakeryLocked: "The bakery jingle unlocks once the Music School (house 02) is built.",
       tabs: { guided: "Show me how", challenge: "Challenge", bakery: "Concerts" },
       musicChip: "Music · L{l}",
       guideNoteHint: "Tap the glowing dot ({n})",
@@ -1550,6 +1558,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "Tap the squares to build your own melody!",
     },
     de: {
+      titleTower: "Musikschule",
+      mapTitle: "Musikschule (Haus 02)",
+      townLocked: "Du kannst Lieder schon speichern. Baue die Musikschule (Haus 02), um sie in der Stadt zu spielen!",
+      bakeryLocked: "Diese Aufgabe öffnet sich nach dem Bau der Musikschule (Haus 02).",
       tabs: { guided: "Zeig mir wie", challenge: "Aufgabe", bakery: "Konzerte" },
       musicChip: "Musik · L{l}",
       guideNoteHint: "Tippe auf den leuchtenden Punkt ({n})",
@@ -1558,6 +1570,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "Tippe auf die Felder für deine eigene Melodie!",
     },
     ru: {
+      titleTower: "Музыкальная школа",
+      mapTitle: "Музыкальная школа (дом 02)",
+      townLocked: "Мелодии уже можно сохранять. Построй музыкальную школу (дом 02), чтобы включить их в городе!",
+      bakeryLocked: "Задание откроется после постройки музыкальной школы (дом 02).",
       tabs: { guided: "Покажи как", challenge: "Задачка", bakery: "Концерты" },
       musicChip: "Музыка · L{l}",
       guideNoteHint: "Нажми на мигающую точку ({n})",
@@ -1566,6 +1582,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "Нажимай на клетки и создай свою мелодию!",
     },
     "zh-Hans": {
+      titleTower: "音乐学校",
+      mapTitle: "音乐学校（02号楼）",
+      townLocked: "现在就能保存练习；建好音乐学校（02号楼）后就能在全镇播放！",
+      bakeryLocked: "建好音乐学校（02号楼）后即可解锁面包店任务。",
       tabs: { guided: "跟我学", challenge: "小挑战", bakery: "演出任务" },
       musicChip: "音乐 · L{l}",
       guideNoteHint: "点一点发光的小圆点（{n}）",
@@ -1574,6 +1594,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "点一点格子，拼出你的旋律！",
     },
     ja: {
+      titleTower: "音楽学校",
+      mapTitle: "音楽学校（02番の家）",
+      townLocked: "いまからほぞんしてれんしゅうできるよ。音楽学校（02番の家）をたてるとまちでながせるよ！",
+      bakeryLocked: "音楽学校（02番の家）をたてるとパンやさんのいらいがひらくよ。",
       tabs: { guided: "おてほん", challenge: "チャレンジ", bakery: "コンサート" },
       musicChip: "おんがく · L{l}",
       guideNoteHint: "ひかるまる（{n}）をタップしよう",
@@ -1582,6 +1606,10 @@ const MestoHudobnaSkola = (() => {
       studioShortIntro: "マスをタップしてじぶんの曲をつくろう！",
     },
     hi: {
+      titleTower: "संगीत विद्यालय",
+      mapTitle: "संगीत विद्यालय (घर 02)",
+      townLocked: "अभी धुन सहेजकर अभ्यास करो। संगीत विद्यालय (घर 02) बनते ही इसे शहर में बजा सकोगे!",
+      bakeryLocked: "संगीत विद्यालय (घर 02) बनने पर बेकरी का काम खुल जाएगा।",
       tabs: { guided: "सीखो", challenge: "चुनौती", bakery: "कार्यक्रम" },
       musicChip: "संगीत · L{l}",
       guideNoteHint: "चमकती बिंदी ({n}) दबाओ",

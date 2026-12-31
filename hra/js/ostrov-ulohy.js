@@ -348,9 +348,10 @@ const MestoUlohyObyvatelov = (() => {
   }
 
   function hasBellTower(priebeh) {
+    if ((Number(priebeh?.vystavba?.levels?.["02"]) || 0) > 0) return true;
     if ((Number(priebeh?.vystavba?.levels?.["04"]) || 0) > 0) return true;
     const arr = priebeh?.postaveneDomy;
-    return Boolean(arr && arr.includes("04"));
+    return Boolean(arr && (arr.includes("02") || arr.includes("04")));
   }
 
   function hasBabka(priebeh) {

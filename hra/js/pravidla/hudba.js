@@ -411,6 +411,8 @@ const MusicRules = (() => {
   function hasNorthDistrictL5(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return false;
     if ((Number(priebeh.vystavba?.district?.sever) || 0) >= 5) return true;
+    if ((Number(priebeh.vystavba?.levels?.["02"]) || 0) >= 5) return true;
+    if ((Number(priebeh.mesto?.urovneObjektov?.["02"]) || 0) >= 5) return true;
     if ((Number(priebeh.vystavba?.levels?.["04"]) || 0) >= 5) return true;
     if ((Number(priebeh.mesto?.urovneObjektov?.["04"]) || 0) >= 5) return true;
     return false;
@@ -540,8 +542,13 @@ const MusicRules = (() => {
 
   function hasBellTower(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return false;
+    if ((Number(priebeh.vystavba?.levels?.["02"]) || 0) > 0) return true;
+    if ((Number(priebeh.vystavba?.steps?.domy) || 0) >= 2) return true;
+    if (Array.isArray(priebeh.postaveneDomy) && priebeh.postaveneDomy.includes("02")) return true;
+    if (Array.isArray(priebeh.mesto?.postaveneObjekty) && priebeh.mesto.postaveneObjekty.includes("02")) return true;
+    if ((Number(priebeh.mesto?.urovneObjektov?.["02"]) || 0) > 0) return true;
+    // Spätná kompatibilita pre staršie uloženia so zvonicou 04
     if ((Number(priebeh.vystavba?.levels?.["04"]) || 0) > 0) return true;
-    if ((Number(priebeh.vystavba?.steps?.domy) || 0) >= 4) return true;
     if (Array.isArray(priebeh.postaveneDomy) && priebeh.postaveneDomy.includes("04")) return true;
     if (Array.isArray(priebeh.mesto?.postaveneObjekty) && priebeh.mesto.postaveneObjekty.includes("04")) return true;
     if ((Number(priebeh.mesto?.urovneObjektov?.["04"]) || 0) > 0) return true;

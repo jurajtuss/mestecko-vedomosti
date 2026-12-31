@@ -19,7 +19,7 @@
       if(id==="slavnost"&&typeof MestoSlavnosti!=="undefined")return MestoSlavnosti.mapTitle(kod());
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
       if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current))return MestoKronika.mapTitle(kod());
-      if(id==="04"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current))return MestoHudobnaSkola.mapTitle(kod());
+      if(id==="02"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current))return MestoHudobnaSkola.mapTitle(kod());
       if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
         return FactoryWorkshop.mapTitle(id);
       if (id.startsWith("stavba/")) {
@@ -55,8 +55,9 @@
       if(current.obrazovka!=="hra")return;
       label.hidden=!id;
       if(!id)return;
-      if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined"){label.hidden=true;MestoUlohyObyvatelov.open(id.slice(6));return;}
-      if(id==="slavnost"&&typeof MestoSlavnosti!=="undefined"){label.hidden=true;MestoSlavnosti.open();return;}
+      const clearCanvasFocus=()=>{if(document.activeElement===canvas)canvas.blur();};
+      if(id.startsWith("uloha/")&&typeof MestoUlohyObyvatelov!=="undefined"){label.hidden=true;clearCanvasFocus();MestoUlohyObyvatelov.open(id.slice(6));return;}
+      if(id==="slavnost"&&typeof MestoSlavnosti!=="undefined"){label.hidden=true;clearCanvasFocus();MestoSlavnosti.open();return;}
       if(id==="pristav"&&PortGame.available()){label.hidden=true;PortGame.open();return;}
       if(id==="GAR"&&MestoGarazL1.open(current)){label.hidden=true;return;}
       if(id.startsWith("stavba/")) {
@@ -73,11 +74,13 @@
       }
       if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current)){
         label.hidden=true;
+        clearCanvasFocus();
         MestoKronika.open();
         return;
       }
-      if(id==="04"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current)){
+      if(id==="02"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current)){
         label.hidden=true;
+        clearCanvasFocus();
         MestoHudobnaSkola.open();
         return;
       }

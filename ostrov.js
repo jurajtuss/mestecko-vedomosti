@@ -148,6 +148,8 @@
   const masks = new Map();
   const sitePictures = new Map();
   const taskBadgeIcons = new Map();
+  const LANDMARK_DEFS = [["02", "🔔"], ["01", "📖"]];
+  const landmarkBadgeCache = new Map();
   const taskBadgeLoading = new Set();
   const taskBadgeRetryAt = new Map();
   const trackSpans = new Map();
@@ -1723,6 +1725,9 @@
       if (taskBadgeIcons.size) {
         add("taskBadgeIcons(" + taskBadgeIcons.size + ")", 64 * taskBadgeIcons.size, 64);
       }
+      for (const sp of landmarkBadgeCache.values()) {
+        if (sp?.canvas) add("landmarkBadge:" + sp.id, sp.canvas.width, sp.canvas.height);
+      }
       // 8. Active atlases in MestoKresba (ozdoby, chodec-*, frameCache, tile cache)
       const km = typeof MestoKresba !== "undefined" && MestoKresba.bitmapMetrics ? MestoKresba.bitmapMetrics() : { bytes: 0, list: [] };
       total += km.bytes;
@@ -2259,6 +2264,104 @@
       ctx.restore();
     }
 
+    function landmarkBadges(cw, ch, s, cx = x, cy = y) {
+      if (screen !== "hra" || !active?.levels || document.body.dataset.prvyDom) return [];
+      const sites = active.options?.staveniska;
+      const hasSites = Array.isArray(sites) && sites.length > 0;
+      const out = [];
+      for (let i = 0; i < LANDMARK_DEFS.length; i++) {
+        const [id, icon] = LANDMARK_DEFS[i];
+        const ready = id === "02" ? typeof MestoHudobnaSkola !== "undefined" : typeof MestoKronika !== "undefined";
+        if (!ready) continue;
+        const lv = Number(active.levels[id]) || 0;
+        if (lv <= 0) continue;
+        if (hasSites && sites.some(st => st.id === id)) continue;
+        const p = parts[`${id}/${lv}/body`] || parts[`${id}/1/body`];
+        if (!p) continue;
+        const ax = p.x + p.w * 0.5;
+        const ay = Math.max(p.y - 4, p.footY - 142);
+        const bx = cw / 2 + (ax - cx) * s;
+        const by = ch / 2 + (ay - cy) * s;
+        const r = 14;
+        if (bx < -36 || bx > cw + 36 || by < -36 || by > ch + 36) continue;
+        out.push({ id, icon, x: bx, y: by, r, wx: ax, wy: p.footY });
+      }
+      return out;
+    }
+
+    function getLandmarkBadgeSprite(id, icon, r, night, dpr) {
+      const prev = landmarkBadgeCache.get(id);
+      if (prev && prev.icon === icon && prev.r === r && prev.night === night && prev.dpr === dpr) {
+        return prev;
+      }
+      const cw = 48, ch = 50, cx = 24, cy = 23;
+      const c = prev?.canvas || document.createElement("canvas");
+      const pw = Math.ceil(cw * dpr), ph = Math.ceil(ch * dpr);
+      if (c.width !== pw) c.width = pw;
+      if (c.height !== ph) c.height = ph;
+      const g = c.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, pw, ph);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.translate(cx, cy);
+      const rimCol = night ? "#f3c766" : "#c78e34";
+      g.fillStyle = "rgba(18, 36, 34, 0.24)";
+      g.beginPath();
+      g.ellipse(0, r + 4.5, 8, 2.6, 0, 0, Math.PI * 2);
+      g.fill();
+      if (night) {
+        const halo = g.createRadialGradient(0, 0, r * 0.6, 0, 0, r + 7);
+        halo.addColorStop(0, "rgba(255, 210, 110, 0.44)");
+        halo.addColorStop(1, "rgba(255, 210, 110, 0)");
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(0, 0, r + 7, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "#f5e3be";
+      g.beginPath();
+      g.moveTo(-4.5, r - 2.2);
+      g.lineTo(0, r + 5);
+      g.lineTo(4.5, r - 2.2);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = rimCol;
+      g.lineWidth = 1.6;
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(-4.3, r - 1.3);
+      g.lineTo(0, r + 5);
+      g.lineTo(4.3, r - 1.3);
+      g.stroke();
+
+      const bg = g.createRadialGradient(-2.5, -3.5, 1.5, 0, 0, r);
+      bg.addColorStop(0, "#fffdf5");
+      bg.addColorStop(1, "#f7e3bb");
+      g.fillStyle = bg;
+      g.strokeStyle = rimCol;
+      g.lineWidth = 1.9;
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      g.font = "15px system-ui, Apple Color Emoji, Segoe UI Emoji, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(icon, 0, 0.8);
+      const entry = { id, icon, r, night, dpr, cx, cy, canvas: c };
+      landmarkBadgeCache.set(id, entry);
+      return entry;
+    }
+
+    function drawLandmarkBadge(b, dpr) {
+      const sp = getLandmarkBadgeSprite(b.id, b.icon, b.r, Boolean(active?.night), dpr);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(sp.canvas, Math.round((b.x - sp.cx) * dpr), Math.round((b.y - sp.cy) * dpr));
+      ctx.restore();
+    }
+
     function paint(at) {
       // The visible canvas already holds the last complete frame. Never copy a
       // half-baked terrain, even on a resize, a manual paint or a late load.
@@ -2398,6 +2501,10 @@
       }
       const festBadge = festivalBadge(cw, ch, s, cx, cy);
       if (festBadge) drawFestivalBadge(festBadge, dpr);
+      const lmBadges = landmarkBadges(cw, ch, s, cx, cy);
+      for (let li = 0; li < lmBadges.length; li++) {
+        drawLandmarkBadge(lmBadges[li], dpr);
+      }
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
         const badge = siteLabel(site, cw, ch, s);
@@ -3404,6 +3511,13 @@
         notifySelection("slavnost");
         return;
       }
+      for (const lb of landmarkBadges(cw, ch, s)) {
+        if (Math.hypot(cx - rect.left - lb.x, cy - rect.top - lb.y) <= lb.r + 8) {
+          walkTo(lb.wx, lb.wy, lb.id);
+          notifySelection(lb.id);
+          return;
+        }
+      }
       if (cars && (!id || (!id.startsWith("stavba/") && !isEnterable(id)))) {
         const hitCar = cars.tapAt(wx, wy, clamp(22 / s, 18, 34), motion.matches);
         if (hitCar) {
@@ -3527,6 +3641,10 @@
           const { cw, ch, s } = geometry();
           const b = festivalBadge(cw, ch, s);
           return b ? { x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, r: b.r, done: b.done } : null;
+        })(),
+        landmarkBadges: (() => {
+          const { cw, ch, s } = geometry();
+          return landmarkBadges(cw, ch, s).map(b => ({ id: b.id, icon: b.icon, x: Math.round(b.x), y: Math.round(b.y), r: b.r }));
         })(),
       };
     }

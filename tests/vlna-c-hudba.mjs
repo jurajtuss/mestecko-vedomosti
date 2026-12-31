@@ -483,4 +483,18 @@ assert.equal(MusicRules.readState(storySave).daySongId, 's1');
 MusicRules.saveSong(storySave, { id: 's1', bpm: 120 });
 assert.equal(JSON.stringify(MusicRules.readStoryMelody(storySave).steps), JSON.stringify([0, 2, 4, 3, 2, -1, 4, 0]));
 
+// House 02 primary Music School + legacy 04 save compatibility
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, postaveneDomy: ['06', '01'] }), false, '02 not built yet');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, postaveneDomy: ['06', '01', '02'] }), true, 'house 02 unlocks');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, vystavba: { levels: { '02': 1 } } }), true, 'levels.02 unlocks');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, vystavba: { steps: { domy: 2 } } }), true, 'steps.domy=2 unlocks');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, mesto: { postaveneObjekty: ['02'] } }), true, 'mesto.postaveneObjekty 02 unlocks');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, mesto: { urovneObjektov: { '02': 1 } } }), true, 'mesto.urovneObjektov 02 unlocks');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, vystavba: { steps: { domy: 1 } } }), false, 'steps.domy=1 stays locked');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, postaveneDomy: ['06', '01', '04'] }), true, 'legacy 04 stays unlocked');
+assert.equal(MusicRules.hasBellTower({ prvyDom: null, vystavba: { levels: { '04': 1 } } }), true, 'legacy levels.04 stays unlocked');
+assert.equal(MusicRules.hasNorthDistrictL5({ vystavba: { levels: { '02': 5 } } }), true, '02 L5 unlocks north L5 bonus');
+assert.equal(MusicRules.hasNorthDistrictL5({ vystavba: { levels: { '04': 5 } } }), true, 'legacy 04 L5 keeps north L5 bonus');
+assert.equal(MusicRules.hasNorthDistrictL5({ vystavba: { levels: { '02': 4 } } }), false, '02 L4 alone does not unlock L5');
+
 console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B, L5=${l5Bytes} B)`);
