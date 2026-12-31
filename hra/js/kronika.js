@@ -1157,8 +1157,7 @@ const MestoKronika = (() => {
         };
         filters.append(makeCountryPill("all", hText.filterAll));
         for (const cc of MestoSviatky.COUNTRIES) {
-          const sample = MestoSviatky.forCountry(cc, year)[0];
-          const flag = sample ? sample.flag : "🌍";
+          const flag = typeof MestoSviatky.countryFlag === "function" ? MestoSviatky.countryFlag(cc) : "🌍";
           filters.append(makeCountryPill(cc, `${flag} ${hText.countries[cc] || cc}`));
         }
         nodes.push(filters);

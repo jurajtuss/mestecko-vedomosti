@@ -384,7 +384,7 @@ function vytvoritUlozenieHry({
     return prehlad(trvalo ? vysledok.uspech : "docasne");
   }
 
-  async function vykonat(uprava, { lenTrvalo = false } = {}) {
+  async function vykonat(uprava, { lenTrvalo = false, znovaOverit = false } = {}) {
     await pripravitRaz();
     let vZamku = false;
     try {
@@ -400,6 +400,21 @@ function vytvoritUlozenieHry({
           }
           if (!nacitatHernyStav(ulozeny.zapis) || !ulozitMigracie()) return prehlad("neulozene");
           return uprava ? upravit(uprava, true) : prehlad();
+        });
+      }
+      if (lenTrvalo && znovaOverit && stavUlozenia === "odmietnute" && typeof zamky?.request === "function") {
+        return await zamky.request(KLUC_ULOZENIA_HRY, { mode: "exclusive" }, () => {
+          vZamku = true;
+          const ulozeny = nacitatZapis(KLUC_ULOZENIA_HRY);
+          if (!ulozeny || ulozeny.zapis === null) return prehlad("neulozene");
+          if (!nacitatHernyStav(ulozeny.zapis)) return prehlad("neulozene");
+          const res = uprava ? upravit(uprava, true) : prehlad();
+          if (res.vysledok === "ulozene") {
+            stavUlozenia = "dostupne";
+            return { ...res, stavUlozenia };
+          }
+          stavUlozenia = "odmietnute";
+          return prehlad("neulozene");
         });
       }
     } catch (chyba) {

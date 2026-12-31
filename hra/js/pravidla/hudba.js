@@ -629,7 +629,7 @@ const MusicRules = (() => {
     const concertJingle = Boolean(raw.concertJingle);
     const daySongId = level >= 5 && typeof raw.daySongId === "string" && songs.some((s) => s.id === raw.daySongId) ? raw.daySongId : null;
     const nightSongId = level >= 5 && typeof raw.nightSongId === "string" && songs.some((s) => s.id === raw.nightSongId) ? raw.nightSongId : null;
-    const useTown = Boolean(raw.useTown) && canUseTownMusic(priebeh) && countNotes(song.steps, song.scale) >= 2;
+    const useTown = Boolean(raw.useTown) && canUseTownMusic(priebeh) && hasPlayableTownSong({ level, songs, activeId, daySongId, nightSongId });
     return {
       v: VERSION,
       level,
@@ -645,6 +645,71 @@ const MusicRules = (() => {
       daySongId,
       nightSongId,
     };
+  }
+
+  function hasPlayableTownSong(state) {
+    if (!state || !Array.isArray(state.songs) || !state.songs.length) return false;
+    if (state.level >= 5) {
+      for (const sid of [state.daySongId, state.nightSongId]) {
+        if (!sid) continue;
+        const candidate = state.songs.find((s) => s.id === sid);
+        if (candidate && countNotes(candidate.steps, candidate.scale) >= 2) return true;
+      }
+    }
+    const active = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
+    return Boolean(active && countNotes(active.steps, active.scale) >= 2);
+  }
+
+  function findFreeSlot(priebeh) {
+    const state = readState(priebeh);
+    const cap = maxSongs(state.level);
+    for (let i = 0; i < cap; i++) {
+      const sid = SONG_SLOTS[i];
+      const existing = state.songs.find((s) => s.id === sid);
+      if (!existing || countNotes(existing.steps, existing.scale) < 2) return sid;
+    }
+    return null;
+  }
+
+  function copyToSlot(priebeh, slotId, patch = {}) {
+    const state = ensure(priebeh);
+    const slotIdx = SONG_SLOTS.indexOf(slotId);
+    if (slotIdx < 0 || slotIdx >= maxSongs(state.level)) return null;
+    let song = state.songs.find((s) => s.id === slotId);
+    if (!song) {
+      song = makeStarterSong(slotId, state.level);
+      state.songs.push(song);
+    }
+    const prevScale = song.scale;
+    const nextScale = patch.scale !== undefined ? sanitizeScale(patch.scale, state.level) : prevScale;
+    const inferredLen = Array.isArray(patch.steps)
+      ? (patch.steps.length === 32 ? 32 : (patch.steps.length === 16 ? 16 : 8))
+      : song.steps.length;
+    const nextLen = patch.length !== undefined
+      ? normalizeLength(patch.length, state.level)
+      : normalizeLength(inferredLen, state.level);
+    const barCount = Math.max(1, Math.floor(nextLen / PAGE_STEPS));
+
+    song.scale = nextScale;
+    if (patch.instrument !== undefined) song.instrument = sanitizeInstrument(patch.instrument, state.level);
+    if (patch.rhythm !== undefined) song.rhythm = sanitizeRhythm(patch.rhythm, state.level);
+    if (patch.bpm !== undefined) song.bpm = clampBpm(patch.bpm);
+    if (Array.isArray(patch.steps)) {
+      song.steps = sanitizeSteps(patch.steps, nextLen, nextScale);
+    } else {
+      let base = song.steps.slice();
+      if (prevScale !== nextScale) base = convertStepsScale(base, prevScale, nextScale);
+      base = resizeSteps(base, nextLen);
+      song.steps = sanitizeSteps(base, nextLen, nextScale);
+    }
+    if (patch.chords !== undefined) {
+      song.chords = sanitizeChords(patch.chords, barCount, state.level);
+    } else {
+      song.chords = sanitizeChords(resizeSteps(song.chords || ["none"], barCount), barCount, state.level);
+    }
+    // Keep activeId, daySongId, nightSongId and all other slots untouched.
+    priebeh.hudba = serializeState(state);
+    return cloneSong(song);
   }
 
   function ensure(priebeh) {
@@ -690,7 +755,7 @@ const MusicRules = (() => {
       state.songs.push(song);
     }
     state.activeId = song.id;
-    if (countNotes(song.steps, song.scale) < 2) state.useTown = false;
+    if (!hasPlayableTownSong(state)) state.useTown = false;
     priebeh.hudba = serializeState(state);
     return cloneSong(song);
   }
@@ -739,20 +804,23 @@ const MusicRules = (() => {
       song.chords = sanitizeChords(resizeSteps(song.chords || ["none"], barCount), barCount, state.level);
     }
 
-    if (countNotes(song.steps, song.scale) < 2 && song.id === state.activeId) state.useTown = false;
+    if (countNotes(song.steps, song.scale) < 2) {
+      if (state.daySongId === song.id) state.daySongId = null;
+      if (state.nightSongId === song.id) state.nightSongId = null;
+      if (!hasPlayableTownSong(state)) state.useTown = false;
+    }
     priebeh.hudba = serializeState(state);
     return cloneSong(song);
   }
 
   function setUseTown(priebeh, enabled) {
     const state = ensure(priebeh);
-    const song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
     if (!enabled) {
       state.useTown = false;
       priebeh.hudba = serializeState(state);
       return true;
     }
-    if (!canUseTownMusic(priebeh) || countNotes(song.steps, song.scale) < 2) {
+    if (!canUseTownMusic(priebeh) || !hasPlayableTownSong(state)) {
       state.useTown = false;
       priebeh.hudba = serializeState(state);
       return false;
@@ -924,7 +992,7 @@ const MusicRules = (() => {
     };
   }
 
-  function markGuidedComplete(priebeh, templateId, applySong = true, variation = null) {
+  function markGuidedComplete(priebeh, templateId, applySong = false, variation = null) {
     if (!VALID_TEMPLATE_IDS.has(templateId)) return false;
     const state = ensure(priebeh);
     if (!state.guidedDone.includes(templateId)) state.guidedDone.push(templateId);
@@ -1241,6 +1309,9 @@ const MusicRules = (() => {
     hasHomeStudio,
     hasBellTower,
     canUseTownMusic,
+    hasPlayableTownSong,
+    findFreeSlot,
+    copyToSlot,
     readState,
     ensure,
     activeSong,

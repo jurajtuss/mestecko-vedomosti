@@ -152,8 +152,13 @@
   if (typeof MestoKronika !== "undefined") {
     MestoKronika.bind(() => stav);
   }
+  const ulozitHudbuTrvalo = async change => {
+    const snapshot = await ulozenie.upravitPriebeh(change, { lenTrvalo: true, znovaOverit: true });
+    if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
+    return snapshot.vysledok === "ulozene";
+  };
   if (typeof MestoHudobnaSkola !== "undefined") {
-    MestoHudobnaSkola.bind(() => stav, ulozitMinihru, {
+    MestoHudobnaSkola.bind(() => stav, ulozitHudbuTrvalo, {
       onEditorChange: (open) => zvuk.setEditorOpen(open),
       syncMusic: () => zvuk.syncTownMusic(stav?.priebeh),
     });

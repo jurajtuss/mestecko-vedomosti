@@ -2241,3 +2241,27 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   color:#1e4440;
   overflow-wrap:break-word;
 }
+
+/* Audit 2866845 · P0/P1-3 opravy v Hudobnej škole a Domácom štúdiu */
+.hudba-chyba-box{
+  display:grid;
+  gap:.36rem;
+  padding:.62rem .75rem;
+  border-radius:.85rem;
+  background:#fff0eb;
+  border:2px solid #c84b31;
+  color:#5d1a0d;
+}
+.hudba-chyba-box p{margin:0;font-size:.86rem;line-height:1.35;overflow-wrap:break-word;}
+.hudba-chyba-box .stavba-akcia{min-height:44px;}
+.hudba-kopia-volba{
+  display:grid;
+  gap:.4rem;
+  margin-top:.35rem;
+  padding:.58rem .66rem;
+  border-radius:.8rem;
+  background:#fffaf0;
+  border:1.5px solid #d49a3a;
+}
+.hudba-kopia-volba p{margin:0;font-size:.85rem;font-weight:700;color:#4a3000;overflow-wrap:break-word;}
+

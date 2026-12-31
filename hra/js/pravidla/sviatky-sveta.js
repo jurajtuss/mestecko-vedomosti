@@ -18,6 +18,17 @@ const MestoSviatky = (() => {
     ja: "🇯🇵",
     hi: "🇮🇳",
   });
+  const ORIGIN_FLAGS = Object.freeze({
+    sk: "🇸🇰",
+    uk: "🇬🇧",
+    us: "🇺🇸",
+    world: "🌍",
+    de: "🇩🇪",
+    ru: "🇷🇺",
+    "zh-Hans": "🇨🇳",
+    ja: "🇯🇵",
+    hi: "🇮🇳",
+  });
 
   const MOVABLE_TABLES = Object.freeze({
     zh_spring_festival: Object.freeze({
@@ -39,27 +50,27 @@ const MestoSviatky = (() => {
   });
 
   const HOLIDAYS = Object.freeze([
-    Object.freeze({ id: "hi_republic_day", country: "hi", kind: "state", icon: "🦚", theme: "heritage", rule: "fixed", md: "01-26" }),
-    Object.freeze({ id: "zh_spring_festival", country: "zh-Hans", kind: "state", icon: "🐉", theme: "lantern", rule: "table", table: "zh_spring_festival", fallbackMd: "02-10" }),
-    Object.freeze({ id: "ru_maslenica", country: "ru", kind: "cultural", icon: "🥞", theme: "sun", rule: "maslenica" }),
-    Object.freeze({ id: "zh_lantern_festival", country: "zh-Hans", kind: "cultural", icon: "🏮", theme: "lantern", rule: "offset", baseId: "zh_spring_festival", offsetDays: 14 }),
-    Object.freeze({ id: "hi_holi", country: "hi", kind: "state", icon: "🌈", theme: "spring", rule: "table", table: "hi_holi", fallbackMd: "03-14" }),
-    Object.freeze({ id: "ru_kozmonautika", country: "ru", kind: "state", icon: "🚀", theme: "space", rule: "fixed", md: "04-12" }),
-    Object.freeze({ id: "en_earth_day", country: "en", kind: "cultural", icon: "🌍", theme: "nature", rule: "fixed", md: "04-22" }),
-    Object.freeze({ id: "de_maifeiertag", country: "de", kind: "state", icon: "🌿", theme: "spring", rule: "fixed", md: "05-01" }),
-    Object.freeze({ id: "ja_kodomo_no_hi", country: "ja", kind: "state", icon: "🎏", theme: "joy", rule: "fixed", md: "05-05" }),
-    Object.freeze({ id: "sk_den_deti", country: "sk", kind: "cultural", icon: "🎈", theme: "joy", rule: "fixed", md: "06-01" }),
-    Object.freeze({ id: "sk_cyril_metod", country: "sk", kind: "state", icon: "📜", theme: "heritage", rule: "fixed", md: "07-05" }),
-    Object.freeze({ id: "ja_tanabata", country: "ja", kind: "cultural", icon: "🎋", theme: "stars", rule: "fixed", md: "07-07" }),
-    Object.freeze({ id: "ja_yama_no_hi", country: "ja", kind: "state", icon: "⛰️", theme: "nature", rule: "fixed", md: "08-11" }),
-    Object.freeze({ id: "ru_den_znaniy", country: "ru", kind: "state", icon: "🔔", theme: "school", rule: "fixed", md: "09-01" }),
-    Object.freeze({ id: "zh_mid_autumn", country: "zh-Hans", kind: "state", icon: "🥮", theme: "moon", rule: "table", table: "zh_mid_autumn", fallbackMd: "09-20" }),
-    Object.freeze({ id: "de_tag_einheit", country: "de", kind: "state", icon: "🕊️", theme: "heritage", rule: "fixed", md: "10-03" }),
-    Object.freeze({ id: "hi_diwali", country: "hi", kind: "state", icon: "🪔", theme: "lights", rule: "table", table: "hi_diwali", fallbackMd: "11-01" }),
-    Object.freeze({ id: "en_bonfire_night", country: "en", kind: "cultural", icon: "🎆", theme: "lights", rule: "fixed", md: "11-05" }),
-    Object.freeze({ id: "de_laternenfest", country: "de", kind: "cultural", icon: "🏮", theme: "lantern", rule: "fixed", md: "11-11" }),
-    Object.freeze({ id: "en_thanksgiving", country: "en", kind: "state", icon: "🥧", theme: "harvest", rule: "thanksgiving" }),
-    Object.freeze({ id: "sk_mikulas", country: "sk", kind: "cultural", icon: "🎄", theme: "winter", rule: "fixed", md: "12-06" }),
+    Object.freeze({ id: "hi_republic_day", country: "hi", origin: "hi", kind: "state", icon: "🦚", theme: "heritage", rule: "fixed", md: "01-26" }),
+    Object.freeze({ id: "zh_spring_festival", country: "zh-Hans", origin: "zh-Hans", kind: "state", icon: "🐉", theme: "lantern", rule: "table", table: "zh_spring_festival", fallbackMd: "02-10" }),
+    Object.freeze({ id: "ru_maslenica", country: "ru", origin: "ru", kind: "cultural", icon: "🥞", theme: "sun", rule: "maslenica" }),
+    Object.freeze({ id: "zh_lantern_festival", country: "zh-Hans", origin: "zh-Hans", kind: "cultural", icon: "🏮", theme: "lantern", rule: "offset", baseId: "zh_spring_festival", offsetDays: 14 }),
+    Object.freeze({ id: "hi_holi", country: "hi", origin: "hi", kind: "state", icon: "🌈", theme: "spring", rule: "table", table: "hi_holi", fallbackMd: "03-14" }),
+    Object.freeze({ id: "ru_kozmonautika", country: "ru", origin: "ru", kind: "state", icon: "🚀", theme: "space", rule: "fixed", md: "04-12" }),
+    Object.freeze({ id: "en_earth_day", country: "en", origin: "world", kind: "cultural", icon: "🌍", theme: "nature", rule: "fixed", md: "04-22" }),
+    Object.freeze({ id: "de_maifeiertag", country: "de", origin: "de", kind: "state", icon: "🌿", theme: "spring", rule: "fixed", md: "05-01" }),
+    Object.freeze({ id: "ja_kodomo_no_hi", country: "ja", origin: "ja", kind: "state", icon: "🎏", theme: "joy", rule: "fixed", md: "05-05" }),
+    Object.freeze({ id: "sk_den_deti", country: "sk", origin: "sk", kind: "cultural", icon: "🎈", theme: "joy", rule: "fixed", md: "06-01" }),
+    Object.freeze({ id: "sk_cyril_metod", country: "sk", origin: "sk", kind: "state", icon: "📜", theme: "heritage", rule: "fixed", md: "07-05" }),
+    Object.freeze({ id: "ja_tanabata", country: "ja", origin: "ja", kind: "cultural", icon: "🎋", theme: "stars", rule: "fixed", md: "07-07" }),
+    Object.freeze({ id: "ja_yama_no_hi", country: "ja", origin: "ja", kind: "state", icon: "⛰️", theme: "nature", rule: "fixed", md: "08-11" }),
+    Object.freeze({ id: "ru_den_znaniy", country: "ru", origin: "ru", kind: "state", icon: "🔔", theme: "school", rule: "fixed", md: "09-01" }),
+    Object.freeze({ id: "zh_mid_autumn", country: "zh-Hans", origin: "zh-Hans", kind: "state", icon: "🥮", theme: "moon", rule: "table", table: "zh_mid_autumn", fallbackMd: "09-20" }),
+    Object.freeze({ id: "de_tag_einheit", country: "de", origin: "de", kind: "state", icon: "🕊️", theme: "heritage", rule: "fixed", md: "10-03" }),
+    Object.freeze({ id: "hi_diwali", country: "hi", origin: "hi", kind: "state", icon: "🪔", theme: "lights", rule: "table", table: "hi_diwali", fallbackMd: "11-01" }),
+    Object.freeze({ id: "en_bonfire_night", country: "en", origin: "uk", kind: "cultural", icon: "🎆", theme: "lights", rule: "fixed", md: "11-05" }),
+    Object.freeze({ id: "de_laternenfest", country: "de", origin: "de", kind: "cultural", icon: "🏮", theme: "lantern", rule: "fixed", md: "11-11" }),
+    Object.freeze({ id: "en_thanksgiving", country: "en", origin: "us", kind: "state", icon: "🥧", theme: "harvest", rule: "thanksgiving" }),
+    Object.freeze({ id: "sk_mikulas", country: "sk", origin: "sk", kind: "cultural", icon: "🎄", theme: "winter", rule: "fixed", md: "12-06" }),
   ]);
 
   const HOLIDAY_MAP = new Map(HOLIDAYS.map((h) => [h.id, h]));
@@ -88,6 +99,10 @@ const MestoSviatky = (() => {
         sk: "Slovensko", en: "Anglický svet", de: "Nemecko", ru: "Rusko",
         "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
       }),
+      origins: Object.freeze({
+        sk: "Slovensko", uk: "Spojené kráľovstvo", us: "USA", world: "Svet",
+        de: "Nemecko", ru: "Rusko", "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
+      }),
     }),
     en: Object.freeze({
       tabHolidays: "World holidays",
@@ -111,6 +126,10 @@ const MestoSviatky = (() => {
       countries: Object.freeze({
         sk: "Slovakia", en: "English world", de: "Germany", ru: "Russia",
         "zh-Hans": "China", ja: "Japan", hi: "India",
+      }),
+      origins: Object.freeze({
+        sk: "Slovakia", uk: "United Kingdom", us: "United States", world: "Worldwide",
+        de: "Germany", ru: "Russia", "zh-Hans": "China", ja: "Japan", hi: "India",
       }),
     }),
     de: Object.freeze({
@@ -136,6 +155,10 @@ const MestoSviatky = (() => {
         sk: "Slowakei", en: "Englische Welt", de: "Deutschland", ru: "Russland",
         "zh-Hans": "China", ja: "Japan", hi: "Indien",
       }),
+      origins: Object.freeze({
+        sk: "Slowakei", uk: "Vereinigtes Königreich", us: "USA", world: "Weltweit",
+        de: "Deutschland", ru: "Russland", "zh-Hans": "China", ja: "Japan", hi: "Indien",
+      }),
     }),
     ru: Object.freeze({
       tabHolidays: "Праздники мира",
@@ -159,6 +182,10 @@ const MestoSviatky = (() => {
       countries: Object.freeze({
         sk: "Словакия", en: "Английский мир", de: "Германия", ru: "Россия",
         "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
+      }),
+      origins: Object.freeze({
+        sk: "Словакия", uk: "Великобритания", us: "США", world: "Весь мир",
+        de: "Германия", ru: "Россия", "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
       }),
     }),
     "zh-Hans": Object.freeze({
@@ -184,6 +211,10 @@ const MestoSviatky = (() => {
         sk: "斯洛伐克", en: "英语世界", de: "德国", ru: "俄罗斯",
         "zh-Hans": "中国", ja: "日本", hi: "印度",
       }),
+      origins: Object.freeze({
+        sk: "斯洛伐克", uk: "英国", us: "美国", world: "全球",
+        de: "德国", ru: "俄罗斯", "zh-Hans": "中国", ja: "日本", hi: "印度",
+      }),
     }),
     ja: Object.freeze({
       tabHolidays: "世界の祝日",
@@ -207,6 +238,10 @@ const MestoSviatky = (() => {
       countries: Object.freeze({
         sk: "スロバキア", en: "英語圏", de: "ドイツ", ru: "ロシア",
         "zh-Hans": "中国", ja: "日本", hi: "インド",
+      }),
+      origins: Object.freeze({
+        sk: "スロバキア", uk: "イギリス", us: "アメリカ", world: "世界",
+        de: "ドイツ", ru: "ロシア", "zh-Hans": "中国", ja: "日本", hi: "インド",
       }),
     }),
     hi: Object.freeze({
@@ -232,6 +267,10 @@ const MestoSviatky = (() => {
         sk: "स्लोवाकिया", en: "अंग्रेज़ी जगत", de: "जर्मनी", ru: "रूस",
         "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
       }),
+      origins: Object.freeze({
+        sk: "स्लोवाकिया", uk: "यूनाइटेड किंगडम", us: "अमेरिका", world: "विश्व",
+        de: "जर्मनी", ru: "रूस", "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
+      }),
     }),
   });
 
@@ -243,7 +282,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["Mikuláš", "Zimný večer, keď si deti čistia čižmičky a čakajú na malé dobroty.", "Podľa tradície sa odmeňuje láskavosť a pomoc druhým.", "Veselého Mikuláša!"],
       en_earth_day: ["Deň Zeme", "Celosvetový deň ochrany prírody, lesov, riek a čistého ovzdušia.", "Ľudia vysádzajú stromy, zbierajú odpadky a učia sa šetriť vodou.", "Chráňme našu Zem!"],
       en_bonfire_night: ["Noc ohňostrojov", "Jesenný večer v Británii plný svetielok, iskričiek a teplých pochúťok.", "Deti sledujú svetelné ohňostroje a spomínajú na historický príbeh z roku 1605.", "Žiarivý večer!"],
-      en_thanksgiving: ["Deň vďakyvzdania", "Rodinný sviatok vďačnosti za úrodu, domov a dobrých priateľov.", "Oslavuje sa vždy štvrtý novembrový štvrtok pri veľkej spoločnej večeri.", "Ďakujeme za všetko dobré!"],
+      en_thanksgiving: ["Deň vďakyvzdania", "Rodinný sviatok v USA plný vďačnosti za úrodu, domov a dobrých priateľov.", "Oslavuje sa vždy štvrtý novembrový štvrtok pri veľkej spoločnej večeri.", "Ďakujeme za všetko dobré!"],
       de_maifeiertag: ["Prvý máj", "Jarný sviatok práce, oddychu a vítania teplých slnečných dní.", "Na námestiach sa stavajú vysoké ozdobené máje so stuhami.", "Krásny prvý máj!"],
       de_tag_einheit: ["Deň nemeckej jednoty", "Štátny sviatok spojenia dvoch častí Nemecka do jednej krajiny.", "Dátum 3. október pripomína mierové zjednotenie v roku 1990.", "Želáme mier a priateľstvo!"],
       de_laternenfest: ["Sviatok lampiónov", "Rozprávkový večer svätého Martina s farebnými papierovými lampášmi.", "Deti kráčajú v sprievode, spievajú pesničky a delia sa o sladké pečivo.", "Nech svieti tvoj lampión!"],
@@ -266,7 +305,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["St. Nicholas Day", "A cosy winter evening when children shine their boots for small treats.", "The tradition celebrates kindness, generosity and sharing with others.", "Happy St. Nicholas Day!"],
       en_earth_day: ["Earth Day", "A global day dedicated to protecting forests, oceans, wildlife and clean air.", "Communities plant trees, recycle and explore smart ways to save water.", "Let's care for our Earth!"],
       en_bonfire_night: ["Bonfire Night", "An autumn British evening brightened by fireworks, lanterns and warm snacks.", "People gather to watch sparkling night skies and remember a story from 1605.", "Have a sparkling evening!"],
-      en_thanksgiving: ["Thanksgiving", "A family holiday for saying thank you for food, home and good friends.", "Celebrated on the fourth Thursday of November with a shared harvest meal.", "Happy Thanksgiving!"],
+      en_thanksgiving: ["Thanksgiving", "A family holiday in the United States for saying thank you for food, home and good friends.", "Celebrated on the fourth Thursday of November with a shared harvest meal.", "Happy Thanksgiving!"],
       de_maifeiertag: ["May Day", "A spring holiday welcoming sunshine, nature and rest after hard work.", "Many towns raise colourful Maypoles decorated with flowing ribbons.", "Happy May Day!"],
       de_tag_einheit: ["German Unity Day", "A national holiday marking the peaceful reuniting of Germany.", "Observed on 3 October to commemorate the historic unification of 1990.", "Peace and friendship to all!"],
       de_laternenfest: ["Lantern Festival (St. Martin)", "A magical autumn walk with glowing homemade paper lanterns.", "Children sing cheerful songs and share sweet bread rolls along the way.", "Let your lantern shine!"],
@@ -289,7 +328,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["Nikolaustag", "Ein gemütlicher Winterabend, an dem Kinder geputzte Stiefel vor die Tür stellen.", "Die Tradition feiert Freundlichkeit, Hilfsbereitschaft und Teilen.", "Schönen Nikolaustag!"],
       en_earth_day: ["Tag der Erde", "Ein weltweiter Tag für den Schutz von Wäldern, Meeren und sauberer Luft.", "Viele Kinder pflanzen Bäume und lernen, Wasser und Energie zu sparen.", "Schützen wir unsere Erde!"],
       en_bonfire_night: ["Feuerwerksnacht", "Ein herbstlicher Abend in Großbritannien voller Lichter und Funken.", "Familien bestaunen leuchtende Feuerwerke und hören die Geschichte von 1605.", "Funkelnden Abend!"],
-      en_thanksgiving: ["Erntedankfest (Thanksgiving)", "Ein Familienfest des Dankes für die Ernte, Heimat und gute Freunde.", "Gefeiert wird immer am vierten Donnerstag im November mit einem Festessen.", "Herzlichen Dank!"],
+      en_thanksgiving: ["Erntedankfest (Thanksgiving)", "Ein Familienfest in den USA als Dank für die Ernte, Heimat und gute Freunde.", "Gefeiert wird immer am vierten Donnerstag im November mit einem Festessen.", "Herzlichen Dank!"],
       de_maifeiertag: ["Tag der Arbeit (Erster Mai)", "Ein Frühlingsfeiertag für Erholung, Natur und sonnige Tage.", "Auf vielen Plätzen werden bunte Maibäume mit langen Bändern aufgestellt.", "Schönen ersten Mai!"],
       de_tag_einheit: ["Tag der Deutschen Einheit", "Unser Nationalfeiertag zur friedlichen Vereinigung Deutschlands.", "Am 3. Oktober erinnern wir uns an den gemeinsamen Neubeginn von 1990.", "Frieden und Freundschaft!"],
       de_laternenfest: ["Laternenfest (St. Martin)", "Ein zauberhafter Herbstabend mit selbst gebastelten Papierlaternen.", "Kinder ziehen singend durch die Straßen und teilen süßes Gebäck.", "Lass deine Laterne leuchten!"],
@@ -312,7 +351,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["День святого Николая", "Уютный зимний вечер, когда дети ждут маленькие угощения в сапожках.", "Традиция напоминает о доброте и заботе о других.", "Счастливого зимнего вечера!"],
       en_earth_day: ["День Земли", "Всемирный день бережного отношения к лесам, рекам и чистому воздуху.", "Люди сажают деревья и учатся беречь воду и природу.", "Берегите нашу Землю!"],
       en_bonfire_night: ["Ночь костров и фейерверков", "Осенний вечер в Британии с огнями фейерверков и тёплыми угощениями.", "Семьи любуются искрами в небе и вспоминают историю 1605 года.", "Яркого вечера!"],
-      en_thanksgiving: ["День благодарения", "Семейный праздник благодарности за урожай, дом и добрых друзей.", "Отмечается в четвёртый четверг ноября за большим общим столом.", "Спасибо за всё доброе!"],
+      en_thanksgiving: ["День благодарения", "Семейный праздник в США в знак благодарности за урожай, дом и добрых друзей.", "Отмечается в четвёртый четверг ноября за большим общим столом.", "Спасибо за всё доброе!"],
       de_maifeiertag: ["Первое мая", "Весенний праздник труда, отдыха и тёплого солнца.", "На площадях ставят высокие майские деревья с яркими лентами.", "С первым мая!"],
       de_tag_einheit: ["День германского единства", "Государственный праздник мирного объединения Германии.", "3 октября напоминает об историческом событии 1990 года.", "Мира и дружбы!"],
       de_laternenfest: ["Праздник фонариков", "Сказочный осенний вечер святого Мартина с бумажными фонариками.", "Дети идут с песнями и делятся сладкой выпечкой.", "Пусть светит твой фонарик!"],
@@ -335,7 +374,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["圣尼古拉斯节", "孩子们把靴子擦亮、期待冬日小礼物的温馨夜晚。", "这一传统鼓励善良、分享与关爱他人。", "祝你度过温暖的夜晚！"],
       en_earth_day: ["世界地球日", "提醒大家保护森林、河流、海洋与洁净空气的日子。", "许多人会种树、环保分类并学习节约用水。", "一起爱护地球！"],
       en_bonfire_night: ["篝火烟花夜", "英国秋夜里绽放烟花、点亮灯火与品尝热食的节日。", "大家一起仰望夜空，了解发生在 1605 年的历史故事。", "祝你拥有璀璨的夜晚！"],
-      en_thanksgiving: ["感恩节", "感谢丰收、家人和好朋友的温暖团聚节日。", "每年十一月的第四个星期四，家人共进丰盛晚餐。", "感恩每一份美好！"],
+      en_thanksgiving: ["感恩节", "美国感谢丰收、家人和好朋友的温暖团聚节日。", "每年十一月的第四个星期四，家人共进丰盛晚餐。", "感恩每一份美好！"],
       de_maifeiertag: ["五一劳动节", "迎接阳光、自然与春意，并享受休息的春季假日。", "许多城镇会竖起系着彩色丝带的高高五月柱。", "春日快乐！"],
       de_tag_einheit: ["德国统一日", "纪念德国和平统一的重要国家节日。", "10 月 3 日象征着 1990 年的和平团结与友谊。", "祝愿和平与友谊！"],
       de_laternenfest: ["圣马丁灯笼节", "孩子们提着手工纸灯笼唱着歌散步的梦幻秋夜。", "大家在温暖的灯光下分享香甜面包。", "愿你的灯笼闪闪发亮！"],
@@ -358,7 +397,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["聖ニコラウスの日", "くつをみがいて、小さなおかしを楽しみに待つ冬の夜。", "やさしさや分かち合いを大切にする昔からの習慣です。", "たのしい冬の夜を！"],
       en_earth_day: ["アースデイ（地球の日）", "森や川、海、きれいな空気を大切に守る世界の日。", "木を植えたり、水を大切に使ったりする活動が広がります。", "地球を大切にしよう！"],
       en_bonfire_night: ["ボンファイアナイト", "イギリスの秋の夜を花火とあたたかい灯りで彩るお祭り。", "夜空の花火を見上げながら1605年の物語をふり返ります。", "きらめく夜を！"],
-      en_thanksgiving: ["感謝祭（サンクスギビング）", "みのりやおうち、友だちにありがとうを伝える家族の日。", "11月の第4木曜日にみんなで食卓をかこみます。", "いつもありがとう！"],
+      en_thanksgiving: ["感謝祭（サンクスギビング）", "アメリカでみのりやおうち、友だちにありがとうを伝える家族の日。", "11月の第4木曜日にみんなで食卓をかこみます。", "いつもありがとう！"],
       de_maifeiertag: ["メーデー（5月1日）", "春の日ざしと自然をよろこび、体を休めるドイツの祝日。", "広場にはカラフルなリボンをかざった五月柱が立ちます。", "すてきな5月を！"],
       de_tag_einheit: ["ドイツ統一の日", "ドイツが平和にひとつになったことを祝う国民の祝日。", "10月3日は1990年の歴史的な日を記念しています。", "平和と友情を！"],
       de_laternenfest: ["ランタンまつり", "手づくりの紙ランタンをもって歩く、やさしい秋の夜。", "歌をうたいながらあたたかい灯りとパンを分かち合います。", "ランタンが明るく光りますように！"],
@@ -381,7 +420,7 @@ const MestoSviatky = (() => {
       sk_mikulas: ["संत निकोलस दिवस", "सर्दियों की वह शाम जब बच्चे अपने जूते चमकाकर उपहार की राह देखते हैं।", "यह परंपरा दयालुता और सबके साथ बाँटने की सीख देती है।", "सुखद शीतकालीन शाम!"],
       en_earth_day: ["पृथ्वी दिवस", "वनों, नदियों, समुद्र और स्वच्छ हवा की रक्षा का विश्व दिवस।", "लोग पेड़ लगाते हैं और पानी व ऊर्जा बचाने के तरीके सीखते हैं।", "धरती को सुरक्षित रखें!"],
       en_bonfire_night: ["बोनफ़ायर और आतिशबाज़ी की रात", "ब्रिटेन में चमकदार रोशनी और गर्म व्यंजनों वाली पतझड़ की शाम।", "लोग आसमान में आतिशबाज़ी देखते हैं और 1605 की कहानी याद करते हैं।", "रोशन और खुशहाल शाम!"],
-      en_thanksgiving: ["धन्यवाद दिवस", "फसल, परिवार और अच्छे मित्रों के प्रति आभार जताने वाला त्योहार।", "यह हर साल नवंबर के चौथे गुरुवार को साथ भोजन करके मनाया जाता है।", "हर खुशी के लिए धन्यवाद!"],
+      en_thanksgiving: ["धन्यवाद दिवस", "अमेरिका में फसल, परिवार और अच्छे मित्रों के प्रति आभार जताने वाला त्योहार।", "यह हर साल नवंबर के चौथे गुरुवार को साथ भोजन करके मनाया जाता है।", "हर खुशी के लिए धन्यवाद!"],
       de_maifeiertag: ["प्रथम मई दिवस", "वसंत की धूप, प्रकृति और विश्राम का आनंद लेने वाला दिन।", "कई नगरों में रंग-बिरंगे रिबन से सजे ऊँचे खंभे खड़े किए जाते हैं।", "शुभ वसंत दिवस!"],
       de_tag_einheit: ["जर्मन एकता दिवस", "जर्मनी के शांतिपूर्ण एकीकरण को याद करने वाला राष्ट्रीय दिवस।", "3 अक्टूबर 1990 की ऐतिहासिक एकता का प्रतीक है।", "शांति और मित्रता बनी रहे!"],
       de_laternenfest: ["लालटेन उत्सव", "हाथ से बनी रंगीन कागज़ी लालटेनों के साथ पतझड़ की जादुई सैर।", "बच्चे गीत गाते हैं और मीठी रोटी आपस में बाँटते हैं।", "तुम्हारी लालटेन चमकती रहे!"],
@@ -483,10 +522,18 @@ const MestoSviatky = (() => {
     return "";
   }
 
+  function countryFlag(countryCode) {
+    return FLAGS[countryCode] || ORIGIN_FLAGS[countryCode] || "🌍";
+  }
+
+  function originFlag(originCode, fallbackCountry) {
+    return ORIGIN_FLAGS[originCode] || FLAGS[fallbackCountry] || "🌍";
+  }
+
   function allForYear(year) {
     const y = Math.floor(Number(year));
     return HOLIDAYS
-      .map((h) => ({ ...h, date: dateForYear(h, y), flag: FLAGS[h.country] || "🌍" }))
+      .map((h) => ({ ...h, date: dateForYear(h, y), flag: originFlag(h.origin, h.country) }))
       .filter((h) => Boolean(h.date))
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   }
@@ -559,11 +606,14 @@ const MestoSviatky = (() => {
     const row = langPack[id] || DETAILS.en[id];
     const ui = uiText(langCode);
     if (!row) return null;
+    const origin = h.origin || h.country;
     return {
       id: h.id,
       country: h.country,
-      countryName: ui.countries[h.country] || h.country,
-      flag: FLAGS[h.country] || "🌍",
+      origin,
+      groupName: ui.countries[h.country] || h.country,
+      countryName: (ui.origins && ui.origins[origin]) || ui.countries[h.country] || origin,
+      flag: originFlag(origin, h.country),
       kind: h.kind,
       icon: h.icon,
       theme: h.theme,
@@ -589,6 +639,7 @@ const MestoSviatky = (() => {
   return Object.freeze({
     COUNTRIES,
     HOLIDAYS,
+    countryFlag,
     dateForYear,
     allForYear,
     forCountry,

@@ -123,4 +123,32 @@ for (const lang of S.COUNTRIES) {
   }
 }
 assert.equal(totalEntries, 147);
-console.log(`PASS tests/vlna-d1a-sviatky.mjs (21 holidays x 7 langs = ${totalEntries} entries, 2026-2035 tables + algorithms verified)`);
+
+// === Astra audit 2866845 fix (P2): true holiday origin country vs language group ===
+assert.equal(S.countryFlag("en"), "🇬🇧");
+assert.equal(S.countryFlag("us"), "🇺🇸");
+assert.equal(S.countryFlag("world"), "🌍");
+assert.equal(S.dateForYear("en_thanksgiving", 2027), "2027-11-25");
+const tg2027 = S.holidaysOn("2027-11-25");
+assert.equal(tg2027[0]?.id, "en_thanksgiving");
+assert.equal(tg2027[0]?.origin, "us");
+assert.equal(tg2027[0]?.flag, "🇺🇸");
+const expectedUsa = {
+  sk: "USA", en: "United States", de: "USA", ru: "США", "zh-Hans": "美国", ja: "アメリカ", hi: "अमेरिका",
+};
+for (const lang of S.COUNTRIES) {
+  const tg = S.describe("en_thanksgiving", lang);
+  assert.equal(tg.origin, "us", `origin us for ${lang}`);
+  assert.equal(tg.flag, "🇺🇸", `US flag for ${lang}`);
+  assert.equal(tg.countryName, expectedUsa[lang], `localized USA for ${lang}`);
+  assert.ok(tg.summary.includes(expectedUsa[lang]), `summary mentions USA in ${lang}: ${tg.summary}`);
+
+  const bn = S.describe("en_bonfire_night", lang);
+  assert.equal(bn.origin, "uk", `origin uk for ${lang}`);
+  assert.equal(bn.flag, "🇬🇧", `UK flag for ${lang}`);
+
+  const ed = S.describe("en_earth_day", lang);
+  assert.equal(ed.origin, "world", `origin world for ${lang}`);
+  assert.equal(ed.flag, "🌍", `world flag for ${lang}`);
+}
+console.log(`PASS tests/vlna-d1a-sviatky.mjs (21 holidays x 7 langs = ${totalEntries} entries, 2026-2035 tables + algorithms + P2 origin flags verified)`);

@@ -955,7 +955,8 @@ const MestoDomInterakcie = (() => {
             for (const item of items) {
               const info = MestoSviatky.describe(item.id, code);
               if (!info) continue;
-              const row = el("p", `${info.icon} ${info.name} · ${MestoSviatky.formatDate(item.date, code)}`, "sviatok-globus-riadok");
+              const originNote = info.origin && info.origin !== current ? ` (${info.flag} ${info.countryName})` : "";
+              const row = el("p", `${info.icon} ${info.name}${originNote} · ${MestoSviatky.formatDate(item.date, code)}`, "sviatok-globus-riadok");
               listBox.append(row);
             }
             card.append(listBox);

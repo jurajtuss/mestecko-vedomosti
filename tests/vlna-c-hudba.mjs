@@ -388,4 +388,53 @@ const l3Only = { prvyDom: null, postaveneDomy: ['06', '01', '04'], vystavba: { l
 assert.equal(MusicRules.completeConcertJingle(l3Only, MusicRules.activeSong(l3Only)), false);
 assert.equal(MusicRules.setTownSlot(l3Only, 'night', 's1'), false);
 
+// === Astra audit 2866845 fixes (P0 & P1-2) ===
+// P0: markGuidedComplete defaults to applySong=false; findFreeSlot/copyToSlot never alter activeId/day/night
+const auditP0 = { prvyDom: null, postaveneDomy: ['06', '01', '04'], vystavba: { levels: { '04': 1 }, district: { sever: 5 } } };
+MusicRules.saveSong(auditP0, { id: 's1', bpm: 148, instrument: 'harp', scale: 'major', rhythm: 'march', chords: ['I', 'V'], steps: [7, 5, 3, 1, 0, 2, 4, 6, 7, 5, 3, 1, 0, 2, 4, 6] });
+MusicRules.setTownSlot(auditP0, 'day', 's1');
+const beforeP0 = JSON.stringify(MusicRules.activeSong(auditP0));
+assert.equal(MusicRules.markGuidedComplete(auditP0, 'smutna'), true);
+assert.equal(JSON.stringify(MusicRules.activeSong(auditP0)), beforeP0, 'guided default must NOT overwrite active song');
+assert.equal(MusicRules.readState(auditP0).daySongId, 's1');
+assert.equal(MusicRules.findFreeSlot(auditP0), 's2');
+const copiedFree = MusicRules.copyToSlot(auditP0, 's2', { bpm: 92, instrument: 'bell', steps: [0, 2, 4, 2, 0, -1, 2, 0] });
+assert.equal(copiedFree.id, 's2');
+assert.equal(MusicRules.readState(auditP0).activeId, 's1', 'copyToSlot must keep activeId untouched');
+assert.equal(JSON.stringify(MusicRules.activeSong(auditP0)), beforeP0);
+assert.equal(MusicRules.readState(auditP0).daySongId, 's1');
+
+// Full 5 slots -> findFreeSlot returns null; explicit copyToSlot replaces chosen slot only
+for (const sid of ['s2', 's3', 's4', 's5']) {
+  MusicRules.copyToSlot(auditP0, sid, { bpm: 100, instrument: 'bell', steps: [0, 2, 4, 3, 2, 1, 0, -1] });
+}
+assert.equal(MusicRules.findFreeSlot(auditP0), null);
+MusicRules.copyToSlot(auditP0, 's3', { bpm: 132, instrument: 'flute', steps: [4, 3, 2, 1, 0, 1, 2, 3] });
+assert.equal(MusicRules.readState(auditP0).songs.find((s) => s.id === 's3').bpm, 132);
+assert.equal(JSON.stringify(MusicRules.activeSong(auditP0)), beforeP0, 's1 still intact');
+
+// P1-2: Clearing unassigned s2 keeps useTown=true and Day(s1)/Night(s5); clearing assigned daySongId clears ONLY daySongId
+MusicRules.setTownSlot(auditP0, 'night', 's5');
+MusicRules.setUseTown(auditP0, true);
+assert.equal(MusicRules.hasPlayableTownSong(MusicRules.readState(auditP0)), true);
+MusicRules.selectSong(auditP0, 's2');
+MusicRules.saveSong(auditP0, { id: 's2', steps: new Array(8).fill(-1) });
+const afterClearS2 = MusicRules.readState(auditP0);
+assert.equal(afterClearS2.useTown, true, 'clearing unassigned s2 must keep useTown=true');
+assert.equal(afterClearS2.daySongId, 's1');
+assert.equal(afterClearS2.nightSongId, 's5');
+assert.equal(MusicRules.activeTownSong(auditP0, false).id, 's1');
+assert.equal(MusicRules.activeTownSong(auditP0, true).id, 's5');
+
+MusicRules.saveSong(auditP0, { id: 's1', steps: new Array(8).fill(-1) });
+const afterClearS1 = MusicRules.readState(auditP0);
+assert.equal(afterClearS1.daySongId, null, 'clearing assigned daySongId must clear daySongId');
+assert.equal(afterClearS1.nightSongId, 's5', 'nightSongId must stay s5');
+assert.equal(afterClearS1.useTown, true, 'useTown stays true because nightSongId s5 is still playable');
+
+MusicRules.saveSong(auditP0, { id: 's5', steps: new Array(8).fill(-1) });
+const afterClearS5 = MusicRules.readState(auditP0);
+assert.equal(afterClearS5.nightSongId, null);
+assert.equal(afterClearS5.useTown, false, 'useTown turns off once no playable town song remains');
+
 console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B, L5=${l5Bytes} B)`);

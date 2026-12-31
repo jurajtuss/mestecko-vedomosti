@@ -1337,6 +1337,79 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_AUDIT = {
+    sk: {
+      saveCopyBtn: "Uložiť kópiu do štúdia",
+      saveCopySaved: "Kópia uložená do: {s}.",
+      saveCopyFullTitle: "Všetky skladby v štúdiu sú obsadené. Ktorú chceš nahradiť?",
+      saveCopyCancel: "Zrušiť",
+      townDayNightKeptMsg: "Skladba je uložená. V meste naďalej hrajú Deň ({d}) a Noc ({n}) — pre zmenu klikni na Nastaviť ako dennú alebo nočnú.",
+      saveErrorTitle: "Nepodarilo sa trvalo uložiť",
+      saveErrorBody: "Úložisko prehliadača je plné. Tvoje tóny zostali v editore — uvoľni miesto a skús znova.",
+      retrySaveBtn: "Skúsiť znova",
+    },
+    en: {
+      saveCopyBtn: "Save a copy to Studio",
+      saveCopySaved: "Copy saved to: {s}.",
+      saveCopyFullTitle: "All studio slots are full. Which song do you want to replace?",
+      saveCopyCancel: "Cancel",
+      townDayNightKeptMsg: "Song saved. Town keeps playing Day ({d}) and Night ({n}) — use Set as day/night song to switch.",
+      saveErrorTitle: "Could not save permanently",
+      saveErrorBody: "Browser storage is full. Your notes are still in the editor — free up space and try again.",
+      retrySaveBtn: "Try again",
+    },
+    de: {
+      saveCopyBtn: "Kopie im Studio speichern",
+      saveCopySaved: "Kopie gespeichert in: {s}.",
+      saveCopyFullTitle: "Alle Studio-Plätze sind belegt. Welches Stück möchtest du ersetzen?",
+      saveCopyCancel: "Abbrechen",
+      townDayNightKeptMsg: "Stück gespeichert. In der Stadt spielen weiter Tag ({d}) und Nacht ({n}) — nutze Als Tag-/Nachtmelodie zum Wechseln.",
+      saveErrorTitle: "Dauerhaftes Speichern fehlgeschlagen",
+      saveErrorBody: "Der Browserspeicher ist voll. Deine Noten bleiben im Editor — schaffe Platz und versuche es erneut.",
+      retrySaveBtn: "Erneut versuchen",
+    },
+    ru: {
+      saveCopyBtn: "Сохранить копию в студии",
+      saveCopySaved: "Копия сохранена в: {s}.",
+      saveCopyFullTitle: "Все места в студии заняты. Какую мелодию заменить?",
+      saveCopyCancel: "Отмена",
+      townDayNightKeptMsg: "Мелодия сохранена. В городе по-прежнему играют День ({d}) и Ночь ({n}) — нажми Сделать дневной/ночной для смены.",
+      saveErrorTitle: "Не удалось сохранить насовсем",
+      saveErrorBody: "Память браузера заполнена. Ноты остались в редакторе — освободи место и попробуй снова.",
+      retrySaveBtn: "Повторить",
+    },
+    "zh-Hans": {
+      saveCopyBtn: "保存副本到工作室",
+      saveCopySaved: "副本已保存至：{s}。",
+      saveCopyFullTitle: "工作室曲目已满。要替换哪一首？",
+      saveCopyCancel: "取消",
+      townDayNightKeptMsg: "乐曲已保存。小镇仍继续播放白天（{d}）和夜晚（{n}）旋律，请使用“设为白天/夜晚”按钮切换。",
+      saveErrorTitle: "无法永久保存",
+      saveErrorBody: "浏览器存储空间已满。你的音符仍保留在编辑器中，清理空间后请重试。",
+      retrySaveBtn: "重试",
+    },
+    ja: {
+      saveCopyBtn: "スタジオにコピーを保存",
+      saveCopySaved: "コピーを保存したよ：{s}。",
+      saveCopyFullTitle: "スタジオの曲がすべてうまっています。どの曲を入れかえますか？",
+      saveCopyCancel: "やめる",
+      townDayNightKeptMsg: "曲を保存したよ。街ではひる（{d}）とよる（{n}）が流れ続けます。かえるときは「ひる／よるの曲に設定」を使ってね。",
+      saveErrorTitle: "保存できませんでした",
+      saveErrorBody: "ブラウザの容量がいっぱいです。おんぷは画面に残っているよ。あきを作ってためしてね。",
+      retrySaveBtn: "もう一度試す",
+    },
+    hi: {
+      saveCopyBtn: "स्टूडियो में प्रति सहेजें",
+      saveCopySaved: "प्रति सहेजी गई: {s}।",
+      saveCopyFullTitle: "स्टूडियो के सभी स्थान भरे हैं। किस धुन को बदलना चाहते हो?",
+      saveCopyCancel: "रद्द करें",
+      townDayNightKeptMsg: "धुन सहेज ली गई। शहर में अभी भी दिन ({d}) और रात ({n}) की धुनें चल रही हैं — बदलने के लिए दिन/रात बटन दबाओ।",
+      saveErrorTitle: "स्थायी रूप से सहेजा नहीं जा सका",
+      saveErrorBody: "ब्राउज़र की जगह भर गई है। तुम्हारे स्वर संपादक में सुरक्षित हैं — थोड़ी जगह खाली करके फिर कोशिश करो।",
+      retrySaveBtn: "फिर कोशिश करें",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -1355,7 +1428,8 @@ const MestoHudobnaSkola = (() => {
     const base = COPY[code] || COPY.en;
     const ext = COPY_L23[code] || COPY_L23.en;
     const ext45 = COPY_L45[code] || COPY_L45.en;
-    return Object.assign({}, base, ext, ext45);
+    const extAudit = COPY_AUDIT[code] || COPY_AUDIT.en;
+    return Object.assign({}, base, ext, ext45, extAudit);
   }
 
   function priebehFrom(stateOrView) {
@@ -1938,6 +2012,8 @@ const MestoHudobnaSkola = (() => {
     let guidedDraft = new Array(8).fill(-1);
     let guidedRests = new Array(8).fill(false);
     let guidedMsg = "";
+    let guidedCopyMsg = "";
+    let schoolTownMsg = "";
 
     let freeSongId = savedSong.id;
     let freeDraft = savedSong.steps.slice();
@@ -1948,11 +2024,17 @@ const MestoHudobnaSkola = (() => {
     let freeChords = Array.isArray(savedSong.chords) ? savedSong.chords.slice() : ["none"];
     let freePage = 0;
     let freeMsg = "";
+    let freeMsgKind = "";
 
     let levelUpNotice = 0;
     let challengeSeed = musicInit.challengesDone;
     let challenge = MusicRules.makeChallenge(challengeSeed, musicInit.level);
     let challengeFeedback = null;
+    let challengeSolved = false;
+    let challengeBusy = false;
+    let guidedCopyPicker = false;
+    let saveError = false;
+    let retrySaveFn = null;
     let bakeryMsg = "";
     let squareMsg = "";
     let concertMsg = "";
@@ -2137,6 +2219,8 @@ const MestoHudobnaSkola = (() => {
       guidedDraft = new Array(guidedLength).fill(-1);
       guidedRests = new Array(guidedLength).fill(false);
       guidedMsg = "";
+      guidedCopyMsg = "";
+      guidedCopyPicker = false;
     }
 
     function currentState() {
@@ -2150,11 +2234,62 @@ const MestoHudobnaSkola = (() => {
       });
     }
 
-    async function completeWithLevelCheck(mutator) {
+    async function persistOrAlert(mutator, onSuccess) {
+      const ok = Boolean(await savePriebeh(mutator));
+      if (ok) {
+        saveError = false;
+        retrySaveFn = null;
+        onSuccess?.();
+        return true;
+      }
+      saveError = true;
+      retrySaveFn = () => persistOrAlert(mutator, onSuccess);
+      freeMsg = "";
+      freeMsgKind = "";
+      render();
+      return false;
+    }
+
+    function renderSaveErrorBanner() {
+      if (!saveError) return null;
+      const errBox = el("div", null, "hudba-chyba-box");
+      errBox.dataset.hudbaSaveError = "1";
+      errBox.setAttribute("role", "alert");
+      errBox.append(
+        el("strong", "⚠ " + t.saveErrorTitle),
+        el("p", t.saveErrorBody)
+      );
+      if (typeof retrySaveFn === "function") {
+        const retryBtn = el("button", t.retrySaveBtn, "stavba-akcia hlavne");
+        retryBtn.type = "button";
+        retryBtn.dataset.hudbaRetrySave = "1";
+        retryBtn.addEventListener("click", async () => {
+          if (retryBtn.disabled) return;
+          retryBtn.disabled = true;
+          const fn = retrySaveFn;
+          if (fn) await fn();
+        });
+        errBox.append(retryBtn);
+      }
+      return errBox;
+    }
+
+    async function completeWithLevelCheck(mutator, onSuccess) {
       const beforeLv = MusicRules.readState(currentState().priebeh).level;
-      const ok = await savePriebeh(mutator);
+      const ok = Boolean(await savePriebeh(mutator));
       const afterLv = MusicRules.readState(currentState().priebeh).level;
-      if (afterLv > beforeLv) levelUpNotice = afterLv;
+      if (ok) {
+        saveError = false;
+        retrySaveFn = null;
+        if (afterLv > beforeLv) levelUpNotice = afterLv;
+        onSuccess?.({ beforeLv, afterLv });
+      } else {
+        saveError = true;
+        retrySaveFn = async () => {
+          const retried = await completeWithLevelCheck(mutator, onSuccess);
+          if (retried.ok) render();
+        };
+      }
       return { ok, beforeLv, afterLv };
     }
 
@@ -2299,9 +2434,7 @@ const MestoHudobnaSkola = (() => {
                 guidedMsg = "";
                 const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
                 if (after.done) {
-                  await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-                  loadFreeSong(MusicRules.activeSong(currentState().priebeh));
-                  deps.syncMusic?.();
+                  await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
                 } else {
                   guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
                 }
@@ -2430,6 +2563,8 @@ const MestoHudobnaSkola = (() => {
       );
 
       const nodes = [el("p", t.guidedIntro, "kronika-uvod")];
+      const errBanner = renderSaveErrorBanner();
+      if (errBanner) nodes.push(errBanner);
       const lvUp = renderLevelUpBanner();
       if (lvUp) nodes.push(lvUp);
       nodes.push(picker, card);
@@ -2560,9 +2695,7 @@ const MestoHudobnaSkola = (() => {
           guidedMsg = "";
           const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-            loadFreeSong(MusicRules.activeSong(currentState().priebeh));
-            deps.syncMusic?.();
+            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
           } else {
             guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
@@ -2607,9 +2740,7 @@ const MestoHudobnaSkola = (() => {
           guidedMsg = "";
           const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-            loadFreeSong(MusicRules.activeSong(currentState().priebeh));
-            deps.syncMusic?.();
+            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
           } else {
             guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
@@ -2623,9 +2754,7 @@ const MestoHudobnaSkola = (() => {
           guidedDraft = av.steps.slice();
           guidedRests = av.steps.map((v) => v === -1);
           guidedMsg = "";
-          await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, true, av));
-          loadFreeSong(MusicRules.activeSong(currentState().priebeh));
-          deps.syncMusic?.();
+          await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
           playSequence(av.steps, av.bpm, "template", {
             instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm, chords: av.chords,
           });
@@ -2634,6 +2763,33 @@ const MestoHudobnaSkola = (() => {
         actions.append(stepBtn, fillBtn);
       }
       nodes.push(actions);
+
+      const slotLabel = (sid) => {
+        const idx = MusicRules.SONG_SLOTS.indexOf(sid);
+        return idx >= 0 ? t.songSlot.replace("{n}", String(idx + 1)) : sid;
+      };
+
+      const saveGuidedToSlot = async (targetSlot) => {
+        const ok = await persistOrAlert(
+          (st) => MusicRules.copyToSlot(st.priebeh, targetSlot, {
+            steps: av.steps,
+            bpm: av.bpm,
+            instrument: guidedInstrument,
+            scale: av.scale,
+            rhythm: guidedRhythm,
+            chords: av.chords,
+            length: av.steps.length,
+          }),
+          () => {
+            guidedCopyPicker = false;
+            guidedCopyMsg = t.saveCopySaved.replace("{s}", slotLabel(targetSlot));
+            deps.syncMusic?.();
+            renderStatus();
+            render();
+          }
+        );
+        return ok;
+      };
 
       if (info.done) {
         const win = el("div", null, "hudba-oslavena");
@@ -2652,6 +2808,21 @@ const MestoHudobnaSkola = (() => {
           render();
         });
         winBtns.append(nextVarBtn);
+
+        const copyBtn = el("button", "💾 " + t.saveCopyBtn, "stavba-akcia kronika-kviz-btn");
+        copyBtn.type = "button";
+        copyBtn.dataset.saveGuidedCopy = "1";
+        copyBtn.addEventListener("click", async () => {
+          const freeSlot = MusicRules.findFreeSlot(currentState().priebeh);
+          if (freeSlot) {
+            await saveGuidedToSlot(freeSlot);
+          } else {
+            guidedCopyPicker = true;
+            render();
+          }
+        });
+        winBtns.append(copyBtn);
+
         if (hasHomeStudio(s)) {
           const goStudio = el("button", "🎹 " + t.goStudioBtn, "stavba-akcia hlavne");
           goStudio.type = "button";
@@ -2667,6 +2838,36 @@ const MestoHudobnaSkola = (() => {
         }
 
         if (winBtns.childNodes.length) win.append(winBtns);
+        if (guidedCopyPicker) {
+          const pickBox = el("div", null, "hudba-kopia-volba");
+          pickBox.dataset.guidedCopyPicker = "1";
+          pickBox.append(el("p", t.saveCopyFullTitle));
+          const pBtns = el("div", null, "hudba-akcie");
+          const cap = MusicRules.maxSongs(ms.level);
+          for (let i = 0; i < cap; i++) {
+            const sid = MusicRules.SONG_SLOTS[i];
+            const sb = el("button", slotLabel(sid), "stavba-akcia kronika-kviz-btn");
+            sb.type = "button";
+            sb.dataset.guidedCopySlot = sid;
+            sb.addEventListener("click", () => saveGuidedToSlot(sid));
+            pBtns.append(sb);
+          }
+          const cancelBtn = el("button", t.saveCopyCancel, "stavba-akcia");
+          cancelBtn.type = "button";
+          cancelBtn.dataset.guidedCopyCancel = "1";
+          cancelBtn.addEventListener("click", () => {
+            guidedCopyPicker = false;
+            render();
+          });
+          pBtns.append(cancelBtn);
+          pickBox.append(pBtns);
+          win.append(pickBox);
+        }
+        if (guidedCopyMsg) {
+          const cm = el("p", guidedCopyMsg, "dom-zviera-sprava");
+          cm.dataset.guidedCopySaved = "1";
+          win.append(cm);
+        }
         if (!hasHomeStudio(s)) {
           const lockNote = el("p", t.studioLockedNote, "kronika-poznamka");
           lockNote.dataset.studioLocked = "1";
@@ -2702,45 +2903,40 @@ const MestoHudobnaSkola = (() => {
         useSaved.dataset.useTown = "1";
         useSaved.setAttribute("aria-pressed", String(ms.useTown));
         useSaved.addEventListener("click", async () => {
-          const curSong = MusicRules.activeSong(currentState().priebeh);
-          const stepsToUse = info.done ? av.steps : curSong.steps;
-          const bpmToUse = info.done ? av.bpm : curSong.bpm;
-          const instToUse = info.done ? guidedInstrument : curSong.instrument;
-          const scToUse = info.done ? av.scale : curSong.scale;
-          const rhyToUse = info.done ? guidedRhythm : curSong.rhythm;
-          const chordsToUse = info.done ? av.chords : curSong.chords;
-          if (MusicRules.countNotes(stepsToUse) < 2) {
-            guidedMsg = t.needTwoNotes;
+          const curMs = MusicRules.readState(currentState().priebeh);
+          if (!MusicRules.hasPlayableTownSong(curMs)) {
+            schoolTownMsg = t.needTwoNotes;
             render();
             return;
           }
-          await savePriebeh((st) => {
-            MusicRules.saveSong(st.priebeh, {
-              steps: stepsToUse, bpm: bpmToUse, instrument: instToUse,
-              scale: scToUse, rhythm: rhyToUse, chords: chordsToUse,
-              length: stepsToUse.length,
-            });
-            MusicRules.setUseTown(st.priebeh, true);
-          });
-          deps.syncMusic?.();
-          guidedMsg = t.townActiveMsg;
-          renderStatus();
-          render();
+          await persistOrAlert(
+            (st) => MusicRules.setUseTown(st.priebeh, true),
+            () => {
+              deps.syncMusic?.();
+              schoolTownMsg = t.townActiveMsg;
+              renderStatus();
+              render();
+            }
+          );
         });
         const restoreBtn = el("button", "🎵 " + t.restoreTownBtn, "stavba-akcia kronika-kviz-btn");
         restoreBtn.type = "button";
         restoreBtn.dataset.restoreMusic = "1";
         restoreBtn.setAttribute("aria-pressed", String(!ms.useTown));
         restoreBtn.addEventListener("click", async () => {
-          await savePriebeh((st) => { MusicRules.setUseTown(st.priebeh, false); });
-          deps.syncMusic?.();
-          guidedMsg = t.townRestoredMsg;
-          renderStatus();
-          render();
+          await persistOrAlert(
+            (st) => MusicRules.setUseTown(st.priebeh, false),
+            () => {
+              deps.syncMusic?.();
+              schoolTownMsg = t.townRestoredMsg;
+              renderStatus();
+              render();
+            }
+          );
         });
         stBtns.append(useSaved, restoreBtn);
         schoolTown.append(stBtns);
-        if (guidedMsg && info.done) schoolTown.append(el("p", guidedMsg, "dom-zviera-sprava"));
+        if (schoolTownMsg) schoolTown.append(el("p", schoolTownMsg, "dom-zviera-sprava"));
         nodes.push(schoolTown);
       }
 
@@ -2990,17 +3186,28 @@ const MestoHudobnaSkola = (() => {
       saveBtn.type = "button";
       saveBtn.dataset.saveSong = "1";
       saveBtn.addEventListener("click", async () => {
-        await savePriebeh((st) => MusicRules.saveSong(st.priebeh, {
-          id: freeSongId, steps: freeDraft, bpm: freeBpm,
-          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
-          chords: freeChords, length: freeDraft.length,
-        }));
-        deps.syncMusic?.();
-        freeMsg = t.savedMsg;
-        renderStatus();
-        render();
+        await persistOrAlert(
+          (st) => MusicRules.saveSong(st.priebeh, {
+            id: freeSongId, steps: freeDraft, bpm: freeBpm,
+            instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+            chords: freeChords, length: freeDraft.length,
+          }),
+          () => {
+            deps.syncMusic?.();
+            freeMsg = t.savedMsg;
+            freeMsgKind = "saved";
+            renderStatus();
+            render();
+          }
+        );
       });
       actions.append(playBtn, randBtn, clearBtn, saveBtn);
+
+      const slotLabel = (sid) => {
+        if (!sid) return t.dayNightNone;
+        const n = MusicRules.SONG_SLOTS.indexOf(sid) + 1;
+        return n > 0 ? t.songSlot.replace("{n}", String(n)) : sid;
+      };
 
       const townBox = el("section", null, "dom-zaujimavost-karta hudba-mesto-box");
       townBox.append(el("h3", "🔔 " + t.townTitle));
@@ -3013,34 +3220,58 @@ const MestoHudobnaSkola = (() => {
         useBtn.addEventListener("click", async () => {
           if (MusicRules.countNotes(freeDraft) < 2) {
             freeMsg = t.needTwoNotes;
+            freeMsgKind = "";
             render();
             return;
           }
-          await savePriebeh((st) => {
-            MusicRules.saveSong(st.priebeh, {
-              id: freeSongId, steps: freeDraft, bpm: freeBpm,
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
-              chords: freeChords, length: freeDraft.length,
-            });
-            MusicRules.setUseTown(st.priebeh, true);
-          });
-          deps.syncMusic?.();
-          freeMsg = t.townActiveMsg;
-          renderStatus();
-          render();
+          const keepPair = Boolean(
+            ms.level >= 5 && ms.daySongId && ms.nightSongId &&
+            freeSongId !== ms.daySongId && freeSongId !== ms.nightSongId
+          );
+          const dayKeep = ms.daySongId;
+          const nightKeep = ms.nightSongId;
+          await persistOrAlert(
+            (st) => {
+              MusicRules.saveSong(st.priebeh, {
+                id: freeSongId, steps: freeDraft, bpm: freeBpm,
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+                chords: freeChords, length: freeDraft.length,
+              });
+              MusicRules.setUseTown(st.priebeh, true);
+            },
+            () => {
+              deps.syncMusic?.();
+              if (keepPair) {
+                freeMsg = t.townDayNightKeptMsg
+                  .replace("{d}", slotLabel(dayKeep))
+                  .replace("{n}", slotLabel(nightKeep));
+                freeMsgKind = "dayNightKept";
+              } else {
+                freeMsg = t.townActiveMsg;
+                freeMsgKind = "town";
+              }
+              renderStatus();
+              render();
+            }
+          );
         });
         const restoreBtn = el("button", "🎵 " + t.restoreTownBtn, "stavba-akcia kronika-kviz-btn");
         restoreBtn.type = "button";
         restoreBtn.dataset.restoreMusic = "1";
         restoreBtn.setAttribute("aria-pressed", String(!ms.useTown));
         restoreBtn.addEventListener("click", async () => {
-          await savePriebeh((st) => {
-            MusicRules.setUseTown(st.priebeh, false);
-          });
-          deps.syncMusic?.();
-          freeMsg = t.townRestoredMsg;
-          renderStatus();
-          render();
+          await persistOrAlert(
+            (st) => {
+              MusicRules.setUseTown(st.priebeh, false);
+            },
+            () => {
+              deps.syncMusic?.();
+              freeMsg = t.townRestoredMsg;
+              freeMsgKind = "restored";
+              renderStatus();
+              render();
+            }
+          );
         });
         townBtns.append(useBtn, restoreBtn);
         townBox.append(townBtns);
@@ -3048,11 +3279,6 @@ const MestoHudobnaSkola = (() => {
         if (ms.level >= 5) {
           const dnBox = el("div", null, "hudba-den-noc");
           dnBox.append(el("span", t.dayNightTitle, "dom-sekcia-nadpis"));
-          const slotLabel = (sid) => {
-            if (!sid) return t.dayNightNone;
-            const n = MusicRules.SONG_SLOTS.indexOf(sid) + 1;
-            return n > 0 ? t.songSlot.replace("{n}", String(n)) : sid;
-          };
           const dnStatus = el("p", t.dayNightActive.replace("{d}", slotLabel(ms.daySongId)).replace("{n}", slotLabel(ms.nightSongId)), "kronika-poznamka");
           dnStatus.dataset.dayNightStatus = "1";
           const dnBtns = el("div", null, "hudba-akcie");
@@ -3063,21 +3289,27 @@ const MestoHudobnaSkola = (() => {
           setDay.addEventListener("click", async () => {
             if (MusicRules.countNotes(freeDraft) < 2) {
               freeMsg = t.needTwoNotes;
+              freeMsgKind = "";
               render();
               return;
             }
-            await savePriebeh((st) => {
-              MusicRules.saveSong(st.priebeh, {
-                id: freeSongId, steps: freeDraft, bpm: freeBpm,
-                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
-                chords: freeChords, length: freeDraft.length,
-              });
-              MusicRules.setTownSlot(st.priebeh, "day", freeSongId);
-            });
-            deps.syncMusic?.();
-            freeMsg = t.dayNightSavedDay;
-            renderStatus();
-            render();
+            await persistOrAlert(
+              (st) => {
+                MusicRules.saveSong(st.priebeh, {
+                  id: freeSongId, steps: freeDraft, bpm: freeBpm,
+                  instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+                  chords: freeChords, length: freeDraft.length,
+                });
+                MusicRules.setTownSlot(st.priebeh, "day", freeSongId);
+              },
+              () => {
+                deps.syncMusic?.();
+                freeMsg = t.dayNightSavedDay;
+                freeMsgKind = "day";
+                renderStatus();
+                render();
+              }
+            );
           });
           const setNight = el("button", t.setNightSongBtn, "stavba-akcia kronika-kviz-btn");
           setNight.type = "button";
@@ -3086,21 +3318,27 @@ const MestoHudobnaSkola = (() => {
           setNight.addEventListener("click", async () => {
             if (MusicRules.countNotes(freeDraft) < 2) {
               freeMsg = t.needTwoNotes;
+              freeMsgKind = "";
               render();
               return;
             }
-            await savePriebeh((st) => {
-              MusicRules.saveSong(st.priebeh, {
-                id: freeSongId, steps: freeDraft, bpm: freeBpm,
-                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
-                chords: freeChords, length: freeDraft.length,
-              });
-              MusicRules.setTownSlot(st.priebeh, "night", freeSongId);
-            });
-            deps.syncMusic?.();
-            freeMsg = t.dayNightSavedNight;
-            renderStatus();
-            render();
+            await persistOrAlert(
+              (st) => {
+                MusicRules.saveSong(st.priebeh, {
+                  id: freeSongId, steps: freeDraft, bpm: freeBpm,
+                  instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+                  chords: freeChords, length: freeDraft.length,
+                });
+                MusicRules.setTownSlot(st.priebeh, "night", freeSongId);
+              },
+              () => {
+                deps.syncMusic?.();
+                freeMsg = t.dayNightSavedNight;
+                freeMsgKind = "night";
+                renderStatus();
+                render();
+              }
+            );
           });
           dnBtns.append(setDay, setNight);
           dnBox.append(dnStatus, dnBtns);
@@ -3112,13 +3350,10 @@ const MestoHudobnaSkola = (() => {
         townBox.append(lockedP);
       }
 
-      const nodes = [
-        el("p", t.freeIntro, "kronika-uvod"),
-        slotsRow,
-        tempoRow,
-        instRow,
-        ...extraNodes,
-      ];
+      const nodes = [el("p", t.freeIntro, "kronika-uvod")];
+      const errBanner = renderSaveErrorBanner();
+      if (errBanner) nodes.push(errBanner);
+      nodes.push(slotsRow, tempoRow, instRow, ...extraNodes);
       const measureBar = renderMeasureTabs(freeDraft.length, freePage, (pg) => {
         freePage = pg;
         render();
@@ -3132,7 +3367,12 @@ const MestoHudobnaSkola = (() => {
         summaryRow,
         actions
       );
-      if (freeMsg) nodes.push(el("p", freeMsg, "dom-zviera-sprava"));
+      if (freeMsg && !saveError) {
+        const msgEl = el("p", freeMsg, "dom-zviera-sprava");
+        if (freeMsgKind === "saved") msgEl.dataset.songSaved = "1";
+        if (freeMsgKind === "dayNightKept") msgEl.dataset.townDayNightKept = "1";
+        nodes.push(msgEl);
+      }
       nodes.push(townBox);
       if (s.nastavenia?.zvuk === false || s.nastavenia?.hudba === false) {
         nodes.push(el("p", t.soundOffNote, "kronika-poznamka"));
@@ -3206,11 +3446,29 @@ const MestoHudobnaSkola = (() => {
       replayBtn.addEventListener("click", playChallengePreview);
 
       const answers = el("div", null, "hudba-akcie");
+      const lockAnswerButtons = () => {
+        answers.querySelectorAll("button").forEach((b) => {
+          b.disabled = true;
+          b.setAttribute("aria-disabled", "true");
+        });
+      };
+      const markSolvedOrRetry = async (okText) => {
+        challengeBusy = true;
+        lockAnswerButtons();
+        await completeWithLevelCheck(
+          (st) => MusicRules.recordChallengeWin(st.priebeh),
+          () => {
+            challengeSolved = true;
+            challengeFeedback = { ok: true, text: okText };
+          }
+        );
+        challengeBusy = false;
+      };
       const handleAnswer = async (val, okTextFn, wrongLabel) => {
+        if (challengeSolved || challengeBusy) return;
         const res = MusicRules.gradeChallenge(challenge, val);
         if (res.ok) {
-          await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
-          challengeFeedback = { ok: true, text: okTextFn(res) };
+          await markSolvedOrRetry(okTextFn(res));
         } else {
           challengeFeedback = { ok: false, text: t.challengeGenericWrong.replace("{a}", wrongLabel(res)) };
           playChallengePreview();
@@ -3218,16 +3476,24 @@ const MestoHudobnaSkola = (() => {
         render();
       };
 
+      const applyDisabled = (ab) => {
+        if (challengeSolved || challengeBusy) {
+          ab.disabled = true;
+          ab.setAttribute("aria-disabled", "true");
+        }
+      };
+
       if (challenge.type === "compare") {
         for (const [val, label] of [["higher", t.challengeHigher], ["lower", t.challengeLower]]) {
           const ab = el("button", label, "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = val;
+          applyDisabled(ab);
           ab.addEventListener("click", async () => {
+            if (challengeSolved || challengeBusy) return;
             const res = MusicRules.gradeChallenge(challenge, val);
             if (res.ok) {
-              await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
-              challengeFeedback = { ok: true, text: t.challengeCorrect };
+              await markSolvedOrRetry(t.challengeCorrect);
             } else {
               const ansLabel = res.correct === "higher" ? t.challengeHigher : t.challengeLower;
               challengeFeedback = { ok: false, text: t.challengeWrong.replace("{a}", ansLabel) };
@@ -3242,6 +3508,7 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", t.rhythms[rid], "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = rid;
+          applyDisabled(ab);
           ab.addEventListener("click", () => handleAnswer(
             rid,
             (res) => t.challengeRhythmOk.replace("{r}", t.rhythms[res.correct]),
@@ -3254,6 +3521,7 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", label, "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = val;
+          applyDisabled(ab);
           ab.addEventListener("click", () => handleAnswer(
             val,
             (res) => t.challengeSyncOk.replace("{s}", res.correct === "straight" ? t.syncStraight : t.syncSyncopated),
@@ -3266,6 +3534,7 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", t.chords[cid], "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = cid;
+          applyDisabled(ab);
           ab.addEventListener("click", () => handleAnswer(
             cid,
             (res) => t.challengeChordOk.replace("{c}", t.chords[res.correct]),
@@ -3278,6 +3547,7 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", label, "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = val;
+          applyDisabled(ab);
           ab.addEventListener("click", () => handleAnswer(
             val,
             (res) => t.challengeModeOk.replace("{m}", res.correct === "major" ? t.modeMajor : t.modeMinor),
@@ -3290,6 +3560,7 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", label, "stavba-akcia hlavne");
           ab.type = "button";
           ab.dataset.challengeAnswer = val;
+          applyDisabled(ab);
           ab.addEventListener("click", () => handleAnswer(
             val,
             (res) => t.challengeIntervalOk.replace("{i}", res.correct === "step" ? t.intervalStep : t.intervalLeap),
@@ -3303,11 +3574,12 @@ const MestoHudobnaSkola = (() => {
           const ab = el("button", lbl, `stavba-akcia hudba-nota-${idx}`);
           ab.type = "button";
           ab.dataset.challengeAnswer = String(idx);
+          applyDisabled(ab);
           ab.addEventListener("click", async () => {
+            if (challengeSolved || challengeBusy) return;
             playInstrumentNote(n.freq, { instrument: "bell", duration: 0.45, gain: 0.14 });
             ringBell();
-            await completeWithLevelCheck((st) => MusicRules.recordChallengeWin(st.priebeh));
-            challengeFeedback = { ok: true, text: t.challengeEndingDone.replace("{n}", lbl) };
+            await markSolvedOrRetry(t.challengeEndingDone.replace("{n}", lbl));
             render();
           });
           answers.append(ab);
@@ -3315,6 +3587,8 @@ const MestoHudobnaSkola = (() => {
       }
 
       const nodes = [el("p", t.challengeIntro, "kronika-uvod")];
+      const chErrBanner = renderSaveErrorBanner();
+      if (chErrBanner) nodes.push(chErrBanner);
       const lvUp = renderLevelUpBanner();
       if (lvUp) nodes.push(lvUp);
       nodes.push(card, replayBtn, answers);
@@ -3329,6 +3603,10 @@ const MestoHudobnaSkola = (() => {
           challengeSeed++;
           challenge = MusicRules.makeChallenge(challengeSeed, MusicRules.readState(currentState().priebeh).level);
           challengeFeedback = null;
+          challengeSolved = false;
+          challengeBusy = false;
+          saveError = false;
+          retrySaveFn = null;
           levelUpNotice = 0;
           render();
         });
@@ -3343,6 +3621,8 @@ const MestoHudobnaSkola = (() => {
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
       const nodes = [];
+      const bkErrBanner = renderSaveErrorBanner();
+      if (bkErrBanner) nodes.push(bkErrBanner);
 
       if (!tower) {
         const lock = el("div", null, "dom-zaujimavost-karta");
@@ -3380,15 +3660,17 @@ const MestoHudobnaSkola = (() => {
             render();
             return;
           }
-          const ok = await savePriebeh((st) => MusicRules.completeBakeryJingle(st.priebeh, freeDraft));
-          if (ok) {
-            playSequence(freeDraft, freeBpm, "bakery", {
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
-            });
-            bakeryMsg = t.bakeryDone;
-            renderStatus();
-            render();
-          }
+          await persistOrAlert(
+            (st) => MusicRules.completeBakeryJingle(st.priebeh, freeDraft),
+            () => {
+              playSequence(freeDraft, freeBpm, "bakery", {
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
+              });
+              bakeryMsg = t.bakeryDone;
+              renderStatus();
+              render();
+            }
+          );
         });
         btns.append(previewBtn, submitBtn);
         nodes.push(card, btns);
@@ -3435,15 +3717,17 @@ const MestoHudobnaSkola = (() => {
             render();
             return;
           }
-          const ok = await savePriebeh((st) => MusicRules.completeSquareJingle(st.priebeh, sqSong));
-          if (ok) {
-            playSequence(freeDraft, freeBpm, "square", {
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
-            });
-            squareMsg = t.squareDone;
-            renderStatus();
-            render();
-          }
+          await persistOrAlert(
+            (st) => MusicRules.completeSquareJingle(st.priebeh, sqSong),
+            () => {
+              playSequence(freeDraft, freeBpm, "square", {
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
+              });
+              squareMsg = t.squareDone;
+              renderStatus();
+              render();
+            }
+          );
         });
         sqBtns.append(sqPlay, sqSub);
         nodes.push(sqCard, sqBtns);
@@ -3490,15 +3774,17 @@ const MestoHudobnaSkola = (() => {
             render();
             return;
           }
-          const ok = await savePriebeh((st) => MusicRules.completeConcertJingle(st.priebeh, coSong));
-          if (ok) {
-            playSequence(freeDraft, freeBpm, "concert", {
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
-            });
-            concertMsg = t.concertDone;
-            renderStatus();
-            render();
-          }
+          await persistOrAlert(
+            (st) => MusicRules.completeConcertJingle(st.priebeh, coSong),
+            () => {
+              playSequence(freeDraft, freeBpm, "concert", {
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
+              });
+              concertMsg = t.concertDone;
+              renderStatus();
+              render();
+            }
+          );
         });
         coBtns.append(coPlay, coSub);
         nodes.push(coCard, coBtns);
