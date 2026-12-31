@@ -193,7 +193,7 @@ def run_browser(browser, name, base, preview_path=None):
       };
     }""")
     print("  B2 pokrok 390x844:", m_pokrok, flush=True)
-    assert not m_pokrok["overflow"] and m_pokrok["count"] == 4 and m_pokrok["sameRow"], m_pokrok
+    assert not m_pokrok["overflow"] and m_pokrok["count"] >= 4 and m_pokrok["sameRow"], m_pokrok
     assert m_pokrok["tabsTop"] < 810, f"Tabs too low: {m_pokrok}"
     assert m_pokrok["rTitle"] == "Zahraj sa na učiteľa", m_pokrok
     if preview_path:

@@ -148,8 +148,10 @@
   const masks = new Map();
   const sitePictures = new Map();
   const taskBadgeIcons = new Map();
-  const LANDMARK_DEFS = [["02", "🔔"], ["01", "📖"]];
+  const LANDMARK_DEFS = [["02", "🔔"], ["01", "📖"], ["26", "🎨"]];
   const landmarkBadgeCache = new Map();
+  let townFlagCache = { key: "", canvas: null };
+  const EMPTY_ARR = Object.freeze([]);
   const taskBadgeLoading = new Set();
   const taskBadgeRetryAt = new Map();
   const trackSpans = new Map();
@@ -1728,6 +1730,9 @@
       for (const sp of landmarkBadgeCache.values()) {
         if (sp?.canvas) add("landmarkBadge:" + sp.id, sp.canvas.width, sp.canvas.height);
       }
+      if (townFlagCache.canvas) {
+        add("townFlagStrip", townFlagCache.canvas.width, townFlagCache.canvas.height);
+      }
       // 8. Active atlases in MestoKresba (ozdoby, chodec-*, frameCache, tile cache)
       const km = typeof MestoKresba !== "undefined" && MestoKresba.bitmapMetrics ? MestoKresba.bitmapMetrics() : { bytes: 0, list: [] };
       total += km.bytes;
@@ -2264,27 +2269,37 @@
       ctx.restore();
     }
 
-    function landmarkBadges(cw, ch, s, cx = x, cy = y) {
-      if (screen !== "hra" || !active?.levels || document.body.dataset.prvyDom) return [];
+    function landmarkAnchors() {
+      if (screen !== "hra" || !active?.levels || document.body.dataset.prvyDom) return EMPTY_ARR;
+      if (active._landmarkAnchors) return active._landmarkAnchors;
       const sites = active.options?.staveniska;
       const hasSites = Array.isArray(sites) && sites.length > 0;
       const out = [];
       for (let i = 0; i < LANDMARK_DEFS.length; i++) {
         const [id, icon] = LANDMARK_DEFS[i];
-        const ready = id === "02" ? typeof MestoHudobnaSkola !== "undefined" : typeof MestoKronika !== "undefined";
+        const ready = id === "02" ? typeof MestoHudobnaSkola !== "undefined" : (id === "26" ? typeof MestoAtelier !== "undefined" : typeof MestoKronika !== "undefined");
         if (!ready) continue;
         const lv = Number(active.levels[id]) || 0;
         if (lv <= 0) continue;
         if (hasSites && sites.some(st => st.id === id)) continue;
         const p = parts[`${id}/${lv}/body`] || parts[`${id}/1/body`];
         if (!p) continue;
-        const ax = p.x + p.w * 0.5;
-        const ay = Math.max(p.y - 4, p.footY - 142);
-        const bx = cw / 2 + (ax - cx) * s;
-        const by = ch / 2 + (ay - cy) * s;
-        const r = 14;
+        out.push({ id, icon, ax: p.x + p.w * 0.5, ay: Math.max(p.y - 4, p.footY - 142), wy: p.footY, r: 14 });
+      }
+      active._landmarkAnchors = out.length ? out : EMPTY_ARR;
+      return active._landmarkAnchors;
+    }
+
+    function landmarkBadges(cw, ch, s, cx = x, cy = y) {
+      const anchors = landmarkAnchors();
+      if (!anchors.length) return EMPTY_ARR;
+      const out = [];
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const bx = cw / 2 + (a.ax - cx) * s;
+        const by = ch / 2 + (a.ay - cy) * s;
         if (bx < -36 || bx > cw + 36 || by < -36 || by > ch + 36) continue;
-        out.push({ id, icon, x: bx, y: by, r, wx: ax, wy: p.footY });
+        out.push({ id: a.id, icon: a.icon, x: bx, y: by, r: a.r, wx: a.ax, wy: a.wy });
       }
       return out;
     }
@@ -2354,12 +2369,55 @@
       return entry;
     }
 
-    function drawLandmarkBadge(b, dpr) {
-      const sp = getLandmarkBadgeSprite(b.id, b.icon, b.r, Boolean(active?.night), dpr);
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(sp.canvas, Math.round((b.x - sp.cx) * dpr), Math.round((b.y - sp.cy) * dpr));
-      ctx.restore();
+    function drawLandmarkBadges(cw, ch, s, cx, cy, dpr) {
+      const anchors = landmarkAnchors();
+      if (!anchors.length) return;
+      const night = Boolean(active?.night);
+      let opened = false;
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const bx = cw / 2 + (a.ax - cx) * s;
+        const by = ch / 2 + (a.ay - cy) * s;
+        if (bx < -36 || bx > cw + 36 || by < -36 || by > ch + 36) continue;
+        const sp = getLandmarkBadgeSprite(a.id, a.icon, a.r, night, dpr);
+        if (!opened) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+          opened = true;
+        }
+        ctx.drawImage(sp.canvas, Math.round((bx - sp.cx) * dpr), Math.round((by - sp.cy) * dpr));
+      }
+      if (opened) ctx.restore();
+    }
+
+    function townFlagSites() {
+      if (screen !== "hra" || !active?.options?.townCrest || typeof AtelierRules === "undefined" || document.body.dataset.prvyDom) return EMPTY_ARR;
+      if (active._flagSites) return active._flagSites;
+      const sites = [];
+      if ((Number(active.levels?.["06"]) || 0) > 0) sites.push({ id: "06", x: 1492, y: 730 });
+      if ((Number(active.levels?.STD) || 0) > 0) sites.push({ id: "STD", x: 2088, y: 1044 });
+      if ((Number(active.harbourProgress) || 0) >= 6) sites.push({ id: "pristav", x: 2165, y: 720 });
+      active._flagSites = sites.length ? sites : EMPTY_ARR;
+      return active._flagSites;
+    }
+
+    function getTownFlagStrip(crest, night) {
+      const key = [crest.shape, crest.pattern, crest.c1, crest.c2, crest.sym, crest.border, night ? "n" : "d"].join(":");
+      if (townFlagCache.key === key && townFlagCache.canvas) return townFlagCache.canvas;
+      const c = townFlagCache.canvas || document.createElement("canvas");
+      const fw = 32, fh = 46;
+      c.width = fw * 4;
+      c.height = fh;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      if (night) g.filter = "brightness(0.82)";
+      for (let i = 0; i < 4; i++) {
+        AtelierRules.drawFlagCanvas(g, crest, i * fw, 0, fw, fh, (i / 4) * Math.PI * 2);
+      }
+      g.filter = "none";
+      townFlagCache = { key, canvas: c };
+      return c;
     }
 
     function paint(at) {
@@ -2501,10 +2559,19 @@
       }
       const festBadge = festivalBadge(cw, ch, s, cx, cy);
       if (festBadge) drawFestivalBadge(festBadge, dpr);
-      const lmBadges = landmarkBadges(cw, ch, s, cx, cy);
-      for (let li = 0; li < lmBadges.length; li++) {
-        drawLandmarkBadge(lmBadges[li], dpr);
+      const flags = townFlagSites();
+      if (flags.length) {
+        const strip = getTownFlagStrip(active.options.townCrest, Boolean(active.night));
+        const frameIdx = motion.matches ? 0 : (Math.floor(clock * 4.5) % 4);
+        ctx.save();
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - cx * s), dpr * (ch / 2 - cy * s));
+        for (let fi = 0; fi < flags.length; fi++) {
+          const fl = flags[fi];
+          ctx.drawImage(strip, frameIdx * 32, 0, 32, 46, fl.x - 6, fl.y - 44, 32, 46);
+        }
+        ctx.restore();
       }
+      drawLandmarkBadges(cw, ch, s, cx, cy, dpr);
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
         const badge = siteLabel(site, cw, ch, s);
@@ -3646,6 +3713,7 @@
           const { cw, ch, s } = geometry();
           return landmarkBadges(cw, ch, s).map(b => ({ id: b.id, icon: b.icon, x: Math.round(b.x), y: Math.round(b.y), r: b.r }));
         })(),
+        townFlags: townFlagSites().map(f => ({ id: f.id, x: f.x, y: f.y })),
       };
     }
 

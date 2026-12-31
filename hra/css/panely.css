@@ -2519,29 +2519,29 @@ dialog.skuska-rodica[open]{display:flex;flex-direction:column;}
 }
 
 /* B2 · Kompaktná 2×2 mriežka skratiek v Môj pokrok */
-.pokrok-hlava{padding:.62rem .75rem !important;gap:.42rem !important;}
+.pokrok-hlava{padding:.52rem .68rem !important;gap:.35rem !important;}
 .pokrok-skratky-mriezka{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:.5rem;
-  margin:.55rem 0;
+  gap:.38rem;
+  margin:.38rem 0;
 }
 .pokrok-skratky-mriezka .pokrok-kronika-karta{
   margin:0;
-  padding:.58rem .6rem;
+  padding:.44rem .52rem;
   flex-direction:column;
   align-items:stretch;
   justify-content:space-between;
-  gap:.45rem;
+  gap:.3rem;
   min-width:0;
 }
 .pokrok-skratky-mriezka .pokrok-kronika-text{
   flex:0 0 auto;
   flex-direction:column;
   align-items:flex-start;
-  gap:.28rem;
+  gap:.18rem;
 }
-.pokrok-skratky-mriezka .pokrok-kronika-ikona{width:2rem;height:2rem;font-size:1.1rem;border-radius:10px;}
+.pokrok-skratky-mriezka .pokrok-kronika-ikona{width:1.7rem;height:1.7rem;font-size:.96rem;border-radius:9px;}
 .pokrok-skratky-mriezka .pokrok-kronika-text strong{font-size:.86rem;line-height:1.18;}
 .pokrok-skratky-mriezka .pokrok-kronika-text small{
   font-size:.74rem;line-height:1.2;
@@ -2610,4 +2610,131 @@ dialog.dom-interakcia-dialog{max-width:calc(100vw - 1rem);}
   dialog.dom-interakcia-dialog .kronika-poznamka,
   dialog.dom-interakcia-dialog .dom-piano-stav{margin:0;font-size:.82rem;line-height:1.22;}
 }
+/* R13 · Výtvarný ateliér (mestský erb, obraz do Domu 06, farby a tvary) */
+.pokrok-skratky-mriezka .pokrok-atelier-riadok{
+  grid-column:1 / -1;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.45rem;
+  padding:.34rem .52rem;
+}
+.pokrok-skratky-mriezka .pokrok-atelier-riadok .pokrok-kronika-text{
+  flex:1 1 auto;
+  min-width:0;
+  flex-direction:row;
+  align-items:center;
+  gap:.42rem;
+}
+.pokrok-skratky-mriezka .pokrok-atelier-riadok .pokrok-kronika-text > div{min-width:0;}
+.pokrok-skratky-mriezka .pokrok-atelier-riadok .pokrok-kronika-text strong{font-size:.82rem;line-height:1.15;}
+.pokrok-skratky-mriezka .pokrok-atelier-riadok .pokrok-kronika-text small{font-size:.71rem;line-height:1.12;-webkit-line-clamp:1;}
+.pokrok-skratky-mriezka .pokrok-atelier-riadok .pokrok-atelier-btn{
+  flex:0 0 auto;width:auto;min-height:44px;padding:.32rem .68rem;font-size:.78rem;white-space:nowrap;
+}
+.pokrok-atelier-erb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 28px;}
+.kronika-erb-odznak{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:0 0 32px;margin-left:auto;margin-right:.25rem;}
 
+dialog.atelier-dialog{
+  width:min(32rem,calc(100vw - .9rem));
+  max-width:calc(100vw - .9rem);
+  max-height:94dvh;
+}
+dialog.atelier-dialog .hudba-odznaky{display:flex;flex-wrap:wrap;gap:.35rem;margin:.38rem 0 .28rem;align-items:center;}
+dialog.atelier-dialog .hudba-cip{
+  display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;
+  background:#fff4d8;border:1px solid #d5b476;color:#173c39;font-size:.74rem;font-weight:700;line-height:1.2;
+}
+dialog.atelier-dialog .kronika-taby{margin:.28rem 0 .48rem;}
+dialog.atelier-dialog .stavba-akcia{
+  background:#fff4dc;color:#173c39;border:1.5px solid #c5a36d;border-radius:.75rem;font-weight:700;
+}
+dialog.atelier-dialog .stavba-akcia:hover{background:#ffebd0;color:#173c39;}
+dialog.atelier-dialog .stavba-akcia.hlavne{
+  background:#1f6f5b;color:#fffdf6;border:1.5px solid #17594b;font-weight:700;
+}
+dialog.atelier-dialog .stavba-akcia.hlavne:hover{background:#14574c;color:#fffdf6;}
+dialog.atelier-dialog .tts-btn.tts-why,
+dialog.atelier-dialog .zavri{min-width:44px;min-height:44px;}
+dialog.atelier-dialog .kronika-tab,
+dialog.atelier-dialog .kronika-pata button{min-height:44px;}
+.atelier-telo{display:flex;flex-direction:column;gap:.55rem;}
+.atelier-layout{display:flex;flex-direction:column;gap:.6rem;min-width:0;}
+@media (min-width:720px){
+  dialog.atelier-dialog{width:min(58rem,calc(100vw - 2rem));max-width:min(58rem,calc(100vw - 2rem));}
+  .atelier-layout{display:grid;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:.9rem;align-items:start;}
+}
+.atelier-nahlad-stlpec,.atelier-ovladanie-stlpec{display:flex;flex-direction:column;gap:.48rem;min-width:0;}
+.atelier-uvod{margin:0;font-size:.84rem;line-height:1.28;}
+.atelier-scena{
+  display:flex;align-items:center;justify-content:center;gap:.9rem;
+  padding:.55rem;border-radius:.95rem;border:1.5px solid #d7c39c;background:#fffdf6;
+}
+.atelier-svg-obal,.atelier-obraz-obal{display:flex;align-items:center;justify-content:center;}
+.atelier-obraz-obal{
+  padding:.45rem;border-radius:.95rem;border:1.5px solid #d7c39c;background:#fffdf6;
+}
+.atelier-obraz-obal svg{max-width:100%;height:auto;border-radius:.45rem;}
+.atelier-vlajka-box{
+  display:flex;flex-direction:column;align-items:center;gap:.18rem;
+  padding:.35rem .5rem;border-radius:.75rem;background:#f4ebd7;color:#173c39;font-size:.72rem;font-weight:700;
+}
+.atelier-vlajka-canvas{width:38px;height:46px;}
+.atelier-akcie{display:flex;flex-wrap:wrap;gap:.4rem;}
+.atelier-akcie > button{flex:1 1 auto;min-height:44px;font-size:.84rem;}
+.atelier-sloty{display:flex;gap:.35rem;flex-wrap:wrap;}
+.atelier-sloty > button{flex:1 1 0;min-width:0;min-height:44px;}
+.atelier-skupina{display:flex;flex-direction:column;gap:.24rem;min-width:0;}
+.atelier-stitok{font-size:.76rem;font-weight:800;color:#27534e;letter-spacing:.01em;}
+.atelier-cipy{display:flex;flex-wrap:wrap;gap:.32rem;}
+.atelier-cip{
+  min-height:44px;padding:.32rem .62rem;border-radius:.72rem;
+  border:1.5px solid #cbb58d;background:#fffaf0;color:#173c39;
+  font-size:.8rem;font-weight:700;cursor:pointer;
+}
+.atelier-cip[aria-pressed="true"]{background:#17594b;border-color:#17594b;color:#fffdf6;}
+.atelier-farba{
+  width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;
+  border:2.5px solid #fffdf6;box-shadow:0 0 0 1.5px rgba(23,60,57,.32);cursor:pointer;padding:0;
+}
+.atelier-farba[aria-pressed="true"]{box-shadow:0 0 0 3px #17594b;transform:scale(1.06);}
+.atelier-sprava{
+  margin:0;padding:.45rem .6rem;border-radius:.72rem;
+  background:#eaf6f0;border:1.5px solid #35836a;color:#134739;font-size:.82rem;font-weight:700;line-height:1.28;
+}
+.atelier-sprava.odomknute{background:#fff6cf;border-color:#d49f2a;color:#664000;}
+.atelier-vyzva-karta{
+  display:flex;flex-direction:column;gap:.65rem;padding:.7rem;
+  border-radius:.95rem;border:1.5px solid #d7c39c;background:#fffdf6;
+}
+.atelier-vyzva-otazka{margin:0;font-size:.95rem;line-height:1.28;color:#173c39;}
+.atelier-vyzva-ukazka{display:flex;align-items:center;justify-content:center;gap:.55rem;flex-wrap:wrap;padding:.35rem 0;}
+.atelier-kruh{
+  display:inline-block;width:36px;height:36px;border-radius:999px;
+  border:2px solid #fffdf6;box-shadow:0 0 0 1.5px rgba(23,60,57,.28);flex:0 0 auto;
+}
+.atelier-kruh.maly{width:28px;height:28px;}
+.atelier-znak{font-size:1.5rem;font-weight:800;color:#173c39;}
+.atelier-otaznik{
+  display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;
+  border:2px dashed #17594b;color:#17594b;font-weight:800;font-size:1.15rem;
+}
+.atelier-vyzva-moznosti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;}
+.atelier-moznost{
+  min-height:60px;padding:.4rem;border-radius:.85rem;border:2px solid #cbb58d;
+  background:#fffaf0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;
+  font-size:.76rem;font-weight:700;color:#173c39;cursor:pointer;
+}
+.atelier-moznost.spravna{background:#e6f6ee;border-color:#228b5e;}
+.atelier-moznost.skus-znova{background:#fff1ed;border-color:#c96f55;}
+@media (max-width:340px){
+  .atelier-vyzva-moznosti{grid-template-columns:minmax(0,1fr);}
+  .pokrok-skratky-mriezka .pokrok-atelier-riadok{flex-wrap:wrap;}
+}
+@media (orientation:landscape) and (max-height:420px){
+  dialog.atelier-dialog{width:min(52rem,calc(100vw - 1rem));max-width:calc(100vw - 1rem);padding:.42rem .7rem;}
+  .atelier-layout{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);gap:.65rem;align-items:start;}
+  .atelier-scena{padding:.35rem;}
+  .atelier-obraz-obal svg{max-height:132px;width:auto;}
+}

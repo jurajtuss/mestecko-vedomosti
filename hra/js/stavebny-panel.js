@@ -823,6 +823,32 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       shortcutsGrid.append(rCard);
     }
 
+    if(typeof MestoAtelier!=="undefined"&&MestoAtelier.hasEarlyAccess(state)){
+      const at=MestoAtelier.textFor(code);
+      const aCard=node("section",undefined,"pokrok-kronika-karta pokrok-atelier-riadok");
+      aCard.dataset.pokrokAtelier="1";
+      const aInfo=node("div",undefined,"pokrok-kronika-text");
+      const hasCrest=typeof AtelierRules!=="undefined"&&AtelierRules.hasSavedCrest(state.priebeh);
+      let aIcon;
+      if(hasCrest){
+        aIcon=node("span",undefined,"pokrok-atelier-erb");
+        aIcon.innerHTML=AtelierRules.crestSvg(AtelierRules.readState(state.priebeh).crest,28);
+      }else{
+        aIcon=node("span","🎨","pokrok-kronika-ikona");
+      }
+      aIcon.setAttribute("aria-hidden","true");
+      const aBody=node("div");
+      aBody.append(node("strong",at.title),node("small",MestoAtelier.progressBannerText(state,code)));
+      aInfo.append(aIcon,aBody);
+      const aBtn=action(at.openBtn,()=>{
+        if(dialog.open)dialog.close();
+        MestoAtelier.open();
+      });
+      aBtn.classList.add("pokrok-atelier-btn");
+      aCard.append(aInfo,aBtn);
+      shortcutsGrid.append(aCard);
+    }
+
     if(shortcutsGrid.childNodes.length)body.append(shortcutsGrid);
 
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){

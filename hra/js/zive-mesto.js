@@ -331,19 +331,38 @@ const MestoKresba = (() => {
       bytes+=fcBytes;
       list.push({name:"atlas:frameAndTileCache",w:frameCache.size,h:shopThumbCache.size,mib:Math.round(fcBytes/1048576*100)/100});
     }
+    if(glowCache.size){
+      const b=glowCache.size*32*32*4; bytes+=b;
+      list.push({name:`kresba:glowSprites(${glowCache.size})`,w:32*glowCache.size,h:32,mib:Math.round(b/1048576*100)/100});
+    }
     return {bytes,mib:Math.round(bytes/1048576*100)/100,list};
   }
   function load(){ return Promise.resolve(); }
   function oval(c,x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
   }
-  function glow(c,x,y,rx,ry,rgb,strength){
-    c.save();c.translate(x,y);c.scale(rx,ry);
-    const fade=c.createRadialGradient(0,0,0,0,0,1);
-    fade.addColorStop(0,"rgba("+rgb+","+strength+")");
-    fade.addColorStop(.48,"rgba("+rgb+","+strength*.45+")");
+  const glowCache=new Map();
+  function getGlowSprite(rgb){
+    let sp=glowCache.get(rgb);
+    if(sp)return sp;
+    const c=document.createElement("canvas");
+    c.width=32;c.height=32;
+    const g=c.getContext("2d");
+    const fade=g.createRadialGradient(16,16,0,16,16,16);
+    fade.addColorStop(0,"rgba("+rgb+",1)");
+    fade.addColorStop(.48,"rgba("+rgb+",.45)");
     fade.addColorStop(1,"rgba("+rgb+",0)");
-    c.fillStyle=fade;c.fillRect(-1,-1,2,2);c.restore();
+    g.fillStyle=fade;g.fillRect(0,0,32,32);
+    if(glowCache.size>=32)glowCache.clear();
+    glowCache.set(rgb,c);
+    return c;
+  }
+  function glow(c,x,y,rx,ry,rgb,strength){
+    if(strength<=0.002 || rx<=0.1 || ry<=0.1)return;
+    const prevA=c.globalAlpha;
+    c.globalAlpha=prevA*Math.min(1,strength);
+    c.drawImage(getGlowSprite(rgb),x-rx,y-ry,rx*2,ry*2);
+    c.globalAlpha=prevA;
   }
   function drawGarland(c,x1,y1,x2,y2,sag,bulbs,time,alpha=1,scale=1){
     c.save();

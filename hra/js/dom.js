@@ -54,6 +54,7 @@ function prepareHouse({read,write,goHome}) {
   let preview=null, mode="", busy=false, lastNotice=0, lastTappedItem=null;
   const detailButton=$("dom-detail");
   let detailed=false, layingOut=false, layoutSeq=0, actor=null,actorKey="", light=null, intensity=0, homeImage=null, pendingFocus=null;
+  let homeArtCanvas=null, homeArtRect=null, homeArtBadgePos=null;
   const positions = new Map();
   if (typeof MestoDomInterakcie !== "undefined") {
     MestoDomInterakcie.bind({
@@ -78,6 +79,13 @@ function prepareHouse({read,write,goHome}) {
     const p = st.priebeh, h = HouseRules.home(p);
     const code = kodRozhrania(st.nastavenia);
     const pills = [];
+    if (room.id === "obyvacka" && typeof MestoAtelier !== "undefined" && MestoAtelier.hasEarlyAccess(st)) {
+      const at = MestoAtelier.textFor(code);
+      const ab = button(`🎨 ${at.wallAction} · ${at.wallVerb}`, () => MestoAtelier.open("picture"));
+      ab.className = "dom-interakcia-pilulka" + (highlightKey === "home-art" ? " aktivna" : "");
+      ab.dataset.domAkcia = "home-art";
+      pills.push(ab);
+    }
     for (const o of room.veci) {
       if (p.veci?.includes(o.idUlozenia) && MestoDomInterakcie.isInteractive(o.idUlozenia)) {
         const keyId = "item:" + o.idUlozenia;
@@ -278,6 +286,27 @@ function prepareHouse({read,write,goHome}) {
       ctx.restore();
       layer.badgePos=[cx,cy,rad];
     }
+    if(homeArtCanvas && homeArtRect){
+      const [fx,fy,fw,fh]=homeArtRect;
+      ctx.drawImage(homeArtCanvas,fx,fy,fw,fh);
+      const bx=Math.min(room.sirka-rad-6,fx+fw-rad*0.25);
+      const by=Math.max(rad+6,fy+rad*0.25);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bx,by,rad+2,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,249,232,0.92)";
+      ctx.fill();
+      ctx.lineWidth=Math.max(2,Math.round(rad*0.12));
+      ctx.strokeStyle="#c99333";
+      ctx.stroke();
+      ctx.font=Math.round(rad*1.12)+"px system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillStyle="#173c39";
+      ctx.fillText("🎨",bx,by+Math.round(rad*0.04));
+      ctx.restore();
+      homeArtBadgePos=[bx,by,rad];
+    }else{homeArtBadgePos=null;}
     if(actor && window.K16_PET_DEBUG)actor.debug(ctx);
   }
   function animate() {
@@ -315,7 +344,8 @@ function prepareHouse({read,write,goHome}) {
     if(owned)items.push(pet.domov,pet.zviera);
     const bg=room.pozadie, nightBg=night>0 ? room.noc : null;
     const color=preview ?? h.paint[room.id] ?? "";
-    const nextKey=JSON.stringify([bg,night,color,items.map(i=>i.subor)]);
+    const artSig=(room.id==="obyvacka" && typeof AtelierRules!=="undefined") ? AtelierRules.homePictureSignature(p) : "";
+    const nextKey=JSON.stringify([bg,night,color,artSig,items.map(i=>i.subor)]);
     if(nextKey===key) return;
     key=nextKey;
     const version=++sceneVersion;
@@ -365,7 +395,22 @@ function prepareHouse({read,write,goHome}) {
         if(o===pet?.domov)homeImage=image;
         return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h],...(meta||{})};
       });
-      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length);
+      if(room.id==="obyvacka" && typeof AtelierRules!=="undefined"){
+        const aSt=AtelierRules.readState(p);
+        const fx=Math.round(room.sirka*0.775), fy=Math.round(room.vyska*0.125);
+        const fw=Math.round(room.sirka*0.140), fh=Math.round(room.vyska*0.180);
+        const ac=element("canvas"); ac.width=fw; ac.height=fh;
+        const ag=ac.getContext("2d");
+        const pic=aSt.gallery.find(g=>g.id===aSt.activeArtId) || aSt.gallery[0];
+        AtelierRules.drawPictureCanvas(ag,pic,0,0,fw,fh,!aSt.hangInHome);
+        homeArtCanvas=lightMap ? litImage(ac,lightMap,night,{x:fx,y:fy,w:fw,h:fh}) : ac;
+        homeArtRect=[fx,fy,fw,fh];
+        canvas.dataset.homeArt=aSt.hangInHome ? aSt.activeArtId : "empty";
+      }else{
+        homeArtCanvas=null; homeArtRect=null; homeArtBadgePos=null;
+        delete canvas.dataset.homeArt;
+      }
+      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length + (homeArtRect ? 1 : 0));
       if(!cached)animate();
       if(!asset)return;
       const atlas=cached || (await load(asset).catch(()=>null))?.[1];
@@ -510,6 +555,16 @@ function prepareHouse({read,write,goHome}) {
     const pet=room.zvieratko;
     const finger=touch || e.pointerType==="touch";
     touch=false;
+    if(homeArtRect && typeof MestoAtelier!=="undefined" && MestoAtelier.hasEarlyAccess(read())){
+      const [fx,fy,fw,fh]=homeArtRect;
+      const onBadge=homeArtBadgePos && Math.hypot(px-homeArtBadgePos[0],py-homeArtBadgePos[1])<=homeArtBadgePos[2]+6;
+      const onFrame=px>=fx && px<=fx+fw && py>=fy && py<=fy+fh;
+      if(onBadge || onFrame){
+        renderInteractions("home-art");
+        MestoAtelier.open("picture");
+        return;
+      }
+    }
     if(typeof MestoDomInterakcie!=="undefined"){
       for(let n=layers.length-1;n>=0;n--){
         const l=layers[n],o=l.o,bp=l.badgePos;
@@ -690,6 +745,7 @@ function prepareHouse({read,write,goHome}) {
   $("stavba-panel").addEventListener("close",()=>{if(read())rerender();});
   document.addEventListener("visibilitychange",animate);media.addEventListener("change",animate);
   document.addEventListener("mesto:cas",()=>{if(room)scene(MestoCas.here().night);});
+  document.addEventListener("mesto:atelier",()=>{if(room)rerender();});
   let resizeTimer;
   new ResizeObserver(()=>{
     clearTimeout(resizeTimer);

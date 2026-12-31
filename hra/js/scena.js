@@ -20,6 +20,7 @@
       if(id==="GAR"&&MestoGarazL1.accepts(current))return nazovStavby("GAR",current)+" · 3D";
       if(id==="01"&&typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(current))return MestoKronika.mapTitle(kod());
       if(id==="02"&&typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasBellTower(current))return MestoHudobnaSkola.mapTitle(kod());
+      if(id==="26"&&typeof MestoAtelier!=="undefined"&&MestoAtelier.hasArtHouse(current))return MestoAtelier.mapTitle(kod());
       if (FactoryRules.ids.includes(id) && current.mesto?.vzhlad?.stages[id]===3)
         return FactoryWorkshop.mapTitle(id);
       if (id.startsWith("stavba/")) {
@@ -82,6 +83,12 @@
         label.hidden=true;
         clearCanvasFocus();
         MestoHudobnaSkola.open();
+        return;
+      }
+      if(id==="26"&&typeof MestoAtelier!=="undefined"&&MestoAtelier.hasArtHouse(current)){
+        label.hidden=true;
+        clearCanvasFocus();
+        MestoAtelier.open();
         return;
       }
       const title=titleFor(id,name);
@@ -149,7 +156,7 @@
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
     const sky=MestoCas.here();
     const activeTheme=MestoCas.theme(city.vzhlad?.items,sky.season) || "";
-    const appearance=city.vzhlad && {...city.vzhlad,phase:sky.phase,season:activeTheme || "leto",winter:sky.season==="zima",walkPet:current.walkPet || null,staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const appearance=city.vzhlad && {...city.vzhlad,phase:sky.phase,season:activeTheme || "leto",winter:sky.season==="zima",walkPet:current.walkPet || null,townCrest:preview ? null : (current.townCrest || null),staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
     const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=activeTheme;
@@ -236,5 +243,6 @@
   document.getElementById("zmenit-vek").addEventListener("click",()=>info.close());
   document.addEventListener("mesto:cas",()=>{if(current.obrazovka!=="dom")renderTown(true);});
   document.addEventListener("mesto:ulohy",()=>{if(current.obrazovka==="hra"){refreshPicker();camera();}});
+  document.addEventListener("mesto:atelier",()=>{if(current.obrazovka==="hra"){refreshPicker();renderTown();camera();}});
   window.addEventListener("resize",camera);
 })();

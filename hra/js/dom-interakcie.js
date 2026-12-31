@@ -9,12 +9,13 @@
  *     voľné pohladkanie/trik, spev papagája a prechádzka po ostrove pre Psíka a Mačičku.
  */
 const MestoDomInterakcie = (() => {
-  const INTERACTIVE_ITEMS = Object.freeze(["obyvacka-08", "obyvacka-05", "detska-03", "kuchyna-02"]);
+  const INTERACTIVE_ITEMS = Object.freeze(["obyvacka-08", "obyvacka-05", "detska-03", "kuchyna-02", "detska-05"]);
   const ITEM_ICONS = Object.freeze({
     "obyvacka-08": "🎹",
     "obyvacka-05": "🌍",
     "detska-03": "🔭",
     "kuchyna-02": "📖",
+    "detska-05": "🎨",
   });
   const PET_ICONS = Object.freeze({
     rybicky: "🐟",
@@ -93,6 +94,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "Glóbus",
         "detska-03": "Ďalekohľad",
         "kuchyna-02": "Kniha receptov",
+        "detska-05": "Kriedová tabuľa",
       },
       pets: {
         rybicky: "Rybičky v akváriu",
@@ -175,6 +177,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "Globe",
         "detska-03": "Telescope",
         "kuchyna-02": "Cookbook",
+        "detska-05": "Chalkboard",
       },
       pets: {
         rybicky: "Aquarium fish",
@@ -257,6 +260,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "Globus",
         "detska-03": "Teleskop",
         "kuchyna-02": "Kochbuch",
+        "detska-05": "Tafel",
       },
       pets: {
         rybicky: "Aquarienfische",
@@ -339,6 +343,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "Глобус",
         "detska-03": "Телескоп",
         "kuchyna-02": "Книга рецептов",
+        "detska-05": "Меловая доска",
       },
       pets: {
         rybicky: "Аквариумные рыбки",
@@ -421,6 +426,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "地球仪",
         "detska-03": "望远镜",
         "kuchyna-02": "食谱书",
+        "detska-05": "小黑板",
       },
       pets: {
         rybicky: "水族鱼",
@@ -503,6 +509,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "地球儀",
         "detska-03": "望遠鏡",
         "kuchyna-02": "レシピ帳",
+        "detska-05": "こくばん",
       },
       pets: {
         rybicky: "すいそうの魚",
@@ -585,6 +592,7 @@ const MestoDomInterakcie = (() => {
         "obyvacka-05": "ग्लोब",
         "detska-03": "दूरबीन",
         "kuchyna-02": "व्यंजन पुस्तक",
+        "detska-05": "चाकबोर्ड",
       },
       pets: {
         rybicky: "एक्वेरियम की मछलियाँ",
@@ -840,6 +848,9 @@ const MestoDomInterakcie = (() => {
     const state = deps.read();
     if (!state || !Array.isArray(state.priebeh?.veci) || !state.priebeh.veci.includes(itemId)) return false;
 
+    if (itemId === "detska-05" && typeof MestoAtelier !== "undefined" && MestoAtelier.hasEarlyAccess(state)) {
+      return MestoAtelier.open("picture");
+    }
     const code = uiCode(state);
     const t = textFor(code);
     const { box, body, timers } = makeDialog("item:" + itemId, ITEM_ICONS[itemId], t.items[itemId], code, t);
@@ -1203,13 +1214,13 @@ const MestoDomInterakcie = (() => {
   }
 
   const ACTION_VERBS = Object.freeze({
-    sk: { "obyvacka-08": "Zahrať", "obyvacka-05": "Objaviť", "detska-03": "Hviezdy", "kuchyna-02": "Recepty", pet: "Pohladkať" },
-    en: { "obyvacka-08": "Play", "obyvacka-05": "Explore", "detska-03": "Stars", "kuchyna-02": "Recipes", pet: "Pet" },
-    de: { "obyvacka-08": "Spielen", "obyvacka-05": "Entdecken", "detska-03": "Sterne", "kuchyna-02": "Rezepte", pet: "Streicheln" },
-    ru: { "obyvacka-08": "Сыграть", "obyvacka-05": "Открыть", "detska-03": "Звёзды", "kuchyna-02": "Рецепты", pet: "Погладить" },
-    "zh-Hans": { "obyvacka-08": "弹一弹", "obyvacka-05": "探索", "detska-03": "看星星", "kuchyna-02": "看食谱", pet: "摸一摸" },
-    ja: { "obyvacka-08": "ひく", "obyvacka-05": "みる", "detska-03": "ほし", "kuchyna-02": "レシピ", pet: "なでる" },
-    hi: { "obyvacka-08": "बजाओ", "obyvacka-05": "घूमो", "detska-03": "तारे", "kuchyna-02": "व्यंजन", pet: "प्यार" },
+    sk: { "obyvacka-08": "Zahrať", "obyvacka-05": "Objaviť", "detska-03": "Hviezdy", "kuchyna-02": "Recepty", "detska-05": "Maľovať", pet: "Pohladkať" },
+    en: { "obyvacka-08": "Play", "obyvacka-05": "Explore", "detska-03": "Stars", "kuchyna-02": "Recipes", "detska-05": "Paint", pet: "Pet" },
+    de: { "obyvacka-08": "Spielen", "obyvacka-05": "Entdecken", "detska-03": "Sterne", "kuchyna-02": "Rezepte", "detska-05": "Malen", pet: "Streicheln" },
+    ru: { "obyvacka-08": "Сыграть", "obyvacka-05": "Открыть", "detska-03": "Звёзды", "kuchyna-02": "Рецепты", "detska-05": "Рисовать", pet: "Погладить" },
+    "zh-Hans": { "obyvacka-08": "弹一弹", "obyvacka-05": "探索", "detska-03": "看星星", "kuchyna-02": "看食谱", "detska-05": "创作", pet: "摸一摸" },
+    ja: { "obyvacka-08": "ひく", "obyvacka-05": "みる", "detska-03": "ほし", "kuchyna-02": "レシピ", "detska-05": "えがく", pet: "なでる" },
+    hi: { "obyvacka-08": "बजाओ", "obyvacka-05": "घूमो", "detska-03": "तारे", "kuchyna-02": "व्यंजन", "detska-05": "बनाओ", pet: "प्यार" },
   });
   function itemActionLabel(itemId, code) {
     const m = ACTION_VERBS[code] || ACTION_VERBS.en;

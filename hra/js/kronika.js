@@ -25,6 +25,7 @@ const MestoKronika = (() => {
     "land:breh", "land:pristav", "land:okruh", "land:trening",
     "story:pekar", "story:kapitan", "story:babka", "story:dievca",
     "teacher:first",
+    "art:crest",
   ]);
   const MILESTONE_ICONS = Object.freeze({
     "06": "🏠", "01": "📖", "04": "🔔", "10": "🏡", "20": "🏘️", "30": "🏙️",
@@ -33,6 +34,7 @@ const MestoKronika = (() => {
     "land:breh": "🌊", "land:pristav": "⚓", "land:okruh": "🛣️", "land:trening": "⚽",
     "story:pekar": "🥖", "story:kapitan": "⚓", "story:babka": "🌿", "story:dievca": "🎵",
     "teacher:first": "🎓",
+    "art:crest": "🎨",
   });
 
   const COPY = {
@@ -121,6 +123,7 @@ const MestoKronika = (() => {
         "story:babka": ["Babkina záhrada", "Pomohol si babke nazbierať voňavé bylinky."],
         "story:dievca": ["Stratené tóny", "Pomohol si dievčaťu nájsť noty pre zvonicu."],
         "teacher:first": ["Malý učiteľ", "Prvýkrát si vyskúšal rodiča alebo súrodenca zo svojich kartičiek."],
+        "art:crest": ["Mestský umelec", "Vytvoril si vlastný mestský erb a vyvesil vlajku mesta."],
       },
     },
     en: {
@@ -208,6 +211,7 @@ const MestoKronika = (() => {
         "story:babka": ["Grandma's garden", "You helped Grandma gather fragrant herbs."],
         "story:dievca": ["Lost notes", "You helped the girl find notes for the bell tower."],
         "teacher:first": ["Little Teacher", "You quizzed a parent or sibling using your own cards for the first time."],
+        "art:crest": ["Town Artist", "You designed your own town crest and raised the town flag."],
       },
     },
     de: {
@@ -295,6 +299,7 @@ const MestoKronika = (() => {
         "story:babka": ["Omas Kräutergarten", "Du hast Oma bei den duftenden Kräutern geholfen."],
         "story:dievca": ["Verlorene Töne", "Du hast die Noten für den Glockenturm gefunden."],
         "teacher:first": ["Kleine Lehrkraft", "Du hast zum ersten Mal Eltern oder Geschwister mit deinen Karten geprüft."],
+        "art:crest": ["Stadtkünstler", "Du hast dein eigenes Stadtwappen entworfen und gehisst."],
       },
     },
     ru: {
@@ -382,6 +387,7 @@ const MestoKronika = (() => {
         "story:babka": ["Сад бабушки", "Ты помог бабушке собрать душистые травы."],
         "story:dievca": ["Потерянные ноты", "Ты нашёл ноты для колокольни."],
         "teacher:first": ["Юный учитель", "Ты впервые проверил родителей или брата/сестру по своим карточкам."],
+        "art:crest": ["Художник города", "Ты создал герб города и поднял его флаг."],
       },
     },
     "zh-Hans": {
@@ -469,6 +475,7 @@ const MestoKronika = (() => {
         "story:babka": ["奶奶的香草园", "你帮奶奶收集了清香的草药。"],
         "story:dievca": ["遗失的音符", "你帮女孩找回了钟楼的音符。"],
         "teacher:first": ["小老师", "你第一次用自己的卡片考了家人或朋友。"],
+        "art:crest": ["小镇画家", "你设计了专属的小镇徽章并升起了旗帜。"],
       },
     },
     ja: {
@@ -556,6 +563,7 @@ const MestoKronika = (() => {
         "story:babka": ["おばあちゃんの庭", "ハーブあつめを手つだいました。"],
         "story:dievca": ["きえた音符", "かねのとうの音符をみつけました。"],
         "teacher:first": ["ちいさな先生", "はじめて自分のカードでおうちの人にクイズを出しました。"],
+        "art:crest": ["町の芸術家", "じぶんのエンブレムを作って旗をかかげました。"],
       },
     },
     hi: {
@@ -643,6 +651,7 @@ const MestoKronika = (() => {
         "story:babka": ["दादी का बगीचा", "तुमने खुशबूदार जड़ी-बूटियाँ जुटाने में मदद की।"],
         "story:dievca": ["खोए सुर", "तुमने घंटाघर के लिए सुर ढूँढ़ लिए।"],
         "teacher:first": ["नन्हा शिक्षक", "तुमने पहली बार अपने कार्ड से परिवार का क्विज़ लिया।"],
+        "art:crest": ["नगर कलाकार", "तुमने अपना नगर चिह्न बनाया और झंडा फहराया।"],
       },
     },
   };
@@ -1004,7 +1013,14 @@ const MestoKronika = (() => {
     const closeX = el("button", "×", "zavri");
     closeX.type = "button";
     closeX.setAttribute("aria-label", t.close);
-    head.append(icon, heading, closeX);
+    if (typeof AtelierRules !== "undefined" && AtelierRules.hasSavedCrest(state.priebeh)) {
+      const erbBadge = el("span", null, "kronika-erb-odznak");
+      erbBadge.dataset.kronikaErb = "1";
+      erbBadge.innerHTML = AtelierRules.crestSvg(AtelierRules.readState(state.priebeh).crest, 32);
+      head.append(icon, heading, erbBadge, closeX);
+    } else {
+      head.append(icon, heading, closeX);
+    }
 
     const tabNav = el("nav", null, "kronika-taby");
     tabNav.setAttribute("role", "tablist");

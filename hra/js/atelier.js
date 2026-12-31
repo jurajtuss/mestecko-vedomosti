@@ -1,0 +1,1064 @@
+"use strict";
+
+/**
+ * R13 · Výtvarný ateliér — ľahký vektorový editor (7 jazykov, 100 % offline).
+ * - 3 karty: Mestský erb (vlajka na ostrove + hlavička Kroniky), Obraz do domu (3 sloty v Obývačke Domu 06)
+ *   a Farby a tvary (16 bezpokutových výtvarných minivýziev na prirodzené odomykanie motívov).
+ * - Prísne trvalé uloženie s banerom chyby a tlačidlom „Skúsiť uložiť znova“.
+ */
+const MestoAtelier = (() => {
+  const COPY = {
+    sk: {
+      title: "Výtvarný ateliér",
+      mapTitle: "Výtvarný ateliér (dom 26)",
+      openBtn: "Otvoriť Ateliér",
+      bannerSub: "Erb: {crest} · Obrazy: {n}/3 · Úroveň {t}",
+      crestReady: "hotový",
+      crestNone: "zatiaľ bez",
+      close: "Zavrieť",
+      back: "Späť",
+      tabs: { crest: "Mestský erb", picture: "Obraz do domu", challenge: "Farby a tvary" },
+      crestIntro: "Vyber farby, vzor a symbol. Tvoja vlajka bude viať po celom meste!",
+      picIntro: "Poskladaj si obraz a zaves ho na stenu v obývačke Domu 06.",
+      chalIntro: "Uhádni farbu alebo tvar — bez pokuty! Správne odpovede odomykajú nové motívy.",
+      saveCrest: "💾 Uložiť erb a vlajku",
+      savedCrest: "Erb je uložený! Tvoja vlajka už veje v meste aj v Kronike.",
+      savePic: "🖼️ Zavesiť v Dome 06",
+      savedPic: "Obraz je zavesený na stene v obývačke!",
+      takeDown: "Zvesiť obraz",
+      takenDown: "Obraz je odložený v galérii.",
+      random: "🎲 Náhodne",
+      slot: "Obraz {n}",
+      tierChip: "Úroveň · {t}/3",
+      nextChip: "Do {n}: {h}/{k} výziev",
+      maxChip: "Všetko odomknuté!",
+      saveErr: "Nepodarilo sa uložiť. Úložisko môže byť plné.",
+      retryBtn: "Skúsiť uložiť znova",
+      flagLabel: "Vlajka v meste",
+      labels: {
+        shape: "Tvar štítu", pattern: "Vzor", c1: "Farba 1", c2: "Farba 2", sym: "Symbol", border: "Okraj",
+        sky: "Obloha", land: "Krajina", motif: "Hlavný motív", extra: "Doplnok", frame: "Rámik",
+      },
+      shapes: { shield: "Štít", round: "Kruh", banner: "Zástava", diamond: "Kosoštvorec" },
+      patterns: { solid: "Jednofarebný", stripe_v: "Zvislé", stripe_h: "Vodorovné", diag: "Šikmé", quarters: "Štvrtiny", chevron: "Krokva" },
+      borders: { plain: "Jemný", gold: "Zlatý", double: "Dvojitý" },
+      symbols: { star: "Hviezda", sun: "Slnko", tree: "Strom", book: "Kniha", note: "Nota", heart: "Srdce", anchor: "Kotva", compass: "Kompas", crown: "Koruna", rocket: "Raketa", owl: "Sova", palette: "Paleta" },
+      skies: { sunny: "Slnečno", sunset: "Západ", night: "Noc", dawn: "Úsvit" },
+      lands: { hills: "Kopce", sea: "More", meadow: "Lúka", mountains: "Hory" },
+      motifs: { house: "Domček", tree: "Strom", boat: "Loďka", flower: "Kvet", castle: "Hrad", balloon: "Balón", lighthouse: "Maják", rainbow: "Dúha", planet: "Planéta", island: "Ostrov" },
+      extras: { sun: "Slnko", clouds: "Oblaky", birds: "Vtáky", stars: "Hviezdy", moon: "Mesiac", butterflies: "Motýle" },
+      frames: { wood: "Drevo", gold: "Zlato", teal: "Tyrkys", carved: "Vyrezávaný", royal: "Kráľovský" },
+      colors: { teal: "Tyrkysová", gold: "Zlatá", coral: "Koralová", sky: "Nebeská", meadow: "Lúčna", berry: "Malinová", royal: "Kráľovská", amber: "Jantárová", mint: "Mätová", ivory: "Slonovinová", plum: "Slivková" },
+      chal: {
+        mix: "Aká farba vznikne, keď zmiešaš tieto dve?",
+        tempWarm: "Ktorá farba je teplá (ako slnko a oheň)?",
+        tempCool: "Ktorá farba je studená (ako voda a ľad)?",
+        sym: "Ktorý obrázok je súmerný (ľavá a pravá strana sú rovnaké)?",
+        pat: "Ktorá farba pokračuje vo vzore?",
+        ok: "Výborne! Trafiť to bolo super.",
+        no: "Nevadí, skús si to pozrieť — správna možnosť svieti zeleno.",
+        next: "Ďalšia výzva",
+        unlocked: "Odomkli sa ti nové farby, motívy a rámiky!",
+        why: {
+          mix_orange: "Červená + žltá dávajú veselú oranžovú.",
+          mix_green: "Modrá + žltá vytvárajú sviežu zelenú.",
+          mix_purple: "Červená + modrá spolu vytvoria fialovú.",
+          mix_pink: "Červená s bielou zosvetlie na ružovú.",
+          temp_warm: "Oranžová hreje ako západ slnka a oheň.",
+          temp_cool: "Modrá chladí ako more, dážď alebo ľad.",
+          temp_sun: "Žltá patrí medzi teplé slnečné farby.",
+          temp_sea: "Tyrkysovo-modrá pripomína chladnú vodu.",
+          sym_heart: "Srdce má rovnakú ľavú aj pravú polovicu.",
+          sym_star: "Hviezda sa dá zložiť presne napoly.",
+          sym_house: "Domček so strechou uprostred je súmerný.",
+          sym_leaf: "List má uprostred žilku, obe strany sú rovnaké.",
+          pat_ab: "Farby sa striedajú stále dokola: prvá, druhá, prvá, druhá.",
+          pat_aab: "Vzor sa opakuje po trojiciach: dve zlaté a jedna tyrkysová.",
+          pat_abc: "Striedajú sa tri farby stále v tom istom poradí.",
+          pat_alt: "Po zlatej nasleduje znova tyrkysová.",
+        },
+      },
+      wallAction: "Obraz",
+      wallVerb: "Maľovať",
+    },
+    en: {
+      title: "Art Studio",
+      mapTitle: "Art Studio (house 26)",
+      openBtn: "Open Art Studio",
+      bannerSub: "Crest: {crest} · Pictures: {n}/3 · Tier {t}",
+      crestReady: "ready",
+      crestNone: "not yet",
+      close: "Close",
+      back: "Back",
+      tabs: { crest: "Town crest", picture: "Home picture", challenge: "Colours & shapes" },
+      crestIntro: "Pick colours, a pattern, and a symbol. Your flag will wave across town!",
+      picIntro: "Build a picture and hang it on the living room wall of House 06.",
+      chalIntro: "Guess the colour or shape — zero penalty! Correct answers unlock more motifs.",
+      saveCrest: "💾 Save crest & flag",
+      savedCrest: "Crest saved! Your flag now waves across town and in the Chronicle.",
+      savePic: "🖼️ Hang in House 06",
+      savedPic: "Your picture is now hanging on the living room wall!",
+      takeDown: "Take down",
+      takenDown: "Picture tucked away in your gallery.",
+      random: "🎲 Random",
+      slot: "Picture {n}",
+      tierChip: "Tier · {t}/3",
+      nextChip: "Next {n}: {h}/{k}",
+      maxChip: "All unlocked!",
+      saveErr: "Could not save. Storage may be full.",
+      retryBtn: "Try saving again",
+      flagLabel: "Town flag",
+      labels: {
+        shape: "Shield shape", pattern: "Pattern", c1: "Colour 1", c2: "Colour 2", sym: "Symbol", border: "Border",
+        sky: "Sky", land: "Landscape", motif: "Main motif", extra: "Detail", frame: "Frame",
+      },
+      shapes: { shield: "Shield", round: "Round", banner: "Banner", diamond: "Diamond" },
+      patterns: { solid: "Solid", stripe_v: "Vertical", stripe_h: "Horizontal", diag: "Diagonal", quarters: "Quarters", chevron: "Chevron" },
+      borders: { plain: "Soft", gold: "Gold", double: "Double" },
+      symbols: { star: "Star", sun: "Sun", tree: "Tree", book: "Book", note: "Note", heart: "Heart", anchor: "Anchor", compass: "Compass", crown: "Crown", rocket: "Rocket", owl: "Owl", palette: "Palette" },
+      skies: { sunny: "Sunny", sunset: "Sunset", night: "Night", dawn: "Dawn" },
+      lands: { hills: "Hills", sea: "Sea", meadow: "Meadow", mountains: "Mountains" },
+      motifs: { house: "House", tree: "Tree", boat: "Boat", flower: "Flower", castle: "Castle", balloon: "Balloon", lighthouse: "Lighthouse", rainbow: "Rainbow", planet: "Planet", island: "Island" },
+      extras: { sun: "Sun", clouds: "Clouds", birds: "Birds", stars: "Stars", moon: "Moon", butterflies: "Butterflies" },
+      frames: { wood: "Wood", gold: "Gold", teal: "Teal", carved: "Carved", royal: "Royal" },
+      colors: { teal: "Teal", gold: "Gold", coral: "Coral", sky: "Sky", meadow: "Meadow", berry: "Berry", royal: "Royal", amber: "Amber", mint: "Mint", ivory: "Ivory", plum: "Plum" },
+      chal: {
+        mix: "Which colour do you get by mixing these two?",
+        tempWarm: "Which colour feels warm (like sun and fire)?",
+        tempCool: "Which colour feels cool (like water and ice)?",
+        sym: "Which picture is symmetrical (same on left and right)?",
+        pat: "Which colour comes next in the pattern?",
+        ok: "Great job! You spotted it.",
+        no: "No worries — look at the glowing green option.",
+        next: "Next challenge",
+        unlocked: "New colours, motifs, and frames unlocked!",
+        why: {
+          mix_orange: "Red + yellow mix into bright orange.",
+          mix_green: "Blue + yellow make fresh green.",
+          mix_purple: "Red + blue mix together into purple.",
+          mix_pink: "Red + white soften into pink.",
+          temp_warm: "Orange feels warm like sunset and fire.",
+          temp_cool: "Blue feels cool like sea water or ice.",
+          temp_sun: "Yellow is a warm sunny colour.",
+          temp_sea: "Teal-blue reminds us of cool water.",
+          sym_heart: "A heart matches on both left and right sides.",
+          sym_star: "A star folds cleanly in half.",
+          sym_house: "A house with a centred roof is symmetrical.",
+          sym_leaf: "A leaf matches on both sides of its vein.",
+          pat_ab: "The two colours alternate over and over.",
+          pat_aab: "The pattern repeats: two gold, then one teal.",
+          pat_abc: "Three colours repeat in the same order.",
+          pat_alt: "After gold comes teal again.",
+        },
+      },
+      wallAction: "Picture",
+      wallVerb: "Paint",
+    },
+    de: {
+      title: "Malatelier",
+      mapTitle: "Malatelier (Haus 26)",
+      openBtn: "Atelier öffnen",
+      bannerSub: "Wappen: {crest} · Bilder: {n}/3 · Stufe {t}",
+      crestReady: "fertig",
+      crestNone: "noch offen",
+      close: "Schließen",
+      back: "Zurück",
+      tabs: { crest: "Stadtwappen", picture: "Bild fürs Haus", challenge: "Farben & Formen" },
+      crestIntro: "Wähle Farben, Muster und Symbol. Deine Flagge weht durch die Stadt!",
+      picIntro: "Gestalte ein Bild und hänge es im Wohnzimmer von Haus 06 auf.",
+      chalIntro: "Rate Farbe oder Form — ohne Strafe! Richtige Antworten schalten Motive frei.",
+      saveCrest: "💾 Wappen speichern",
+      savedCrest: "Wappen gespeichert! Deine Flagge weht nun in der Stadt.",
+      savePic: "🖼️ In Haus 06 hängen",
+      savedPic: "Dein Bild hängt jetzt im Wohnzimmer!",
+      takeDown: "Abhängen",
+      takenDown: "Bild in der Galerie aufbewahrt.",
+      random: "🎲 Zufall",
+      slot: "Bild {n}",
+      tierChip: "Stufe · {t}/3",
+      nextChip: "Bis {n}: {h}/{k}",
+      maxChip: "Alles frei!",
+      saveErr: "Speichern fehlgeschlagen. Der Speicher ist vielleicht voll.",
+      retryBtn: "Erneut speichern",
+      flagLabel: "Stadtflagge",
+      labels: {
+        shape: "Schildform", pattern: "Muster", c1: "Farbe 1", c2: "Farbe 2", sym: "Symbol", border: "Rand",
+        sky: "Himmel", land: "Landschaft", motif: "Hauptmotiv", extra: "Detail", frame: "Rahmen",
+      },
+      shapes: { shield: "Schild", round: "Rund", banner: "Banner", diamond: "Raute" },
+      patterns: { solid: "Einfarbig", stripe_v: "Senkrecht", stripe_h: "Waagerecht", diag: "Diagonal", quarters: "Viertel", chevron: "Sparren" },
+      borders: { plain: "Sanft", gold: "Gold", double: "Doppelt" },
+      symbols: { star: "Stern", sun: "Sonne", tree: "Baum", book: "Buch", note: "Note", heart: "Herz", anchor: "Anker", compass: "Kompass", crown: "Krone", rocket: "Rakete", owl: "Eule", palette: "Palette" },
+      skies: { sunny: "Sonnig", sunset: "Abendrot", night: "Nacht", dawn: "Morgen" },
+      lands: { hills: "Hügel", sea: "Meer", meadow: "Wiese", mountains: "Berge" },
+      motifs: { house: "Haus", tree: "Baum", boat: "Boot", flower: "Blume", castle: "Schloss", balloon: "Ballon", lighthouse: "Leuchtturm", rainbow: "Regenbogen", planet: "Planet", island: "Insel" },
+      extras: { sun: "Sonne", clouds: "Wolken", birds: "Vögel", stars: "Sterne", moon: "Mond", butterflies: "Falter" },
+      frames: { wood: "Holz", gold: "Gold", teal: "Türkis", carved: "Geschnitzt", royal: "Königlich" },
+      colors: { teal: "Türkis", gold: "Gold", coral: "Koralle", sky: "Himmel", meadow: "Wiese", berry: "Beere", royal: "Königsblau", amber: "Bernstein", mint: "Minze", ivory: "Elfenbein", plum: "Pflaume" },
+      chal: {
+        mix: "Welche Farbe entsteht beim Mischen?",
+        tempWarm: "Welche Farbe wirkt warm (wie Sonne und Feuer)?",
+        tempCool: "Welche Farbe wirkt kalt (wie Wasser und Eis)?",
+        sym: "Welches Bild ist symmetrisch?",
+        pat: "Welche Farbe kommt als Nächstes?",
+        ok: "Super! Genau richtig erkannt.",
+        no: "Kein Problem — die richtige Farbe leuchtet grün.",
+        next: "Nächste Aufgabe",
+        unlocked: "Neue Farben, Motive und Rahmen freigeschaltet!",
+        why: {
+          mix_orange: "Rot + Gelb ergibt leuchtendes Orange.",
+          mix_green: "Blau + Gelb ergibt frisches Grün.",
+          mix_purple: "Rot + Blau ergibt Lila.",
+          mix_pink: "Rot + Weiß wird zu Rosa.",
+          temp_warm: "Orange wirkt warm wie ein Feuer.",
+          temp_cool: "Blau wirkt kühl wie Meer und Eis.",
+          temp_sun: "Gelb ist eine warme Sonnenfarbe.",
+          temp_sea: "Blaugrün erinnert an kühles Wasser.",
+          sym_heart: "Das Herz ist links und rechts gleich.",
+          sym_star: "Der Stern lässt sich mittig falten.",
+          sym_house: "Das Haus hat zwei gleiche Seiten.",
+          sym_leaf: "Ein Blatt ist beidseitig gleich geformt.",
+          pat_ab: "Beide Farben wechseln sich ab.",
+          pat_aab: "Zwei Gold, dann ein Türkis.",
+          pat_abc: "Drei Farben in fester Reihenfolge.",
+          pat_alt: "Nach Gold folgt wieder Türkis.",
+        },
+      },
+      wallAction: "Bild",
+      wallVerb: "Malen",
+    },
+    ru: {
+      title: "Мастерская",
+      mapTitle: "Мастерская (дом 26)",
+      openBtn: "Открыть мастерскую",
+      bannerSub: "Герб: {crest} · Картины: {n}/3 · Уровень {t}",
+      crestReady: "готов",
+      crestNone: "пока нет",
+      close: "Закрыть",
+      back: "Назад",
+      tabs: { crest: "Герб города", picture: "Картина в дом", challenge: "Цвета и формы" },
+      crestIntro: "Выбери цвета, узор и символ. Твой флаг будет развеваться в городе!",
+      picIntro: "Собери картину и повесь её на стену гостиной в доме 06.",
+      chalIntro: "Угадай цвет или форму — без штрафов! Верные ответы открывают новые мотивы.",
+      saveCrest: "💾 Сохранить герб",
+      savedCrest: "Герб сохранён! Флаг уже развевается в городе и в Хронике.",
+      savePic: "🖼️ Повесить в доме 06",
+      savedPic: "Картина уже висит на стене гостиной!",
+      takeDown: "Снять картину",
+      takenDown: "Картина сохранена в галерее.",
+      random: "🎲 Случайно",
+      slot: "Картина {n}",
+      tierChip: "Уровень · {t}/3",
+      nextChip: "До {n}: {h}/{k}",
+      maxChip: "Всё открыто!",
+      saveErr: "Не удалось сохранить. Память может быть заполнена.",
+      retryBtn: "Повторить",
+      flagLabel: "Флаг города",
+      labels: {
+        shape: "Форма щита", pattern: "Узор", c1: "Цвет 1", c2: "Цвет 2", sym: "Символ", border: "Рамка",
+        sky: "Небо", land: "Пейзаж", motif: "Главный образ", extra: "Деталь", frame: "Рама",
+      },
+      shapes: { shield: "Щит", round: "Круг", banner: "Знамя", diamond: "Ромб" },
+      patterns: { solid: "Сплошной", stripe_v: "Вертик.", stripe_h: "Горизонт.", diag: "Косой", quarters: "Четверти", chevron: "Угол" },
+      borders: { plain: "Мягкий", gold: "Золотой", double: "Двойной" },
+      symbols: { star: "Звезда", sun: "Солнце", tree: "Дерево", book: "Книга", note: "Нота", heart: "Сердце", anchor: "Якорь", compass: "Компас", crown: "Корона", rocket: "Ракета", owl: "Сова", palette: "Палитра" },
+      skies: { sunny: "Солнце", sunset: "Закат", night: "Ночь", dawn: "Рассвет" },
+      lands: { hills: "Холмы", sea: "Море", meadow: "Луг", mountains: "Горы" },
+      motifs: { house: "Домик", tree: "Дерево", boat: "Лодка", flower: "Цветок", castle: "Замок", balloon: "Шар", lighthouse: "Маяк", rainbow: "Радуга", planet: "Планета", island: "Остров" },
+      extras: { sun: "Солнце", clouds: "Облака", birds: "Птицы", stars: "Звёзды", moon: "Луна", butterflies: "Бабочки" },
+      frames: { wood: "Дерево", gold: "Золото", teal: "Бирюза", carved: "Резная", royal: "Царская" },
+      colors: { teal: "Бирюзовый", gold: "Золотой", coral: "Коралл", sky: "Небесный", meadow: "Луговой", berry: "Ягодный", royal: "Синий", amber: "Янтарь", mint: "Мята", ivory: "Кремовый", plum: "Слива" },
+      chal: {
+        mix: "Какой цвет получится, если смешать эти два?",
+        tempWarm: "Какой цвет тёплый (как солнце и огонь)?",
+        tempCool: "Какой цвет холодный (как вода и лёд)?",
+        sym: "Какой рисунок симметричен?",
+        pat: "Какой цвет продолжит узор?",
+        ok: "Отлично! Ты точно угадал.",
+        no: "Ничего страшного — верный ответ горит зелёным.",
+        next: "Следующая",
+        unlocked: "Открылись новые цвета, мотивы и рамки!",
+        why: {
+          mix_orange: "Красный и жёлтый дают оранжевый.",
+          mix_green: "Синий и жёлтый дают зелёный.",
+          mix_purple: "Красный и синий дают фиолетовый.",
+          mix_pink: "Красный с белым становится розовым.",
+          temp_warm: "Оранжевый согревает, как огонь.",
+          temp_cool: "Синий прохладный, как море и лёд.",
+          temp_sun: "Жёлтый — тёплый солнечный цвет.",
+          temp_sea: "Бирюзовый напоминает прохладную воду.",
+          sym_heart: "Обе половинки сердца одинаковы.",
+          sym_star: "Звезду можно сложить точно пополам.",
+          sym_house: "Домик симметричен справа и слева.",
+          sym_leaf: "Лист одинаков с обеих сторон.",
+          pat_ab: "Два цвета чередуются по очереди.",
+          pat_aab: "Повторяется: два золотых и бирюзовый.",
+          pat_abc: "Три цвета идут в одном порядке.",
+          pat_alt: "После золотого снова идёт бирюзовый.",
+        },
+      },
+      wallAction: "Картина",
+      wallVerb: "Рисовать",
+    },
+    "zh-Hans": {
+      title: "美术工坊",
+      mapTitle: "美术工坊（26号楼）",
+      openBtn: "打开工坊",
+      bannerSub: "徽章：{crest} · 画作：{n}/3 · 等级 {t}",
+      crestReady: "已完成",
+      crestNone: "未制作",
+      close: "关闭",
+      back: "返回",
+      tabs: { crest: "小镇徽章", picture: "小屋画作", challenge: "色彩与形状" },
+      crestIntro: "选好颜色、花纹和图案，你的旗帜会在全镇迎风飘扬！",
+      picIntro: "拼出一幅小画，挂在 06 号小屋客厅的墙上。",
+      chalIntro: "猜一猜颜色和形状，答错不扣分！答对可解锁更多素材。",
+      saveCrest: "💾 保存徽章和旗帜",
+      savedCrest: "徽章已保存！旗帜已在小镇和编年史展示。",
+      savePic: "🖼️ 挂到 06 号小屋",
+      savedPic: "画作已经挂上客厅墙面啦！",
+      takeDown: "取下画作",
+      takenDown: "已收进你的画廊。",
+      random: "🎲 随机",
+      slot: "画作 {n}",
+      tierChip: "等级 · {t}/3",
+      nextChip: "下一级 {n}：{h}/{k}",
+      maxChip: "全部已解锁！",
+      saveErr: "未能保存，存储空间可能已满。",
+      retryBtn: "重试保存",
+      flagLabel: "小镇旗帜",
+      labels: {
+        shape: "盾形", pattern: "花纹", c1: "颜色 1", c2: "颜色 2", sym: "图案", border: "边框",
+        sky: "天空", land: "风景", motif: "主角", extra: "点缀", frame: "画框",
+      },
+      shapes: { shield: "盾牌", round: "圆形", banner: "旗帜", diamond: "菱形" },
+      patterns: { solid: "纯色", stripe_v: "竖条", stripe_h: "横条", diag: "斜分", quarters: "四格", chevron: "山纹" },
+      borders: { plain: "简洁", gold: "金边", double: "双边" },
+      symbols: { star: "星星", sun: "太阳", tree: "大树", book: "书本", note: "音符", heart: "爱心", anchor: "船锚", compass: "指南针", crown: "皇冠", rocket: "火箭", owl: "猫头鹰", palette: "调色板" },
+      skies: { sunny: "晴朗", sunset: "晚霞", night: "夜晚", dawn: "晨光" },
+      lands: { hills: "山丘", sea: "大海", meadow: "草地", mountains: "雪山" },
+      motifs: { house: "小屋", tree: "大树", boat: "小船", flower: "花朵", castle: "城堡", balloon: "热气球", lighthouse: "灯塔", rainbow: "彩虹", planet: "星球", island: "小岛" },
+      extras: { sun: "太阳", clouds: "白云", birds: "飞鸟", stars: "星星", moon: "月亮", butterflies: "蝴蝶" },
+      frames: { wood: "木框", gold: "金框", teal: "青框", carved: "雕花", royal: "皇家" },
+      colors: { teal: "青绿", gold: "金色", coral: "珊瑚", sky: "天蓝", meadow: "草绿", berry: "莓粉", royal: "宝蓝", amber: "琥珀", mint: "薄荷", ivory: "象牙", plum: "梅紫" },
+      chal: {
+        mix: "这两种颜色混在一起会变成什么？",
+        tempWarm: "哪种颜色让人感觉温暖（像阳光和火焰）？",
+        tempCool: "哪种颜色让人感觉清凉（像海水和冰雪）？",
+        sym: "哪一个图案是左右对称的？",
+        pat: "下一个应该是什么颜色？",
+        ok: "太棒了！你找对了。",
+        no: "没关系，正确答案已亮起绿色。",
+        next: "下一题",
+        unlocked: "解锁了新的颜色、图案和画框！",
+        why: {
+          mix_orange: "红色 + 黄色 会调出橙色。",
+          mix_green: "蓝色 + 黄色 会调出绿色。",
+          mix_purple: "红色 + 蓝色 会调出紫色。",
+          mix_pink: "红色 + 白色 会变成柔和的粉色。",
+          temp_warm: "橙色像晚霞和火焰一样温暖。",
+          temp_cool: "蓝色像大海和冰一样清凉。",
+          temp_sun: "黄色是温暖的阳光色。",
+          temp_sea: "青蓝色让人想到清凉的水。",
+          sym_heart: "爱心左右两边一模一样。",
+          sym_star: "星星可以整齐对折。",
+          sym_house: "居中的小屋左右对称。",
+          sym_leaf: "叶子中线两侧对称。",
+          pat_ab: "两种颜色交替出现。",
+          pat_aab: "按“金、金、青”循环。",
+          pat_abc: "三种颜色按顺序重复。",
+          pat_alt: "金色后面又是青绿色。",
+        },
+      },
+      wallAction: "画作",
+      wallVerb: "创作",
+    },
+    ja: {
+      title: "アート工房",
+      mapTitle: "アート工房（26番の家）",
+      openBtn: "工房をひらく",
+      bannerSub: "エンブレム：{crest} · 絵：{n}/3 · レベル {t}",
+      crestReady: "できた",
+      crestNone: "まだ",
+      close: "とじる",
+      back: "もどる",
+      tabs: { crest: "町のエンブレム", picture: "おうちの絵", challenge: "色とかたち" },
+      crestIntro: "色・もよう・マークをえらぼう。きみの旗が町じゅうではためくよ！",
+      picIntro: "絵をかいて 06番のおうちのリビングのかべにかざろう。",
+      chalIntro: "色やかたちをあてよう（ばつなし）。せいかいでパーツがふえるよ。",
+      saveCrest: "💾 エンブレムをほぞん",
+      savedCrest: "ほぞんできたよ！町とクロニクルに旗がでたよ。",
+      savePic: "🖼️ おうちにかざる",
+      savedPic: "リビングのかべにかざったよ！",
+      takeDown: "はずす",
+      takenDown: "ギャラリーにしまったよ。",
+      random: "🎲 おまかせ",
+      slot: "絵 {n}",
+      tierChip: "レベル · {t}/3",
+      nextChip: "つぎ {n}：{h}/{k}",
+      maxChip: "ぜんぶひらいたよ！",
+      saveErr: "ほぞんできませんでした。容量がいっぱいかもしれません。",
+      retryBtn: "もういちど",
+      flagLabel: "町の旗",
+      labels: {
+        shape: "たてのかたち", pattern: "もよう", c1: "色 1", c2: "色 2", sym: "マーク", border: "ふち",
+        sky: "そら", land: "けしき", motif: "しゅやく", extra: "かざり", frame: "がくぶち",
+      },
+      shapes: { shield: "たて", round: "まる", banner: "はた", diamond: "ひし" },
+      patterns: { solid: "むじ", stripe_v: "たてわけ", stripe_h: "よこわけ", diag: "ななめ", quarters: "よつわり", chevron: "やまがた" },
+      borders: { plain: "シンプル", gold: "きんいろ", double: "ふたえ" },
+      symbols: { star: "ほし", sun: "たいよう", tree: "き", book: "ほん", note: "おんぷ", heart: "ハート", anchor: "いかり", compass: "コンパス", crown: "おうかん", rocket: "ロケット", owl: "ふくろう", palette: "パレット" },
+      skies: { sunny: "はれ", sunset: "ゆうやけ", night: "よる", dawn: "あさやけ" },
+      lands: { hills: "おか", sea: "うみ", meadow: "そうげん", mountains: "やま" },
+      motifs: { house: "おうち", tree: "き", boat: "ふね", flower: "はな", castle: "おしろ", balloon: "ききゅう", lighthouse: "とうだい", rainbow: "にじ", planet: "わくせい", island: "しま" },
+      extras: { sun: "たいよう", clouds: "くも", birds: "とり", stars: "ほし", moon: "つき", butterflies: "ちょう" },
+      frames: { wood: "き", gold: "きん", teal: "あおみどり", carved: "ちょうこく", royal: "おうけ" },
+      colors: { teal: "あおみどり", gold: "きん", coral: "さんご", sky: "そら", meadow: "みどり", berry: "ベリー", royal: "あお", amber: "こはく", mint: "ミント", ivory: "クリーム", plum: "むらさき" },
+      chal: {
+        mix: "この2つの色をまぜると何色になるかな？",
+        tempWarm: "あたたかく感じる色（太陽や火）はどれ？",
+        tempCool: "すずしく感じる色（海や氷）はどれ？",
+        sym: "左右がおなじかたち（たいしょう）はどれ？",
+        pat: "つぎにならぶ色はどれかな？",
+        ok: "すごい！大せいかい。",
+        no: "だいじょうぶ。みどり色に光ったこたえを見てみよう。",
+        next: "つぎのもんだい",
+        unlocked: "あたらしい色・パーツ・がくぶちがふえたよ！",
+        why: {
+          mix_orange: "あか＋きいろ＝オレンジになるよ。",
+          mix_green: "あお＋きいろ＝みどりになるよ。",
+          mix_purple: "あか＋あお＝むらさきになるよ。",
+          mix_pink: "あか＋しろ＝ピンクになるよ。",
+          temp_warm: "オレンジは火のようにあたたかいよ。",
+          temp_cool: "あおは海や氷のようにすずしいよ。",
+          temp_sun: "きいろは太陽のようにあたたかい色。",
+          temp_sea: "あおみどりは冷たい水を連想するよ。",
+          sym_heart: "ハートは左右おなじかたちだよ。",
+          sym_star: "ほしはまんなかでぴったりおれるよ。",
+          sym_house: "まんなかのおうちは左右おなじだよ。",
+          sym_leaf: "はっぱはすじの左右がおなじだよ。",
+          pat_ab: "2つの色がこうごにならんでいるよ。",
+          pat_aab: "きん・きん・あおみどりのくりかえし。",
+          pat_abc: "3つの色が同じじゅんばんにならぶよ。",
+          pat_alt: "きんのつぎはまたあおみどりだよ。",
+        },
+      },
+      wallAction: "絵",
+      wallVerb: "えがく",
+    },
+    hi: {
+      title: "कला स्टूडियो",
+      mapTitle: "कला स्टूडियो (घर 26)",
+      openBtn: "स्टूडियो खोलो",
+      bannerSub: "चिह्न: {crest} · चित्र: {n}/3 · स्तर {t}",
+      crestReady: "तैयार",
+      crestNone: "अभी नहीं",
+      close: "बंद करें",
+      back: "वापस",
+      tabs: { crest: "नगर चिह्न", picture: "घर का चित्र", challenge: "रंग और आकार" },
+      crestIntro: "रंग, डिज़ाइन और प्रतीक चुनो। तुम्हारा झंडा पूरे नगर में लहराएगा!",
+      picIntro: "एक सुंदर चित्र बनाओ और घर 06 की बैठक की दीवार पर सजाओ।",
+      chalIntro: "रंग या आकार पहचानो — कोई दंड नहीं! सही जवाब से नए डिज़ाइन खुलेंगे।",
+      saveCrest: "💾 चिह्न व झंडा सहेजो",
+      savedCrest: "चिह्न सहेजा गया! झंडा अब नगर और इतिहास में दिख रहा है।",
+      savePic: "🖼️ घर 06 में लगाओ",
+      savedPic: "तुम्हारा चित्र बैठक की दीवार पर लग गया!",
+      takeDown: "हटाओ",
+      takenDown: "चित्र गैलरी में रख दिया गया।",
+      random: "🎲 अपने आप",
+      slot: "चित्र {n}",
+      tierChip: "स्तर · {t}/3",
+      nextChip: "अगला {n}: {h}/{k}",
+      maxChip: "सब खुल गया!",
+      saveErr: "सहेजा नहीं जा सका। जगह भरी हो सकती है।",
+      retryBtn: "फिर से सहेजो",
+      flagLabel: "नगर का झंडा",
+      labels: {
+        shape: "ढाल आकार", pattern: "डिज़ाइन", c1: "रंग 1", c2: "रंग 2", sym: "प्रतीक", border: "किनारा",
+        sky: "आसमान", land: "दृश्य", motif: "मुख्य चित्र", extra: "सजावट", frame: "फ्रेम",
+      },
+      shapes: { shield: "ढाल", round: "गोल", banner: "पताका", diamond: "हीरा" },
+      patterns: { solid: "सादा", stripe_v: "खड़ी", stripe_h: "लेटी", diag: "तिरछी", quarters: "चार भाग", chevron: "तीर" },
+      borders: { plain: "हल्का", gold: "सुनहरा", double: "दोहरा" },
+      symbols: { star: "तारा", sun: "सूरज", tree: "पेड़", book: "किताब", note: "स्वर", heart: "दिल", anchor: "लंगर", compass: "दिशासूचक", crown: "ताज", rocket: "रॉकेट", owl: "उल्लू", palette: "रंग-पट्ट" },
+      skies: { sunny: "धूप", sunset: "शाम", night: "रात", dawn: "सुबह" },
+      lands: { hills: "पहाड़ी", sea: "समुद्र", meadow: "मैदान", mountains: "पर्वत" },
+      motifs: { house: "घर", tree: "पेड़", boat: "नाव", flower: "फूल", castle: "किला", balloon: "गुब्बारा", lighthouse: "प्रकाशस्तंभ", rainbow: "इंद्रधनुष", planet: "ग्रह", island: "द्वीप" },
+      extras: { sun: "सूरज", clouds: "बादल", birds: "पक्षी", stars: "तारे", moon: "चाँद", butterflies: "तितलियाँ" },
+      frames: { wood: "लकड़ी", gold: "सोना", teal: "नीला-हरा", carved: "नक्काशी", royal: "शाही" },
+      colors: { teal: "फ़िरोज़ी", gold: "सुनहरा", coral: "मूँगा", sky: "आसमानी", meadow: "हरा", berry: "जामुनी", royal: "गहरा नीला", amber: "केसरिया", mint: "पुदीना", ivory: "क्रीम", plum: "बैंगनी" },
+      chal: {
+        mix: "इन दो रंगों को मिलाने से कौन-सा रंग बनेगा?",
+        tempWarm: "कौन-सा रंग गर्म लगता है (सूरज और आग जैसा)?",
+        tempCool: "कौन-सा रंग ठंडा लगता है (पानी और बर्फ जैसा)?",
+        sym: "कौन-सा आकार दोनों तरफ एक जैसा (सममित) है?",
+        pat: "इस क्रम में अगला रंग कौन-सा होगा?",
+        ok: "शाबाश! बिल्कुल सही जवाब।",
+        no: "कोई बात नहीं — सही विकल्प हरे रंग में दिख रहा है।",
+        next: "अगली चुनौती",
+        unlocked: "नए रंग, चित्र और फ्रेम खुल गए!",
+        why: {
+          mix_orange: "लाल + पीला मिलकर नारंगी बनाते हैं।",
+          mix_green: "नीला + पीला मिलकर हरा बनाते हैं।",
+          mix_purple: "लाल + नीला मिलकर बैंगनी बनाते हैं।",
+          mix_pink: "लाल + सफ़ेद मिलकर गुलाबी बनाते हैं।",
+          temp_warm: "नारंगी रंग आग और शाम की तरह गर्म है।",
+          temp_cool: "नीला रंग पानी और बर्फ की तरह ठंडा है।",
+          temp_sun: "पीला सूरज की तरह गर्म रंग है।",
+          temp_sea: "नीला-हरा ठंडे पानी की याद दिलाता है।",
+          sym_heart: "दिल के बाएँ और दाएँ हिस्से बराबर हैं।",
+          sym_star: "तारे को बीच से बराबर मोड़ा जा सकता है।",
+          sym_house: "घर दोनों तरफ से एक जैसा है।",
+          sym_leaf: "पत्ती बीच की रेखा के दोनों ओर समान है।",
+          pat_ab: "दो रंग बारी-बारी से आते हैं।",
+          pat_aab: "दो सुनहरे, फिर एक फ़िरोज़ी का क्रम है।",
+          pat_abc: "तीन रंग एक ही क्रम में दोहराए जाते हैं।",
+          pat_alt: "सुनहरे के बाद फिर फ़िरोज़ी आता है।",
+        },
+      },
+      wallAction: "चित्र",
+      wallVerb: "बनाओ",
+    },
+  };
+
+  let deps = {
+    read: () => null,
+    write: async () => false,
+    onArtChange: () => {},
+  };
+  let activeDialog = null;
+
+  function uiCode(state) {
+    const raw = state?.nastavenia?.jazykRozhrania || state?.nastavenia?.jazyk || "sk";
+    return Object.hasOwn(COPY, raw) ? raw : (raw === "sk" ? "sk" : "en");
+  }
+
+  function textFor(code) {
+    return COPY[code] || COPY.en;
+  }
+
+  function priebehFrom(s) {
+    return s?.priebeh && typeof s.priebeh === "object" ? s.priebeh : s;
+  }
+
+  function hasEarlyAccess(s) {
+    const p = priebehFrom(s);
+    return typeof AtelierRules !== "undefined" ? AtelierRules.hasEarlyAccess(p) : Boolean(p && p.prvyDom == null);
+  }
+
+  function hasArtHouse(s) {
+    const p = priebehFrom(s);
+    return typeof AtelierRules !== "undefined" ? AtelierRules.hasArtHouse(p) : false;
+  }
+
+  function mapTitle(code) {
+    return textFor(code).mapTitle;
+  }
+
+  function progressBannerText(state, code) {
+    const t = textFor(code);
+    if (typeof AtelierRules === "undefined") return "";
+    const st = AtelierRules.readState(state?.priebeh);
+    return t.bannerSub
+      .replace("{crest}", st.crestSaved ? t.crestReady : t.crestNone)
+      .replace("{n}", String(st.gallery.length))
+      .replace("{t}", String(st.tier));
+  }
+
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function stopVoice() {
+    if (typeof MestoHlas !== "undefined" && typeof MestoHlas.stop === "function") MestoHlas.stop();
+  }
+
+  function symIconFor(id) {
+    return AtelierRules.SYMBOLS.find((s) => s.id === id)?.icon || "★";
+  }
+
+  function symSvgMini(kind, size = 56) {
+    const paths = {
+      heart: `<path d="M50 82C16 58 14 26 35 24C44 23 48 31 50 35C52 31 56 23 65 24C86 26 84 58 50 82Z" fill="#dc6954"/>`,
+      star: `<polygon points="50,12 60,38 88,38 65,55 74,82 50,65 26,82 35,55 12,38 40,38" fill="#e5a93b"/>`,
+      house: `<rect x="26" y="48" width="48" height="34" fill="#f3e2be" stroke="#7c5c3e" stroke-width="3"/><polygon points="18,50 50,18 82,50" fill="#dc6954"/><rect x="43" y="62" width="14" height="20" fill="#7c5130"/>`,
+      leaf: `<path d="M50 16C76 30 78 66 50 86C22 66 24 30 50 16Z" fill="#5a9a52"/><line x1="50" y1="22" x2="50" y2="84" stroke="#e9f5e1" stroke-width="3"/>`,
+      boat: `<path d="M18 60H82L70 78H28Z" fill="#4a93c9"/><rect x="44" y="24" width="4" height="36" fill="#6b4426"/><polygon points="48,26 48,58 76,58" fill="#f7efdc"/>`,
+      flag: `<rect x="24" y="16" width="5" height="68" fill="#6b4426"/><polygon points="29,20 80,28 29,48" fill="#dc6954"/>`,
+      cloud: `<path d="M24 64C12 64 12 46 26 44C28 30 48 26 56 38C64 26 84 32 82 48C92 52 88 64 74 64Z" fill="#89bddc"/>`,
+      bird: `<path d="M20 56Q40 24 78 44Q64 62 42 64Z" fill="#4a93c9"/><polygon points="78,44 90,48 76,54" fill="#e5a93b"/>`,
+      wave: `<path d="M12 64Q28 30 48 56T86 42V76H12Z" fill="#2c84b4"/>`,
+      spiral: `<path d="M50 50m-4 0a4 4 0 1 0 8 0a8 8 0 1 0 -16 0a14 14 0 1 0 28 0a22 22 0 1 0 -44 0" fill="none" stroke="#b84f78" stroke-width="5" stroke-linecap="round"/>`,
+      note: `<circle cx="36" cy="68" r="11" fill="#1f7a6e"/><path d="M47 68V22L74 16V28L55 32V68z" fill="#1f7a6e"/>`,
+    };
+    const isSym = ["heart", "star", "house", "leaf"].includes(kind);
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">` +
+      (paths[kind] || paths.star) +
+      (isSym ? `<line x1="50" y1="10" x2="50" y2="90" stroke="rgba(23,60,57,0.35)" stroke-width="2" stroke-dasharray="4 4"/>` : "") +
+      `</svg>`;
+  }
+
+  function open(initialTab = "crest") {
+    if (activeDialog?.open) return false;
+    const initState = deps.read();
+    if (!initState || !hasEarlyAccess(initState) || typeof AtelierRules === "undefined") return false;
+    const code = uiCode(initState);
+    const t = textFor(code);
+    const initA = AtelierRules.readState(initState.priebeh);
+
+    let tab = ["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest";
+    let crestDraft = { ...initA.crest };
+    let artSlotId = initA.activeArtId;
+    let artDraft = { ...(initA.gallery.find((g) => g.id === artSlotId) || initA.gallery[0]) };
+    let statusMsg = "";
+    let saveError = false;
+    let pendingRetry = null;
+    let saving = false;
+
+    let chalIdx = initA.challengesDone % AtelierRules.CHALLENGES.length;
+    let chalPicked = null;
+    let chalSolved = false;
+    let chalMsg = "";
+    let chalUnlocked = false;
+
+    const box = el("dialog", null, "predmet-trening hudba-dialog atelier-dialog");
+    box.dataset.atelier = "1";
+    box.lang = code;
+    box.setAttribute("aria-label", t.title);
+
+    const head = el("header", null, "kronika-hlava");
+    const icon = el("span", "🎨", "obyvatel-znak");
+    icon.setAttribute("aria-hidden", "true");
+    const h2 = el("h2", t.title);
+    const closeX = el("button", "×", "zavri");
+    closeX.type = "button";
+    closeX.setAttribute("aria-label", t.close);
+    head.append(icon, h2, closeX);
+
+    const chipsBar = el("div", null, "hudba-odznaky");
+    const tabsBar = el("nav", null, "kronika-taby hudba-taby");
+    tabsBar.setAttribute("role", "tablist");
+    const body = el("div", null, "kronika-telo atelier-telo");
+    const foot = el("footer", null, "kronika-pata");
+    const backBtn = el("button", t.back, "stavba-akcia");
+    backBtn.type = "button";
+    foot.append(backBtn);
+
+    box.append(head, chipsBar, tabsBar, body, foot);
+
+    async function persistOrAlert(mutator, onOk) {
+      if (saving) return false;
+      saving = true;
+      let ok = false;
+      try {
+        ok = Boolean(await deps.write(mutator));
+      } catch (_) {
+        ok = false;
+      } finally {
+        saving = false;
+      }
+      if (!ok) {
+        saveError = true;
+        pendingRetry = () => persistOrAlert(mutator, onOk);
+        render();
+        return false;
+      }
+      saveError = false;
+      pendingRetry = null;
+      onOk?.();
+      document.dispatchEvent(new Event("mesto:atelier"));
+      deps.onArtChange?.();
+      render();
+      return true;
+    }
+
+    function renderErrBanner() {
+      if (!saveError) return null;
+      const b = el("div", null, "hudba-chyba-ulozenia");
+      b.dataset.atelierSaveError = "1";
+      b.setAttribute("role", "alert");
+      b.append(el("span", "⚠️ " + t.saveErr));
+      const r = el("button", t.retryBtn, "stavba-akcia hlavne");
+      r.type = "button";
+      r.addEventListener("click", () => { pendingRetry?.(); });
+      b.append(r);
+      return b;
+    }
+
+    function makeIntro(text) {
+      const p = el("p", text, "kronika-uvod atelier-uvod");
+      return typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+        ? MestoHlas.attachExplanation(p, text, code, code)
+        : p;
+    }
+
+    function chipGroup(labelText, items, currentId, onPick, renderLabel, isColor = false) {
+      const sec = el("div", null, "atelier-skupina");
+      sec.append(el("span", labelText, "atelier-stitok"));
+      const row = el("div", null, "atelier-cipy");
+      for (const it of items) {
+        const b = el("button", isColor ? "" : renderLabel(it), isColor ? "atelier-farba" : "atelier-cip");
+        b.type = "button";
+        b.dataset.atelierPick = it.id;
+        b.setAttribute("aria-pressed", String(currentId === it.id));
+        if (isColor) {
+          b.style.background = it.hex;
+          b.title = t.colors[it.id] || it.id;
+          b.setAttribute("aria-label", t.colors[it.id] || it.id);
+        }
+        b.addEventListener("click", () => { onPick(it.id); render(); });
+        row.append(b);
+      }
+      sec.append(row);
+      return sec;
+    }
+
+    function pickRandom(list) {
+      return list[Math.floor(Math.random() * list.length)].id;
+    }
+
+    function renderChips(cur) {
+      const info = AtelierRules.nextUnlockInfo(cur.priebeh);
+      const c1 = el("span", "🎨 " + t.tierChip.replace("{t}", String(info.tier)), "hudba-cip");
+      const nextTxt = info.tier < 3
+        ? t.nextChip.replace("{n}", String(info.nextTier)).replace("{h}", String(info.have)).replace("{k}", String(info.need))
+        : t.maxChip;
+      const c2 = el("span", nextTxt, "hudba-cip");
+      chipsBar.replaceChildren(c1, c2);
+    }
+
+    function renderTabs() {
+      const out = [];
+      for (const id of ["crest", "picture", "challenge"]) {
+        const b = el("button", t.tabs[id], "kronika-tab");
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.dataset.atelierTab = id;
+        b.setAttribute("aria-selected", String(tab === id));
+        b.addEventListener("click", () => {
+          stopVoice();
+          tab = id;
+          statusMsg = "";
+          render();
+        });
+        out.push(b);
+      }
+      tabsBar.replaceChildren(...out);
+    }
+
+    function drawMiniFlagInto(canvasEl, crest) {
+      const g = canvasEl.getContext("2d");
+      g.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      g.save();
+      g.scale(2, 2);
+      AtelierRules.drawFlagCanvas(g, crest, 2, 1, 32, 42, 0.7);
+      g.restore();
+    }
+
+    function render() {
+      const cur = deps.read() || initState;
+      const aState = AtelierRules.readState(cur.priebeh);
+      const tier = aState.tier;
+      renderChips(cur);
+      renderTabs();
+
+      const err = renderErrBanner();
+      if (tab === "crest") {
+        const wrap = el("div", null, "atelier-layout");
+        const prevCol = el("div", null, "atelier-nahlad-stlpec");
+        prevCol.append(makeIntro(t.crestIntro));
+        if (err) prevCol.append(err);
+
+        const stage = el("div", null, "atelier-scena");
+        const svgBox = el("div", null, "atelier-svg-obal");
+        svgBox.innerHTML = AtelierRules.crestSvg(crestDraft, 126);
+        const flagWrap = el("div", null, "atelier-vlajka-box");
+        const fc = document.createElement("canvas");
+        fc.width = 76;
+        fc.height = 92;
+        fc.className = "atelier-vlajka-canvas";
+        drawMiniFlagInto(fc, crestDraft);
+        flagWrap.append(fc, el("small", t.flagLabel));
+        stage.append(svgBox, flagWrap);
+        prevCol.append(stage);
+
+        const actRow = el("div", null, "atelier-akcie");
+        const saveBtn = el("button", t.saveCrest, "stavba-akcia hlavne");
+        saveBtn.type = "button";
+        saveBtn.dataset.atelierSaveCrest = "1";
+        saveBtn.addEventListener("click", () => {
+          persistOrAlert(
+            (st) => (AtelierRules.saveCrest(st.priebeh, crestDraft) ? st.priebeh : null),
+            () => { statusMsg = t.savedCrest; }
+          );
+        });
+        const randBtn = el("button", t.random, "stavba-akcia");
+        randBtn.type = "button";
+        randBtn.dataset.atelierRandomCrest = "1";
+        randBtn.addEventListener("click", () => {
+          crestDraft = {
+            shape: pickRandom(AtelierRules.allowed(AtelierRules.SHAPES, tier)),
+            pattern: pickRandom(AtelierRules.allowed(AtelierRules.PATTERNS, tier)),
+            c1: pickRandom(AtelierRules.allowed(AtelierRules.COLORS, tier)),
+            c2: pickRandom(AtelierRules.allowed(AtelierRules.COLORS, tier)),
+            sym: pickRandom(AtelierRules.allowed(AtelierRules.SYMBOLS, tier)),
+            border: pickRandom(AtelierRules.allowed(AtelierRules.BORDERS, tier)),
+          };
+          statusMsg = "";
+          render();
+        });
+        actRow.append(saveBtn, randBtn);
+        prevCol.append(actRow);
+        if (statusMsg) {
+          const okP = el("p", statusMsg, "atelier-sprava");
+          okP.dataset.atelierStatus = "1";
+          okP.setAttribute("role", "status");
+          prevCol.append(okP);
+        }
+
+        const ctrlCol = el("div", null, "atelier-ovladanie-stlpec");
+        ctrlCol.append(
+          chipGroup(t.labels.shape, AtelierRules.allowed(AtelierRules.SHAPES, tier), crestDraft.shape, (v) => { crestDraft.shape = v; statusMsg = ""; }, (it) => t.shapes[it.id] || it.id),
+          chipGroup(t.labels.pattern, AtelierRules.allowed(AtelierRules.PATTERNS, tier), crestDraft.pattern, (v) => { crestDraft.pattern = v; statusMsg = ""; }, (it) => t.patterns[it.id] || it.id),
+          chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c1, (v) => { crestDraft.c1 = v; statusMsg = ""; }, null, true),
+          chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c2, (v) => { crestDraft.c2 = v; statusMsg = ""; }, null, true),
+          chipGroup(t.labels.sym, AtelierRules.allowed(AtelierRules.SYMBOLS, tier), crestDraft.sym, (v) => { crestDraft.sym = v; statusMsg = ""; }, (it) => symIconFor(it.id) + " " + (t.symbols[it.id] || it.id)),
+          chipGroup(t.labels.border, AtelierRules.allowed(AtelierRules.BORDERS, tier), crestDraft.border, (v) => { crestDraft.border = v; statusMsg = ""; }, (it) => t.borders[it.id] || it.id)
+        );
+        wrap.append(prevCol, ctrlCol);
+        body.replaceChildren(wrap);
+        return;
+      }
+
+      if (tab === "picture") {
+        const wrap = el("div", null, "atelier-layout");
+        const prevCol = el("div", null, "atelier-nahlad-stlpec");
+        prevCol.append(makeIntro(t.picIntro));
+        if (err) prevCol.append(err);
+
+        const slotRow = el("div", null, "atelier-sloty");
+        AtelierRules.GALLERY_SLOTS.forEach((sid, idx) => {
+          const sb = el("button", t.slot.replace("{n}", String(idx + 1)), "atelier-cip");
+          sb.type = "button";
+          sb.dataset.atelierSlot = sid;
+          sb.setAttribute("aria-pressed", String(artSlotId === sid));
+          sb.addEventListener("click", () => {
+            artSlotId = sid;
+            const found = aState.gallery.find((g) => g.id === sid);
+            artDraft = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
+            statusMsg = "";
+            render();
+          });
+          slotRow.append(sb);
+        });
+        prevCol.append(slotRow);
+
+        const svgBox = el("div", null, "atelier-obraz-obal");
+        svgBox.innerHTML = AtelierRules.pictureSvg(artDraft, 240, 180);
+        prevCol.append(svgBox);
+
+        const actRow = el("div", null, "atelier-akcie");
+        const saveBtn = el("button", t.savePic, "stavba-akcia hlavne");
+        saveBtn.type = "button";
+        saveBtn.dataset.atelierSavePic = "1";
+        saveBtn.addEventListener("click", () => {
+          persistOrAlert(
+            (st) => (AtelierRules.savePicture(st.priebeh, { ...artDraft, id: artSlotId }, true) ? st.priebeh : null),
+            () => { statusMsg = t.savedPic; }
+          );
+        });
+        const randBtn = el("button", t.random, "stavba-akcia");
+        randBtn.type = "button";
+        randBtn.dataset.atelierRandomPic = "1";
+        randBtn.addEventListener("click", () => {
+          artDraft = {
+            id: artSlotId,
+            sky: pickRandom(AtelierRules.allowed(AtelierRules.SKIES, tier)),
+            land: pickRandom(AtelierRules.allowed(AtelierRules.LANDS, tier)),
+            motif: pickRandom(AtelierRules.allowed(AtelierRules.MOTIFS, tier)),
+            extra: pickRandom(AtelierRules.allowed(AtelierRules.EXTRAS, tier)),
+            c1: pickRandom(AtelierRules.allowed(AtelierRules.COLORS, tier)),
+            c2: pickRandom(AtelierRules.allowed(AtelierRules.COLORS, tier)),
+            frame: pickRandom(AtelierRules.allowed(AtelierRules.FRAMES, tier)),
+          };
+          statusMsg = "";
+          render();
+        });
+        actRow.append(saveBtn, randBtn);
+        if (aState.hangInHome) {
+          const tdBtn = el("button", t.takeDown, "stavba-akcia");
+          tdBtn.type = "button";
+          tdBtn.dataset.atelierTakedown = "1";
+          tdBtn.addEventListener("click", () => {
+            persistOrAlert(
+              (st) => (AtelierRules.setHangInHome(st.priebeh, false) ? st.priebeh : null),
+              () => { statusMsg = t.takenDown; }
+            );
+          });
+          actRow.append(tdBtn);
+        }
+        prevCol.append(actRow);
+        if (statusMsg) {
+          const okP = el("p", statusMsg, "atelier-sprava");
+          okP.dataset.atelierStatus = "1";
+          okP.setAttribute("role", "status");
+          prevCol.append(okP);
+        }
+
+        const ctrlCol = el("div", null, "atelier-ovladanie-stlpec");
+        ctrlCol.append(
+          chipGroup(t.labels.sky, AtelierRules.allowed(AtelierRules.SKIES, tier), artDraft.sky, (v) => { artDraft.sky = v; statusMsg = ""; }, (it) => t.skies[it.id] || it.id),
+          chipGroup(t.labels.land, AtelierRules.allowed(AtelierRules.LANDS, tier), artDraft.land, (v) => { artDraft.land = v; statusMsg = ""; }, (it) => t.lands[it.id] || it.id),
+          chipGroup(t.labels.motif, AtelierRules.allowed(AtelierRules.MOTIFS, tier), artDraft.motif, (v) => { artDraft.motif = v; statusMsg = ""; }, (it) => t.motifs[it.id] || it.id),
+          chipGroup(t.labels.extra, AtelierRules.allowed(AtelierRules.EXTRAS, tier), artDraft.extra, (v) => { artDraft.extra = v; statusMsg = ""; }, (it) => t.extras[it.id] || it.id),
+          chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c1, (v) => { artDraft.c1 = v; statusMsg = ""; }, null, true),
+          chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c2, (v) => { artDraft.c2 = v; statusMsg = ""; }, null, true),
+          chipGroup(t.labels.frame, AtelierRules.allowed(AtelierRules.FRAMES, tier), artDraft.frame, (v) => { artDraft.frame = v; statusMsg = ""; }, (it) => t.frames[it.id] || it.id)
+        );
+        wrap.append(prevCol, ctrlCol);
+        body.replaceChildren(wrap);
+        return;
+      }
+
+      // Challenge tab ("Farby a tvary")
+      const ch = AtelierRules.CHALLENGES[chalIdx % AtelierRules.CHALLENGES.length];
+      const promptKey = ch.type === "temp" ? (ch.target === "warm" ? "tempWarm" : "tempCool") : (ch.type === "symmetry" ? "sym" : (ch.type === "pattern" ? "pat" : "mix"));
+      const nodes = [makeIntro(t.chalIntro)];
+      if (err) nodes.push(err);
+      const card = el("div", null, "atelier-vyzva-karta");
+      card.dataset.atelierChallenge = ch.id;
+      const pEl = el("h3", t.chal[promptKey], "atelier-vyzva-otazka");
+      card.append(typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+        ? MestoHlas.attachExplanation(pEl, t.chal[promptKey], code, code)
+        : pEl);
+
+      const vis = el("div", null, "atelier-vyzva-ukazka");
+      if (ch.type === "mix") {
+        const s1 = el("span", null, "atelier-kruh"); s1.style.background = ch.a;
+        const s2 = el("span", null, "atelier-kruh"); s2.style.background = ch.b;
+        vis.append(s1, el("span", "+", "atelier-znak"), s2, el("span", "=", "atelier-znak"), el("span", "?", "atelier-otaznik"));
+      } else if (ch.type === "pattern") {
+        for (const colId of ch.seq) {
+          const sq = el("span", null, "atelier-kruh maly");
+          sq.style.background = AtelierRules.colorHex(colId);
+          vis.append(sq);
+        }
+        vis.append(el("span", "?", "atelier-otaznik"));
+      } else if (ch.type === "symmetry") {
+        vis.append(el("span", "↔", "atelier-znak"));
+      } else {
+        vis.append(el("span", ch.target === "warm" ? "☀" : "❄", "atelier-znak"));
+      }
+      card.append(vis);
+
+      const optsRow = el("div", null, "atelier-vyzva-moznosti");
+      ch.options.forEach((optVal, i) => {
+        const ob = el("button", null, "atelier-moznost");
+        ob.type = "button";
+        ob.dataset.atelierOpt = String(i);
+        if (chalPicked !== null) {
+          ob.disabled = true;
+          if (i === ch.correct) ob.classList.add("spravna");
+          else if (i === chalPicked) ob.classList.add("skus-znova");
+        }
+        if (ch.type === "mix" || ch.type === "temp") {
+          const sw = el("span", null, "atelier-kruh");
+          sw.style.background = optVal;
+          ob.append(sw);
+          ob.setAttribute("aria-label", `${i + 1}`);
+        } else if (ch.type === "pattern") {
+          const sw = el("span", null, "atelier-kruh");
+          sw.style.background = AtelierRules.colorHex(optVal);
+          ob.append(sw, el("span", t.colors[optVal] || optVal));
+        } else {
+          const boxSvg = el("span");
+          boxSvg.innerHTML = symSvgMini(optVal, 56);
+          ob.append(boxSvg);
+          ob.setAttribute("aria-label", optVal);
+        }
+        ob.addEventListener("click", () => {
+          if (chalPicked !== null || chalSolved) return;
+          chalPicked = i;
+          const isOk = i === ch.correct;
+          if (isOk) {
+            chalSolved = true;
+            let lvlUp = false;
+            persistOrAlert(
+              (st) => {
+                const res = AtelierRules.recordChallengeWin(st.priebeh, ch.type);
+                lvlUp = Boolean(res.leveledUp);
+                return res.saved ? st.priebeh : null;
+              },
+              () => {
+                chalUnlocked = lvlUp;
+                chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[ch.id] || "");
+              }
+            );
+          } else {
+            chalMsg = t.chal.no + " " + (t.chal.why[ch.id] || "");
+            render();
+          }
+        });
+        optsRow.append(ob);
+      });
+      card.append(optsRow);
+
+      if (chalMsg) {
+        const msg = el("p", chalMsg, "atelier-sprava" + (chalUnlocked ? " odomknute" : ""));
+        msg.dataset.atelierChalMsg = "1";
+        msg.setAttribute("role", "status");
+        card.append(msg);
+      }
+      if (chalPicked !== null) {
+        const nextBtn = el("button", t.chal.next, "stavba-akcia hlavne");
+        nextBtn.type = "button";
+        nextBtn.dataset.atelierChalNext = "1";
+        nextBtn.addEventListener("click", () => {
+          chalIdx = (chalIdx + 1) % AtelierRules.CHALLENGES.length;
+          chalPicked = null;
+          chalSolved = false;
+          chalMsg = "";
+          chalUnlocked = false;
+          render();
+        });
+        card.append(nextBtn);
+      }
+      nodes.push(card);
+      body.replaceChildren(...nodes);
+    }
+
+    closeX.addEventListener("click", () => box.close());
+    backBtn.addEventListener("click", () => box.close());
+    box.addEventListener("close", () => {
+      stopVoice();
+      if (activeDialog === box) activeDialog = null;
+      box.remove();
+    });
+
+    document.body.append(box);
+    activeDialog = box;
+    render();
+    box.showModal();
+    closeX.focus({ preventScroll: true });
+    return true;
+  }
+
+  return Object.freeze({
+    bind(read, write, hooks) {
+      if (typeof read === "function") deps.read = read;
+      if (typeof write === "function") deps.write = write;
+      if (hooks && typeof hooks.onArtChange === "function") deps.onArtChange = hooks.onArtChange;
+    },
+    open,
+    hasEarlyAccess,
+    hasArtHouse,
+    mapTitle,
+    progressBannerText,
+    textFor,
+  });
+})();
+
+if (typeof globalThis !== "undefined") globalThis.MestoAtelier = MestoAtelier;

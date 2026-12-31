@@ -158,7 +158,7 @@ const SUBJECTS = ['matematika', 'slovencina', 'anglictina', 'prirodoveda', 'fyzi
 const MS_KEYS = [
   '06', '01', '04', '10', '20', '30', 'F1', 'F2', 'F3', 'F4', 'STD', 'GAR', 'TR',
   'P1', 'P2', 'P3', 'land:breh', 'land:pristav', 'land:okruh', 'land:trening',
-  'story:pekar', 'story:kapitan', 'story:babka', 'story:dievca',
+  'story:pekar', 'story:kapitan', 'story:babka', 'story:dievca', 'art:crest',
 ];
 const en = K.textFor('en');
 const sk = K.textFor('sk');
