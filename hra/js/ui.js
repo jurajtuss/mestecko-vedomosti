@@ -155,6 +155,9 @@
   if (typeof MestoKronika !== "undefined") {
     MestoKronika.bind(() => stav);
   }
+  if (typeof MestoVyskusajRodica !== "undefined") {
+    MestoVyskusajRodica.bind(() => stav, ulozitMinihru);
+  }
   const ulozitHudbuTrvalo = async change => {
     const snapshot = await ulozenie.upravitPriebeh(change, { lenTrvalo: true, znovaOverit: true });
     if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);

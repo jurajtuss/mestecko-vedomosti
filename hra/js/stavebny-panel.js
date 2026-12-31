@@ -797,6 +797,29 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       }
     }
 
+    if(state?.priebeh?.prvyDom==null&&typeof MestoVyskusajRodica!=="undefined"){
+      const rt=MestoVyskusajRodica.textFor(code);
+      const ready=MestoVyskusajRodica.canStart(state);
+      const rCard=node("section",undefined,"pokrok-kronika-karta");
+      rCard.dataset.pokrokRodicKviz="1";
+      const rInfo=node("div",undefined,"pokrok-kronika-text");
+      const rIcon=node("span","🎓","pokrok-kronika-ikona");rIcon.setAttribute("aria-hidden","true");
+      const rBody=node("div");
+      rBody.append(node("strong",rt.cardTitle),node("small",MestoVyskusajRodica.bannerText(state,code)));
+      rInfo.append(rIcon,rBody);
+      const rBtn=action(ready?rt.openBtn:rt.needMoreBtn.replace("{have}",String(MestoVyskusajRodica.poolFromState(state).length)),()=>{
+        if(!ready)return;
+        if(dialog.open)dialog.close();
+        MestoVyskusajRodica.open();
+      });
+      rBtn.classList.add("pokrok-rodic-btn");
+      if(ready)rBtn.classList.add("hlavne");
+      rBtn.disabled=!ready;
+      rBtn.dataset.openRodicKviz="1";
+      rCard.append(rInfo,rBtn);
+      body.append(rCard);
+    }
+
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
       const idx=MestoProfily.list();
       if(idx&&idx.profily.length>1&&mot&&mt){

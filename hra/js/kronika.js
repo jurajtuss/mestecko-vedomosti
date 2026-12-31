@@ -24,6 +24,7 @@ const MestoKronika = (() => {
     "P1", "P2", "P3",
     "land:breh", "land:pristav", "land:okruh", "land:trening",
     "story:pekar", "story:kapitan", "story:babka", "story:dievca",
+    "teacher:first",
   ]);
   const MILESTONE_ICONS = Object.freeze({
     "06": "🏠", "01": "📖", "04": "🔔", "10": "🏡", "20": "🏘️", "30": "🏙️",
@@ -31,6 +32,7 @@ const MestoKronika = (() => {
     P1: "🌳", P2: "🌳", P3: "🌳",
     "land:breh": "🌊", "land:pristav": "⚓", "land:okruh": "🛣️", "land:trening": "⚽",
     "story:pekar": "🥖", "story:kapitan": "⚓", "story:babka": "🌿", "story:dievca": "🎵",
+    "teacher:first": "🎓",
   });
 
   const COPY = {
@@ -118,6 +120,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["Kapitánova plavba", "Pomohol si kapitánovi nachystať loď na cestu."],
         "story:babka": ["Babkina záhrada", "Pomohol si babke nazbierať voňavé bylinky."],
         "story:dievca": ["Stratené tóny", "Pomohol si dievčaťu nájsť noty pre zvonicu."],
+        "teacher:first": ["Malý učiteľ", "Prvýkrát si vyskúšal rodiča alebo súrodenca zo svojich kartičiek."],
       },
     },
     en: {
@@ -204,6 +207,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["Captain's voyage", "You helped the captain prepare the ship."],
         "story:babka": ["Grandma's garden", "You helped Grandma gather fragrant herbs."],
         "story:dievca": ["Lost notes", "You helped the girl find notes for the bell tower."],
+        "teacher:first": ["Little Teacher", "You quizzed a parent or sibling using your own cards for the first time."],
       },
     },
     de: {
@@ -290,6 +294,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["Reise des Kapitäns", "Du hast das Schiff für die Fahrt vorbereitet."],
         "story:babka": ["Omas Kräutergarten", "Du hast Oma bei den duftenden Kräutern geholfen."],
         "story:dievca": ["Verlorene Töne", "Du hast die Noten für den Glockenturm gefunden."],
+        "teacher:first": ["Kleine Lehrkraft", "Du hast zum ersten Mal Eltern oder Geschwister mit deinen Karten geprüft."],
       },
     },
     ru: {
@@ -376,6 +381,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["Плавание капитана", "Ты помог капитану подготовить корабль."],
         "story:babka": ["Сад бабушки", "Ты помог бабушке собрать душистые травы."],
         "story:dievca": ["Потерянные ноты", "Ты нашёл ноты для колокольни."],
+        "teacher:first": ["Юный учитель", "Ты впервые проверил родителей или брата/сестру по своим карточкам."],
       },
     },
     "zh-Hans": {
@@ -462,6 +468,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["船长的航行", "你帮船长准备好了远航货船。"],
         "story:babka": ["奶奶的香草园", "你帮奶奶收集了清香的草药。"],
         "story:dievca": ["遗失的音符", "你帮女孩找回了钟楼的音符。"],
+        "teacher:first": ["小老师", "你第一次用自己的卡片考了家人或朋友。"],
       },
     },
     ja: {
@@ -548,6 +555,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["せんちょうの航海", "ふねの準備を手つだいました。"],
         "story:babka": ["おばあちゃんの庭", "ハーブあつめを手つだいました。"],
         "story:dievca": ["きえた音符", "かねのとうの音符をみつけました。"],
+        "teacher:first": ["ちいさな先生", "はじめて自分のカードでおうちの人にクイズを出しました。"],
       },
     },
     hi: {
@@ -634,6 +642,7 @@ const MestoKronika = (() => {
         "story:kapitan": ["कप्तान की यात्रा", "तुमने जहाज़ को यात्रा के लिए तैयार किया।"],
         "story:babka": ["दादी का बगीचा", "तुमने खुशबूदार जड़ी-बूटियाँ जुटाने में मदद की।"],
         "story:dievca": ["खोए सुर", "तुमने घंटाघर के लिए सुर ढूँढ़ लिए।"],
+        "teacher:first": ["नन्हा शिक्षक", "तुमने पहली बार अपने कार्ड से परिवार का क्विज़ लिया।"],
       },
     },
   };
@@ -1317,6 +1326,34 @@ const MestoKronika = (() => {
       if (subjectFilter !== "all" && !presentSubjects.includes(subjectFilter)) subjectFilter = "all";
 
       const nodes = [el("p", t.knowledgeIntro, "kronika-uvod")];
+      if (typeof MestoVyskusajRodica !== "undefined") {
+        const rt = MestoVyskusajRodica.textFor(code);
+        const ready = MestoVyskusajRodica.canStart(cur);
+        const rCard = el("section", null, "pokrok-kronika-karta kronika-rodic-karta");
+        rCard.dataset.kronikaRodicKviz = "1";
+        const rInfo = el("div", null, "pokrok-kronika-text");
+        const rIcon = el("span", "🎓", "pokrok-kronika-ikona");
+        rIcon.setAttribute("aria-hidden", "true");
+        const rBody = el("div");
+        rBody.append(el("strong", rt.cardTitle), el("small", MestoVyskusajRodica.bannerText(cur, code)));
+        rInfo.append(rIcon, rBody);
+        const rBtn = el(
+          "button",
+          ready ? rt.openBtn : rt.needMoreBtn.replace("{have}", String(MestoVyskusajRodica.poolFromState(cur).length)),
+          "stavba-akcia" + (ready ? " hlavne" : "") + " pokrok-rodic-btn"
+        );
+        rBtn.type = "button";
+        rBtn.dataset.openRodicKviz = "1";
+        rBtn.disabled = !ready;
+        if (ready) {
+          rBtn.addEventListener("click", () => {
+            box.close();
+            MestoVyskusajRodica.open();
+          });
+        }
+        rCard.append(rInfo, rBtn);
+        nodes.push(rCard);
+      }
       if (presentSubjects.length > 0) {
         const filters = el("div", null, "kronika-filtre");
         filters.setAttribute("role", "group");

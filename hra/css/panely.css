@@ -1275,7 +1275,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 .pokrok-kronika-text>div{display:grid;gap:2px;min-width:0;}
 .pokrok-kronika-text strong{color:#17493e;font-size:.98rem;line-height:1.2;overflow-wrap:break-word;}
 .pokrok-kronika-text small{color:#4a635e;font-size:.82rem;line-height:1.25;overflow-wrap:break-word;}
-.pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn{
+.pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn{
   min-height:44px;
   padding:.5rem .9rem;
   border-radius:.75rem;
@@ -1564,7 +1564,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .kronika-dialog{padding:.68rem;width:min(96vw,38rem);}
   .kronika-tab{flex:1 1 100%;justify-content:flex-start;padding:.45rem .65rem;}
   .kronika-suhrn{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn{width:100%;}
+  .pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn{width:100%;}
 }
 @media (orientation:landscape) and (max-height:420px){
   .kronika-dialog{padding:.55rem .75rem;max-height:94dvh;}
@@ -2386,4 +2386,83 @@ dialog.plaz-slavnost{
 .slavnost-patka .slavnost-btn{flex:1 1 9.5rem;}
 @media (max-width:460px){
   .slavnost-patka{flex-direction:column;}
+}
+
+/* R12 · „Vyskúšaj rodiča / súrodenca“ (obrátene role) */
+.kronika-rodic-karta{margin-bottom:.65rem;}
+.pokrok-rodic-btn:disabled{opacity:.68;cursor:default;}
+dialog.skuska-rodica{
+  width:min(34rem,calc(100vw - 1rem));
+  max-height:calc(100dvh - 1rem);
+  overflow-y:auto;
+  overflow-x:hidden;
+  box-sizing:border-box;
+  padding:clamp(.8rem,3vw,1.15rem);
+  border-radius:1.15rem;
+  border:2px solid #2e6f68;
+  background:#fffaf0;
+  color:#173c39;
+}
+.rodic-kviz-hlava{display:flex;align-items:center;gap:.55rem;}
+.rodic-kviz-hlava h2{margin:0;flex:1 1 auto;min-width:0;font-size:clamp(1.02rem,3.6vw,1.22rem);}
+.rodic-kviz-znak{background:#e7f3ee;border-color:#2e6f68;}
+.rodic-kviz-telo{display:flex;flex-direction:column;gap:.65rem;margin-top:.55rem;}
+.rodic-kviz-sekcia{display:flex;flex-direction:column;gap:.38rem;}
+.rodic-kviz-stitek{margin:0;font-weight:800;font-size:.88rem;color:#173c39;}
+.rodic-kviz-lista{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;
+  padding:.48rem .65rem;border-radius:.8rem;background:#f3ecdc;border:1px solid #d9c7a3;
+}
+.rodic-kviz-lista .rodic-kviz-btn{width:auto;flex:0 0 auto;padding:.45rem .8rem;}
+.rodic-kviz-zoznam{display:flex;flex-direction:column;gap:.45rem;max-height:17rem;overflow-y:auto;padding-right:2px;}
+.rodic-kviz-karta{
+  flex:0 0 auto;width:100%;text-align:left;min-height:48px;padding:.58rem .72rem;
+  display:flex;flex-direction:column;gap:.28rem;box-sizing:border-box;
+  border-radius:.85rem;border:1.5px solid #d8c7a6;background:#fffdf8;color:#173c39;cursor:pointer;
+}
+.rodic-kviz-karta.vybrata{border:2px solid #1f6f5b;background:#eaf6f2;}
+.rodic-kviz-karta-meta{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;width:100%;}
+.rodic-kviz-znacka{
+  font-size:.74rem;font-weight:800;padding:.12rem .48rem;border-radius:999px;
+  background:#f2ead8;color:#3d534d;border:1px solid #d7c39c;
+}
+.rodic-kviz-fajka{margin-left:auto;font-weight:900;font-size:1rem;color:#1f6f5b;}
+.rodic-kviz-karta-q{font-size:.9rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
+.rodic-kviz-krok-stitek{
+  align-self:flex-start;padding:.28rem .72rem;border-radius:999px;
+  background:#f4e6c7;border:1.5px solid #c78e34;font-weight:800;font-size:.82rem;color:#173c39;
+}
+.rodic-kviz-krok-stitek.ucitel{background:#e4f3ed;border-color:#1f6f5b;}
+.rodic-kviz-host,.rodic-kviz-ucitel{border:1.5px solid #d8c7a6;padding:.9rem;}
+.rodic-kviz-otazka{margin:.45rem 0 0;font-size:clamp(1.02rem,3.6vw,1.18rem);line-height:1.4;overflow-wrap:anywhere;}
+.rodic-kviz-pokyn{margin:0;font-size:.88rem;line-height:1.4;color:#4a605a;}
+.rodic-kviz-btn{min-height:44px;box-sizing:border-box;}
+.skuska-rodica .stavba-akcia.hlavne{background:#1f6f5b;color:#fff;border:1.5px solid #17594b;font-weight:700;}
+.skuska-rodica .stavba-akcia.hlavne:disabled{background:#9eb8b1;border-color:#8da8a1;color:#f8faf9;cursor:default;}
+.rodic-kviz-hodnotenie,.rodic-kviz-patka{display:flex;flex-wrap:wrap;gap:.5rem;}
+.rodic-kviz-hodnotenie .rodic-kviz-btn,.rodic-kviz-patka .rodic-kviz-btn{flex:1 1 10rem;}
+.rodic-kviz-diplom{
+  text-align:center;padding:1rem .85rem;border-radius:1rem;
+  background:radial-gradient(circle at 50% 0%,#fffdf4,#f5e4bc);border:2px solid #c78e34;
+}
+.rodic-kviz-diplom-ikona{font-size:2.4rem;line-height:1.1;}
+.rodic-kviz-diplom h3{margin:.3rem 0 .25rem;font-size:1.16rem;}
+.rodic-kviz-skore{margin:.2rem 0 .35rem;font-size:1.05rem;font-weight:900;color:#17594b;}
+.rodic-kviz-diplom p:last-child{margin:0;font-size:.9rem;line-height:1.4;}
+.rodic-kviz-milnik{
+  margin:0;padding:.55rem .75rem;border-radius:.8rem;text-align:center;
+  background:#e4f3ed;border:1.5px solid #1f6f5b;font-weight:800;color:#17594b;
+}
+.rodic-kviz-prehlad{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.4rem;}
+.rodic-kviz-prehlad-riadok{
+  display:flex;align-items:center;gap:.5rem;padding:.5rem .65rem;
+  border-radius:.75rem;background:#fffdf8;border:1px solid #decba5;
+}
+.rodic-kviz-prehlad-riadok.ok{border-color:#88bcae;background:#f3faf7;}
+.rodic-kviz-vysledok-ikona{font-weight:900;color:#17594b;flex:0 0 auto;}
+.rodic-kviz-prehlad-q{flex:1 1 auto;min-width:0;font-size:.86rem;line-height:1.3;overflow-wrap:anywhere;}
+@media (max-width:460px){
+  .rodic-kviz-hodnotenie,.rodic-kviz-patka{flex-direction:column;}
+  .rodic-kviz-hodnotenie .rodic-kviz-btn,.rodic-kviz-patka .rodic-kviz-btn{flex:0 0 auto;width:100%;}
+  .rodic-kviz-lista .rodic-kviz-btn{width:100%;}
 }
