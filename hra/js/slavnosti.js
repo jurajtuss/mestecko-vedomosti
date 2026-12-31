@@ -750,7 +750,9 @@ const MestoSlavnosti = (() => {
       backBtn.addEventListener("click", () => box.close());
       footActions.append(calBtn, backBtn);
 
-      body.replaceChildren(pills, card, melBox, challengeBox, footActions);
+      const pairWrap = el("div", null, "slavnost-dvojica");
+      pairWrap.append(melBox, challengeBox);
+      body.replaceChildren(pills, card, pairWrap, footActions);
       box.scrollTop = 0;
     }
 

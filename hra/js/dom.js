@@ -81,7 +81,9 @@ function prepareHouse({read,write,goHome}) {
     for (const o of room.veci) {
       if (p.veci?.includes(o.idUlozenia) && MestoDomInterakcie.isInteractive(o.idUlozenia)) {
         const keyId = "item:" + o.idUlozenia;
-        const b = button(`${MestoDomInterakcie.ITEM_ICONS[o.idUlozenia]} ${MestoDomInterakcie.itemLabel(o.idUlozenia, code)}`, () => MestoDomInterakcie.openItem(o.idUlozenia));
+        const verb = MestoDomInterakcie.itemActionLabel ? MestoDomInterakcie.itemActionLabel(o.idUlozenia, code) : "";
+        const label = verb ? `${MestoDomInterakcie.ITEM_ICONS[o.idUlozenia]} ${MestoDomInterakcie.itemLabel(o.idUlozenia, code)} · ${verb}` : `${MestoDomInterakcie.ITEM_ICONS[o.idUlozenia]} ${MestoDomInterakcie.itemLabel(o.idUlozenia, code)}`;
+        const b = button(label, () => MestoDomInterakcie.openItem(o.idUlozenia));
         b.className = "dom-interakcia-pilulka" + (highlightKey === keyId ? " aktivna" : "");
         b.dataset.domAkcia = keyId;
         pills.push(b);
@@ -94,6 +96,8 @@ function prepareHouse({read,write,goHome}) {
       const treats = HouseRules.petTreats(p);
       const walking = HouseRules.walkPet(p) === pet.id;
       const parts = [MestoDomInterakcie.PET_ICONS[pet.id] || "🐾", custom || MestoDomInterakcie.petLabel(pet.id, code)];
+      const pVerb = MestoDomInterakcie.petActionLabel ? MestoDomInterakcie.petActionLabel(code) : "";
+      if (pVerb) parts.push("· " + pVerb);
       if (walking) parts.push("🚶");
       if (treats > 0) parts.push("🦴" + treats);
       const b = button(parts.join(" "), () => MestoDomInterakcie.openPet(pet.id, () => {
@@ -250,6 +254,30 @@ function prepareHouse({read,write,goHome}) {
       }
       layer.bounds=[x,y,w,h]; ctx.drawImage(layer.image,x,y,w,h);
     }
+    const rad=Math.max(18,Math.min(34,Math.round(Math.min(room.sirka,room.vyska)*0.032)));
+    for(const layer of layers){
+      if(!layer.badgeIcon || !layer.bounds){layer.badgePos=null;continue;}
+      const [bx,by,bw,bh]=layer.bounds;
+      const rx=layer.badgeKind==="pet"?bx+bw*0.5:bx+bw*0.84;
+      const ry=layer.badgeKind==="pet"?by-rad*0.9:by+Math.max(rad*0.65,bh*0.14);
+      const cx=Math.max(rad+6,Math.min(room.sirka-rad-6,rx));
+      const cy=Math.max(rad+6,Math.min(room.vyska-rad-6,ry));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx,cy,rad+2,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,249,232,0.92)";
+      ctx.fill();
+      ctx.lineWidth=Math.max(2,Math.round(rad*0.12));
+      ctx.strokeStyle="#c99333";
+      ctx.stroke();
+      ctx.font=Math.round(rad*1.12)+"px system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillStyle="#173c39";
+      ctx.fillText(layer.badgeIcon,cx,cy+Math.round(rad*0.04));
+      ctx.restore();
+      layer.badgePos=[cx,cy,rad];
+    }
     if(actor && window.K16_PET_DEBUG)actor.debug(ctx);
   }
   function animate() {
@@ -321,13 +349,23 @@ function prepareHouse({read,write,goHome}) {
       if(lightMap)filled=litImage(filled,lightMap,night);
       light=lightMap;intensity=night;homeImage=null;
       if(!cached || actorKey!==poseKey)actor=null;
+      const hasDomUi=typeof MestoDomInterakcie!=="undefined";
+      const badgeFor=o=>{
+        if(!hasDomUi)return null;
+        if(owned && o===pet?.zviera)return {badgeKind:"pet",badgeIcon:MestoDomInterakcie.PET_ICONS[pet.id]||"🐾"};
+        if(o?.idUlozenia && p.veci?.includes(o.idUlozenia) && MestoDomInterakcie.isInteractive(o.idUlozenia))
+          return {badgeKind:"item",badgeIcon:MestoDomInterakcie.ITEM_ICONS[o.idUlozenia]||"✨"};
+        return null;
+      };
       layers=items.sort((a,b)=>a.z-b.z).map(o=>{
-        if(cached && o===pet.zviera)return {o};
+        const meta=badgeFor(o);
+        if(cached && o===pet.zviera)return {o,...(meta||{})};
         const raw=images.get(o.subor);
         const image=lightMap ? litImage(raw,lightMap,night,o) : raw;
         if(o===pet?.domov)homeImage=image;
-        return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h]};
+        return {o,image,bits:Uint8Array.from(atob(o.hit),c=>c.charCodeAt(0)),bounds:[o.x,o.y,o.w,o.h],...(meta||{})};
       });
+      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length);
       if(!cached)animate();
       if(!asset)return;
       const atlas=cached || (await load(asset).catch(()=>null))?.[1];
@@ -344,13 +382,15 @@ function prepareHouse({read,write,goHome}) {
       images.set(asset,atlas);
       images.delete(pet.zviera.subor);
       const index=layers.findIndex(l=>l.o===pet.zviera);
-      const petLayer={o:pet.zviera,bounds:actor.bounds,floors:motion.path.feet};
+      const petMeta=badgeFor(pet.zviera);
+      const petLayer={o:pet.zviera,bounds:actor.bounds,floors:motion.path.feet,...(petMeta||{})};
       layers[index]=petLayer;
       // Keep the rear of the cage (including the perch) behind the bird.
       if(motion.path.perch){
         layers.splice(index,1);
         layers.splice(layers.findIndex(l=>l.o===pet.domov)+1,0,petLayer);
       }
+      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length);
       animate();
     } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
   }
@@ -397,7 +437,9 @@ function prepareHouse({read,write,goHome}) {
         choice.lastChild.textContent=tr(entry.nazov,entry.id==="balkon"?"Balcony":roomsEn[i]);
         choice.setAttribute("aria-pressed",String(i===selected));
       });
-      $("dom-level").textContent="L"+h.level+" · "+HouseRules.collection(p).length+"/44";
+      const houseWords={sk:"Dom",en:"House",de:"Haus",ru:"Дом","zh-Hans":"小屋",ja:"いえ",hi:"घर"};
+      const hCode=kodRozhrania(read().nastavenia);
+      $("dom-level").textContent="🏠 "+(houseWords[hCode]||houseWords.en)+" L"+h.level+" · "+HouseRules.collection(p).length+"/44";
       $("dom-level").setAttribute("aria-label",tr("Úroveň domu","House level")+" "+h.level+", "+(kodRozhrania(read().nastavenia)==="sk" ? "počet získaných vecí: "+HouseRules.collection(p).length+" zo 44" : HouseRules.collection(p).length+" "+tr("vecí zo 44","of 44 items")));
       $("dom-farby").hidden=!room.maska;$("dom-farby").textContent=tr("Farby stien","Wall colours");
       $("dom-prerob").hidden=!HouseRules.eligible(p);$("dom-prerob").textContent=tr("Prerobiť dom","Renovate my house");
@@ -468,6 +510,29 @@ function prepareHouse({read,write,goHome}) {
     const pet=room.zvieratko;
     const finger=touch || e.pointerType==="touch";
     touch=false;
+    if(typeof MestoDomInterakcie!=="undefined"){
+      for(let n=layers.length-1;n>=0;n--){
+        const l=layers[n],o=l.o,bp=l.badgePos;
+        if(!bp || !l.badgeKind)continue;
+        if(Math.hypot(px-bp[0],py-bp[1])<=bp[2]+6){
+          if(l.badgeKind==="pet" && pet){
+            caption.textContent=name(pet.zviera);
+            if(actor && !media.matches)actor.react?.(px,py);
+            lastTappedItem=null;
+            renderInteractions("pet:"+pet.id);
+            MestoDomInterakcie.openPet(pet.id,()=>{if(actor && !media.matches)actor.react?.();});
+            return;
+          }
+          if(l.badgeKind==="item" && o?.idUlozenia){
+            caption.textContent=name(o);
+            lastTappedItem=o.idUlozenia;
+            renderInteractions("item:"+o.idUlozenia);
+            MestoDomInterakcie.openItem(o.idUlozenia);
+            return;
+          }
+        }
+      }
+    }
     let near=false,fishPixel=false;
     for(let n=layers.length-1;n>=0;n--){
       const l=layers[n],o=l.o,[x,y,w,h]=l.bounds;

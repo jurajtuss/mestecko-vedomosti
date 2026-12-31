@@ -1289,6 +1289,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 }
 .kronika-dialog{
   width:min(560px,95vw);
+  max-width:96vw;
   max-height:92dvh;
   padding:1rem;
   overflow-x:hidden;
@@ -1731,7 +1732,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 }
 
 /* R09 · Umelecká škola vo zvonici (04) */
-.hudba-dialog{width:min(580px,95vw);}
+.hudba-dialog{width:min(580px,95vw);max-width:96vw;}
 .hudba-zvon-svg{width:34px;height:34px;flex:0 0 34px;transform-origin:50% 6px;}
 @keyframes hudba-zvon-swing{
   0%{transform:rotate(0deg);}
@@ -2334,6 +2335,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 /* R11b · Plážové slávnosti pod hlavnými schodami */
 dialog.plaz-slavnost{
   width:min(34rem,calc(100vw - 1rem));
+  max-width:calc(100vw - 1rem);
   max-height:calc(100dvh - 1rem);
   overflow-y:auto;
   overflow-x:hidden;
@@ -2386,6 +2388,7 @@ dialog.plaz-slavnost{
 .slavnost-patka .slavnost-btn{flex:1 1 9.5rem;}
 @media (max-width:460px){
   .slavnost-patka{flex-direction:column;}
+  .slavnost-patka .slavnost-btn{flex:0 0 auto;width:100%;}
 }
 
 /* R12 · „Vyskúšaj rodiča / súrodenca“ (obrátene role) */
@@ -2393,31 +2396,37 @@ dialog.plaz-slavnost{
 .pokrok-rodic-btn:disabled{opacity:.68;cursor:default;}
 dialog.skuska-rodica{
   width:min(34rem,calc(100vw - 1rem));
+  max-width:calc(100vw - 1rem);
   max-height:calc(100dvh - 1rem);
-  overflow-y:auto;
-  overflow-x:hidden;
+  overflow:hidden;
   box-sizing:border-box;
-  padding:clamp(.8rem,3vw,1.15rem);
+  padding:0;
   border-radius:1.15rem;
   border:2px solid #2e6f68;
   background:#fffaf0;
   color:#173c39;
 }
-.rodic-kviz-hlava{display:flex;align-items:center;gap:.55rem;}
+dialog.skuska-rodica[open]{display:flex;flex-direction:column;}
+.rodic-kviz-hlava{flex:0 0 auto;display:flex;align-items:center;gap:.55rem;padding:clamp(.65rem,2.4vw,.95rem) clamp(.75rem,2.8vw,1.1rem) .5rem;border-bottom:1px solid #e7d7b8;}
 .rodic-kviz-hlava h2{margin:0;flex:1 1 auto;min-width:0;font-size:clamp(1.02rem,3.6vw,1.22rem);}
 .rodic-kviz-znak{background:#e7f3ee;border-color:#2e6f68;}
-.rodic-kviz-telo{display:flex;flex-direction:column;gap:.65rem;margin-top:.55rem;}
-.rodic-kviz-sekcia{display:flex;flex-direction:column;gap:.38rem;}
-.rodic-kviz-stitek{margin:0;font-weight:800;font-size:.88rem;color:#173c39;}
+.rodic-kviz-telo{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.55rem;padding:.65rem clamp(.75rem,2.8vw,1.1rem);}
+.rodic-kviz-patka-pevna{flex:0 0 auto;display:flex;flex-direction:column;gap:.45rem;padding:.6rem clamp(.75rem,2.8vw,1.1rem) clamp(.65rem,2.4vw,.9rem);border-top:1px solid #e7d7b8;background:#fffaf0;}
+.rodic-kviz-patka-pevna .rodic-kviz-btn{width:100%;}
+.rodic-kviz-sekcia{display:flex;flex-direction:column;gap:.32rem;}
+.rodic-kviz-stitek{margin:0;font-weight:800;font-size:.86rem;color:#173c39;}
+.rodic-kviz-pas{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.38rem;padding-bottom:.2rem;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+.rodic-kviz-pas .kronika-filter{flex:0 0 auto;white-space:nowrap;}
 .rodic-kviz-lista{
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;
-  padding:.48rem .65rem;border-radius:.8rem;background:#f3ecdc;border:1px solid #d9c7a3;
+  padding:.42rem .6rem;border-radius:.8rem;background:#f3ecdc;border:1px solid #d9c7a3;
 }
-.rodic-kviz-lista .rodic-kviz-btn{width:auto;flex:0 0 auto;padding:.45rem .8rem;}
-.rodic-kviz-zoznam{display:flex;flex-direction:column;gap:.45rem;max-height:17rem;overflow-y:auto;padding-right:2px;}
+.rodic-kviz-lista .rodic-kviz-btn{width:auto;flex:0 0 auto;padding:.45rem .85rem;}
+.rodic-kviz-nahodne{background:#fff1cf !important;border:2px solid #c98f29 !important;color:#4a3000 !important;font-weight:800 !important;}
+.rodic-kviz-zoznam{display:flex;flex-direction:column;gap:.42rem;padding-right:2px;}
 .rodic-kviz-karta{
-  flex:0 0 auto;width:100%;text-align:left;min-height:48px;padding:.58rem .72rem;
-  display:flex;flex-direction:column;gap:.28rem;box-sizing:border-box;
+  flex:0 0 auto;width:100%;text-align:left;min-height:48px;padding:.55rem .7rem;
+  display:flex;flex-direction:column;gap:.26rem;box-sizing:border-box;
   border-radius:.85rem;border:1.5px solid #d8c7a6;background:#fffdf8;color:#173c39;cursor:pointer;
 }
 .rodic-kviz-karta.vybrata{border:2px solid #1f6f5b;background:#eaf6f2;}
@@ -2433,8 +2442,8 @@ dialog.skuska-rodica{
   background:#f4e6c7;border:1.5px solid #c78e34;font-weight:800;font-size:.82rem;color:#173c39;
 }
 .rodic-kviz-krok-stitek.ucitel{background:#e4f3ed;border-color:#1f6f5b;}
-.rodic-kviz-host,.rodic-kviz-ucitel{border:1.5px solid #d8c7a6;padding:.9rem;}
-.rodic-kviz-otazka{margin:.45rem 0 0;font-size:clamp(1.02rem,3.6vw,1.18rem);line-height:1.4;overflow-wrap:anywhere;}
+.rodic-kviz-host,.rodic-kviz-ucitel{border:1.5px solid #d8c7a6;padding:.85rem;}
+.rodic-kviz-otazka{margin:.42rem 0 0;font-size:clamp(1.02rem,3.6vw,1.18rem);line-height:1.4;overflow-wrap:anywhere;}
 .rodic-kviz-pokyn{margin:0;font-size:.88rem;line-height:1.4;color:#4a605a;}
 .rodic-kviz-btn{min-height:44px;box-sizing:border-box;}
 .skuska-rodica .stavba-akcia.hlavne{background:#1f6f5b;color:#fff;border:1.5px solid #17594b;font-weight:700;}
@@ -2464,5 +2473,141 @@ dialog.skuska-rodica{
 @media (max-width:460px){
   .rodic-kviz-hodnotenie,.rodic-kviz-patka{flex-direction:column;}
   .rodic-kviz-hodnotenie .rodic-kviz-btn,.rodic-kviz-patka .rodic-kviz-btn{flex:0 0 auto;width:100%;}
-  .rodic-kviz-lista .rodic-kviz-btn{width:100%;}
 }
+
+/* Globálny upozorňovací štýl pre chyby uloženia (A2 v slávnostiach aj R12) */
+.hudba-chyba-ulozenia{
+  margin:.35rem 0;
+  padding:.62rem .8rem;
+  border-radius:.85rem;
+  background:#fff1ed;
+  border:1.5px solid #c95f3c;
+  color:#6f2310;
+  font-weight:700;
+  line-height:1.35;
+}
+
+/* B1 · Hudobná škola & Domáce štúdio — prehľadná detská hierarchia */
+.hudba-studio-layout{display:grid;gap:.65rem;min-width:0;}
+.hudba-studio-hlavna{display:grid;gap:.45rem;min-width:0;}
+.hudba-studio-uvod{margin:0;font-size:.88rem;line-height:1.25;}
+.hudba-sloty{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.15rem;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+.hudba-sloty .hudba-slot-btn,.hudba-sloty .dom-sekcia-nadpis{flex:0 0 auto;white-space:nowrap;}
+.hudba-nastavenia-sekcia{
+  display:grid;gap:.48rem;min-width:0;
+  padding:.65rem .72rem;border-radius:.95rem;
+  background:#faf3e3;border:1.5px solid #decba5;
+}
+.hudba-nastavenia-nadpis{margin:0;font-size:.95rem;color:#173c39;}
+.hudba-vedlajsie-akcie .stavba-akcia{flex:1 1 6.5rem;}
+@media (min-width:720px){
+  dialog.hudba-dialog{width:min(58rem,calc(100vw - 1.5rem));max-width:calc(100vw - 1.5rem);}
+  .hudba-studio-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);align-items:start;gap:.9rem;}
+}
+@media (max-width:440px){
+  .hudba-dialog .kronika-hlava{padding-bottom:.38rem;gap:.4rem;}
+  .hudba-dialog .kronika-hlava h2{font-size:1rem;line-height:1.15;}
+  .hudba-dialog .hudba-stav{margin-top:.26rem;gap:.28rem;}
+  .hudba-studio-hlavna{gap:.32rem;}
+  .hudba-studio-hlavna .vysvetlenie-hlava{display:flex;align-items:center;justify-content:space-between;gap:.35rem;}
+  .hudba-studio-hlavna .vysvetlenie-hlava .hudba-studio-uvod{flex:1 1 auto;min-width:0;font-size:.82rem;line-height:1.18;margin:0;}
+  .hudba-studio-hlavna .vysvetlenie-hlava .tts-btn{flex:0 0 auto;}
+  .hudba-mriezka{grid-template-columns:22px repeat(8,minmax(0,1fr));gap:2px;padding:.28rem .24rem;}
+  .hudba-bunka{min-height:44px;min-width:0;font-size:.78rem;border-radius:7px;}
+  .hudba-riadok-nota{font-size:.74rem;}
+  .hudba-zhrnutie-not{gap:2px;padding:.16rem .24rem .16rem calc(22px + .24rem + 2px);}
+}
+
+/* B2 · Kompaktná 2×2 mriežka skratiek v Môj pokrok */
+.pokrok-hlava{padding:.62rem .75rem !important;gap:.42rem !important;}
+.pokrok-skratky-mriezka{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.5rem;
+  margin:.55rem 0;
+}
+.pokrok-skratky-mriezka .pokrok-kronika-karta{
+  margin:0;
+  padding:.58rem .6rem;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:.45rem;
+  min-width:0;
+}
+.pokrok-skratky-mriezka .pokrok-kronika-text{
+  flex:0 0 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:.28rem;
+}
+.pokrok-skratky-mriezka .pokrok-kronika-ikona{width:2rem;height:2rem;font-size:1.1rem;border-radius:10px;}
+.pokrok-skratky-mriezka .pokrok-kronika-text strong{font-size:.86rem;line-height:1.18;}
+.pokrok-skratky-mriezka .pokrok-kronika-text small{
+  font-size:.74rem;line-height:1.2;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.pokrok-skratky-mriezka .pokrok-kronika-btn,
+.pokrok-skratky-mriezka .pokrok-hudba-btn,
+.pokrok-skratky-mriezka .pokrok-sviatky-btn,
+.pokrok-skratky-mriezka .pokrok-rodic-btn{
+  width:100%;min-height:44px;padding:.38rem .48rem;font-size:.78rem;line-height:1.15;text-align:center;
+}
+@media (max-width:340px){
+  .pokrok-skratky-mriezka{grid-template-columns:minmax(0,1fr);}
+}
+
+/* B4 · 2×2 záložky Kroniky na mobile, rozbaľovacie Sviatky sveta, 2-stĺpcová slávnosť na šírku */
+@media (max-width:520px){
+  .kronika-dialog:not(.hudba-dialog) .kronika-taby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;}
+  .kronika-dialog:not(.hudba-dialog) .kronika-tab{flex:none;width:100%;justify-content:center;padding:.4rem .42rem;font-size:.8rem;line-height:1.15;}
+}
+.sviatky-vsetky-rozbal{
+  border-radius:.9rem;border:1.5px solid #d7c39c;background:#fffdf6;padding:.2rem .65rem .6rem;
+}
+.sviatky-vsetky-sum{
+  min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800;font-size:.9rem;color:#17594b;list-style-position:inside;
+}
+.sviatky-vsetky-rozbal[open] .sviatky-vsetky-sum{margin-bottom:.5rem;border-bottom:1px solid #eadcc0;padding-bottom:.35rem;}
+.slavnost-dvojica{display:grid;gap:.65rem;min-width:0;}
+@media (orientation:landscape) and (max-height:420px){
+  dialog.plaz-slavnost{width:min(50rem,calc(100vw - 1rem));padding:.42rem .72rem;max-height:95dvh;}
+  dialog.plaz-slavnost .slavnost-hlavicka{gap:.45rem;}
+  dialog.plaz-slavnost .slavnost-ikona{width:34px;height:34px;flex:0 0 34px;font-size:1.2rem;}
+  dialog.plaz-slavnost .slavnost-titulok h2{font-size:1rem;line-height:1.12;}
+  dialog.plaz-slavnost .slavnost-titulok small{font-size:.74rem;margin-top:0;}
+  dialog.plaz-slavnost .slavnost-stitky{gap:.3rem;}
+  dialog.plaz-slavnost .slavnost-stitok{padding:.14rem .48rem;font-size:.72rem;}
+  .slavnost-dvojica{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.45rem;}
+  .slavnost-telo{gap:.32rem;margin-top:.28rem;}
+  .slavnost-karta,.slavnost-hudba,.slavnost-vyzva{padding:.38rem .56rem;gap:.22rem;}
+  .slavnost-karta p,.slavnost-hudba p,.slavnost-vyzva p{margin:0;font-size:.8rem;line-height:1.22;}
+  .slavnost-karta .vysvetlenie-hlava{display:flex;align-items:center;gap:.35rem;}
+  .slavnost-hudba h3,.slavnost-vyzva h3{font-size:.88rem;}
+  .slavnost-vyzva .obyvatel-postup-pruh{margin:0;}
+  .slavnost-vyzva .obyvatel-poznamka{font-size:.74rem;}
+  .slavnost-patka{gap:.4rem;}
+}
+@media (min-width:640px){
+  .slavnost-dvojica{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;}
+}
+
+dialog.dom-interakcia-dialog{max-width:calc(100vw - 1rem);}
+/* B5 · Kompaktné Pianíno na šírku (844×390), aby bolo tlačidlo štúdia viditeľné bez rolovania */
+@media (orientation:landscape) and (max-height:420px){
+  dialog.dom-interakcia-dialog{width:min(44rem,calc(100vw - 1rem));max-width:calc(100vw - 1rem);max-height:95dvh;padding:.45rem .7rem;}
+  dialog.dom-interakcia-dialog .kronika-hlava{padding-bottom:.3rem;}
+  dialog.dom-interakcia-dialog .dom-interakcia-telo{gap:.32rem;}
+  dialog.dom-interakcia-dialog .dom-piano-doska{padding:.32rem;gap:.28rem;}
+  dialog.dom-interakcia-dialog .dom-piano-klaves{min-height:46px;padding-bottom:.25rem;font-size:.88rem;}
+  dialog.dom-interakcia-dialog .dom-klaves-0{height:58px;}
+  dialog.dom-interakcia-dialog .dom-klaves-1{height:54px;}
+  dialog.dom-interakcia-dialog .dom-klaves-2{height:50px;}
+  dialog.dom-interakcia-dialog .dom-klaves-3{height:48px;}
+  dialog.dom-interakcia-dialog .dom-klaves-4{height:46px;}
+  dialog.dom-interakcia-dialog .kronika-pata{margin-top:.3rem;padding-top:.3rem;}
+  dialog.dom-interakcia-dialog .kronika-uvod,
+  dialog.dom-interakcia-dialog .kronika-poznamka,
+  dialog.dom-interakcia-dialog .dom-piano-stav{margin:0;font-size:.82rem;line-height:1.22;}
+}
+

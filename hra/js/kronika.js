@@ -44,7 +44,7 @@ const MestoKronika = (() => {
       close: "Zavrieť",
       back: "Späť do mesta",
       tabTimeline: "Časová os",
-      tabConquered: "Pokorené",
+      tabConquered: "Už to viem",
       tabKnowledge: "Kniha vedomostí",
       statHouses: "Domy",
       statStars: "Hviezdy",
@@ -131,7 +131,7 @@ const MestoKronika = (() => {
       close: "Close",
       back: "Back to town",
       tabTimeline: "Timeline",
-      tabConquered: "Conquered",
+      tabConquered: "Mastered",
       tabKnowledge: "Knowledge book",
       statHouses: "Houses",
       statStars: "Stars",
@@ -218,7 +218,7 @@ const MestoKronika = (() => {
       close: "Schließen",
       back: "Zurück in die Stadt",
       tabTimeline: "Zeitachse",
-      tabConquered: "Gemeistert",
+      tabConquered: "Kann ich schon",
       tabKnowledge: "Wissensbuch",
       statHouses: "Häuser",
       statStars: "Sterne",
@@ -305,7 +305,7 @@ const MestoKronika = (() => {
       close: "Закрыть",
       back: "Назад в город",
       tabTimeline: "История",
-      tabConquered: "Покорённые",
+      tabConquered: "Уже знаю",
       tabKnowledge: "Книга знаний",
       statHouses: "Дома",
       statStars: "Звёзды",
@@ -392,7 +392,7 @@ const MestoKronika = (() => {
       close: "关闭",
       back: "返回小镇",
       tabTimeline: "大事记",
-      tabConquered: "已攻克",
+      tabConquered: "我学会了",
       tabKnowledge: "知识手册",
       statHouses: "房屋",
       statStars: "星星",
@@ -479,7 +479,7 @@ const MestoKronika = (() => {
       close: "とじる",
       back: "まちにもどる",
       tabTimeline: "れきし",
-      tabConquered: "こくふく",
+      tabConquered: "できたよ",
       tabKnowledge: "ちしき帳",
       statHouses: "いえ",
       statStars: "ほし",
@@ -566,7 +566,7 @@ const MestoKronika = (() => {
       close: "बंद करें",
       back: "नगर लौटें",
       tabTimeline: "समय-रेखा",
-      tabConquered: "जीते प्रश्न",
+      tabConquered: "सीख लिया",
       tabKnowledge: "ज्ञान पुस्तक",
       statHouses: "घर",
       statStars: "तारे",
@@ -1024,6 +1024,7 @@ const MestoKronika = (() => {
     let holidayCountry = hasHolidays && opts && typeof opts.country === "string" && MestoSviatky.COUNTRIES.includes(opts.country)
       ? opts.country
       : "all";
+    let holidaysExpanded = holidayCountry !== "all";
     let quizMode = false;
     const revealed = new Set();
 
@@ -1338,6 +1339,7 @@ const MestoKronika = (() => {
           b.addEventListener("click", () => {
             stopVoice();
             holidayCountry = val;
+            holidaysExpanded = true;
             render();
           });
           return b;
@@ -1357,7 +1359,25 @@ const MestoKronika = (() => {
           const card = makeHolidayCard(item, "", todayIds.has(item.id) ? hText.todayBadge : "");
           if (card) list.append(card);
         }
-        nodes.push(list, el("p", hText.beachNote, "kronika-poznamka"));
+        if (holidayCountry === "all" && !holidaysExpanded) {
+          const expandLabels = {
+            sk: "Zobraziť všetkých {n} sviatkov roka",
+            en: "Show all {n} holidays this year",
+            de: "Alle {n} Feste des Jahres zeigen",
+            ru: "Показать все {n} праздников года",
+            "zh-Hans": "展开全年全部 {n} 个节日",
+            ja: "1年の {n} の祝日をすべて見る",
+            hi: "साल के सभी {n} त्योहार देखें",
+          };
+          const det = el("details", null, "sviatky-vsetky-rozbal");
+          det.dataset.sviatkyVsetky = "1";
+          const sum = el("summary", (expandLabels[code] || expandLabels.en).replace("{n}", String(shown.length)), "sviatky-vsetky-sum");
+          det.addEventListener("toggle", () => { if (det.open) holidaysExpanded = true; });
+          det.append(sum, list);
+          nodes.push(det, el("p", hText.beachNote, "kronika-poznamka"));
+        } else {
+          nodes.push(list, el("p", hText.beachNote, "kronika-poznamka"));
+        }
         body.replaceChildren(...nodes);
         return;
       }

@@ -114,7 +114,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "Otvoriť kalendár sviatkov",
       beachNote: "Počas každého sviatku (deň vopred, deň sviatku aj deň po) vyrastú na voľnej pláži pod hlavnými schodami dočasné maľované stánky a po sviatku zas zmiznú.",
       countries: Object.freeze({
-        sk: "Slovensko", en: "Anglický svet", de: "Nemecko", ru: "Rusko",
+        sk: "Slovensko", en: "Británia a USA", de: "Nemecko", ru: "Rusko",
         "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
       }),
       origins: Object.freeze({
@@ -142,7 +142,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "Open holiday calendar",
       beachNote: "For every holiday (the day before, the holiday itself, and the day after), temporary painted stalls appear on the open beach under the main stairs and disappear afterward.",
       countries: Object.freeze({
-        sk: "Slovakia", en: "English world", de: "Germany", ru: "Russia",
+        sk: "Slovakia", en: "UK & USA", de: "Germany", ru: "Russia",
         "zh-Hans": "China", ja: "Japan", hi: "India",
       }),
       origins: Object.freeze({
@@ -170,7 +170,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "Festkalender öffnen",
       beachNote: "Bei jedem Fest (am Vortag, am Festtag und am Tag danach) entstehen am freien Strand unter der Haupttreppe temporäre bemalte Stände und verschwinden danach wieder.",
       countries: Object.freeze({
-        sk: "Slowakei", en: "Englische Welt", de: "Deutschland", ru: "Russland",
+        sk: "Slowakei", en: "UK & USA", de: "Deutschland", ru: "Russland",
         "zh-Hans": "China", ja: "Japan", hi: "Indien",
       }),
       origins: Object.freeze({
@@ -198,7 +198,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "Открыть календарь праздников",
       beachNote: "Во время каждого праздника (за день до него, в сам праздник и на следующий день) на свободном пляже под главной лестницей появляются временные расписные палатки, а потом исчезают.",
       countries: Object.freeze({
-        sk: "Словакия", en: "Английский мир", de: "Германия", ru: "Россия",
+        sk: "Словакия", en: "Британия и США", de: "Германия", ru: "Россия",
         "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
       }),
       origins: Object.freeze({
@@ -226,7 +226,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "打开节日日历",
       beachNote: "每个节日（前一天、当天和后一天），主楼梯下方的海滩会临时搭起手绘节日小摊，节后自动收起。",
       countries: Object.freeze({
-        sk: "斯洛伐克", en: "英语世界", de: "德国", ru: "俄罗斯",
+        sk: "斯洛伐克", en: "英美国家", de: "德国", ru: "俄罗斯",
         "zh-Hans": "中国", ja: "日本", hi: "印度",
       }),
       origins: Object.freeze({
@@ -254,7 +254,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "祝日カレンダーをひらく",
       beachNote: "祝日やまつりの前後3日間（前日・当日・翌日）、大階段の下の砂浜にかわいい屋台が登場し、終わるときれいに消えます。",
       countries: Object.freeze({
-        sk: "スロバキア", en: "英語圏", de: "ドイツ", ru: "ロシア",
+        sk: "スロバキア", en: "イギリス・アメリカ", de: "ドイツ", ru: "ロシア",
         "zh-Hans": "中国", ja: "日本", hi: "インド",
       }),
       origins: Object.freeze({
@@ -282,7 +282,7 @@ const MestoSviatky = (() => {
       globeHolidaysBtn: "त्योहार कैलेंडर खोलें",
       beachNote: "हर त्योहार के दौरान (एक दिन पहले, त्योहार के दिन और अगले दिन) मुख्य सीढ़ियों के नीचे खुले तट पर अस्थायी सजे हुए स्टॉल लगते हैं और फिर गायब हो जाते हैं।",
       countries: Object.freeze({
-        sk: "स्लोवाकिया", en: "अंग्रेज़ी जगत", de: "जर्मनी", ru: "रूस",
+        sk: "स्लोवाकिया", en: "ब्रिटेन और अमेरिका", de: "जर्मनी", ru: "रूस",
         "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
       }),
       origins: Object.freeze({

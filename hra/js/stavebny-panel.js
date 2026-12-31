@@ -733,6 +733,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
     body.append(hero);
 
+    const shortcutsGrid=node("div",undefined,"pokrok-skratky-mriezka");
+    shortcutsGrid.dataset.pokrokSkratky="1";
+
     if(typeof MestoKronika!=="undefined"&&MestoKronika.isUnlocked(state)){
       const kt=MestoKronika.textFor(code);
       const kronikaCard=node("section",undefined,"pokrok-kronika-karta");
@@ -748,7 +751,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       });
       kBtn.classList.add("pokrok-kronika-btn");
       kronikaCard.append(kInfo,kBtn);
-      body.append(kronikaCard);
+      shortcutsGrid.append(kronikaCard);
     }
 
     if(typeof MestoHudobnaSkola!=="undefined"&&MestoHudobnaSkola.hasEarlyAccess(state)){
@@ -767,7 +770,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       });
       hBtn.classList.add("pokrok-hudba-btn");
       hudbaCard.append(hInfo,hBtn);
-      body.append(hudbaCard);
+      shortcutsGrid.append(hudbaCard);
     }
 
     if(typeof MestoSviatky!=="undefined"&&typeof MestoKronika!=="undefined"){
@@ -793,7 +796,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         });
         sBtn.classList.add("pokrok-sviatky-btn");
         svCard.append(sInfo,sBtn);
-        body.append(svCard);
+        shortcutsGrid.append(svCard);
       }
     }
 
@@ -817,8 +820,10 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       rBtn.disabled=!ready;
       rBtn.dataset.openRodicKviz="1";
       rCard.append(rInfo,rBtn);
-      body.append(rCard);
+      shortcutsGrid.append(rCard);
     }
+
+    if(shortcutsGrid.childNodes.length)body.append(shortcutsGrid);
 
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
       const idx=MestoProfily.list();

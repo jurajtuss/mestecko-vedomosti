@@ -838,7 +838,11 @@ const MestoUlohyObyvatelov = (() => {
     } else {
       const done = stepOf(state.priebeh, role, day);
       syncStep(done);
-      const intro = el("p", introFor(role, code, done), "obyvatel-uvod");
+      const introText = introFor(role, code, done);
+      const intro = el("p", introText, "obyvatel-uvod");
+      const introNode = typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+        ? MestoHlas.attachExplanation(intro, introText, code, code)
+        : intro;
       const meta = el("p", t.rewardHint.replace("{n}", FULL_REWARD) + " · " + t.optional, "obyvatel-poznamka");
       const actions = el("div", null, "obyvatel-volby");
       const acceptBtn = el("button", done > 0 ? t.continueBtn : t.help, "stavba-akcia hlavne");
@@ -852,7 +856,7 @@ const MestoUlohyObyvatelov = (() => {
       laterBtn.addEventListener("click", finishDismiss);
 
       actions.append(acceptBtn, laterBtn);
-      host.replaceChildren(progressStrip(done), intro, meta, actions);
+      host.replaceChildren(progressStrip(done), introNode, meta, actions);
     }
 
     activeDialog = box;

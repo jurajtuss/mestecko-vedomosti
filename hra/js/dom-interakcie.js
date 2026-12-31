@@ -845,7 +845,10 @@ const MestoDomInterakcie = (() => {
     const { box, body, timers } = makeDialog("item:" + itemId, ITEM_ICONS[itemId], t.items[itemId], code, t);
 
     if (itemId === "obyvacka-08") {
-      const status = el("p", t.pianoIntro, "kronika-uvod");
+      const statusRaw = el("p", t.pianoIntro, "kronika-uvod");
+      const status = typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+        ? MestoHlas.attachExplanation(statusRaw, t.pianoIntro, code, code)
+        : statusRaw;
       const lastNote = el("p", "", "dom-piano-stav");
       lastNote.setAttribute("aria-live", "polite");
       const board = el("div", null, "dom-piano-doska");
@@ -1167,7 +1170,9 @@ const MestoDomInterakcie = (() => {
       }
 
       const nodes = [
-        el("p", t.petPositiveHint, "kronika-uvod"),
+        (typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+          ? MestoHlas.attachExplanation(el("p", t.petPositiveHint, "kronika-uvod"), t.petPositiveHint, code, code)
+          : el("p", t.petPositiveHint, "kronika-uvod")),
         stats,
         el("p", treats < 1 ? t.petNoTreats : t.petTreatProgress.replace("{step}", String(step)), "kronika-poznamka"),
         actions,
@@ -1197,6 +1202,24 @@ const MestoDomInterakcie = (() => {
     return true;
   }
 
+  const ACTION_VERBS = Object.freeze({
+    sk: { "obyvacka-08": "Zahrať", "obyvacka-05": "Objaviť", "detska-03": "Hviezdy", "kuchyna-02": "Recepty", pet: "Pohladkať" },
+    en: { "obyvacka-08": "Play", "obyvacka-05": "Explore", "detska-03": "Stars", "kuchyna-02": "Recipes", pet: "Pet" },
+    de: { "obyvacka-08": "Spielen", "obyvacka-05": "Entdecken", "detska-03": "Sterne", "kuchyna-02": "Rezepte", pet: "Streicheln" },
+    ru: { "obyvacka-08": "Сыграть", "obyvacka-05": "Открыть", "detska-03": "Звёзды", "kuchyna-02": "Рецепты", pet: "Погладить" },
+    "zh-Hans": { "obyvacka-08": "弹一弹", "obyvacka-05": "探索", "detska-03": "看星星", "kuchyna-02": "看食谱", pet: "摸一摸" },
+    ja: { "obyvacka-08": "ひく", "obyvacka-05": "みる", "detska-03": "ほし", "kuchyna-02": "レシピ", pet: "なでる" },
+    hi: { "obyvacka-08": "बजाओ", "obyvacka-05": "घूमो", "detska-03": "तारे", "kuchyna-02": "व्यंजन", pet: "प्यार" },
+  });
+  function itemActionLabel(itemId, code) {
+    const m = ACTION_VERBS[code] || ACTION_VERBS.en;
+    return m[itemId] || "";
+  }
+  function petActionLabel(code) {
+    const m = ACTION_VERBS[code] || ACTION_VERBS.en;
+    return m.pet || "";
+  }
+
   return Object.freeze({
     INTERACTIVE_ITEMS,
     ITEM_ICONS,
@@ -1207,6 +1230,8 @@ const MestoDomInterakcie = (() => {
     isInteractive,
     itemLabel,
     petLabel,
+    itemActionLabel,
+    petActionLabel,
     textFor,
     bind(cfg) { deps = { ...deps, ...(cfg || {}) }; },
     openItem,

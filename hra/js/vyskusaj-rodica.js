@@ -22,17 +22,17 @@ const MestoVyskusajRodica = (() => {
   const COPY = Object.freeze({
     sk: Object.freeze({
       title: "Vyskúšaj rodiča",
-      cardTitle: "Vyskúšaj rodiča alebo súrodenca",
+      cardTitle: "Zahraj sa na učiteľa",
       openBtn: "Spustiť skúšanie",
       needMoreBtn: "Zatiaľ {have}/3",
       needMoreHint: "Vyrieš ešte {need} otázky a môžeš vyskúšať rodiča alebo súrodenca zo svojho učiva!",
       needOneHint: "Vyrieš ešte 1 otázku a môžeš vyskúšať rodiča alebo súrodenca zo svojho učiva!",
       readyHint: "Máš {have} zvládnutých kartičiek. Vyber 3 a staň sa na chvíľu učiteľom!",
-      intro: "Vyber si presne 3 otázky, ktoré už poznáš. Potom podaj zariadenie hosťovi — odpoveď aj vysvetlenie zostanú skryté, kým ich neukážeš!",
+      intro: "Vyber 3 otázky a podaj zariadenie — odpoveď zostane skrytá!",
       guestLabel: "Koho chceš vyskúšať?",
       guests: Object.freeze({ parent: "Rodič", sibling: "Súrodenec", friend: "Kamarát" }),
       filterAll: "Všetky predmety",
-      randomBtn: "Vybrať 3 náhodne",
+      randomBtn: "Vyber mi 3",
       selectedLabel: "Vybrané: {sel}/3",
       conqueredTag: "Pokorená",
       startBtn: "Podať zariadenie hosťovi →",
@@ -65,17 +65,17 @@ const MestoVyskusajRodica = (() => {
     }),
     en: Object.freeze({
       title: "Quiz a parent",
-      cardTitle: "Quiz a parent or sibling",
+      cardTitle: "Play the teacher",
       openBtn: "Start quiz",
       needMoreBtn: "{have}/3 so far",
       needMoreHint: "Solve {need} more questions to unlock quizzing your parent or sibling from your own cards!",
       needOneHint: "Solve 1 more question to unlock quizzing your parent or sibling from your own cards!",
       readyHint: "You have {have} mastered cards. Pick 3 and be the teacher!",
-      intro: "Pick exactly 3 questions you already know. Then hand the device to your guest — answers and explanations stay hidden until you reveal them!",
+      intro: "Pick 3 questions and hand it over — answers stay hidden!",
       guestLabel: "Who are you quizzing?",
       guests: Object.freeze({ parent: "Parent", sibling: "Sibling", friend: "Friend" }),
       filterAll: "All subjects",
-      randomBtn: "Pick 3 randomly",
+      randomBtn: "Pick 3 for me",
       selectedLabel: "Selected: {sel}/3",
       conqueredTag: "Conquered",
       startBtn: "Hand device to guest →",
@@ -108,17 +108,17 @@ const MestoVyskusajRodica = (() => {
     }),
     de: Object.freeze({
       title: "Eltern testen",
-      cardTitle: "Eltern oder Geschwister testen",
+      cardTitle: "Spiel den Lehrer",
       openBtn: "Quiz starten",
       needMoreBtn: "Erst {have}/3",
       needMoreHint: "Löse noch {need} Fragen, um Eltern oder Geschwister mit deinem Wissen zu testen!",
       needOneHint: "Löse noch 1 Frage, um Eltern oder Geschwister mit deinem Wissen zu testen!",
       readyHint: "Du hast {have} Karten gemeistert. Wähle 3 und sei die Lehrkraft!",
-      intro: "Wähle genau 3 Fragen, die du schon kennst. Gib das Gerät dann deinem Gast — Antwort und Erklärung bleiben verborgen, bis du sie zeigst!",
+      intro: "Wähle 3 Fragen und gib es weiter — die Lösung bleibt verborgen!",
       guestLabel: "Wen möchtest du prüfen?",
       guests: Object.freeze({ parent: "Elternteil", sibling: "Geschwister", friend: "Freund" }),
       filterAll: "Alle Fächer",
-      randomBtn: "3 zufällig wählen",
+      randomBtn: "3 für mich wählen",
       selectedLabel: "Ausgewählt: {sel}/3",
       conqueredTag: "Gemeistert",
       startBtn: "Gerät an Gast geben →",
@@ -151,17 +151,17 @@ const MestoVyskusajRodica = (() => {
     }),
     ru: Object.freeze({
       title: "Проверь родителей",
-      cardTitle: "Проверь родителя или брата/сестру",
+      cardTitle: "Стань учителем",
       openBtn: "Начать опрос",
       needMoreBtn: "Пока {have}/3",
       needMoreHint: "Реши ещё {need} вопроса, чтобы проверить родителей по своим карточкам!",
       needOneHint: "Реши ещё 1 вопрос, чтобы проверить родителей по своим карточкам!",
       readyHint: "У тебя {have} освоенных карточек. Выбери 3 и стань учителем!",
-      intro: "Выбери ровно 3 вопроса, которые уже знаешь. Затем передай устройство гостю — ответ и объяснение скрыты, пока ты их не откроешь!",
+      intro: "Выбери 3 вопроса и передай гостю — ответ останется скрытым!",
       guestLabel: "Кого проверяем?",
       guests: Object.freeze({ parent: "Родитель", sibling: "Брат/сестра", friend: "Друг" }),
       filterAll: "Все предметы",
-      randomBtn: "Выбрать 3 случайно",
+      randomBtn: "Выбери мне 3",
       selectedLabel: "Выбрано: {sel}/3",
       conqueredTag: "Покорён",
       startBtn: "Передать устройство гостю →",
@@ -194,17 +194,17 @@ const MestoVyskusajRodica = (() => {
     }),
     "zh-Hans": Object.freeze({
       title: "考考爸妈",
-      cardTitle: "考考家长或兄弟姐妹",
+      cardTitle: "我当小老师",
       openBtn: "开始出题",
       needMoreBtn: "已有 {have}/3",
       needMoreHint: "再答对 {need} 道题，就能用你掌握的卡片来考考家人啦！",
       needOneHint: "再答对 1 道题，就能用你掌握的卡片来考考家人啦！",
       readyHint: "你已掌握 {have} 张卡片。选 3 张，当一次小老师吧！",
-      intro: "先选出刚好 3 道你已经会做的题，再把设备递给家人——在你揭晓前，答案和解析都会藏起来！",
+      intro: "选 3 道题递给家人，揭晓前答案会藏起来！",
       guestLabel: "你想考谁？",
       guests: Object.freeze({ parent: "家长", sibling: "兄弟姐妹", friend: "朋友" }),
       filterAll: "全部学科",
-      randomBtn: "随机选 3 题",
+      randomBtn: "帮我选 3 题",
       selectedLabel: "已选：{sel}/3",
       conqueredTag: "已攻克",
       startBtn: "把设备交给家人 →",
@@ -237,17 +237,17 @@ const MestoVyskusajRodica = (() => {
     }),
     ja: Object.freeze({
       title: "おうちクイズ",
-      cardTitle: "おうちの人にクイズを出そう",
+      cardTitle: "先生になってみよう",
       openBtn: "クイズをはじめる",
       needMoreBtn: "いま {have}/3",
       needMoreHint: "あと {need} 問とくと、自分のカードでおうちの人にクイズを出せるよ！",
       needOneHint: "あと 1 問とくと、自分のカードでおうちの人にクイズを出せるよ！",
       readyHint: "{have} 枚のカードがあるよ。3 枚えらんで先生になってみよう！",
-      intro: "自分が知っている問題を3問えらぼう。あいてに端末をわたすと、答えと解説はかくされたままになるよ！",
+      intro: "3問えらんでわたそう。答えはひみつだよ！",
       guestLabel: "だれにクイズを出す？",
       guests: Object.freeze({ parent: "おうちの人", sibling: "きょうだい", friend: "ともだち" }),
       filterAll: "すべての教科",
-      randomBtn: "おまかせで3問えらぶ",
+      randomBtn: "3問おまかせ",
       selectedLabel: "選択中：{sel}/3",
       conqueredTag: "クリア済み",
       startBtn: "あいてにわたす →",
@@ -280,17 +280,17 @@ const MestoVyskusajRodica = (() => {
     }),
     hi: Object.freeze({
       title: "बड़ों से पूछो",
-      cardTitle: "माता-पिता या भाई-बहन से पूछो",
+      cardTitle: "शिक्षक बनकर पूछो",
       openBtn: "क्विज़ शुरू करें",
       needMoreBtn: "अभी {have}/3",
       needMoreHint: "{need} और प्रश्न हल करो ताकि तुम अपने कार्ड से परिवार से पूछ सको!",
       needOneHint: "1 और प्रश्न हल करो ताकि तुम अपने कार्ड से परिवार से पूछ सको!",
       readyHint: "तुम्हारे पास {have} सीखे हुए कार्ड हैं। 3 चुनो और शिक्षक बन जाओ!",
-      intro: "वे ठीक 3 प्रश्न चुनो जो तुम पहले से जानते हो। फिर फ़ोन मेहमान को दो — तुम्हारे दिखाने तक उत्तर और व्याख्या छिपे रहेंगे!",
+      intro: "3 प्रश्न चुनो और मेहमान को दो — उत्तर छिपे रहेंगे!",
       guestLabel: "किससे पूछना चाहते हो?",
       guests: Object.freeze({ parent: "माता-पिता", sibling: "भाई-बहन", friend: "दोस्त" }),
       filterAll: "सभी विषय",
-      randomBtn: "3 अपने आप चुनें",
+      randomBtn: "मेरे लिए 3 चुनो",
       selectedLabel: "चुने गए: {sel}/3",
       conqueredTag: "जीता हुआ",
       startBtn: "मेहमान को दें →",
@@ -497,7 +497,8 @@ const MestoVyskusajRodica = (() => {
     head.append(badge, titleEl, stepBadge, closeX);
 
     const body = el("section", null, "ucebna-uloha rodic-kviz-telo");
-    box.append(head, body);
+    const foot = el("footer", null, "rodic-kviz-patka-pevna");
+    box.append(head, body, foot);
 
     let stage = "select"; // select | guest | check | summary
     let guestRole = "parent";
@@ -536,11 +537,15 @@ const MestoVyskusajRodica = (() => {
         }
         if (subjectFilter !== "all" && !presentSubjects.includes(subjectFilter)) subjectFilter = "all";
 
-        const nodes = [el("p", t.intro, "obyvatel-uvod")];
+        const introP = el("p", t.intro, "obyvatel-uvod");
+        const introNode = typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+          ? MestoHlas.attachExplanation(introP, t.intro, code, code)
+          : introP;
+        const nodes = [introNode];
 
         const guestWrap = el("div", null, "rodic-kviz-sekcia");
         guestWrap.append(el("p", t.guestLabel, "rodic-kviz-stitek"));
-        const roleRow = el("div", null, "kronika-filtre rodic-kviz-role");
+        const roleRow = el("div", null, "kronika-filtre rodic-kviz-role rodic-kviz-pas");
         roleRow.setAttribute("role", "group");
         for (const r of GUEST_ROLES) {
           const btn = el("button", `${GUEST_ICONS[r]} ${t.guests[r]}`, "kronika-filter rodic-kviz-btn");
@@ -557,7 +562,7 @@ const MestoVyskusajRodica = (() => {
         nodes.push(guestWrap);
 
         if (presentSubjects.length > 1) {
-          const filterRow = el("div", null, "kronika-filtre");
+          const filterRow = el("div", null, "kronika-filtre rodic-kviz-pas");
           filterRow.setAttribute("role", "group");
           const addPill = (val, label) => {
             const b = el("button", label, "kronika-filter rodic-kviz-btn");
@@ -578,7 +583,7 @@ const MestoVyskusajRodica = (() => {
         const bar = el("div", null, "rodic-kviz-lista");
         const countEl = el("strong", t.selectedLabel.replace("{sel}", String(selectedIds.length)));
         countEl.dataset.rodicSelectedCount = String(selectedIds.length);
-        const randBtn = el("button", `🎲 ${t.randomBtn}`, "stavba-akcia rodic-kviz-btn");
+        const randBtn = el("button", `🎲 ${t.randomBtn}`, "stavba-akcia rodic-kviz-btn rodic-kviz-nahodne");
         randBtn.type = "button";
         randBtn.dataset.rodicNahodne = "1";
         randBtn.addEventListener("click", () => {
@@ -633,9 +638,10 @@ const MestoVyskusajRodica = (() => {
           stage = "guest";
           render();
         });
-        nodes.push(startBtn);
+        foot.hidden = false;
+        foot.replaceChildren(startBtn);
         body.replaceChildren(...nodes);
-        box.scrollTop = 0;
+        body.scrollTop = 0;
         return;
       }
 
@@ -663,8 +669,10 @@ const MestoVyskusajRodica = (() => {
           render();
         });
         // Strictly omit card.a and card.w from the guest DOM!
-        body.replaceChildren(tag, cardEl, hint, backBtn);
-        box.scrollTop = 0;
+        foot.hidden = false;
+        foot.replaceChildren(backBtn);
+        body.replaceChildren(tag, cardEl, hint);
+        body.scrollTop = 0;
         return;
       }
 
@@ -676,7 +684,11 @@ const MestoVyskusajRodica = (() => {
           el("span", t.subjects[card.s] || card.s, "kronika-predmet-stitek"),
           el("h3", card.q, "rodic-kviz-otazka")
         );
-        const nodes = [tag, cardEl, el("p", t.checkHint, "rodic-kviz-pokyn")];
+        const checkP = el("p", t.checkHint, "rodic-kviz-pokyn");
+        const checkNode = typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+          ? MestoHlas.attachExplanation(checkP, t.checkHint, code, code)
+          : checkP;
+        const nodes = [tag, cardEl, checkNode];
         if (!revealed) {
           const revBtn = el("button", `👁 ${t.revealBtn}`, "stavba-akcia hlavne rodic-kviz-btn");
           revBtn.type = "button";
@@ -741,8 +753,10 @@ const MestoVyskusajRodica = (() => {
           rateRow.append(okBtn, almostBtn);
           nodes.push(rateRow);
         }
+        foot.hidden = true;
+        foot.replaceChildren();
         body.replaceChildren(...nodes);
-        box.scrollTop = 0;
+        body.scrollTop = 0;
         return;
       }
 
@@ -799,10 +813,10 @@ const MestoVyskusajRodica = (() => {
       doneBtn.dataset.rodicKvizZavriet = "1";
       doneBtn.addEventListener("click", () => box.close());
       actions.append(againBtn, doneBtn);
-      nodes.push(actions);
-
+      foot.hidden = false;
+      foot.replaceChildren(actions);
       body.replaceChildren(...nodes);
-      box.scrollTop = 0;
+      body.scrollTop = 0;
     }
 
     closeX.addEventListener("click", () => box.close());

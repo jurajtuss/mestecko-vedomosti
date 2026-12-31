@@ -1532,6 +1532,65 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_UX = {
+    sk: {
+      tabs: { guided: "Ukáž mi ako", challenge: "Výzva", bakery: "Koncerty" },
+      musicChip: "Hudba · L{l}",
+      guideNoteHint: "Ťukni na blikajúcu bodku ({n})",
+      guideRestHint: "Tu je pauza — ťukni na tlačidlo nižšie",
+      settingsHeading: "Nastavenia skladby",
+      studioShortIntro: "Ťukaj do políčok a vytvor si vlastnú melódiu!",
+    },
+    en: {
+      tabs: { guided: "Show me how", challenge: "Challenge", bakery: "Concerts" },
+      musicChip: "Music · L{l}",
+      guideNoteHint: "Tap the glowing dot ({n})",
+      guideRestHint: "Rest here — tap the button below",
+      settingsHeading: "Song settings",
+      studioShortIntro: "Tap the squares to build your own melody!",
+    },
+    de: {
+      tabs: { guided: "Zeig mir wie", challenge: "Aufgabe", bakery: "Konzerte" },
+      musicChip: "Musik · L{l}",
+      guideNoteHint: "Tippe auf den leuchtenden Punkt ({n})",
+      guideRestHint: "Pause hier — tippe unten auf die Taste",
+      settingsHeading: "Lied-Einstellungen",
+      studioShortIntro: "Tippe auf die Felder für deine eigene Melodie!",
+    },
+    ru: {
+      tabs: { guided: "Покажи как", challenge: "Задачка", bakery: "Концерты" },
+      musicChip: "Музыка · L{l}",
+      guideNoteHint: "Нажми на мигающую точку ({n})",
+      guideRestHint: "Здесь пауза — нажми кнопку ниже",
+      settingsHeading: "Настройки мелодии",
+      studioShortIntro: "Нажимай на клетки и создай свою мелодию!",
+    },
+    "zh-Hans": {
+      tabs: { guided: "跟我学", challenge: "小挑战", bakery: "演出任务" },
+      musicChip: "音乐 · L{l}",
+      guideNoteHint: "点一点发光的小圆点（{n}）",
+      guideRestHint: "这里是停顿 — 点下面按钮",
+      settingsHeading: "乐曲设置",
+      studioShortIntro: "点一点格子，拼出你的旋律！",
+    },
+    ja: {
+      tabs: { guided: "おてほん", challenge: "チャレンジ", bakery: "コンサート" },
+      musicChip: "おんがく · L{l}",
+      guideNoteHint: "ひかるまる（{n}）をタップしよう",
+      guideRestHint: "ここはおやすみ — 下のボタンをおそう",
+      settingsHeading: "きょくのせってい",
+      studioShortIntro: "マスをタップしてじぶんの曲をつくろう！",
+    },
+    hi: {
+      tabs: { guided: "सीखो", challenge: "चुनौती", bakery: "कार्यक्रम" },
+      musicChip: "संगीत · L{l}",
+      guideNoteHint: "चमकती बिंदी ({n}) दबाओ",
+      guideRestHint: "यहाँ विराम है — नीचे वाला बटन दबाओ",
+      settingsHeading: "धुन की सेटिंग",
+      studioShortIntro: "खानों को दबाकर अपनी धुन बनाओ!",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -1552,7 +1611,8 @@ const MestoHudobnaSkola = (() => {
     const ext45 = COPY_L45[code] || COPY_L45.en;
     const extAudit = COPY_AUDIT[code] || COPY_AUDIT.en;
     const extNav = COPY_NAVRHY[code] || COPY_NAVRHY.en;
-    return Object.assign({}, base, ext, ext45, extAudit, extNav);
+    const extUx = COPY_UX[code] || COPY_UX.en;
+    return Object.assign({}, base, ext, ext45, extAudit, extNav, extUx);
   }
 
   function priebehFrom(stateOrView) {
@@ -2487,8 +2547,7 @@ const MestoHudobnaSkola = (() => {
       const tower = hasBellTower(s);
       h2.textContent = isStudio ? t.studioTitle : (tower ? t.titleTower : t.titleEarly);
       box.setAttribute("aria-label", h2.textContent);
-      const activeInst = isStudio ? freeInstrument : guidedInstrument;
-      const b1 = el("span", `${INST_ICONS[activeInst] || "🔔"} ${t.instruments[activeInst] || t.instruments.bell} · L${ms.level}`, "hudba-odznak");
+      const b1 = el("span", `🎵 ${t.musicChip.replace("{l}", String(ms.level))}`, "hudba-odznak");
       b1.dataset.musicLevel = String(ms.level);
       const b3 = el("span", ms.useTown ? `♪ ${t.statusCustom}` : `♪ ${t.statusDefault}`, "hudba-odznak" + (ms.useTown ? " aktivny" : ""));
       if (isStudio) {
@@ -2504,9 +2563,7 @@ const MestoHudobnaSkola = (() => {
                 ? t.nextL5.replace("{p}", String(info.progress)).replace("{m}", String(info.moods))
                 : t.maxLevelBadge)));
         const bl = el("span", nextText, "hudba-odznak hudba-odznak-pokrok");
-        const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
-        const bc = el("span", t.guidedCountBadge.replace("{n}", String(ms.guidedCount || ms.guidedDone.length)), "hudba-odznak");
-        statusBar.replaceChildren(b1, bl, b2, bc, b3);
+        statusBar.replaceChildren(b1, bl);
       }
     }
 
@@ -2747,7 +2804,6 @@ const MestoHudobnaSkola = (() => {
       const compactHead = el("div", null, "hudba-meta-riadok");
       compactHead.append(
         el("strong", tplName),
-        el("span", `${t.tempoNames[tpl.tempoId]} · ${av.bpm} BPM`, "hudba-chip"),
         progressChip
       );
       nodes.push(picker, compactHead);
@@ -2759,10 +2815,13 @@ const MestoHudobnaSkola = (() => {
           : t.guideNoteHint
             .replace("{b}", String(info.nextBeat + 1))
             .replace("{n}", expLbl);
-        const hintEl = el("p", guidedMsg || hintText, "hudba-asistent");
+        const hintDisplay = guidedMsg || hintText;
+        const hintEl = el("p", hintDisplay, "hudba-asistent");
         hintEl.dataset.guideHint = "1";
         hintEl.setAttribute("aria-live", "polite");
-        nodes.push(hintEl);
+        nodes.push(typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+          ? MestoHlas.attachExplanation(hintEl, hintDisplay, code, code)
+          : hintEl);
       }
 
       const measureBar = renderMeasureTabs(guidedLength, guidedPage, (pg) => {
@@ -2787,9 +2846,12 @@ const MestoHudobnaSkola = (() => {
       moreDet.addEventListener("toggle", () => { guidedMoreOpen = moreDet.open; });
       const moreSum = el("summary", null);
       moreSum.dataset.guideMoreToggle = "1";
-      moreSum.append(el("span", t.guideMoreSummary), varBadge);
+      moreSum.append(el("span", t.guideMoreSummary));
+      const moreMeta = el("div", null, "hudba-meta-riadok");
+      moreMeta.append(el("span", `${t.tempoNames[tpl.tempoId]} · ${av.bpm} BPM`, "hudba-chip"), varBadge);
       const moreInner = el("div", null, "hudba-viac-obsah");
       moreInner.append(
+        moreMeta,
         el("p", t.guidedIntro, "kronika-uvod"),
         typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
           ? MestoHlas.attachExplanation(descEl, tplDesc, code, code)
@@ -3429,7 +3491,7 @@ const MestoHudobnaSkola = (() => {
         render();
       });
 
-      const saveBtn = el("button", t.saveBtn, "stavba-akcia kronika-kviz-btn");
+      const saveBtn = el("button", "💾 " + t.saveBtn, "stavba-akcia hlavne");
       saveBtn.type = "button";
       saveBtn.dataset.saveSong = "1";
       saveBtn.addEventListener("click", async () => {
@@ -3448,7 +3510,9 @@ const MestoHudobnaSkola = (() => {
           }
         );
       });
-      actions.append(playBtn, randBtn, clearBtn, saveBtn);
+      actions.append(playBtn, saveBtn);
+      const secActions = el("div", null, "hudba-akcie hudba-vedlajsie-akcie");
+      secActions.append(randBtn, clearBtn);
 
       const slotLabel = (sid) => {
         if (!sid) return t.dayNightNone;
@@ -3597,16 +3661,22 @@ const MestoHudobnaSkola = (() => {
         townBox.append(lockedP);
       }
 
-      const nodes = [el("p", t.freeIntro, "kronika-uvod")];
+      const mainCol = el("div", null, "hudba-studio-hlavna");
+      const introP = el("p", t.studioShortIntro, "kronika-uvod hudba-studio-uvod");
+      mainCol.append(
+        typeof MestoHlas !== "undefined" && typeof MestoHlas.attachExplanation === "function"
+          ? MestoHlas.attachExplanation(introP, t.studioShortIntro, code, code)
+          : introP
+      );
       const errBanner = renderSaveErrorBanner();
-      if (errBanner) nodes.push(errBanner);
-      nodes.push(slotsRow, tempoRow, instRow, ...extraNodes);
+      if (errBanner) mainCol.append(errBanner);
+      mainCol.append(slotsRow);
       const measureBar = renderMeasureTabs(freeDraft.length, freePage, (pg) => {
         freePage = pg;
         render();
       });
-      if (measureBar) nodes.push(measureBar);
-      nodes.push(
+      if (measureBar) mainCol.append(measureBar);
+      mainCol.append(
         buildGrid({
           steps: freeDraft, rests: null, mode: "studio", guideInfo: null,
           scale: freeScale, rhythm: freeRhythm, page: freePage,
@@ -3618,13 +3688,25 @@ const MestoHudobnaSkola = (() => {
         const msgEl = el("p", freeMsg, "dom-zviera-sprava");
         if (freeMsgKind === "saved") msgEl.dataset.songSaved = "1";
         if (freeMsgKind === "dayNightKept") msgEl.dataset.townDayNightKept = "1";
-        nodes.push(msgEl);
+        mainCol.append(msgEl);
       }
-      nodes.push(townBox);
+
+      const settingsCol = el("section", null, "hudba-nastavenia-sekcia");
+      settingsCol.append(
+        el("h3", t.settingsHeading, "hudba-nastavenia-nadpis"),
+        secActions,
+        instRow,
+        tempoRow,
+        ...extraNodes,
+        townBox
+      );
       if (s.nastavenia?.zvuk === false || s.nastavenia?.hudba === false) {
-        nodes.push(el("p", t.soundOffNote, "kronika-poznamka"));
+        settingsCol.append(el("p", t.soundOffNote, "kronika-poznamka"));
       }
-      body.replaceChildren(...nodes);
+
+      const layoutWrap = el("div", null, "hudba-studio-layout");
+      layoutWrap.append(mainCol, settingsCol);
+      body.replaceChildren(layoutWrap);
     }
 
     function playChallengePreview() {

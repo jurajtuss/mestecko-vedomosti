@@ -198,9 +198,9 @@ def run(engine_name, preview_path=None, gif_path=None):
             assert tpl_ids == ['vesela', 'pomala', 'stredna', 'rychla', 'smutna', 'divoka'], tpl_ids
             p.locator('[data-template-id="pomala"]').click()
             p.wait_for_timeout(120)
-            assert '1/625' in p.locator('[data-guide-variant="1"]').inner_text()
             p.locator('[data-guide-more-toggle="1"]').click()
             p.wait_for_timeout(80)
+            assert '1/625' in p.locator('[data-guide-variant="1"]').inner_text()
             p.locator('[data-guide-part="3"]').click()
             p.wait_for_timeout(80)
             v_after_part = p.locator('[data-guide-variant="1"]').inner_text()
