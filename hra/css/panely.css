@@ -2129,3 +2129,35 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .hudba-rytmus-vyzva{gap:2px;padding:.28rem .25rem;}
   .hudba-rytmus-bunka{font-size:.8rem;}
 }
+
+/* R10b · Hudobná škola L4–L5 (akordy, 32 dôb A–B, 5 skladieb, Deň/Noc) */
+.hudba-takty-4{grid-template-columns:repeat(2,minmax(0,1fr));}
+.hudba-akordy,.hudba-den-noc{
+  display:grid;
+  gap:.34rem;
+  padding:.48rem .58rem;
+  border-radius:.8rem;
+  background:#fffaf0;
+  border:1px solid #dfd0b2;
+}
+.hudba-akord-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:.16rem .52rem;
+  border-radius:999px;
+  background:#e7dbfc;
+  border:1px solid #9677d4;
+  color:#2b1b59;
+  font-size:.78rem;
+  font-weight:800;
+}
+.hudba-akord-vyzva{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:.45rem;
+  padding:.55rem;
+  border-radius:.75rem;
+  background:#f4ead2;
+}
+

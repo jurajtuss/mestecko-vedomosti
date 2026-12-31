@@ -1054,6 +1054,289 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_L45 = {
+    sk: {
+      instrumentsLabel: "Nástroje (všetkých 5 úrovní L1–L5):",
+      nextL4: "Do L4: {p}/10 · {m}/4 nálady",
+      nextL5: "Do L5: {p}/15 · {m}/6 nálad",
+      maxLevelBadge: "L5 · Majster hudby",
+      levelUpL4: "Odomkla sa Harfa, akordový sprievod I–IV–V–vi, 4 skladby doma, výzvy na akordy a Koncert na námestí!",
+      levelUpL5: "Odomkla sa Marimba, forma A–B (32 dôb), 5 skladieb doma, výzvy na synkopy a Denná/Nočná melódia mesta!",
+      len32: "32 dôb (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "Akord taktu:",
+      chords: { none: "Bez akordu", I: "I (domov)", IV: "IV (výlet)", V: "V (napätie)", vi: "vi (snívanie)" },
+      chordPresets: { none: "Vypnúť akordy", sunny: "Slnečný postup", story: "Príbehový postup" },
+      pianoLevelHint: "Úroveň L{l} · Skladby: {s}/5",
+      concertTitle: "Koncert na námestí",
+      concertIntro: "Od úrovne L4 zlož pestrú dvojhlasnú skladbu s akordmi alebo dlhšou melódiou pre večerný koncert!",
+      concertLocked: "Koncert na námestí sa odomkne od úrovne L4 (10 úloh a 4 rôzne nálady).",
+      concertRule: "Akord + 6 tónov a 3 výšky ({n}/6, {d}/3) — alebo 16+ dôb s 10 tónmi a 4 výškami.",
+      concertPlay: "Prehrať koncert",
+      concertSubmit: "Začať koncert na námestí",
+      concertDone: "Veľký potlesk! Tvoj koncert s akordovým sprievodom rozžiaril celé námestie.",
+      concertNeedMore: "Pridaj akordový sprievod alebo viac tónov, aby koncert zaznel naplno.",
+      dayNightTitle: "Denná a Nočná melódia (L5)",
+      setDaySongBtn: "☀ Nastaviť ako dennú",
+      setNightSongBtn: "🌙 Nastaviť ako nočnú",
+      dayLabel: "Deň",
+      nightLabel: "Noc",
+      dayNightActive: "Deň: {d} · Noc: {n}",
+      dayNightSavedDay: "Táto skladba teraz hrá v meste cez deň!",
+      dayNightSavedNight: "Táto skladba teraz hrá v meste v noci!",
+      dayNightNone: "aktuálna",
+      challengeChordQ: "Ktorý akord tvorí táto trojica tónov?",
+      challengeSyncQ: "Pozri na silné doby rytmu. Je pravidelný alebo má synkopu?",
+      syncStraight: "Pravidelný tep",
+      syncSyncopated: "Synkopa (na posun)",
+      challengeChordOk: "Výborne! Správne si spoznal akord {c}.",
+      challengeSyncOk: "Výborne! Správne si určil {s}.",
+    },
+    en: {
+      instrumentsLabel: "Instruments (all 5 levels L1–L5):",
+      nextL4: "To L4: {p}/10 · {m}/4 moods",
+      nextL5: "To L5: {p}/15 · {m}/6 moods",
+      maxLevelBadge: "L5 · Music Master",
+      levelUpL4: "Harp, bar chords I–IV–V–vi, 4 home songs, chord challenges and Town Square Concert are unlocked!",
+      levelUpL5: "Marimba, A–B form (32 beats), 5 home songs, syncopation challenges and Day/Night town melodies are unlocked!",
+      len32: "32 beats (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "Bar chord:",
+      chords: { none: "No chord", I: "I (home)", IV: "IV (bright)", V: "V (lift)", vi: "vi (dream)" },
+      chordPresets: { none: "Clear chords", sunny: "Sunny chords", story: "Story chords" },
+      pianoLevelHint: "Level L{l} · Songs: {s}/5",
+      concertTitle: "Town Square Concert",
+      concertIntro: "From level L4, craft a rich two-part piece with chords or a longer melody for the concert!",
+      concertLocked: "Town Square Concert unlocks at level L4 (10 tasks and 4 different moods).",
+      concertRule: "Chord + 6 notes and 3 pitches ({n}/6, {d}/3) — or 16+ beats with 10 notes and 4 pitches.",
+      concertPlay: "Play concert",
+      concertSubmit: "Start square concert",
+      concertDone: "Huge applause! Your chorded concert lit up the whole town square.",
+      concertNeedMore: "Add a chord accompaniment or a few more notes so the concert shines.",
+      dayNightTitle: "Day & Night Melodies (L5)",
+      setDaySongBtn: "☀ Set as day song",
+      setNightSongBtn: "🌙 Set as night song",
+      dayLabel: "Day",
+      nightLabel: "Night",
+      dayNightActive: "Day: {d} · Night: {n}",
+      dayNightSavedDay: "This song now plays in town during the day!",
+      dayNightSavedNight: "This song now plays in town at night!",
+      dayNightNone: "current",
+      challengeChordQ: "Which chord matches these three notes?",
+      challengeSyncQ: "Check the strong beats. Is this rhythm steady or syncopated?",
+      syncStraight: "Steady pulse",
+      syncSyncopated: "Syncopated (off-beat)",
+      challengeChordOk: "Great job! You spotted chord {c}.",
+      challengeSyncOk: "Great job! You recognized {s}.",
+    },
+    de: {
+      instrumentsLabel: "Instrumente (alle 5 Stufen L1–L5):",
+      nextL4: "Bis L4: {p}/10 · {m}/4 Stimmungen",
+      nextL5: "Bis L5: {p}/15 · {m}/6 Stimmungen",
+      maxLevelBadge: "L5 · Musikmeister",
+      levelUpL4: "Harfe, Takt-Akkorde I–IV–V–vi, 4 Stücke zu Hause, Akkord-Aufgaben und Platzkonzert sind frei!",
+      levelUpL5: "Marimba, A–B-Form (32 Schläge), 5 Stücke zu Hause, Synkopen-Aufgaben und Tag-/Nachtmelodie sind frei!",
+      len32: "32 Schläge (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "Takt-Akkord:",
+      chords: { none: "Ohne Akkord", I: "I (Zuhause)", IV: "IV (Weite)", V: "V (Spannung)", vi: "vi (Traum)" },
+      chordPresets: { none: "Akkorde aus", sunny: "Sonnige Folge", story: "Erzähl-Folge" },
+      pianoLevelHint: "Stufe L{l} · Stücke: {s}/5",
+      concertTitle: "Konzert auf dem Platz",
+      concertIntro: "Ab Stufe L4 komponierst du ein zweistimmiges Stück mit Akkorden für das Platzkonzert!",
+      concertLocked: "Das Platzkonzert öffnet sich auf Stufe L4 (10 Übungen und 4 Stimmungen).",
+      concertRule: "Akkord + 6 Töne und 3 Höhen ({n}/6, {d}/3) — oder 16+ Schläge mit 10 Tönen und 4 Höhen.",
+      concertPlay: "Konzert abspielen",
+      concertSubmit: "Platzkonzert starten",
+      concertDone: "Großer Applaus! Dein Konzert mit Akkorden brachte den Platz zum Strahlen.",
+      concertNeedMore: "Füge Akkorde oder ein paar mehr Töne hinzu.",
+      dayNightTitle: "Tag- & Nachtmelodie (L5)",
+      setDaySongBtn: "☀ Als Tagmelodie",
+      setNightSongBtn: "🌙 Als Nachtmelodie",
+      dayLabel: "Tag",
+      nightLabel: "Nacht",
+      dayNightActive: "Tag: {d} · Nacht: {n}",
+      dayNightSavedDay: "Dieses Stück spielt jetzt tagsüber in der Stadt!",
+      dayNightSavedNight: "Dieses Stück spielt jetzt nachts in der Stadt!",
+      dayNightNone: "aktuell",
+      challengeChordQ: "Welcher Akkord besteht aus diesen drei Tönen?",
+      challengeSyncQ: "Schau auf die starken Schläge: gleichmäßig oder synkopiert?",
+      syncStraight: "Gleichmäßig",
+      syncSyncopated: "Synkope (verschoben)",
+      challengeChordOk: "Super! Du hast den Akkord {c} erkannt.",
+      challengeSyncOk: "Super! Richtig erkannt: {s}.",
+    },
+    ru: {
+      instrumentsLabel: "Инструменты (все 5 уровней L1–L5):",
+      nextL4: "До L4: {p}/10 · {m}/4 настроения",
+      nextL5: "До L5: {p}/15 · {m}/6 настроений",
+      maxLevelBadge: "L5 · Мастер музыки",
+      levelUpL4: "Открылись арфа, аккорды I–IV–V–vi, 4 мелодии, задания на аккорды и Концерт на площади!",
+      levelUpL5: "Открылись маримба, форма A–B (32 доли), 5 мелодий, синкопы и Дневная/Ночная мелодия города!",
+      len32: "32 доли (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "Аккорд такта:",
+      chords: { none: "Без аккорда", I: "I (дом)", IV: "IV (путь)", V: "V (зов)", vi: "vi (мечта)" },
+      chordPresets: { none: "Без аккордов", sunny: "Солнечный ход", story: "Сказочный ход" },
+      pianoLevelHint: "Уровень L{l} · Мелодий: {s}/5",
+      concertTitle: "Концерт на площади",
+      concertIntro: "С уровня L4 создай двухголосную пьесу с аккордами для концерта на площади!",
+      concertLocked: "Концерт на площади откроется на уровне L4 (10 заданий и 4 настроения).",
+      concertRule: "Аккорд + 6 нот и 3 высоты ({n}/6, {d}/3) — или 16+ долей, 10 нот и 4 высоты.",
+      concertPlay: "Слушать концерт",
+      concertSubmit: "Начать концерт",
+      concertDone: "Бурные аплодисменты! Твой концерт украсил всю площадь.",
+      concertNeedMore: "Добавь аккорды или ещё несколько нот.",
+      dayNightTitle: "Дневная и Ночная мелодия (L5)",
+      setDaySongBtn: "☀ Сделать дневной",
+      setNightSongBtn: "🌙 Сделать ночной",
+      dayLabel: "День",
+      nightLabel: "Ночь",
+      dayNightActive: "День: {d} · Ночь: {n}",
+      dayNightSavedDay: "Эта мелодия теперь звучит в городе днём!",
+      dayNightSavedNight: "Эта мелодия теперь звучит в городе ночью!",
+      dayNightNone: "текущая",
+      challengeChordQ: "Какому аккорду соответствуют эти три ноты?",
+      challengeSyncQ: "Посмотри на сильные доли: ритм ровный или с синкопой?",
+      syncStraight: "Ровный пульс",
+      syncSyncopated: "Синкопа (смещение)",
+      challengeChordOk: "Отлично! Ты узнал аккорд {c}.",
+      challengeSyncOk: "Отлично! Правильный ответ: {s}.",
+    },
+    "zh-Hans": {
+      instrumentsLabel: "乐器（全部 5 个等级 L1–L5）：",
+      nextL4: "升至 L4：{p}/10 · {m}/4 种心情",
+      nextL5: "升至 L5：{p}/15 · {m}/6 种心情",
+      maxLevelBadge: "L5 · 音乐大师",
+      levelUpL4: "已解锁竖琴、和弦伴奏 I–IV–V–vi、4 首乐曲、和弦挑战与广场音乐会！",
+      levelUpL5: "已解锁马林巴、A–B 曲式（32 拍）、5 首乐曲、切分音挑战与昼夜小镇音乐！",
+      len32: "32 拍 (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "小节和弦：",
+      chords: { none: "无和弦", I: "I（主和弦）", IV: "IV（明亮）", V: "V（推进）", vi: "vi（柔和）" },
+      chordPresets: { none: "关闭和弦", sunny: "阳光进行", story: "故事进行" },
+      pianoLevelHint: "等级 L{l} · 乐曲：{s}/5",
+      concertTitle: "广场音乐会",
+      concertIntro: "达到 L4 后，创作一首带和弦伴奏的双声部乐曲举办音乐会吧！",
+      concertLocked: "广场音乐会在 L4（10 个练习和 4 种心情）后解锁。",
+      concertRule: "和弦 + 6 个音与 3 种音高（{n}/6，{d}/3）——或 16 拍以上、10 个音与 4 种音高。",
+      concertPlay: "试听音乐会",
+      concertSubmit: "举办广场音乐会",
+      concertDone: "全场欢呼！你的和弦音乐会点亮了整座广场。",
+      concertNeedMore: "再添加和弦或更多音符吧。",
+      dayNightTitle: "白天与夜晚旋律 (L5)",
+      setDaySongBtn: "☀ 设为白天旋律",
+      setNightSongBtn: "🌙 设为夜晚旋律",
+      dayLabel: "白天",
+      nightLabel: "夜晚",
+      dayNightActive: "白天：{d} · 夜晚：{n}",
+      dayNightSavedDay: "这首乐曲现在会在白天播放！",
+      dayNightSavedNight: "这首乐曲现在会在夜晚播放！",
+      dayNightNone: "当前",
+      challengeChordQ: "这三个音组成哪一个和弦？",
+      challengeSyncQ: "观察强拍位置：这是平稳节奏还是切分节奏？",
+      syncStraight: "平稳节拍",
+      syncSyncopated: "切分音（反拍）",
+      challengeChordOk: "太棒了！你认出了和弦 {c}。",
+      challengeSyncOk: "太棒了！答案正是{s}。",
+    },
+    ja: {
+      instrumentsLabel: "楽器（すべてのレベル L1–L5）：",
+      nextL4: "L4まで：{p}/10 · {m}/4 ムード",
+      nextL5: "L5まで：{p}/15 · {m}/6 ムード",
+      maxLevelBadge: "L5 · 音楽マスター",
+      levelUpL4: "ハープ、コードばんそう I–IV–V–vi、おうちの4曲、コードチャレンジ、広場コンサートが解放！",
+      levelUpL5: "マリンバ、A–Bけいしき（32はく）、おうちの5曲、シンコペーション、ひる／よるの音楽が解放！",
+      len32: "32はく (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "コード：",
+      chords: { none: "なし", I: "I（ホーム）", IV: "IV（ひろがり）", V: "V（ドキドキ）", vi: "vi（ゆめ）" },
+      chordPresets: { none: "コードなし", sunny: "あかるい進行", story: "ものがたり進行" },
+      pianoLevelHint: "レベル L{l} · 曲：{s}/5",
+      concertTitle: "広場コンサート",
+      concertIntro: "L4からはコードばんそう付きの曲で広場コンサートをひらけるよ！",
+      concertLocked: "広場コンサートはL4（れんしゅう10回と4ムード）でひらくよ。",
+      concertRule: "コード＋6音・3しゅるい（{n}/6、{d}/3）、または16はく以上・10音・4しゅるい。",
+      concertPlay: "コンサートをきく",
+      concertSubmit: "コンサートをはじめる",
+      concertDone: "おおもりあがり！コード付きの音が広場にかがやいたよ。",
+      concertNeedMore: "コードか音をもう少しふやしてみてね。",
+      dayNightTitle: "ひるとよるのメロディ (L5)",
+      setDaySongBtn: "☀ ひるの曲にする",
+      setNightSongBtn: "🌙 よるの曲にする",
+      dayLabel: "ひる",
+      nightLabel: "よる",
+      dayNightActive: "ひる：{d} · よる：{n}",
+      dayNightSavedDay: "この曲がひるのまちにながれるよ！",
+      dayNightSavedNight: "この曲がよるのまちにながれるよ！",
+      dayNightNone: "いまの曲",
+      challengeChordQ: "この3つの音はどのコードかな？",
+      challengeSyncQ: "つよいはくを見てみてね。まっすぐかな、シンコペーションかな？",
+      syncStraight: "まっすぐなはく",
+      syncSyncopated: "シンコペーション",
+      challengeChordOk: "すごい！コード {c} がわかったね。",
+      challengeSyncOk: "すごい！せいかいは{s}だよ。",
+    },
+    hi: {
+      instrumentsLabel: "वाद्य (सभी 5 स्तर L1–L5):",
+      nextL4: "L4 तक: {p}/10 · {m}/4 भाव",
+      nextL5: "L5 तक: {p}/15 · {m}/6 भाव",
+      maxLevelBadge: "L5 · संगीत उस्ताद",
+      levelUpL4: "वीणा/हार्प, कॉर्ड संगत I–IV–V–vi, 4 धुनें, कॉर्ड चुनौती और चौक संगीत कार्यक्रम खुल गए!",
+      levelUpL5: "मरिंबा, A–B रूप (32 ताल), 5 धुनें, सिंकोपेशन चुनौती और दिन/रात की धुनें खुल गईं!",
+      len32: "32 ताल (A–B)",
+      measureA1: "A1 (1–8)",
+      measureA2: "A2 (9–16)",
+      measureB1: "B1 (17–24)",
+      measureB2: "B2 (25–32)",
+      chordLabel: "भाग का कॉर्ड:",
+      chords: { none: "बिना कॉर्ड", I: "I (घर)", IV: "IV (उजाला)", V: "V (उमंग)", vi: "vi (सपना)" },
+      chordPresets: { none: "कॉर्ड बंद", sunny: "उजली संगत", story: "कहानी संगत" },
+      pianoLevelHint: "स्तर L{l} · धुनें: {s}/5",
+      concertTitle: "चौक संगीत कार्यक्रम",
+      concertIntro: "स्तर L4 से कॉर्ड संगत वाली सुंदर धुन बनाकर चौक कार्यक्रम शुरू करो!",
+      concertLocked: "चौक कार्यक्रम स्तर L4 (10 अभ्यास और 4 भाव) पर खुलता है।",
+      concertRule: "कॉर्ड + 6 स्वर और 3 ऊँचाइयाँ ({n}/6, {d}/3) — या 16+ ताल, 10 स्वर और 4 ऊँचाइयाँ।",
+      concertPlay: "कार्यक्रम सुनें",
+      concertSubmit: "चौक कार्यक्रम शुरू करें",
+      concertDone: "ज़ोरदार तालियाँ! तुम्हारी कॉर्ड धुन से पूरा चौक खिल उठा।",
+      concertNeedMore: "थोड़े और स्वर या कॉर्ड संगत जोड़ो।",
+      dayNightTitle: "दिन और रात की धुन (L5)",
+      setDaySongBtn: "☀ दिन की धुन बनाएँ",
+      setNightSongBtn: "🌙 रात की धुन बनाएँ",
+      dayLabel: "दिन",
+      nightLabel: "रात",
+      dayNightActive: "दिन: {d} · रात: {n}",
+      dayNightSavedDay: "अब दिन में शहर में यही धुन बजेगी!",
+      dayNightSavedNight: "अब रात में शहर में यही धुन बजेगी!",
+      dayNightNone: "वर्तमान",
+      challengeChordQ: "ये तीन स्वर कौन-सा कॉर्ड बनाते हैं?",
+      challengeSyncQ: "तेज़ ताल देखो: यह सीधी लय है या सिंकोपेशन?",
+      syncStraight: "सीधी धड़कन",
+      syncSyncopated: "सिंकोपेशन (बदली ताल)",
+      challengeChordOk: "शाबाश! तुमने कॉर्ड {c} पहचाना।",
+      challengeSyncOk: "शाबाश! सही जवाब: {s}।",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -1071,7 +1354,8 @@ const MestoHudobnaSkola = (() => {
   function textFor(code) {
     const base = COPY[code] || COPY.en;
     const ext = COPY_L23[code] || COPY_L23.en;
-    return Object.assign({}, base, ext);
+    const ext45 = COPY_L45[code] || COPY_L45.en;
+    return Object.assign({}, base, ext, ext45);
   }
 
   function priebehFrom(stateOrView) {
@@ -1238,7 +1522,93 @@ const MestoHudobnaSkola = (() => {
         lfo.stop(end);
         return true;
       }
+      if (instrument === "harp") {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(3200, start);
+        filter.frequency.exponentialRampToValueAtTime(640, start + duration * 1.45);
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, start);
+        master.gain.linearRampToValueAtTime(gain, start + 0.005);
+        master.gain.exponentialRampToValueAtTime(0.0001, start + duration * 1.55);
+        filter.connect(master);
+        master.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.type = "sawtooth";
+        osc2.frequency.setValueAtTime(freq * 2, start);
+        g2.gain.setValueAtTime(0.18, start);
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        osc1.start(start);
+        osc2.start(start);
+        const end = start + duration * 1.6 + 0.04;
+        osc1.stop(end);
+        osc2.stop(end);
+        return true;
+      }
+      if (instrument === "marimba") {
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, start);
+        master.gain.linearRampToValueAtTime(gain * 1.05, start + 0.004);
+        master.gain.exponentialRampToValueAtTime(0.0001, start + Math.min(0.62, duration * 1.05));
+        master.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 4, start);
+        g2.gain.setValueAtTime(0.28, start);
+        g2.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+        osc1.connect(master);
+        osc2.connect(g2);
+        g2.connect(master);
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + Math.min(0.66, duration * 1.1) + 0.03);
+        osc2.stop(start + 0.12);
+        return true;
+      }
       return playBellNote(freq, { duration, delay, gain });
+    } catch {
+      return false;
+    }
+  }
+
+  function playChord(chordId, scaleId = "pentatonic", { duration = 1.2, delay = 0, gain = 0.045, bassOnly = false } = {}) {
+    if (!chordId || chordId === "none" || !isSoundAllowed()) return false;
+    const freqs = typeof MusicRules !== "undefined" && MusicRules.chordFreqs
+      ? MusicRules.chordFreqs(chordId, scaleId)
+      : [];
+    if (!freqs.length) return false;
+    const ctx = ensureAudio();
+    if (!ctx) return false;
+    try {
+      const start = ctx.currentTime + delay;
+      const list = bassOnly ? [freqs[0]] : freqs;
+      const perGain = gain / Math.max(1, list.length);
+      for (const f of list) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(perGain, start + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.04);
+      }
+      return true;
     } catch {
       return false;
     }
@@ -1329,6 +1699,16 @@ const MestoHudobnaSkola = (() => {
       const now = Date.now();
       const ducked = ttsDuck || now < sfxDuckUntil;
       const level = ducked ? 0.018 : 0.075;
+      const stepSec = beatMs(song.bpm) / 1000;
+      const barIdx = Math.floor(beatIndex / 8);
+      const barChord = Array.isArray(song.chords) ? song.chords[barIdx] : "none";
+      if (barChord && barChord !== "none") {
+        if (beatIndex % 8 === 0) {
+          playChord(barChord, song.scale || "pentatonic", { duration: Math.max(0.85, stepSec * 3.4), gain: ducked ? 0.01 : 0.036, bassOnly: false });
+        } else if (beatIndex % 8 === 4) {
+          playChord(barChord, song.scale || "pentatonic", { duration: Math.max(0.6, stepSec * 2.2), gain: ducked ? 0.008 : 0.026, bassOnly: true });
+        }
+      }
       const noteIdx = song.steps[beatIndex];
       if (noteIdx >= 0 && typeof MusicRules !== "undefined") {
         const freq = MusicRules.noteFreq
@@ -1336,7 +1716,7 @@ const MestoHudobnaSkola = (() => {
           : (MusicRules.NOTES[noteIdx]?.freq || 523.25);
         playInstrumentNote(freq, {
           instrument: song.instrument || "bell",
-          duration: Math.max(0.42, (beatMs(song.bpm) / 1000) * 1.15),
+          duration: Math.max(0.42, stepSec * 1.15),
           gain: level,
         });
       }
@@ -1368,10 +1748,13 @@ const MestoHudobnaSkola = (() => {
       }
       if (nextSig !== signature) {
         song = {
+          id: nextSong.id || "s1",
+          timeSlot: nextSong.timeSlot || "day",
           instrument: nextSong.instrument || "bell",
           bpm: nextSong.bpm || 108,
           scale: nextSong.scale || "pentatonic",
           rhythm: nextSong.rhythm || "none",
+          chords: Array.isArray(nextSong.chords) ? nextSong.chords.slice() : ["none"],
           steps: nextSong.steps.slice(),
         };
         signature = nextSig;
@@ -1414,6 +1797,8 @@ const MestoHudobnaSkola = (() => {
       return {
         running,
         hasSong: Boolean(song),
+        songId: song?.id || null,
+        timeSlot: song?.timeSlot || "day",
         signature,
         editorPaused,
         ttsDuck,
@@ -1423,6 +1808,7 @@ const MestoHudobnaSkola = (() => {
         instrument: song?.instrument || "bell",
         scale: song?.scale || "pentatonic",
         rhythm: song?.rhythm || "none",
+        chords: song?.chords ? song.chords.slice() : [],
         stepsLen: song?.steps?.length || 0,
       };
     }
@@ -1547,6 +1933,7 @@ const MestoHudobnaSkola = (() => {
     let guidedScale = "pentatonic";
     let guidedRhythm = "none";
     let guidedInstrument = "bell";
+    let guidedChords = ["none"];
     let guidedPage = 0;
     let guidedDraft = new Array(8).fill(-1);
     let guidedRests = new Array(8).fill(false);
@@ -1558,6 +1945,7 @@ const MestoHudobnaSkola = (() => {
     let freeScale = savedSong.scale || "pentatonic";
     let freeRhythm = savedSong.rhythm || "none";
     let freeInstrument = savedSong.instrument || "bell";
+    let freeChords = Array.isArray(savedSong.chords) ? savedSong.chords.slice() : ["none"];
     let freePage = 0;
     let freeMsg = "";
 
@@ -1567,6 +1955,7 @@ const MestoHudobnaSkola = (() => {
     let challengeFeedback = null;
     let bakeryMsg = "";
     let squareMsg = "";
+    let concertMsg = "";
     let randomIdx = 0;
 
     let playTimers = [];
@@ -1619,6 +2008,7 @@ const MestoHudobnaSkola = (() => {
       freeScale = song.scale || "pentatonic";
       freeRhythm = song.rhythm || "none";
       freeInstrument = song.instrument || "bell";
+      freeChords = Array.isArray(song.chords) ? song.chords.slice() : ["none"];
       freePage = 0;
     }
 
@@ -1663,6 +2053,7 @@ const MestoHudobnaSkola = (() => {
       const inst = cfg.instrument || "bell";
       const scaleId = cfg.scale || "pentatonic";
       const rhythmId = cfg.rhythm || "none";
+      const chordsArr = Array.isArray(cfg.chords) ? cfg.chords : [];
       if (playingKind === kind && kind === "free") {
         stopPlayback(true);
         return;
@@ -1671,6 +2062,7 @@ const MestoHudobnaSkola = (() => {
       playingKind = kind;
       const clampedBpm = MusicRules.clampBpm(bpm);
       const stepMs = Math.round(60000 / clampedBpm);
+      const stepSec = stepMs / 1000;
       if (kind === "free") {
         for (const btn of box.querySelectorAll("[data-play-free]")) btn.textContent = "■ " + t.stop;
       }
@@ -1679,18 +2071,27 @@ const MestoHudobnaSkola = (() => {
           if (!box.open || playingKind !== kind) return;
           activeCol = i;
           const targetPage = Math.floor(i / MusicRules.PAGE_STEPS);
-          if (isStudio && freeDraft.length === 16 && targetPage !== freePage) {
+          if (isStudio && freeDraft.length > 8 && targetPage !== freePage) {
             freePage = targetPage;
             render();
-          } else if (!isStudio && tab === "guided" && guidedLength === 16 && targetPage !== guidedPage) {
+          } else if (!isStudio && tab === "guided" && guidedLength > 8 && targetPage !== guidedPage) {
             guidedPage = targetPage;
             render();
           }
           applyPlayheadDom(i);
+          const barIdx = Math.floor(i / MusicRules.PAGE_STEPS);
+          const barChord = chordsArr[barIdx];
+          if (barChord && barChord !== "none") {
+            if (i % 8 === 0) {
+              playChord(barChord, scaleId, { duration: Math.max(0.85, stepSec * 3.4), gain: 0.055, bassOnly: false });
+            } else if (i % 8 === 4) {
+              playChord(barChord, scaleId, { duration: Math.max(0.6, stepSec * 2.2), gain: 0.04, bassOnly: true });
+            }
+          }
           if (nIdx >= 0) {
             playInstrumentNote(MusicRules.noteFreq(nIdx, scaleId), {
               instrument: inst,
-              duration: Math.max(0.32, (stepMs / 1000) * 1.1),
+              duration: Math.max(0.32, stepSec * 1.1),
               gain: 0.14,
             });
             ringBell();
@@ -1722,6 +2123,7 @@ const MestoHudobnaSkola = (() => {
         length: guidedLength,
         scale: guidedScale,
         rhythm: guidedRhythm,
+        chords: guidedChords,
         instrument: guidedInstrument,
       });
     }
@@ -1761,9 +2163,12 @@ const MestoHudobnaSkola = (() => {
       const wrap = el("div", null, "hudba-levelup");
       wrap.dataset.levelUp = String(levelUpNotice);
       wrap.setAttribute("role", "status");
+      const msg = levelUpNotice >= 5 ? t.levelUpL5
+        : (levelUpNotice === 4 ? t.levelUpL4
+          : (levelUpNotice === 3 ? t.levelUpL3 : t.levelUpL2));
       wrap.append(
         el("strong", "★ " + t.levelUpTitle.replace("{l}", String(levelUpNotice))),
-        el("p", levelUpNotice >= 3 ? t.levelUpL3 : t.levelUpL2)
+        el("p", msg)
       );
       return wrap;
     }
@@ -1786,7 +2191,11 @@ const MestoHudobnaSkola = (() => {
           ? t.nextL2.replace("{p}", String(info.progress))
           : (info.nextLevel === 3
             ? t.nextL3.replace("{p}", String(info.progress)).replace("{m}", String(info.moods))
-            : t.maxLevelBadge);
+            : (info.nextLevel === 4
+              ? t.nextL4.replace("{p}", String(info.progress)).replace("{m}", String(info.moods))
+              : (info.nextLevel === 5
+                ? t.nextL5.replace("{p}", String(info.progress)).replace("{m}", String(info.moods))
+                : t.maxLevelBadge)));
         const bl = el("span", nextText, "hudba-odznak hudba-odznak-pokrok");
         const b2 = el("span", t.guidedLabel.replace("{g}", String(ms.guidedDone.length)), "hudba-odznak");
         const bc = el("span", t.guidedCountBadge.replace("{n}", String(ms.guidedCount || ms.guidedDone.length)), "hudba-odznak");
@@ -1815,9 +2224,12 @@ const MestoHudobnaSkola = (() => {
     }
 
     function renderMeasureTabs(length, page, onSelect) {
-      if (length !== 16) return null;
-      const row = el("div", null, "hudba-takty");
-      [[0, t.measure1], [1, t.measure2]].forEach(([pg, label]) => {
+      if (length !== 16 && length !== 32) return null;
+      const row = el("div", null, length === 32 ? "hudba-takty hudba-takty-4" : "hudba-takty");
+      const items = length === 32
+        ? [[0, t.measureA1], [1, t.measureA2], [2, t.measureB1], [3, t.measureB2]]
+        : [[0, t.measure1], [1, t.measure2]];
+      items.forEach(([pg, label]) => {
         const b = el("button", label, "kronika-filter hudba-takt-btn");
         b.type = "button";
         b.dataset.measurePage = String(pg);
@@ -2026,14 +2438,19 @@ const MestoHudobnaSkola = (() => {
         const extraOpts = el("div", null, "hudba-l23-volby");
         const lenRow = el("div", null, "hudba-volby-riadok");
         lenRow.append(el("span", t.lengthLabel, "dom-sekcia-nadpis"));
-        for (const len of MusicRules.ALLOWED_LENGTHS) {
-          const lb = el("button", len === 16 ? t.len16 : t.len8, "kronika-filter");
+        for (const len of MusicRules.unlockedLengths(ms.level)) {
+          const lbl = len === 32 ? t.len32 : (len === 16 ? t.len16 : t.len8);
+          const lb = el("button", lbl, "kronika-filter");
           lb.type = "button";
           lb.dataset.guideLength = String(len);
           lb.setAttribute("aria-pressed", String(guidedLength === len));
           lb.addEventListener("click", () => {
             if (guidedLength === len) return;
             guidedLength = len;
+            const nb = Math.max(1, Math.floor(len / MusicRules.PAGE_STEPS));
+            const nextC = [];
+            for (let i = 0; i < nb; i++) nextC.push(guidedChords[i % Math.max(1, guidedChords.length)] || "none");
+            guidedChords = nextC;
             resetGuided(tpl.id, guidedParts, guidedTempoIdx);
             render();
           });
@@ -2084,6 +2501,23 @@ const MestoHudobnaSkola = (() => {
           }
           extraOpts.append(scRow);
         }
+        const gChords = renderChordControls(
+          guidedChords,
+          guidedPage,
+          guidedScale,
+          ms.level,
+          (barIdx, cid) => {
+            guidedChords[barIdx] = cid;
+            render();
+          },
+          (pattern) => {
+            const nb = Math.max(1, Math.floor(guidedLength / MusicRules.PAGE_STEPS));
+            guidedChords = [];
+            for (let i = 0; i < nb; i++) guidedChords.push(pattern[i % pattern.length]);
+            render();
+          }
+        );
+        if (gChords) extraOpts.append(gChords);
         nodes.push(extraOpts);
       }
 
@@ -2142,14 +2576,14 @@ const MestoHudobnaSkola = (() => {
       listenBtn.type = "button";
       listenBtn.dataset.playTemplate = "1";
       listenBtn.addEventListener("click", () => playSequence(av.steps, av.bpm, "template", {
-        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm, chords: av.chords,
       }));
 
       const draftBtn = el("button", "▶ " + t.guidePlayDraft, "stavba-akcia kronika-kviz-btn");
       draftBtn.type = "button";
       draftBtn.dataset.playDraft = "1";
       draftBtn.addEventListener("click", () => playSequence(guidedDraft, av.bpm, "draft", {
-        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+        instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm, chords: av.chords,
       }));
       actions.append(listenBtn, draftBtn);
 
@@ -2193,7 +2627,7 @@ const MestoHudobnaSkola = (() => {
           loadFreeSong(MusicRules.activeSong(currentState().priebeh));
           deps.syncMusic?.();
           playSequence(av.steps, av.bpm, "template", {
-            instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm,
+            instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm, chords: av.chords,
           });
           render();
         });
@@ -2274,13 +2708,18 @@ const MestoHudobnaSkola = (() => {
           const instToUse = info.done ? guidedInstrument : curSong.instrument;
           const scToUse = info.done ? av.scale : curSong.scale;
           const rhyToUse = info.done ? guidedRhythm : curSong.rhythm;
+          const chordsToUse = info.done ? av.chords : curSong.chords;
           if (MusicRules.countNotes(stepsToUse) < 2) {
             guidedMsg = t.needTwoNotes;
             render();
             return;
           }
           await savePriebeh((st) => {
-            MusicRules.saveSong(st.priebeh, { steps: stepsToUse, bpm: bpmToUse, instrument: instToUse, scale: scToUse, rhythm: rhyToUse });
+            MusicRules.saveSong(st.priebeh, {
+              steps: stepsToUse, bpm: bpmToUse, instrument: instToUse,
+              scale: scToUse, rhythm: rhyToUse, chords: chordsToUse,
+              length: stepsToUse.length,
+            });
             MusicRules.setUseTown(st.priebeh, true);
           });
           deps.syncMusic?.();
@@ -2311,12 +2750,54 @@ const MestoHudobnaSkola = (() => {
       body.replaceChildren(...nodes);
     }
 
+    function renderChordControls(chordsArr, page, scaleId, level, onChange, onPreset) {
+      if (level < 4) return null;
+      const barIdx = Math.min(chordsArr.length - 1, Math.max(0, page));
+      const wrap = el("div", null, "hudba-akordy");
+      const topRow = el("div", null, "hudba-volby-riadok");
+      const curChord = chordsArr[barIdx] || "none";
+      const badge = el("span", `${curChord === "none" ? t.chords.none : `${curChord} · ${MusicRules.chordNotesLabel(curChord, scaleId, code)}`}`, "hudba-akord-badge");
+      topRow.append(el("span", t.chordLabel, "dom-sekcia-nadpis"), badge);
+      const chordRow = el("div", null, "hudba-volby-riadok");
+      for (const cid of MusicRules.CHORDS) {
+        const cb = el("button", t.chords[cid], "kronika-filter");
+        cb.type = "button";
+        cb.dataset.barChord = cid;
+        cb.setAttribute("aria-pressed", String(curChord === cid));
+        cb.addEventListener("click", () => {
+          if (cid !== "none") playChord(cid, scaleId, { duration: 0.72, gain: 0.06 });
+          onChange(barIdx, cid);
+        });
+        chordRow.append(cb);
+      }
+      wrap.append(topRow, chordRow);
+      if (onPreset) {
+        const pRow = el("div", null, "hudba-volby-riadok");
+        for (const pr of MusicRules.CHORD_PRESETS) {
+          const pb = el("button", t.chordPresets[pr.id], "kronika-filter");
+          pb.type = "button";
+          pb.dataset.chordPreset = pr.id;
+          pb.addEventListener("click", () => onPreset(pr.pattern));
+          pRow.append(pb);
+        }
+        wrap.append(pRow);
+      }
+      return wrap;
+    }
+
     function renderFree() {
       const s = currentState();
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
       const maxSlot = MusicRules.maxSongs(ms.level);
       const unlockedInsts = MusicRules.unlockedInstruments(ms.level);
+      const allowedLens = MusicRules.unlockedLengths(ms.level);
+      const barCount = Math.max(1, Math.floor(freeDraft.length / MusicRules.PAGE_STEPS));
+      if (freeChords.length !== barCount) {
+        const nextC = [];
+        for (let i = 0; i < barCount; i++) nextC.push(freeChords[i % Math.max(1, freeChords.length)] || "none");
+        freeChords = nextC;
+      }
 
       const slotsRow = el("div", null, "hudba-volby-riadok hudba-sloty");
       slotsRow.append(el("span", t.songsLabel, "dom-sekcia-nadpis"));
@@ -2389,15 +2870,21 @@ const MestoHudobnaSkola = (() => {
       if (ms.level >= 2) {
         const lenRow = el("div", null, "hudba-volby-riadok");
         lenRow.append(el("span", t.lengthLabel, "dom-sekcia-nadpis"));
-        for (const len of MusicRules.ALLOWED_LENGTHS) {
-          const lb = el("button", len === 16 ? t.len16 : t.len8, "kronika-filter");
+        for (const len of allowedLens) {
+          const lbl = len === 32 ? t.len32 : (len === 16 ? t.len16 : t.len8);
+          const lb = el("button", lbl, "kronika-filter");
           lb.type = "button";
           lb.dataset.songLength = String(len);
           lb.setAttribute("aria-pressed", String(freeDraft.length === len));
           lb.addEventListener("click", () => {
             stopPlayback(true);
-            if (len === 16 && freeDraft.length === 8) freeDraft = freeDraft.concat(freeDraft);
-            else if (len === 8 && freeDraft.length === 16) freeDraft = freeDraft.slice(0, 8);
+            let out = freeDraft.slice();
+            while (out.length < len) out = out.concat(freeDraft);
+            freeDraft = out.slice(0, len);
+            const nextBars = Math.max(1, Math.floor(len / MusicRules.PAGE_STEPS));
+            const nextC = [];
+            for (let i = 0; i < nextBars; i++) nextC.push(freeChords[i % Math.max(1, freeChords.length)] || "none");
+            freeChords = nextC;
             freePage = 0;
             render();
           });
@@ -2438,6 +2925,23 @@ const MestoHudobnaSkola = (() => {
         }
         extraNodes.push(scRow);
       }
+      const chordUi = renderChordControls(
+        freeChords,
+        freePage,
+        freeScale,
+        ms.level,
+        (barIdx, cid) => {
+          freeChords[barIdx] = cid;
+          render();
+        },
+        (pattern) => {
+          const nb = Math.max(1, Math.floor(freeDraft.length / MusicRules.PAGE_STEPS));
+          freeChords = [];
+          for (let i = 0; i < nb; i++) freeChords.push(pattern[i % pattern.length]);
+          render();
+        }
+      );
+      if (chordUi) extraNodes.push(chordUi);
 
       const startCol = freePage * MusicRules.PAGE_STEPS;
       const endCol = Math.min(freeDraft.length, startCol + MusicRules.PAGE_STEPS);
@@ -2453,16 +2957,19 @@ const MestoHudobnaSkola = (() => {
       playBtn.type = "button";
       playBtn.dataset.playFree = "1";
       playBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "free", {
-        instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+        instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
       }));
 
       const randBtn = el("button", t.randomBtn, "stavba-akcia kronika-kviz-btn");
       randBtn.type = "button";
       randBtn.dataset.randomSong = "1";
       randBtn.addEventListener("click", () => {
-        const seed = RANDOM_SEEDS[randomIdx % RANDOM_SEEDS.length];
+        const bars = Math.max(1, Math.floor(freeDraft.length / MusicRules.PAGE_STEPS));
+        let raw = [];
+        for (let b = 0; b < bars; b++) {
+          raw = raw.concat(RANDOM_SEEDS[(randomIdx + b) % RANDOM_SEEDS.length]);
+        }
         randomIdx++;
-        let raw = freeDraft.length === 16 ? seed.concat(RANDOM_SEEDS[randomIdx % RANDOM_SEEDS.length]) : seed.slice();
         if (freeScale !== "pentatonic") raw = convertDraftScale(raw, "pentatonic", freeScale);
         freeDraft = raw;
         freeMsg = "";
@@ -2485,7 +2992,8 @@ const MestoHudobnaSkola = (() => {
       saveBtn.addEventListener("click", async () => {
         await savePriebeh((st) => MusicRules.saveSong(st.priebeh, {
           id: freeSongId, steps: freeDraft, bpm: freeBpm,
-          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, length: freeDraft.length,
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+          chords: freeChords, length: freeDraft.length,
         }));
         deps.syncMusic?.();
         freeMsg = t.savedMsg;
@@ -2511,7 +3019,8 @@ const MestoHudobnaSkola = (() => {
           await savePriebeh((st) => {
             MusicRules.saveSong(st.priebeh, {
               id: freeSongId, steps: freeDraft, bpm: freeBpm,
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, length: freeDraft.length,
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+              chords: freeChords, length: freeDraft.length,
             });
             MusicRules.setUseTown(st.priebeh, true);
           });
@@ -2535,6 +3044,68 @@ const MestoHudobnaSkola = (() => {
         });
         townBtns.append(useBtn, restoreBtn);
         townBox.append(townBtns);
+
+        if (ms.level >= 5) {
+          const dnBox = el("div", null, "hudba-den-noc");
+          dnBox.append(el("span", t.dayNightTitle, "dom-sekcia-nadpis"));
+          const slotLabel = (sid) => {
+            if (!sid) return t.dayNightNone;
+            const n = MusicRules.SONG_SLOTS.indexOf(sid) + 1;
+            return n > 0 ? t.songSlot.replace("{n}", String(n)) : sid;
+          };
+          const dnStatus = el("p", t.dayNightActive.replace("{d}", slotLabel(ms.daySongId)).replace("{n}", slotLabel(ms.nightSongId)), "kronika-poznamka");
+          dnStatus.dataset.dayNightStatus = "1";
+          const dnBtns = el("div", null, "hudba-akcie");
+          const setDay = el("button", t.setDaySongBtn, "stavba-akcia kronika-kviz-btn");
+          setDay.type = "button";
+          setDay.dataset.setDaySong = "1";
+          setDay.setAttribute("aria-pressed", String(ms.daySongId === freeSongId));
+          setDay.addEventListener("click", async () => {
+            if (MusicRules.countNotes(freeDraft) < 2) {
+              freeMsg = t.needTwoNotes;
+              render();
+              return;
+            }
+            await savePriebeh((st) => {
+              MusicRules.saveSong(st.priebeh, {
+                id: freeSongId, steps: freeDraft, bpm: freeBpm,
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+                chords: freeChords, length: freeDraft.length,
+              });
+              MusicRules.setTownSlot(st.priebeh, "day", freeSongId);
+            });
+            deps.syncMusic?.();
+            freeMsg = t.dayNightSavedDay;
+            renderStatus();
+            render();
+          });
+          const setNight = el("button", t.setNightSongBtn, "stavba-akcia kronika-kviz-btn");
+          setNight.type = "button";
+          setNight.dataset.setNightSong = "1";
+          setNight.setAttribute("aria-pressed", String(ms.nightSongId === freeSongId));
+          setNight.addEventListener("click", async () => {
+            if (MusicRules.countNotes(freeDraft) < 2) {
+              freeMsg = t.needTwoNotes;
+              render();
+              return;
+            }
+            await savePriebeh((st) => {
+              MusicRules.saveSong(st.priebeh, {
+                id: freeSongId, steps: freeDraft, bpm: freeBpm,
+                instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+                chords: freeChords, length: freeDraft.length,
+              });
+              MusicRules.setTownSlot(st.priebeh, "night", freeSongId);
+            });
+            deps.syncMusic?.();
+            freeMsg = t.dayNightSavedNight;
+            renderStatus();
+            render();
+          });
+          dnBtns.append(setDay, setNight);
+          dnBox.append(dnStatus, dnBtns);
+          townBox.append(dnBox);
+        }
       } else {
         const lockedP = el("p", t.townLocked, "kronika-poznamka");
         lockedP.dataset.townLocked = "1";
@@ -2570,7 +3141,7 @@ const MestoHudobnaSkola = (() => {
     }
 
     function playChallengePreview() {
-      if (challenge.type === "rhythm") {
+      if (challenge.type === "rhythm" || challenge.type === "syncopation") {
         challenge.pattern.forEach((hit, i) => {
           const tid = setTimeout(() => {
             if (!box.open) return;
@@ -2579,6 +3150,11 @@ const MestoHudobnaSkola = (() => {
           }, i * 310);
           playTimers.push(tid);
         });
+        return;
+      }
+      if (challenge.type === "chord") {
+        playChord(challenge.chord, challenge.scale || "major", { duration: 1.1, gain: 0.08 });
+        ringBell();
         return;
       }
       const scaleId = challenge.scale || "pentatonic";
@@ -2603,6 +3179,16 @@ const MestoHudobnaSkola = (() => {
       if (challenge.type === "rhythm") {
         card.append(el("h3", t.challengeRhythmQ));
         card.append(buildRhythmBar(challenge.pattern, t));
+      } else if (challenge.type === "syncopation") {
+        card.append(el("h3", t.challengeSyncQ));
+        card.append(buildRhythmBar(challenge.pattern, t));
+      } else if (challenge.type === "chord") {
+        card.append(el("h3", t.challengeChordQ));
+        const cw = el("div", null, "hudba-akord-vyzva");
+        challenge.notes.forEach((nIdx) => {
+          cw.append(el("span", MusicRules.noteLabel(nIdx, scaleId, code), `hudba-akord-badge hudba-nota-${nIdx}`));
+        });
+        card.append(cw);
       } else if (challenge.type === "mode") {
         card.append(el("h3", t.challengeModeQ));
         card.append(buildPitchStairs(challenge.notes, true, t, scaleId, code));
@@ -2660,6 +3246,30 @@ const MestoHudobnaSkola = (() => {
             rid,
             (res) => t.challengeRhythmOk.replace("{r}", t.rhythms[res.correct]),
             (res) => t.rhythms[res.correct]
+          ));
+          answers.append(ab);
+        }
+      } else if (challenge.type === "syncopation") {
+        for (const [val, label] of [["straight", t.syncStraight], ["syncopated", t.syncSyncopated]]) {
+          const ab = el("button", label, "stavba-akcia hlavne");
+          ab.type = "button";
+          ab.dataset.challengeAnswer = val;
+          ab.addEventListener("click", () => handleAnswer(
+            val,
+            (res) => t.challengeSyncOk.replace("{s}", res.correct === "straight" ? t.syncStraight : t.syncSyncopated),
+            (res) => res.correct === "straight" ? t.syncStraight : t.syncSyncopated
+          ));
+          answers.append(ab);
+        }
+      } else if (challenge.type === "chord") {
+        for (const cid of challenge.options) {
+          const ab = el("button", t.chords[cid], "stavba-akcia hlavne");
+          ab.type = "button";
+          ab.dataset.challengeAnswer = cid;
+          ab.addEventListener("click", () => handleAnswer(
+            cid,
+            (res) => t.challengeChordOk.replace("{c}", t.chords[res.correct]),
+            (res) => t.chords[res.correct]
           ));
           answers.append(ab);
         }
@@ -2757,7 +3367,7 @@ const MestoHudobnaSkola = (() => {
         previewBtn.type = "button";
         previewBtn.dataset.bakeryPlay = "1";
         previewBtn.addEventListener("click", () => playSequence(freeDraft, freeBpm, "bakery", {
-          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
         }));
 
         const submitBtn = el("button", "🔔 " + t.bakerySubmit, "stavba-akcia hlavne");
@@ -2773,7 +3383,7 @@ const MestoHudobnaSkola = (() => {
           const ok = await savePriebeh((st) => MusicRules.completeBakeryJingle(st.priebeh, freeDraft));
           if (ok) {
             playSequence(freeDraft, freeBpm, "bakery", {
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
             });
             bakeryMsg = t.bakeryDone;
             renderStatus();
@@ -2800,7 +3410,7 @@ const MestoHudobnaSkola = (() => {
       } else {
         const sqNotes = MusicRules.countNotes(freeDraft);
         const sqDist = MusicRules.distinctNotes(freeDraft);
-        const sqSong = { steps: freeDraft, scale: freeScale, rhythm: freeRhythm, instrument: freeInstrument };
+        const sqSong = { steps: freeDraft, scale: freeScale, rhythm: freeRhythm, chords: freeChords, instrument: freeInstrument };
         const sqReady = MusicRules.isSquareJingleReady(sqSong);
         const sqCard = el("article", null, "dom-zaujimavost-karta");
         sqCard.append(
@@ -2813,7 +3423,7 @@ const MestoHudobnaSkola = (() => {
         sqPlay.type = "button";
         sqPlay.dataset.squarePlay = "1";
         sqPlay.addEventListener("click", () => playSequence(freeDraft, freeBpm, "square", {
-          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
         }));
         const sqSub = el("button", "🏛️ " + t.squareSubmit, "stavba-akcia hlavne");
         sqSub.type = "button";
@@ -2828,7 +3438,7 @@ const MestoHudobnaSkola = (() => {
           const ok = await savePriebeh((st) => MusicRules.completeSquareJingle(st.priebeh, sqSong));
           if (ok) {
             playSequence(freeDraft, freeBpm, "square", {
-              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm,
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
             });
             squareMsg = t.squareDone;
             renderStatus();
@@ -2843,6 +3453,61 @@ const MestoHudobnaSkola = (() => {
           nodes.push(sm);
         } else if (!sqReady) {
           nodes.push(el("p", t.squareNeedMore, "kronika-poznamka"));
+        }
+      }
+
+      // L4 commission: Koncert na námestí
+      if (!tower || ms.level < 4) {
+        const coLock = el("article", null, "dom-zaujimavost-karta");
+        coLock.dataset.concertLocked = "1";
+        coLock.append(el("h3", "🎶 " + t.concertTitle), el("p", t.concertLocked, "kronika-vysvetlenie"));
+        nodes.push(coLock);
+      } else {
+        const coNotes = MusicRules.countNotes(freeDraft);
+        const coDist = MusicRules.distinctNotes(freeDraft);
+        const coSong = { steps: freeDraft, scale: freeScale, rhythm: freeRhythm, chords: freeChords, instrument: freeInstrument };
+        const coReady = MusicRules.isConcertJingleReady(coSong);
+        const coCard = el("article", null, "dom-zaujimavost-karta");
+        coCard.append(
+          el("h3", "🎶 " + t.concertTitle),
+          el("p", t.concertIntro, "kronika-vysvetlenie"),
+          el("p", (coReady ? "✓ " : "○ ") + t.concertRule.replace("{n}", String(coNotes)).replace("{d}", String(coDist)), "hudba-casti-popis")
+        );
+        const coBtns = el("div", null, "hudba-akcie");
+        const coPlay = el("button", "♪ " + t.concertPlay, "stavba-akcia kronika-kviz-btn");
+        coPlay.type = "button";
+        coPlay.dataset.concertPlay = "1";
+        coPlay.addEventListener("click", () => playSequence(freeDraft, freeBpm, "concert", {
+          instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
+        }));
+        const coSub = el("button", "🎶 " + t.concertSubmit, "stavba-akcia hlavne");
+        coSub.type = "button";
+        coSub.dataset.concertSubmit = "1";
+        coSub.disabled = !coReady;
+        coSub.addEventListener("click", async () => {
+          if (!MusicRules.isConcertJingleReady(coSong)) {
+            concertMsg = t.concertNeedMore;
+            render();
+            return;
+          }
+          const ok = await savePriebeh((st) => MusicRules.completeConcertJingle(st.priebeh, coSong));
+          if (ok) {
+            playSequence(freeDraft, freeBpm, "concert", {
+              instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
+            });
+            concertMsg = t.concertDone;
+            renderStatus();
+            render();
+          }
+        });
+        coBtns.append(coPlay, coSub);
+        nodes.push(coCard, coBtns);
+        if (ms.concertJingle || concertMsg) {
+          const cm = el("p", concertMsg || t.concertDone, "dom-zviera-sprava");
+          cm.dataset.concertDone = "1";
+          nodes.push(cm);
+        } else if (!coReady) {
+          nodes.push(el("p", t.concertNeedMore, "kronika-poznamka"));
         }
       }
 
@@ -2910,6 +3575,7 @@ const MestoHudobnaSkola = (() => {
     textFor,
     playBellNote,
     playInstrumentNote,
+    playChord,
     playRhythmHit,
     createTownPlayer,
     open,

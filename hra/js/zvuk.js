@@ -1,11 +1,14 @@
 "use strict";
 function pripravitZvuk(music,enabled,musicEnabled=enabled){
   const src=file=>window.MESTO_AUDIO?.[file] || "assets/zvuk/"+file;
-  const effects=new Map();let permitted=false;let customActive=false;let editorOpen=false;
+  const effects=new Map();let permitted=false;let customActive=false;let editorOpen=false;let lastPriebeh=null;
   const ambient=typeof MestoMiestneZvuky!=="undefined" ? MestoMiestneZvuky.create(enabled) : null;
   const customMusic=typeof MestoHudobnaSkola!=="undefined" && MestoHudobnaSkola.createTownPlayer
     ? MestoHudobnaSkola.createTownPlayer(()=>!document.hidden && permitted && Boolean(enabled()) && Boolean(musicEnabled()) && !editorOpen)
     : null;
+  function currentIsNight(){
+    return typeof MestoCas!=="undefined" && typeof MestoCas.here==="function" && Number(MestoCas.here()?.night)>=0.5;
+  }
   window.MestoZvukStav=()=>permitted && Boolean(enabled()) && !document.hidden;
   music.src=src("hudba.mp3");music.loop=true;music.volume=.61;
   function isMusicPlaying(){
@@ -36,8 +39,11 @@ function pripravitZvuk(music,enabled,musicEnabled=enabled){
     }
   }
   function syncTownMusic(priebeh){
-    const song=typeof MusicRules!=="undefined" ? MusicRules.activeTownSong(priebeh) : null;
-    const sig=song ? MusicRules.townSignature(priebeh) : "";
+    if(priebeh)lastPriebeh=priebeh;
+    const target=priebeh || lastPriebeh;
+    const isNight=currentIsNight();
+    const song=typeof MusicRules!=="undefined" && target ? MusicRules.activeTownSong(target,isNight) : null;
+    const sig=song ? MusicRules.townSignature(target,isNight) : "";
     customActive=Boolean(song);
     customMusic?.setSong(song,sig);
     syncMusic();
@@ -75,10 +81,12 @@ function pripravitZvuk(music,enabled,musicEnabled=enabled){
     playing:isMusicPlaying(),
     editorOpen,
     htmlPaused:music.paused,
+    isNight:currentIsNight(),
     custom:customMusic?.debugState() || null,
   });
   document.addEventListener("mesto:zvuk",e=>effect(e.detail));
   document.addEventListener("mesto:tts",e=>customMusic?.setTtsDuck(Boolean(e?.detail?.active)));
+  document.addEventListener("mesto:cas",()=>{if(lastPriebeh)syncTownMusic(lastPriebeh);});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(permitted && enabled())play();});
   return {prehrat:play,zastavit:stop,syncMusic,syncTownMusic,setEditorOpen,isMusicPlaying,effect,ambient};
 }

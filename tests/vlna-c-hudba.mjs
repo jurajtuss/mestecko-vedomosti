@@ -244,7 +244,8 @@ MusicRules.markGuidedComplete(prog, 'pomala', false);
 MusicRules.markGuidedComplete(prog, 'stredna', false);
 assert.equal(MusicRules.readState(prog).level, 3);
 assert.equal(JSON.stringify(MusicRules.unlockedInstruments(3)), JSON.stringify(['bell', 'piano', 'flute']));
-assert.equal(JSON.stringify(MusicRules.unlockedInstruments(5)), JSON.stringify(['bell', 'piano', 'flute']), 'harp/marimba stay locked in R10a');
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(4)), JSON.stringify(['bell', 'piano', 'flute', 'harp']));
+assert.equal(JSON.stringify(MusicRules.unlockedInstruments(5)), JSON.stringify(['bell', 'piano', 'flute', 'harp', 'marimba']));
 assert.equal(JSON.stringify(MusicRules.unlockedScales(3)), JSON.stringify(['pentatonic', 'major', 'minor']));
 assert.equal(MusicRules.maxSongs(3), 3);
 assert.equal(prog.mince, 300, 'natural progression costs 0 coins');
@@ -310,4 +311,81 @@ assert.equal(MusicRules.completeSquareJingle(l2Only, MusicRules.activeSong(l2Onl
 assert.equal(MusicRules.noteFreq(7, 'major'), 1046.5);
 assert.equal(MusicRules.noteFreq(99, 'major'), 523.25);
 
-console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B)`);
+// === R10b (L4-L5) tests ===
+// 14. L3 -> L4 (10 progress + 4 moods) -> L5 (15 progress + 6 moods)
+assert.equal(MusicRules.selectSong(prog, 's4'), null, 's4 locked at L3');
+MusicRules.markGuidedComplete(prog, 'rychla', false); // moods=4, progress=9 -> still L3
+assert.equal(MusicRules.readState(prog).level, 3);
+MusicRules.recordChallengeWin(prog); // progress=10, moods=4 -> L4!
+assert.equal(MusicRules.readState(prog).level, 4);
+assert.equal(MusicRules.maxSongs(4), 4);
+assert.equal(JSON.stringify(MusicRules.unlockedLengths(4)), JSON.stringify([8, 16]));
+assert.equal(JSON.stringify(MusicRules.unlockedChords(4)), JSON.stringify(['none', 'I', 'IV', 'V', 'vi']));
+assert.equal(MusicRules.selectSong(prog, 's5'), null, 's5 locked at L4');
+
+// North district L5 grants L5 immediately even with fewer tasks
+const northSave = { prvyDom: null, postaveneDomy: ['06', '01', '04'], vystavba: { levels: { '04': 1 }, district: { sever: 5 } } };
+assert.equal(MusicRules.hasNorthDistrictL5(northSave), true);
+assert.equal(MusicRules.readState(northSave).level, 5);
+
+// Natural practice unlock to L5 (15 progress + 6 moods)
+MusicRules.markGuidedComplete(prog, 'smutna', false);
+MusicRules.markGuidedComplete(prog, 'divoka', false); // moods=6, progress=12
+assert.equal(MusicRules.readState(prog).level, 4);
+MusicRules.recordChallengeWin(prog);
+MusicRules.recordChallengeWin(prog);
+MusicRules.recordChallengeWin(prog); // progress=15, moods=6 -> L5!
+assert.equal(MusicRules.readState(prog).level, 5);
+assert.equal(MusicRules.maxSongs(5), 5);
+assert.equal(JSON.stringify(MusicRules.unlockedLengths(5)), JSON.stringify([8, 16, 32]));
+assert.equal(prog.mince, 300);
+
+// 15. s4 (harp/chords) & s5 (marimba/32-beat A-B/chords) + Concert commission + Day/Night slots
+const s4 = MusicRules.selectSong(prog, 's4');
+assert.equal(s4.instrument, 'harp');
+assert.equal(JSON.stringify(s4.chords), JSON.stringify(['I', 'vi']));
+assert.equal(MusicRules.completeConcertJingle(prog, s4), true);
+assert.equal(MusicRules.readState(prog).concertJingle, true);
+
+const s5 = MusicRules.selectSong(prog, 's5');
+assert.equal(s5.instrument, 'marimba');
+assert.equal(s5.steps.length, 32);
+assert.equal(JSON.stringify(s5.chords), JSON.stringify(['I', 'IV', 'V', 'I']));
+assert.equal(MusicRules.chordFreqs('I', 'major').length, 3);
+assert.equal(MusicRules.chordNotesLabel('V', 'major', 'sk'), 'G–H–D');
+assert.equal(MusicRules.chordNotesLabel('V', 'major', 'en'), 'G–B–D');
+
+const v32 = MusicRules.guidedVariation('vesela', [0, 1, 2, 3], 0, { level: 5, length: 32, scale: 'major', rhythm: 'bounce', chords: ['I', 'IV', 'V', 'I'], instrument: 'marimba' });
+assert.equal(v32.steps.length, 32);
+assert.equal(v32.chords.length, 4);
+
+// Day/Night automatic song selection & signature switching
+assert.equal(MusicRules.setTownSlot(prog, 'day', 's3'), true);
+assert.equal(MusicRules.setTownSlot(prog, 'night', 's5'), true);
+const daySong = MusicRules.activeTownSong(prog, false);
+const nightSong = MusicRules.activeTownSong(prog, true);
+assert.equal(daySong.id, 's3');
+assert.equal(daySong.timeSlot, 'day');
+assert.equal(nightSong.id, 's5');
+assert.equal(nightSong.timeSlot, 'night');
+assert.notEqual(MusicRules.townSignature(prog, false), MusicRules.townSignature(prog, true));
+
+const l5Bytes = MusicRules.byteSize(prog);
+assert.ok(l5Bytes < 1500, `Expected full L5 5x32-beat JSON < 1500 B, got ${l5Bytes}`);
+
+// 16. L4 chord challenge & L5 syncopation challenge
+const chChord = MusicRules.makeChallenge(0, 4);
+assert.equal(chChord.type, 'chord');
+assert.equal(MusicRules.gradeChallenge(chChord, chChord.correct).ok, true);
+assert.equal(MusicRules.gradeChallenge(chChord, 'bad').ok, false);
+const chSync = MusicRules.makeChallenge(0, 5);
+assert.equal(chSync.type, 'syncopation');
+assert.equal(MusicRules.gradeChallenge(chSync, chSync.correct).ok, true);
+assert.equal(MusicRules.gradeChallenge(chSync, chSync.correct === 'straight' ? 'syncopated' : 'straight').ok, false);
+
+// Concert blocked at L3 & Day/Night blocked at L4
+const l3Only = { prvyDom: null, postaveneDomy: ['06', '01', '04'], vystavba: { levels: { '04': 1 } }, hudba: { v: 2, level: 3, guidedCount: 4, guidedDone: ['vesela', 'pomala', 'stredna'], challengesDone: 2, songs: [{ id: 's1', instrument: 'flute', bpm: 108, steps: [0, 1, 2, 3, 4, 5, 6, 7] }] } };
+assert.equal(MusicRules.completeConcertJingle(l3Only, MusicRules.activeSong(l3Only)), false);
+assert.equal(MusicRules.setTownSlot(l3Only, 'night', 's1'), false);
+
+console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B, L5=${l5Bytes} B)`);
