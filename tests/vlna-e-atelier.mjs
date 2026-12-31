@@ -104,11 +104,27 @@ assert.equal(AtelierRules.saveCrest(locked, { sym: 'star' }), false);
 assert.equal(AtelierRules.savePicture(locked, { id: 'a1' }, true), false);
 assert.equal(AtelierRules.recordChallengeWin(locked, 'mix').saved, false);
 
-// 8. Profile isolation via JSON clone
+// 8. A7: Decoupled challenge cursor (c) & legacy fallback
+const pCur = { prvyDom: null, mince: 50, hviezdy: 2, postaveneDomy: ['06', '01'] };
+assert.equal(AtelierRules.readState(pCur).nextChallengeIdx, 0);
+const w1 = AtelierRules.recordChallengeWin(pCur, 'mix', 1); // skipped 0, won 1
+assert.equal(w1.challengesDone, 1);
+assert.equal(w1.nextChallengeIdx, 2, 'cursor must advance past solved idx 1, not repeat idx 1');
+assert.equal(AtelierRules.readState(pCur).nextChallengeIdx, 2);
+const w2 = AtelierRules.recordChallengeWin(pCur, 'pattern', 15);
+assert.equal(w2.nextChallengeIdx, 0, 'cursor wraps cleanly from 15 to 0');
+assert.equal(AtelierRules.readState({ prvyDom: null, atelier: { v: 1, challengesDone: 3 } }).nextChallengeIdx, 3, 'legacy save without c falls back to challengesDone % 16');
+// Check worst-case compact JSON size with c: 15
+const worst = JSON.parse(JSON.stringify(p1));
+worst.atelier.c = 15;
+const worstSize = JSON.stringify(worst.atelier).length;
+assert.ok(worstSize <= 350, `Expected compact atelier JSON with c=15 <= 350 B, got ${worstSize} B`);
+
+// 9. Profile isolation via JSON clone
 const cloneA = JSON.parse(JSON.stringify(p1));
 const cloneB = { prvyDom: null, mince: 50, hviezdy: 2, postaveneDomy: ['06'] };
 AtelierRules.saveCrest(cloneB, { shape: 'banner', c1: 'coral', c2: 'sky', sym: 'heart' });
 assert.equal(AtelierRules.readState(cloneA).crest.sym, 'owl');
 assert.equal(AtelierRules.readState(cloneB).crest.sym, 'heart');
 
-console.log(`PASS tests/vlna-e-atelier.mjs (16 challenges, 3-slot gallery, SVG OK, compact JSON=${size} B)`);
+console.log(`PASS tests/vlna-e-atelier.mjs (16 challenges, A7 cursor, 3-slot gallery, SVG OK, compact JSON=${size} B / worst=${worstSize} B)`);

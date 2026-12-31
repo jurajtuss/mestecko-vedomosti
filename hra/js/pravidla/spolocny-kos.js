@@ -408,6 +408,11 @@ const MestoMix = (() => {
     MestoHistoria.record(p,{...task,subject:id},token,a.kind);
     m.last=id;
     s.cakajuce[slot[a.kind]]=null;
+    if(f.spravna && (a.kind==="regular" || a.kind==="bonus") &&
+       ["prirodoveda","fyzika","chemia"].includes(id) &&
+       typeof LabRules!=="undefined" && typeof LabRules.migrateScienceCount==="function"){
+      LabRules.migrateScienceCount(p);
+    }
     if(a.kind==="regular"){
       const key=id===math?math:MestoUcivo.slot(id);
       vyhodnotitBezneZadanie(p,rec,task,f,day,Math.random,{mixed:true,subject:id,vetva:branch,

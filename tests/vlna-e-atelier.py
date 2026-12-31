@@ -276,7 +276,7 @@ def run_browser(browser, name, base, preview_path=None, gif_path=None):
     p.locator("[data-atelier-save-crest='1']").click()
     p.wait_for_selector("[data-atelier-save-error='1']")
     p.evaluate("() => { if (window.__origSetItem) Storage.prototype.setItem = window.__origSetItem; }")
-    p.locator("[data-atelier-save-error='1'] button").click()
+    p.locator("[data-atelier-retry='1']").click()
     p.wait_for_selector("[data-atelier-status='1']")
     assert not errs, f"{name} Check 4 errs: {errs}"
     ctx.close()

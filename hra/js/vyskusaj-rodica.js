@@ -341,10 +341,7 @@ const MestoVyskusajRodica = (() => {
     if (typeof MestoKronika !== "undefined" && typeof MestoKronika.isStandaloneCard === "function") {
       return MestoKronika.isStandaloneCard(item);
     }
-    if (!item || typeof item !== "object" || item.kind || Number(item.required) > 1) return false;
-    const p = String(item.q ?? item.prompt ?? "").replace(/\s+/g, " ").trim();
-    const a = String(item.a ?? item.answer ?? "").replace(/\s+/g, " ").trim();
-    return Boolean(p && a && p.length <= 140 && a.length <= 80 && !p.endsWith("…") && !p.endsWith("..."));
+    return false;
   }
 
   function poolFromState(state) {

@@ -381,10 +381,13 @@ def run_browser(browser, name, base, preview_path=None):
         txt = p.locator("dialog[data-hudba-skola='1']").inner_text()
         assert "Sprevádzané" not in txt, f"{lang} leaked Sprevádzané"
         p.locator("dialog[data-hudba-skola='1'] .zavri").click()
+        p.locator("dialog[data-hudba-skola='1']").wait_for(state="detached")
         assert p.evaluate("() => MestoKronika.open('holidays')") is True
-        htxt = p.locator("dialog.kronika-dialog").inner_text()
+        kronika_dlg = p.locator("dialog[data-kronika='1'][open]")
+        kronika_dlg.wait_for(state="visible")
+        htxt = kronika_dlg.inner_text()
         assert "Anglický svet" not in htxt and "English world" not in htxt, f"{lang} leaked old EN label"
-        p.locator("dialog.kronika-dialog .zavri").click()
+        kronika_dlg.locator(".zavri").click()
         assert not errs, f"{name} lang {lang} errs: {errs}"
         ctx.close()
     print(f"  7-LANG SMOKE PASS ({name})", flush=True)

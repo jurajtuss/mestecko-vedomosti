@@ -266,6 +266,11 @@ const AtelierRules = (() => {
     const solvedTypes = Array.isArray(raw?.solvedTypes)
       ? [...new Set(raw.solvedTypes.filter((x) => typeof x === "string" && ["mix", "temp", "symmetry", "pattern"].includes(x)))]
       : [];
+    const challengesDone = Math.max(0, Math.min(999, Math.floor(Number(raw?.challengesDone) || 0)));
+    const rawNext = raw?.c;
+    const nextChallengeIdx = Number.isInteger(rawNext) && rawNext >= 0 && rawNext < CHALLENGES.length
+      ? rawNext
+      : (challengesDone % CHALLENGES.length);
     return {
       v: 1,
       tier,
@@ -274,13 +279,14 @@ const AtelierRules = (() => {
       activeArtId,
       hangInHome: Boolean(raw?.hangInHome),
       gallery,
-      challengesDone: Math.max(0, Math.min(999, Math.floor(Number(raw?.challengesDone) || 0))),
+      challengesDone,
+      nextChallengeIdx,
       solvedTypes,
     };
   }
 
   function packForSave(st) {
-    return {
+    const out = {
       v: 1,
       crest: packCrest(st.crest),
       crestSaved: Boolean(st.crestSaved),
@@ -290,6 +296,11 @@ const AtelierRules = (() => {
       challengesDone: st.challengesDone,
       solvedTypes: st.solvedTypes.slice(0, 4),
     };
+    const nextIdx = Number.isInteger(st.nextChallengeIdx) && st.nextChallengeIdx >= 0 && st.nextChallengeIdx < CHALLENGES.length
+      ? st.nextChallengeIdx
+      : 0;
+    if (nextIdx > 0) out.c = nextIdx;
+    return out;
   }
 
   function ensure(priebeh) {
@@ -387,17 +398,27 @@ const AtelierRules = (() => {
     return true;
   }
 
-  function recordChallengeWin(priebeh, type) {
+  function recordChallengeWin(priebeh, type, challengeIdx) {
     if (!priebeh || priebeh.prvyDom != null) return { saved: false, unlockedTier: 1 };
     const beforeTier = unlockTier(priebeh);
     const st = ensure(priebeh);
     st.challengesDone = Math.min(999, st.challengesDone + 1);
+    const baseIdx = Number.isInteger(challengeIdx) && challengeIdx >= 0 && challengeIdx < CHALLENGES.length
+      ? challengeIdx
+      : st.nextChallengeIdx;
+    st.nextChallengeIdx = (baseIdx + 1) % CHALLENGES.length;
     if (["mix", "temp", "symmetry", "pattern"].includes(type) && !st.solvedTypes.includes(type)) {
       st.solvedTypes.push(type);
     }
     priebeh.atelier = packForSave(st);
     const afterTier = unlockTier(priebeh);
-    return { saved: true, challengesDone: st.challengesDone, tier: afterTier, leveledUp: afterTier > beforeTier };
+    return {
+      saved: true,
+      challengesDone: st.challengesDone,
+      nextChallengeIdx: st.nextChallengeIdx,
+      tier: afterTier,
+      leveledUp: afterTier > beforeTier,
+    };
   }
 
   function nextUnlockInfo(priebeh) {

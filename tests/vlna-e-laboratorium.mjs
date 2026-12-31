@@ -165,7 +165,7 @@ const sk = MestoLaboratorium.textFor('sk');
 const DISC_IDS = LabRules.DISCOVERIES.map((d) => d.id);
 for (const code of LANGS) {
   const t = MestoLaboratorium.textFor(code);
-  for (const k of ['title', 'mapTitle', 'openBtn', 'bannerSub', 'close', 'back', 'saveErr', 'retryBtn', 'whyLabel', 'hypTitle', 'hypDone', 'hypOk', 'hypNo', 'firstMilestone', 'bookIntro', 'bookStat', 'srcLab', 'srcSchool', 'lockedHint', 'tryExpBtn', 'dayLenInfo']) {
+  for (const k of ['title', 'mapTitle', 'openBtn', 'bannerSub', 'close', 'back', 'saveErr', 'retryBtn', 'cancelRetry', 'whyLabel', 'hypTitle', 'hypDone', 'hypOk', 'hypNo', 'hypSaveFail', 'alreadyDiscovered', 'firstMilestone', 'bookIntro', 'bookStat', 'srcLab', 'srcSchool', 'lockedHint', 'tryExpBtn', 'dayLenInfo']) {
     assert.ok(typeof t[k] === 'string' && t[k].trim().length > 0, `Missing ${code}.${k}`);
   }
   assert.equal(t.moonPhases.length, 8, `${code}.moonPhases`);

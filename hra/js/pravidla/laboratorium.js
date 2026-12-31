@@ -167,10 +167,16 @@ const LabRules = (() => {
     return Math.max(fromKronika + fromBadges, fromChem);
   }
 
+  function isMigrated(priebeh) {
+    const p = unwrapPriebeh(priebeh);
+    return Boolean(p?.lab && typeof p.lab === "object" && p.lab.m === 1);
+  }
+
   function scienceAnswerCount(priebeh) {
     const p = unwrapPriebeh(priebeh);
     if (!p) return 0;
     const saved = Math.max(0, Math.floor(Number(p.lab?.sci) || 0));
+    if (isMigrated(p)) return saved;
     return Math.max(saved, legacyScienceCount(p));
   }
 
@@ -187,7 +193,7 @@ const LabRules = (() => {
     const sci = Math.max(0, Math.floor(Number(raw.sci) || 0));
     const first = raw.first === 1 || raw.first === true ? 1 : 0;
     const tab = VALID_TABS.includes(raw.tab) ? raw.tab : "circuit";
-    const scienceTotal = Math.max(sci, legacyScienceCount(p));
+    const scienceTotal = scienceAnswerCount(p);
 
     const discoveries = DISCOVERIES.map((item) => {
       const byLab = (d & (1 << item.bit)) !== 0;
@@ -216,10 +222,14 @@ const LabRules = (() => {
 
   function ensureLabRecord(priebeh) {
     const cur = priebeh.lab && typeof priebeh.lab === "object" ? priebeh.lab : {};
+    const alreadyMigrated = cur.m === 1;
+    const saved = Math.max(0, Math.floor(Number(cur.sci) || 0));
+    const sci = alreadyMigrated ? saved : Math.max(saved, legacyScienceCount(priebeh));
     const next = {
       v: 1,
       d: normalizeBitmask(cur.d),
-      sci: Math.max(0, Math.floor(Number(cur.sci) || 0)),
+      sci,
+      m: 1,
       first: cur.first === 1 || cur.first === true ? 1 : 0,
       tab: VALID_TABS.includes(cur.tab) ? cur.tab : "circuit",
     };
@@ -227,11 +237,15 @@ const LabRules = (() => {
     return next;
   }
 
+  function migrateScienceCount(priebeh) {
+    if (!priebeh || typeof priebeh !== "object") return 0;
+    return ensureLabRecord(priebeh).sci;
+  }
+
   function recordScienceAnswer(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return false;
-    const base = scienceAnswerCount(priebeh);
     const rec = ensureLabRecord(priebeh);
-    rec.sci = base + 1;
+    rec.sci += 1;
     return true;
   }
 
@@ -679,6 +693,7 @@ const LabRules = (() => {
     gradeTier,
     legacyScienceCount,
     scienceAnswerCount,
+    migrateScienceCount,
     readState,
     recordScienceAnswer,
     recordDiscovery,

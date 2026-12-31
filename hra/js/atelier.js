@@ -33,7 +33,10 @@ const MestoAtelier = (() => {
       nextChip: "Do {n}: {h}/{k} výziev",
       maxChip: "Všetko odomknuté!",
       saveErr: "Nepodarilo sa uložiť. Úložisko môže byť plné.",
+      saveErrTarget: "Nepodarilo sa uložiť ({target}). Úložisko môže byť plné.",
       retryBtn: "Skúsiť uložiť znova",
+      cancelRetry: "Zrušiť pokus",
+      crestTarget: "Mestský erb",
       flagLabel: "Vlajka v meste",
       labels: {
         shape: "Tvar štítu", pattern: "Vzor", c1: "Farba 1", c2: "Farba 2", sym: "Symbol", border: "Okraj",
@@ -106,7 +109,10 @@ const MestoAtelier = (() => {
       nextChip: "Next {n}: {h}/{k}",
       maxChip: "All unlocked!",
       saveErr: "Could not save. Storage may be full.",
+      saveErrTarget: "Could not save ({target}). Storage may be full.",
       retryBtn: "Try saving again",
+      cancelRetry: "Cancel",
+      crestTarget: "Town crest",
       flagLabel: "Town flag",
       labels: {
         shape: "Shield shape", pattern: "Pattern", c1: "Colour 1", c2: "Colour 2", sym: "Symbol", border: "Border",
@@ -179,7 +185,10 @@ const MestoAtelier = (() => {
       nextChip: "Bis {n}: {h}/{k}",
       maxChip: "Alles frei!",
       saveErr: "Speichern fehlgeschlagen. Der Speicher ist vielleicht voll.",
+      saveErrTarget: "Speichern fehlgeschlagen ({target}). Der Speicher ist vielleicht voll.",
       retryBtn: "Erneut speichern",
+      cancelRetry: "Abbrechen",
+      crestTarget: "Stadtwappen",
       flagLabel: "Stadtflagge",
       labels: {
         shape: "Schildform", pattern: "Muster", c1: "Farbe 1", c2: "Farbe 2", sym: "Symbol", border: "Rand",
@@ -252,7 +261,10 @@ const MestoAtelier = (() => {
       nextChip: "До {n}: {h}/{k}",
       maxChip: "Всё открыто!",
       saveErr: "Не удалось сохранить. Память может быть заполнена.",
+      saveErrTarget: "Не удалось сохранить ({target}). Память может быть заполнена.",
       retryBtn: "Повторить",
+      cancelRetry: "Отмена",
+      crestTarget: "Герб города",
       flagLabel: "Флаг города",
       labels: {
         shape: "Форма щита", pattern: "Узор", c1: "Цвет 1", c2: "Цвет 2", sym: "Символ", border: "Рамка",
@@ -325,7 +337,10 @@ const MestoAtelier = (() => {
       nextChip: "下一级 {n}：{h}/{k}",
       maxChip: "全部已解锁！",
       saveErr: "未能保存，存储空间可能已满。",
+      saveErrTarget: "未能保存（{target}），存储空间可能已满。",
       retryBtn: "重试保存",
+      cancelRetry: "取消",
+      crestTarget: "小镇徽章",
       flagLabel: "小镇旗帜",
       labels: {
         shape: "盾形", pattern: "花纹", c1: "颜色 1", c2: "颜色 2", sym: "图案", border: "边框",
@@ -398,7 +413,10 @@ const MestoAtelier = (() => {
       nextChip: "つぎ {n}：{h}/{k}",
       maxChip: "ぜんぶひらいたよ！",
       saveErr: "ほぞんできませんでした。容量がいっぱいかもしれません。",
+      saveErrTarget: "ほぞんできませんでした（{target}）。容量がいっぱいかもしれません。",
       retryBtn: "もういちど",
+      cancelRetry: "やめる",
+      crestTarget: "町のエンブレム",
       flagLabel: "町の旗",
       labels: {
         shape: "たてのかたち", pattern: "もよう", c1: "色 1", c2: "色 2", sym: "マーク", border: "ふち",
@@ -471,7 +489,10 @@ const MestoAtelier = (() => {
       nextChip: "अगला {n}: {h}/{k}",
       maxChip: "सब खुल गया!",
       saveErr: "सहेजा नहीं जा सका। जगह भरी हो सकती है।",
+      saveErrTarget: "सहेजा नहीं जा सका ({target})। जगह भरी हो सकती है।",
       retryBtn: "फिर से सहेजो",
+      cancelRetry: "रद्द करें",
+      crestTarget: "नगर चिह्न",
       flagLabel: "नगर का झंडा",
       labels: {
         shape: "ढाल आकार", pattern: "डिज़ाइन", c1: "रंग 1", c2: "रंग 2", sym: "प्रतीक", border: "किनारा",
@@ -612,13 +633,18 @@ const MestoAtelier = (() => {
     let tab = ["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest";
     let crestDraft = { ...initA.crest };
     let artSlotId = initA.activeArtId;
-    let artDraft = { ...(initA.gallery.find((g) => g.id === artSlotId) || initA.gallery[0]) };
+    const artDrafts = {};
+    for (const sid of AtelierRules.GALLERY_SLOTS) {
+      const found = initA.gallery.find((g) => g.id === sid);
+      artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
+    }
     let statusMsg = "";
     let saveError = false;
     let pendingRetry = null;
+    let pendingTargetLabel = "";
     let saving = false;
 
-    let chalIdx = initA.challengesDone % AtelierRules.CHALLENGES.length;
+    let chalIdx = initA.nextChallengeIdx;
     let chalPicked = null;
     let chalSolved = false;
     let chalMsg = "";
@@ -649,7 +675,7 @@ const MestoAtelier = (() => {
 
     box.append(head, chipsBar, tabsBar, body, foot);
 
-    async function persistOrAlert(mutator, onOk) {
+    async function persistOrAlert(mutator, onOk, targetLabel = "") {
       if (saving) return false;
       saving = true;
       let ok = false;
@@ -662,12 +688,14 @@ const MestoAtelier = (() => {
       }
       if (!ok) {
         saveError = true;
-        pendingRetry = () => persistOrAlert(mutator, onOk);
+        pendingTargetLabel = targetLabel;
+        pendingRetry = () => persistOrAlert(mutator, onOk, targetLabel);
         render();
         return false;
       }
       saveError = false;
       pendingRetry = null;
+      pendingTargetLabel = "";
       onOk?.();
       document.dispatchEvent(new Event("mesto:atelier"));
       deps.onArtChange?.();
@@ -680,11 +708,24 @@ const MestoAtelier = (() => {
       const b = el("div", null, "hudba-chyba-ulozenia");
       b.dataset.atelierSaveError = "1";
       b.setAttribute("role", "alert");
-      b.append(el("span", "⚠️ " + t.saveErr));
+      const errText = pendingTargetLabel
+        ? t.saveErrTarget.replace("{target}", pendingTargetLabel)
+        : t.saveErr;
+      b.append(el("span", "⚠️ " + errText));
       const r = el("button", t.retryBtn, "stavba-akcia hlavne");
       r.type = "button";
+      r.dataset.atelierRetry = "1";
       r.addEventListener("click", () => { pendingRetry?.(); });
-      b.append(r);
+      const c = el("button", t.cancelRetry, "stavba-akcia");
+      c.type = "button";
+      c.dataset.atelierCancelRetry = "1";
+      c.addEventListener("click", () => {
+        saveError = false;
+        pendingRetry = null;
+        pendingTargetLabel = "";
+        render();
+      });
+      b.append(r, c);
       return b;
     }
 
@@ -790,9 +831,11 @@ const MestoAtelier = (() => {
         saveBtn.type = "button";
         saveBtn.dataset.atelierSaveCrest = "1";
         saveBtn.addEventListener("click", () => {
+          const crestSnapshot = Object.freeze({ ...crestDraft });
           persistOrAlert(
-            (st) => (AtelierRules.saveCrest(st.priebeh, crestDraft) ? st.priebeh : null),
-            () => { statusMsg = t.savedCrest; }
+            (st) => (AtelierRules.saveCrest(st.priebeh, crestSnapshot) ? st.priebeh : null),
+            () => { statusMsg = t.savedCrest; },
+            t.crestTarget
           );
         });
         const randBtn = el("button", t.random, "stavba-akcia");
@@ -834,6 +877,7 @@ const MestoAtelier = (() => {
       }
 
       if (tab === "picture") {
+        const artDraft = artDrafts[artSlotId] || (artDrafts[artSlotId] = { ...AtelierRules.DEFAULT_ART, id: artSlotId });
         const wrap = el("div", null, "atelier-layout");
         const prevCol = el("div", null, "atelier-nahlad-stlpec");
         prevCol.append(makeIntro(t.picIntro));
@@ -846,9 +890,8 @@ const MestoAtelier = (() => {
           sb.dataset.atelierSlot = sid;
           sb.setAttribute("aria-pressed", String(artSlotId === sid));
           sb.addEventListener("click", () => {
+            if (sid === artSlotId) return;
             artSlotId = sid;
-            const found = aState.gallery.find((g) => g.id === sid);
-            artDraft = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
             statusMsg = "";
             render();
           });
@@ -865,16 +908,23 @@ const MestoAtelier = (() => {
         saveBtn.type = "button";
         saveBtn.dataset.atelierSavePic = "1";
         saveBtn.addEventListener("click", () => {
+          const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
+          const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
+          const snapshot = Object.freeze({ ...artDrafts[artSlotId], id: artSlotId });
           persistOrAlert(
-            (st) => (AtelierRules.savePicture(st.priebeh, { ...artDraft, id: artSlotId }, true) ? st.priebeh : null),
-            () => { statusMsg = t.savedPic; }
+            (st) => (AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null),
+            () => {
+              artDrafts[snapshot.id] = { ...snapshot };
+              statusMsg = t.savedPic;
+            },
+            targetLabel
           );
         });
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
         randBtn.dataset.atelierRandomPic = "1";
         randBtn.addEventListener("click", () => {
-          artDraft = {
+          artDrafts[artSlotId] = {
             id: artSlotId,
             sky: pickRandom(AtelierRules.allowed(AtelierRules.SKIES, tier)),
             land: pickRandom(AtelierRules.allowed(AtelierRules.LANDS, tier)),
@@ -893,9 +943,12 @@ const MestoAtelier = (() => {
           tdBtn.type = "button";
           tdBtn.dataset.atelierTakedown = "1";
           tdBtn.addEventListener("click", () => {
+            const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
+            const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
             persistOrAlert(
               (st) => (AtelierRules.setHangInHome(st.priebeh, false) ? st.priebeh : null),
-              () => { statusMsg = t.takenDown; }
+              () => { statusMsg = t.takenDown; },
+              targetLabel
             );
           });
           actRow.append(tdBtn);
@@ -985,17 +1038,21 @@ const MestoAtelier = (() => {
           const isOk = i === ch.correct;
           if (isOk) {
             chalSolved = true;
+            const solvedIdx = chalIdx;
+            const solvedType = ch.type;
+            const solvedId = ch.id;
             let lvlUp = false;
             persistOrAlert(
               (st) => {
-                const res = AtelierRules.recordChallengeWin(st.priebeh, ch.type);
+                const res = AtelierRules.recordChallengeWin(st.priebeh, solvedType, solvedIdx);
                 lvlUp = Boolean(res.leveledUp);
                 return res.saved ? st.priebeh : null;
               },
               () => {
                 chalUnlocked = lvlUp;
-                chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[ch.id] || "");
-              }
+                chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[solvedId] || "");
+              },
+              t.tabs.challenge
             );
           } else {
             chalMsg = t.chal.no + " " + (t.chal.why[ch.id] || "");
