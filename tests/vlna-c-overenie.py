@@ -145,6 +145,23 @@ def save_collage(shots, out_path):
     print(f'Saved preview: {out_path} ({canvas.width}x{canvas.height})', flush=True)
 
 
+def complete_guided_manual(p):
+    for _ in range(80):
+        if p.locator("[data-guide-done=\"1\"]").count() > 0 or p.locator("[data-level-up]").count() > 0:
+            return
+        rest = p.locator("[data-guide-rest=\"1\"]")
+        if rest.count() > 0:
+            rest.click()
+            p.wait_for_timeout(45)
+            continue
+        tgt = p.locator("[data-guide-target=\"1\"]")
+        if tgt.count() > 0:
+            tgt.click()
+            p.wait_for_timeout(45)
+            continue
+        p.wait_for_timeout(60)
+    raise AssertionError("guided melody did not complete manually")
+
 def run(engine_name, preview_path=None, gif_path=None):
     srv = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     port = srv.server_address[1]
@@ -182,6 +199,8 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.locator('[data-template-id="pomala"]').click()
             p.wait_for_timeout(120)
             assert '1/625' in p.locator('[data-guide-variant="1"]').inner_text()
+            p.locator('[data-guide-more-toggle="1"]').click()
+            p.wait_for_timeout(80)
             p.locator('[data-guide-part="3"]').click()
             p.wait_for_timeout(80)
             v_after_part = p.locator('[data-guide-variant="1"]').inner_text()
@@ -207,7 +226,7 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.locator('[data-guide-next-var="1"]').click()
             p.wait_for_timeout(100)
             assert '1/625' not in p.locator('[data-guide-variant="1"]').inner_text()
-            p.locator('[data-guide-fill="1"]').click()
+            complete_guided_manual(p)
             p.wait_for_selector('[data-guide-done="1"]')
             p.wait_for_timeout(120)
             # Bridge button takes child directly home to Living Room & opens Home Piano Studio
@@ -252,7 +271,7 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.select_option('#mapa-objekt', '04')
             p.locator('#mapa-vyber [type="submit"]').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
-            p.locator('[data-guide-fill="1"]').click()
+            complete_guided_manual(p)
             p.wait_for_timeout(180)
             p.locator('[data-go-studio="1"]').click()
             p.wait_for_selector('dialog[data-hudba-studio="1"][open]')

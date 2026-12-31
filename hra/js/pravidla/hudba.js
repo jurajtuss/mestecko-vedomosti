@@ -488,8 +488,54 @@ const MusicRules = (() => {
     return Boolean(priebeh && priebeh.prvyDom == null);
   }
 
+  const STORY_DIEVCA_FOUND = Object.freeze([0, 2, 4]);
+
+  function hasDievcaStoryDone(priebeh) {
+    if (!priebeh || typeof priebeh !== "object") return false;
+    const u = priebeh.ulohyObyvatelov;
+    if (u && typeof u === "object") {
+      if ((Number(u.hotove?.dievca) || 0) >= 1) return true;
+      if (u.dievca) return true;
+    }
+    if (priebeh.kronika?.milniky?.["story:dievca"]) return true;
+    return false;
+  }
+
+  function sanitizeStoryMelody(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return null;
+    const steps = STORY_DIEVCA_FOUND.slice();
+    let endingNotes = 0;
+    for (let i = 3; i < 8; i++) {
+      const v = raw.steps[i];
+      const n = Number.isInteger(v) && v >= 0 && v < NOTES.length ? v : -1;
+      steps.push(n);
+      if (n >= 0) endingNotes++;
+    }
+    if (endingNotes < 1) return null;
+    const inst = INSTRUMENTS.includes(raw.instrument) ? raw.instrument : "bell";
+    const bpm = clampBpm(raw.bpm ?? 112);
+    return { steps, instrument: inst, bpm };
+  }
+
+  function cloneStoryMelody(sm) {
+    if (!sm) return null;
+    return { steps: sm.steps.slice(), instrument: sm.instrument, bpm: sm.bpm };
+  }
+
+  function grantHomePianoIfEarned(priebeh) {
+    if (!priebeh || priebeh.prvyDom != null) return false;
+    if (readState(priebeh).level < 2) return false;
+    const current = Array.isArray(priebeh.veci) ? priebeh.veci : [];
+    if (current.includes("obyvacka-08")) return false;
+    priebeh.veci = [...current, "obyvacka-08"];
+    return true;
+  }
+
   function hasHomeStudio(priebeh) {
-    return Boolean(priebeh && priebeh.prvyDom == null && Array.isArray(priebeh.veci) && priebeh.veci.includes("obyvacka-08"));
+    return Boolean(priebeh && priebeh.prvyDom == null && (
+      (Array.isArray(priebeh.veci) && priebeh.veci.includes("obyvacka-08")) ||
+      readState(priebeh).level >= 2
+    ));
   }
 
   function hasBellTower(priebeh) {
@@ -590,6 +636,7 @@ const MusicRules = (() => {
     if (state.concertJingle) out.concertJingle = true;
     if (state.daySongId) out.daySongId = state.daySongId;
     if (state.nightSongId) out.nightSongId = state.nightSongId;
+    if (state.storyMelody) out.storyMelody = cloneStoryMelody(state.storyMelody);
     return out;
   }
 
@@ -629,6 +676,7 @@ const MusicRules = (() => {
     const concertJingle = Boolean(raw.concertJingle);
     const daySongId = level >= 5 && typeof raw.daySongId === "string" && songs.some((s) => s.id === raw.daySongId) ? raw.daySongId : null;
     const nightSongId = level >= 5 && typeof raw.nightSongId === "string" && songs.some((s) => s.id === raw.nightSongId) ? raw.nightSongId : null;
+    const storyMelody = sanitizeStoryMelody(raw.storyMelody);
     const useTown = Boolean(raw.useTown) && canUseTownMusic(priebeh) && hasPlayableTownSong({ level, songs, activeId, daySongId, nightSongId });
     return {
       v: VERSION,
@@ -644,6 +692,7 @@ const MusicRules = (() => {
       concertJingle,
       daySongId,
       nightSongId,
+      storyMelody,
     };
   }
 
@@ -1015,6 +1064,7 @@ const MusicRules = (() => {
       song.chords = sanitizeChords(variation?.chords, barCount, state.level);
     }
     priebeh.hudba = serializeState(state);
+    if (state.level >= 2) grantHomePianoIfEarned(priebeh);
     return true;
   }
 
@@ -1215,11 +1265,26 @@ const MusicRules = (() => {
     return { ok: norm === challenge.correct, correct: challenge.correct, type: "compare" };
   }
 
+  function readStoryMelody(priebeh) {
+    return cloneStoryMelody(readState(priebeh).storyMelody);
+  }
+
+  function saveStoryMelody(priebeh, patch) {
+    if (!hasDievcaStoryDone(priebeh)) return null;
+    const clean = sanitizeStoryMelody(patch);
+    if (!clean) return null;
+    const state = ensure(priebeh);
+    state.storyMelody = clean;
+    priebeh.hudba = serializeState(state);
+    return cloneStoryMelody(clean);
+  }
+
   function recordChallengeWin(priebeh) {
     const state = ensure(priebeh);
     state.challengesDone = Math.min(9999, state.challengesDone + 1);
     state.level = computeLevel(state.guidedCount, state.guidedDone.length, state.challengesDone, state.level, hasNorthDistrictL5(priebeh));
     priebeh.hudba = serializeState(state);
+    if (state.level >= 2) grantHomePianoIfEarned(priebeh);
     return state.challengesDone;
   }
 
@@ -1305,8 +1370,13 @@ const MusicRules = (() => {
     unlockedLengths,
     unlockedChords,
     nextLevelInfo,
+    STORY_DIEVCA_FOUND,
     hasEarlyAccess,
+    grantHomePianoIfEarned,
     hasHomeStudio,
+    hasDievcaStoryDone,
+    readStoryMelody,
+    saveStoryMelody,
     hasBellTower,
     canUseTownMusic,
     hasPlayableTownSong,

@@ -190,8 +190,22 @@ const MestoMix = (() => {
         task.idOtazky!==warm.excludeId &&
         !p.mix.repairs.some(r=>r.subject===warm.subject && r.task.idOtazky===task.idOtazky));
       if(!cards.length)continue;
-      const ranked=MestoHistoria.order(cards,MestoHistoria.history(p),Math.random,false);
-      ranked.sort((a,b)=>sameFam(a)-sameFam(b) || rankOf(a)-rankOf(b) || (a.prompt||"").length-(b.prompt||"").length);
+      const hist=MestoHistoria.history(p);
+      const ranked=MestoHistoria.order(cards,hist,Math.random,false);
+      const meta=new Map(ranked.map((q,i)=>{
+        const u=MestoHistoria.usage(q,hist);
+        return [q,{pos:i,count:u.count,age:u.age,recent:u.age<=6?1:0}];
+      }));
+      ranked.sort((a,b)=>{
+        const ma=meta.get(a), mb=meta.get(b);
+        const ageCmp=ma.age===mb.age?0:(mb.age>ma.age?1:-1);
+        return rankOf(a)-rankOf(b)
+          || ma.recent-mb.recent
+          || ma.count-mb.count
+          || sameFam(a)-sameFam(b)
+          || ageCmp
+          || ma.pos-mb.pos;
+      });
       for(const task of ranked){
         const candidate={...task,uroven:task.uroven||lvl,pomocnyKrok:true,vynimka:"pomocny-krok"};
         const q=view(conf,warm.subject,candidate,0);

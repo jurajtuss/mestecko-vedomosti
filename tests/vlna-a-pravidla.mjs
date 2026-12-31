@@ -307,4 +307,75 @@ for (const [grade, seed] of [
   assert.ok(rows.length >= 304, `expected >= 304 projected cards in SK/5, got ${rows.length}`);
 }
 
-console.log("VLNA-A PRAVIDLA PASS (R01 repetition/warm-up/no-penalty, R02 direct targeting, R04 SK/5 card)");
+// 6. Astra proposal (2866845): drawEasier diversity in SK grade 2 seed 1741 (26 helper steps) + small pool rotation
+{
+  run("Math.random = nahodaSoSemienkom(1741)");
+  const s = makeProfile("sk", 2, "2026-12-22");
+  // Drive slovencina/u2/79-style helper loop: trigger 26 easier helper steps by missing every 2nd-miss card
+  const warmCounts = new Map();
+  let warmTotal = 0;
+  let safety = 0;
+  const hardTargets = new Set();
+  while (warmTotal < 26 && safety < 280) {
+    safety++;
+    // Explicitly queue easierNext across the profile's current subject mix to stress drawEasier directly
+    const { a } = openCard(s, "domy", "2026-12-22");
+    if (a.kind !== "regular") {
+      answer(s, "domy", true, "2026-12-22");
+      continue;
+    }
+    const qid = a.zadanie.idOtazky;
+    if (a.zadanie.pomocnyKrok) {
+      warmTotal++;
+      warmCounts.set(qid, (warmCounts.get(qid) || 0) + 1);
+      answer(s, "domy", true, "2026-12-22");
+      continue;
+    }
+    // Simulate a stuck slovencina card so drawEasier draws from the exact SK/2 slovencina pool
+    if (a.subject === "slovencina" && hardTargets.size < 6) {
+      hardTargets.add(qid);
+    }
+    const miss = hardTargets.has(qid) || (a.subject === "slovencina" && !a.zadanie.navrat);
+    answer(s, "domy", !miss, "2026-12-22");
+    if (miss && !s.priebeh.mix.easierNext) {
+      s.priebeh.mix.easierNext = {
+        subject: "slovencina",
+        excludeId: qid,
+        preferLevel: Math.max(1, (s.priebeh.ucivo?.slovencina?.uroven || 1) - 1),
+        family: run(`MestoHistoria.family(${JSON.stringify(a.zadanie)})`),
+      };
+    }
+  }
+  assert.equal(warmTotal, 26, `expected 26 warm-up helper steps, got ${warmTotal} (safety=${safety})`);
+  const maxRep = Math.max(...warmCounts.values());
+  assert.ok(warmCounts.size >= 18, `expected >= 18 distinct helper IDs in 26 steps, got ${warmCounts.size}: ${JSON.stringify([...warmCounts.entries()])}`);
+  assert.ok(maxRep <= 2, `expected max single-ID repeat <= 2 in 26 helper steps, got ${maxRep}: ${JSON.stringify([...warmCounts.entries()])}`);
+
+  // Small 4-card history rotation check: no immediate repeat until all 4 are seen
+  const sSmall = makeProfile("sk", 2, "2026-12-22");
+  const baseHist = { n: 0, ids: {}, text: {}, tail: [] };
+  const four = [
+    { idOtazky: "t/1", difficulty: 1, prompt: "a", family: "f1" },
+    { idOtazky: "t/2", difficulty: 1, prompt: "aaaa", family: "f1" },
+    { idOtazky: "t/3", difficulty: 1, prompt: "aaaaaaaa", family: "f1" },
+    { idOtazky: "t/4", difficulty: 1, prompt: "aaaaaaaaaaaa", family: "f1" },
+  ];
+  const picks = [];
+  for (let i = 0; i < 8; i++) {
+    const ordered = run(`((items, hist) => {
+      const ranked = MestoHistoria.order(items, hist, Math.random, false);
+      const meta = new Map(ranked.map((q, idx) => { const u = MestoHistoria.usage(q, hist); return [q, { pos: idx, count: u.count, age: u.age, recent: u.age <= 6 ? 1 : 0 }]; }));
+      ranked.sort((a, b) => { const ma = meta.get(a), mb = meta.get(b); const ageCmp = ma.age === mb.age ? 0 : (mb.age > ma.age ? 1 : -1); return ma.recent - mb.recent || ma.count - mb.count || ageCmp || ma.pos - mb.pos; });
+      return ranked[0];
+    })(${JSON.stringify(four)}, ${JSON.stringify(baseHist)})`);
+    picks.push(ordered.idOtazky);
+    baseHist.n++;
+    baseHist.ids["/" + ordered.idOtazky] = [((baseHist.ids["/" + ordered.idOtazky]?.[0] || 0) + 1), baseHist.n];
+    baseHist.tail.push({ id: ordered.idOtazky, family: "f1" });
+    if (i > 0) assert.notEqual(picks[i], picks[i - 1], `no immediate repeat in 4-card pool: ${picks}`);
+  }
+  assert.equal(new Set(picks.slice(0, 4)).size, 4, `all 4 cards seen once before repeat: ${picks}`);
+  assert.equal(new Set(picks.slice(4, 8)).size, 4, `all 4 cards rotate cleanly in round 2: ${picks}`);
+}
+
+console.log("VLNA-A PRAVIDLA PASS (R01 repetition/warm-up/no-penalty, R02 direct targeting, R04 SK/5 card, drawEasier diversity)");

@@ -30,7 +30,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "Vlastná tvorba · Skladať skladbu",
       openSchoolFromPiano: "Učiť sa v Hudobnej škole",
       goStudioBtn: "Tvor vlastnú hudbu doma na pianíne",
-      studioLockedNote: "Vlastná tvorba sa odomkne na Pianíne v obývačke Domu 06, hneď ako ho získaš za bonusové otázky.",
+      studioLockedNote: "Vlastné Domáce štúdio sa odomkne s nábytkom Pianíno v obývačke Domu 06 — získaš ho automaticky na úrovni L2 v Hudobnej škole (3 úlohy) alebo v bonusových otázkach.",
       goSchoolFromStudio: "Trénovať v Hudobnej škole",
       partNames: ["1. Rozbeh", "2. Rozvoj", "3. Odpoveď", "4. Záver"],
       partsIntro: "Každý druh má 4 časti × 5 motívov (5⁴ = 625 variácií, spolu 3 750 melódií). Ťukom na časť zmeníš motív!",
@@ -131,7 +131,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "My Music Studio · Compose song",
       openSchoolFromPiano: "Learn in Music School",
       goStudioBtn: "Compose your own music at home on the piano",
-      studioLockedNote: "Free composing unlocks on the Piano in House 06 once you earn it from bonus questions.",
+      studioLockedNote: "Your Home Studio unlocks with the Piano furniture in House 06 — earned automatically at Music School L2 (3 tasks) or from bonus questions.",
       goSchoolFromStudio: "Practice in Music School",
       partNames: ["1. Opening", "2. Build", "3. Answer", "4. Ending"],
       partsIntro: "Each mood has 4 parts × 5 motifs (5⁴ = 625 variations, 3,750 melodies total). Tap a part to swap its motif!",
@@ -232,7 +232,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "Eigenes Studio · Lied komponieren",
       openSchoolFromPiano: "In der Musikschule üben",
       goStudioBtn: "Eigene Musik zu Hause am Klavier komponieren",
-      studioLockedNote: "Freies Komponieren schaltet sich am Klavier in Haus 06 frei, sobald du es durch Bonusfragen erhältst.",
+      studioLockedNote: "Das Heimstudio schaltet sich mit dem Klavier-Möbelstück in Haus 06 frei — automatisch ab Musikschule L2 (3 Aufgaben) oder durch Bonusfragen.",
       goSchoolFromStudio: "In der Musikschule trainieren",
       partNames: ["1. Anfang", "2. Aufbau", "3. Antwort", "4. Schluss"],
       partsIntro: "Jede Stimmung hat 4 Teile × 5 Motive (5⁴ = 625 Varianten, 3.750 Melodien gesamt). Tippe einen Teil an!",
@@ -333,7 +333,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "Своё творчество · Сочинить мелодию",
       openSchoolFromPiano: "Учиться в музыкальной школе",
       goStudioBtn: "Сочинять свою музыку дома на пианино",
-      studioLockedNote: "Свободное сочинение откроется на пианино в доме 06, когда ты получишь его за бонусные вопросы.",
+      studioLockedNote: "Домашняя студия откроется с мебелью «Пианино» в доме 06 — автоматически на уровне L2 (3 задания) или за бонусные вопросы.",
       goSchoolFromStudio: "Заниматься в музыкальной школе",
       partNames: ["1. Зачин", "2. Развитие", "3. Ответ", "4. Финал"],
       partsIntro: "В каждом настроении 4 части × 5 мотивов (5⁴ = 625 вариантов, всего 3 750 мелодий). Нажми часть, чтобы сменить мотив!",
@@ -434,7 +434,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "自由创作 · 谱写乐曲",
       openSchoolFromPiano: "去音乐学校学习",
       goStudioBtn: "回家在钢琴上创作自己的音乐",
-      studioLockedNote: "通过奖励题目获得小屋 06 的钢琴后，就能在家自由创作啦。",
+      studioLockedNote: "获得小屋 06 的钢琴家具后即可开启家庭工作室——在音乐学校升至 L2（3 个任务）会自动赠送，也能从奖励题目获得。",
       goSchoolFromStudio: "回到音乐学校练习",
       partNames: ["1. 开头", "2. 发展", "3. 呼应", "4. 结尾"],
       partsIntro: "每种情绪都有 4 段 × 5 个动机（5⁴ = 625 种组合，共 3,750 首旋律）。点击分段即可换动机！",
@@ -535,7 +535,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "じゆうに作曲・曲をつくる",
       openSchoolFromPiano: "音楽学校でまなぶ",
       goStudioBtn: "おうちのピアノでじぶんの曲をつくる",
-      studioLockedNote: "ボーナスもんだいで いえ 06 のピアノをもらうと、おうちでじゆうに作曲できるよ。",
+      studioLockedNote: "おうちスタジオは いえ 06 のピアノでひらくよ。音楽学校の L2（3もんだい）で自動でもらえるほか、ボーナス問題でも手に入るよ。",
       goSchoolFromStudio: "音楽学校でれんしゅうする",
       partNames: ["1. はじまり", "2. ひろがり", "3. へんじ", "4. おわり"],
       partsIntro: "どのきぶんも 4 つのぶぶん × 5 つのモチーフ（5⁴ = 625 とおり、ぜんぶで 3,750 きょく）！",
@@ -636,7 +636,7 @@ const MestoHudobnaSkola = (() => {
       openStudioFromPiano: "अपनी धुन · नया संगीत बनाओ",
       openSchoolFromPiano: "संगीत विद्यालय में सीखो",
       goStudioBtn: "घर के पियानो पर अपनी धुन बनाओ",
-      studioLockedNote: "बोनस प्रश्नों से घर 06 में पियानो मिलते ही तुम खुद धुन बना सकोगे।",
+      studioLockedNote: "होम स्टूडियो घर 06 के पियानो फर्नीचर से खुलता है — यह संगीत स्कूल में L2 (3 कार्य) पर अपने-आप या बोनस प्रश्नों से मिलता है।",
       goSchoolFromStudio: "संगीत विद्यालय में अभ्यास करो",
       partNames: ["1. शुरुआत", "2. बढ़त", "3. जवाब", "4. अंत"],
       partsIntro: "हर मूड में 4 हिस्से × 5 धुनें हैं (5⁴ = 625 प्रकार, कुल 3,750 धुनें)। किसी हिस्से को दबाकर धुन बदलो!",
@@ -737,7 +737,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "Do L3: {p}/6 · {m}/3 nálady",
       maxLevelBadge: "L3 · L1–L3 odomknuté",
       levelUpTitle: "Nová hudobná úroveň: L{l}!",
-      levelUpL2: "Odomklo sa Pianíno, 16 dôb (2 takty), rytmická stopa, 2 skladby doma a rytmické výzvy!",
+      levelUpL2: "Odomkol sa zvuk Pianína v škole, 16 dôb (2 takty), rytmická stopa, rytmické výzvy aj nábytok Pianíno v obývačke Domu 06 (Domáce štúdio na 2 skladby)!",
       levelUpL3: "Odomkla sa Flauta, 8-tónová stupnica C-dur / a-mol, 3 skladby doma, výzvy dur/mol a zákazka Námestie!",
       scaleLabel: "Stupnica:",
       scales: { pentatonic: "Pentatonika (5)", major: "C-dur (8)", minor: "a-mol (8)" },
@@ -783,7 +783,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "To L3: {p}/6 · {m}/3 moods",
       maxLevelBadge: "L3 · L1–L3 unlocked",
       levelUpTitle: "New music level: L{l}!",
-      levelUpL2: "Piano, 16 beats (2 measures), rhythm track, 2 home songs and rhythm challenges are unlocked!",
+      levelUpL2: "Unlocked: Piano sound in School, 16 beats (2 measures), rhythm track, rhythm challenges, plus the Piano furniture in House 06 (Home Studio for 2 songs)!",
       levelUpL3: "Flute, 8-note C-major / A-minor scales, 3 home songs, major/minor challenges and Square Jingle are unlocked!",
       scaleLabel: "Scale:",
       scales: { pentatonic: "Pentatonic (5)", major: "C major (8)", minor: "A minor (8)" },
@@ -829,7 +829,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "Bis L3: {p}/6 · {m}/3 Stimmungen",
       maxLevelBadge: "L3 · L1–L3 frei",
       levelUpTitle: "Neue Musikstufe: L{l}!",
-      levelUpL2: "Klavier, 16 Schläge (2 Takte), Rhythmusspur, 2 Stücke zu Hause und Rhythmus-Aufgaben sind frei!",
+      levelUpL2: "Freigeschaltet: Klavier-Klang in der Schule, 16 Schläge (2 Takte), Rhythmusspur, Rhythmus-Aufgaben sowie das Klavier-Möbelstück in Haus 06 (Heimstudio für 2 Stücke)!",
       levelUpL3: "Flöte, 8-Ton-Tonleiter C-Dur / a-Moll, 3 Stücke zu Hause, Dur/Moll-Aufgaben und Platz-Jingle sind frei!",
       scaleLabel: "Tonleiter:",
       scales: { pentatonic: "Pentatonik (5)", major: "C-Dur (8)", minor: "a-Moll (8)" },
@@ -875,7 +875,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "До L3: {p}/6 · {m}/3 настроения",
       maxLevelBadge: "L3 · L1–L3 открыты",
       levelUpTitle: "Новый музыкальный уровень: L{l}!",
-      levelUpL2: "Открылись пианино, 16 долей (2 такта), ритм-дорожка, 2 мелодии дома и задания на ритм!",
+      levelUpL2: "Открылись: звук пианино в школе, 16 долей (2 такта), ритм-дорожка, задания на ритм и мебель «Пианино» в доме 06 (студия на 2 мелодии)!",
       levelUpL3: "Открылись флейта, гаммы до мажор / ля минор (8 нот), 3 мелодии, задания мажор/минор и звон площади!",
       scaleLabel: "Гамма:",
       scales: { pentatonic: "Пентатоника (5)", major: "До мажор (8)", minor: "Ля минор (8)" },
@@ -921,7 +921,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "升至 L3：{p}/6 · {m}/3 种心情",
       maxLevelBadge: "L3 · L1–L3 已解锁",
       levelUpTitle: "新音乐等级：L{l}！",
-      levelUpL2: "已解锁钢琴、16 拍（2 小节）、节奏轨、家里 2 首乐曲与节奏挑战！",
+      levelUpL2: "已解锁：学校钢琴音色、16 拍（2 小节）、节奏轨、节奏挑战，以及小屋 06 钢琴家具（家庭工作室 2 首曲目）！",
       levelUpL3: "已解锁长笛、8 音 C 大调 / a 小调音阶、3 首乐曲、大小调挑战与广场铃声任务！",
       scaleLabel: "音阶：",
       scales: { pentatonic: "五声音阶 (5)", major: "C 大调 (8)", minor: "a 小调 (8)" },
@@ -967,7 +967,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "L3まで：{p}/6 · {m}/3 ムード",
       maxLevelBadge: "L3 · L1–L3 かいほう",
       levelUpTitle: "新しい音楽レベル：L{l}！",
-      levelUpL2: "ピアノ、16はく（2しょうせつ）、リズム、おうちの2曲、リズムチャレンジがひらかれたよ！",
+      levelUpL2: "ひらかれたよ：学校のピアノの音、16はく（2しょうせつ）、リズム、チャレンジ、そしていえ 06 のピアノ（おうちスタジオ2曲）！",
       levelUpL3: "フルート、8音のハ長調／イ短調、おうちの3曲、長調・短調チャレンジ、広場のチャイムがひらかれたよ！",
       scaleLabel: "音かい：",
       scales: { pentatonic: "ペンタ (5)", major: "ハ長調 (8)", minor: "イ短調 (8)" },
@@ -1013,7 +1013,7 @@ const MestoHudobnaSkola = (() => {
       nextL3: "L3 तक: {p}/6 · {m}/3 भाव",
       maxLevelBadge: "L3 · L1–L3 खुले",
       levelUpTitle: "नया संगीत स्तर: L{l}!",
-      levelUpL2: "पियानो, 16 ताल (2 भाग), लय ट्रैक, घर पर 2 धुनें और लय चुनौती खुल गए!",
+      levelUpL2: "खुल गया: स्कूल में पियानो की आवाज़, 16 ताल (2 भाग), लय ट्रैक, लय चुनौती और घर 06 में पियानो फर्नीचर (2 धुनों वाला होम स्टूडियो)!",
       levelUpL3: "बांसुरी, 8-स्वर प्रमुख/कोमल सप्तक, 3 धुनें, प्रमुख/कोमल चुनौती और चौक धुन खुल गए!",
       scaleLabel: "सप्तक:",
       scales: { pentatonic: "पंचस्वर (5)", major: "सी मेजर (8)", minor: "ए माइनर (8)" },
@@ -1410,6 +1410,128 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_NAVRHY = {
+    sk: {
+      guideDemoTitle: "Ukážka melódie je hotová!",
+      guideDemoText: "Počul si vzor. Na započítanie do postupu ťukni v melódii aspoň 2 vlastné tóny alebo vyrieš Výzvu.",
+      guideRetrySelfBtn: "Skúsiť sám odznova",
+      guideMoreSummary: "Viac možností · 4 časti a variácie",
+      claimHomePianoBtn: "Prevziať Pianíno do Domu 06",
+      claimHomePianoDone: "Pianíno pribudlo do obývačky Domu 06!",
+      storyCardTitle: "Stratené tóny pre zvonicu (Dievča)",
+      storyCardIntro: "Dievča našlo prvé 3 tóny (C–E–G). Pridaj na doby 4–8 vlastný záver a ulož ho do Kroniky — tvoje piesne v meste ostanú nedotknuté.",
+      storyFoundLabel: "Nájdené tóny:",
+      storyEndingHint: "Ťukni na políčka v stĺpcoch 4–8 pre vlastný záver.",
+      storyPlayBtn: "Prehrať",
+      storySaveBtn: "Uložiť do Kroniky",
+      storySavedMsg: "Príbehová melódia je uložená v Kronike!",
+      storyNeedOwnNote: "Pridaj prosím aspoň 1 vlastný tón do stĺpcov 4–8.",
+      storyOpenKronikaBtn: "Otvoriť Kroniku",
+    },
+    en: {
+      guideDemoTitle: "Melody preview ready!",
+      guideDemoText: "You heard the pattern. To count toward progress, tap at least 2 notes yourself or solve a Challenge.",
+      guideRetrySelfBtn: "Try it myself",
+      guideMoreSummary: "More options · 4 parts & variations",
+      claimHomePianoBtn: "Claim Piano for House 06",
+      claimHomePianoDone: "The Piano has been added to House 06!",
+      storyCardTitle: "Lost notes for the bell tower (Girl)",
+      storyCardIntro: "The girl found the first 3 notes (C–E–G). Add your own ending on beats 4–8 and save it to the Chronicle — your town songs stay untouched.",
+      storyFoundLabel: "Found notes:",
+      storyEndingHint: "Tap cells in beats 4–8 to compose your ending.",
+      storyPlayBtn: "Play",
+      storySaveBtn: "Save to Chronicle",
+      storySavedMsg: "Story melody saved to the Chronicle!",
+      storyNeedOwnNote: "Please add at least 1 note of your own in beats 4–8.",
+      storyOpenKronikaBtn: "Open Chronicle",
+    },
+    de: {
+      guideDemoTitle: "Melodie-Vorschau fertig!",
+      guideDemoText: "Du hast das Muster gehört. Für deinen Fortschritt tippe mindestens 2 Töne selbst oder löse eine Aufgabe.",
+      guideRetrySelfBtn: "Selbst probieren",
+      guideMoreSummary: "Mehr Optionen · 4 Teile & Variationen",
+      claimHomePianoBtn: "Klavier für Haus 06 abholen",
+      claimHomePianoDone: "Das Klavier steht jetzt in Haus 06!",
+      storyCardTitle: "Verlorene Töne für den Turm (Mädchen)",
+      storyCardIntro: "Das Mädchen fand die ersten 3 Töne (C–E–G). Ergänze dein eigenes Ende auf Schlag 4–8 und speichere es in der Chronik.",
+      storyFoundLabel: "Gefundene Töne:",
+      storyEndingHint: "Tippe Felder in Schlag 4–8 für dein Ende an.",
+      storyPlayBtn: "Abspielen",
+      storySaveBtn: "In Chronik speichern",
+      storySavedMsg: "Geschichtenmelodie in der Chronik gespeichert!",
+      storyNeedOwnNote: "Füge bitte mindestens 1 eigenen Ton in Schlag 4–8 hinzu.",
+      storyOpenKronikaBtn: "Chronik öffnen",
+    },
+    ru: {
+      guideDemoTitle: "Показ мелодии готов!",
+      guideDemoText: "Ты послушал образец. Чтобы засчитать шаг, нажми сам хотя бы 2 ноты или реши испытание.",
+      guideRetrySelfBtn: "Попробовать самому",
+      guideMoreSummary: "Ещё настройки · 4 части и вариации",
+      claimHomePianoBtn: "Забрать пианино в дом 06",
+      claimHomePianoDone: "Пианино появилось в гостиной дома 06!",
+      storyCardTitle: "Потерянные ноты колокольни (Девочка)",
+      storyCardIntro: "Девочка нашла первые 3 ноты (C–E–G). Добавь свой финал на долях 4–8 и сохрани его в Хронику — песни города не изменятся.",
+      storyFoundLabel: "Найденные ноты:",
+      storyEndingHint: "Нажми на клетки в столбцах 4–8 для финала.",
+      storyPlayBtn: "Сыграть",
+      storySaveBtn: "Сохранить в Хронику",
+      storySavedMsg: "Мелодия истории сохранена в Хронике!",
+      storyNeedOwnNote: "Добавь хотя бы 1 свою ноту в столбцах 4–8.",
+      storyOpenKronikaBtn: "Открыть Хронику",
+    },
+    "zh-Hans": {
+      guideDemoTitle: "旋律示范完成！",
+      guideDemoText: "你已经听过示范啦。想计入进度，请自己点至少 2 个音符或完成挑战。",
+      guideRetrySelfBtn: "自己再试一次",
+      guideMoreSummary: "更多选项 · 4 段与变奏",
+      claimHomePianoBtn: "领取小屋 06 钢琴",
+      claimHomePianoDone: "钢琴已放入小屋 06 客厅！",
+      storyCardTitle: "钟楼遗失的音符（小女孩）",
+      storyCardIntro: "小女孩找到了前 3 个音符（C–E–G）。在第 4–8 拍加上你的结尾并保存到编年史，不会改动小镇乐曲。",
+      storyFoundLabel: "找到的音符：",
+      storyEndingHint: "点击第 4–8 拍格子写下结尾。",
+      storyPlayBtn: "播放",
+      storySaveBtn: "保存到编年史",
+      storySavedMsg: "故事旋律已保存到编年史！",
+      storyNeedOwnNote: "请在第 4–8 拍至少添加 1 个音符。",
+      storyOpenKronikaBtn: "打开编年史",
+    },
+    ja: {
+      guideDemoTitle: "おてほんをきいたよ！",
+      guideDemoText: "すすめるには、じぶんで2つ以上おんぷをタップするか、チャレンジを1つクリアしてね。",
+      guideRetrySelfBtn: "じぶんでやってみる",
+      guideMoreSummary: "くわしい設定 · 4パートとへんそう",
+      claimHomePianoBtn: "いえ 06 のピアノをうけとる",
+      claimHomePianoDone: "いえ 06 のリビングにピアノがおかれたよ！",
+      storyCardTitle: "かねのとうのなくした音符（女の子）",
+      storyCardIntro: "女の子がみつけた3つの音（C–E–G）につづけて、4〜8はくめにじぶんのしめを作って年代記に保存しよう。",
+      storyFoundLabel: "みつけた音：",
+      storyEndingHint: "4〜8れつめのマスをタップしてしめを作ろう。",
+      storyPlayBtn: "きく",
+      storySaveBtn: "年代記に保存",
+      storySavedMsg: "ものがたりのメロディを年代記に保存したよ！",
+      storyNeedOwnNote: "4〜8はくめに1つ以上おんぷをおいてね。",
+      storyOpenKronikaBtn: "年代記をひらく",
+    },
+    hi: {
+      guideDemoTitle: "धुन का उदाहरण तैयार!",
+      guideDemoText: "तुमने नमूना सुन लिया। प्रगति में जुड़ने के लिए खुद कम से कम 2 स्वर दबाओ या एक चुनौती हल करो।",
+      guideRetrySelfBtn: "खुद फिर से कोशिश करो",
+      guideMoreSummary: "और विकल्प · 4 हिस्से और बदलाव",
+      claimHomePianoBtn: "घर 06 के लिए पियानो लो",
+      claimHomePianoDone: "पियानो घर 06 के बैठक में आ गया है!",
+      storyCardTitle: "घंटाघर के खोए सुर (लड़की)",
+      storyCardIntro: "लड़की ने पहले 3 सुर (C–E–G) ढूँढ़ लिए। 4–8 ताल में अपना अंत जोड़ो और इतिहास में सहेजो — शहर की धुनें सुरक्षित रहेंगी।",
+      storyFoundLabel: "मिले सुर:",
+      storyEndingHint: "अपना अंत बनाने के लिए 4–8 कॉलम दबाओ।",
+      storyPlayBtn: "बजाओ",
+      storySaveBtn: "इतिहास में सहेजो",
+      storySavedMsg: "कहानी की धुन इतिहास में सहेजी गई!",
+      storyNeedOwnNote: "कृपया 4–8 कॉलम में कम से कम 1 अपना सुर जोड़ो।",
+      storyOpenKronikaBtn: "इतिहास खोलो",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -1429,7 +1551,8 @@ const MestoHudobnaSkola = (() => {
     const ext = COPY_L23[code] || COPY_L23.en;
     const ext45 = COPY_L45[code] || COPY_L45.en;
     const extAudit = COPY_AUDIT[code] || COPY_AUDIT.en;
-    return Object.assign({}, base, ext, ext45, extAudit);
+    const extNav = COPY_NAVRHY[code] || COPY_NAVRHY.en;
+    return Object.assign({}, base, ext, ext45, extAudit, extNav);
   }
 
   function priebehFrom(stateOrView) {
@@ -1725,6 +1848,44 @@ const MestoHudobnaSkola = (() => {
     }
   }
 
+  function playMelodyPreview(steps, opts = {}) {
+    const arr = Array.isArray(steps) ? steps : [];
+    const bpm = typeof MusicRules !== "undefined" ? MusicRules.clampBpm(opts.bpm ?? 112) : (opts.bpm || 112);
+    const scaleId = opts.scale || "pentatonic";
+    const inst = opts.instrument || "bell";
+    const stepMs = Math.max(180, Math.round(60000 / bpm));
+    let timers = [];
+    let stopped = false;
+    arr.forEach((nIdx, col) => {
+      const tid = setTimeout(() => {
+        if (stopped) return;
+        opts.onStep?.(col);
+        if (nIdx >= 0 && typeof MusicRules !== "undefined") {
+          playInstrumentNote(MusicRules.noteFreq(nIdx, scaleId), {
+            instrument: inst,
+            duration: Math.max(0.24, (stepMs / 1000) * 0.85),
+            gain: 0.13,
+          });
+        }
+      }, col * stepMs);
+      timers.push(tid);
+    });
+    const endTid = setTimeout(() => {
+      if (stopped) return;
+      stopped = true;
+      timers = [];
+      opts.onDone?.();
+    }, arr.length * stepMs + 160);
+    timers.push(endTid);
+    return {
+      stop() {
+        stopped = true;
+        for (const id of timers) clearTimeout(id);
+        timers = [];
+      },
+    };
+  }
+
   function createTownPlayer(canPlayFn = () => false) {
     let song = null;
     let signature = "";
@@ -1999,7 +2160,8 @@ const MestoHudobnaSkola = (() => {
     const musicInit = MusicRules.readState(initial.priebeh);
     const savedSong = MusicRules.activeSong(initial.priebeh);
 
-    let tab = ["guided", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided";
+    const focusStoryInit = initialTab === "story";
+    let tab = focusStoryInit ? "bakery" : (["guided", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided");
     let templateId = MusicRules.GUIDED_TEMPLATES.find((tpl) => !musicInit.guidedDone.includes(tpl.id))?.id || "vesela";
     let guidedParts = [0, 0, 0, 0];
     let guidedTempoIdx = 0;
@@ -2014,6 +2176,14 @@ const MestoHudobnaSkola = (() => {
     let guidedMsg = "";
     let guidedCopyMsg = "";
     let schoolTownMsg = "";
+    let guidedSelfSteps = 0;
+    let guidedDemoUsed = false;
+    let guidedMoreOpen = false;
+    let focusStoryCard = focusStoryInit;
+    const savedStory = typeof MusicRules !== "undefined" ? MusicRules.readStoryMelody(initial.priebeh) : null;
+    let storyDraft = savedStory ? savedStory.steps.slice() : [0, 2, 4, -1, -1, -1, -1, -1];
+    let storyMsg = "";
+    let claimPianoMsg = "";
 
     let freeSongId = savedSong.id;
     let freeDraft = savedSong.steps.slice();
@@ -2221,6 +2391,8 @@ const MestoHudobnaSkola = (() => {
       guidedMsg = "";
       guidedCopyMsg = "";
       guidedCopyPicker = false;
+      guidedSelfSteps = 0;
+      guidedDemoUsed = false;
     }
 
     function currentState() {
@@ -2431,10 +2603,15 @@ const MestoHudobnaSkola = (() => {
               if (col === info.nextBeat && noteIdx === info.expectedNote) {
                 guidedDraft[col] = noteIdx;
                 guidedRests[col] = false;
+                guidedSelfSteps++;
                 guidedMsg = "";
                 const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
                 if (after.done) {
-                  await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+                  if (guidedSelfSteps >= 2 && !guidedDemoUsed) {
+                    await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+                  } else {
+                    guidedDemoUsed = true;
+                  }
                 } else {
                   guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
                 }
@@ -2562,13 +2739,67 @@ const MestoHudobnaSkola = (() => {
         partsRow
       );
 
-      const nodes = [el("p", t.guidedIntro, "kronika-uvod")];
+      const nodes = [];
       const errBanner = renderSaveErrorBanner();
       if (errBanner) nodes.push(errBanner);
       const lvUp = renderLevelUpBanner();
       if (lvUp) nodes.push(lvUp);
-      nodes.push(picker, card);
+      const compactHead = el("div", null, "hudba-meta-riadok");
+      compactHead.append(
+        el("strong", tplName),
+        el("span", `${t.tempoNames[tpl.tempoId]} · ${av.bpm} BPM`, "hudba-chip"),
+        progressChip
+      );
+      nodes.push(picker, compactHead);
 
+      if (!info.done) {
+        const expLbl = info.isRest ? "" : MusicRules.noteLabel(info.expectedNote, av.scale, code);
+        const hintText = info.isRest
+          ? t.guideRestHint.replace("{b}", String(info.nextBeat + 1))
+          : t.guideNoteHint
+            .replace("{b}", String(info.nextBeat + 1))
+            .replace("{n}", expLbl);
+        const hintEl = el("p", guidedMsg || hintText, "hudba-asistent");
+        hintEl.dataset.guideHint = "1";
+        hintEl.setAttribute("aria-live", "polite");
+        nodes.push(hintEl);
+      }
+
+      const measureBar = renderMeasureTabs(guidedLength, guidedPage, (pg) => {
+        guidedPage = pg;
+        render();
+      });
+      if (measureBar) nodes.push(measureBar);
+
+      nodes.push(buildGrid({
+        steps: guidedDraft,
+        rests: guidedRests,
+        mode: "guided",
+        guideInfo: info,
+        scale: av.scale,
+        rhythm: guidedRhythm,
+        page: guidedPage,
+      }));
+
+      const moreDet = el("details", null, "hudba-viac-volieb");
+      moreDet.dataset.guideMore = "1";
+      moreDet.open = guidedMoreOpen;
+      moreDet.addEventListener("toggle", () => { guidedMoreOpen = moreDet.open; });
+      const moreSum = el("summary", null);
+      moreSum.dataset.guideMoreToggle = "1";
+      moreSum.append(el("span", t.guideMoreSummary), varBadge);
+      const moreInner = el("div", null, "hudba-viac-obsah");
+      moreInner.append(
+        el("p", t.guidedIntro, "kronika-uvod"),
+        typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
+          ? MestoHlas.attachExplanation(descEl, tplDesc, code, code)
+          : descEl,
+        el("p", t.partsIntro, "hudba-casti-popis"),
+        partsRow
+      );
+      moreDet.append(moreSum, moreInner);
+
+      const postGridNodes = [];
       if (ms.level >= 2) {
         const extraOpts = el("div", null, "hudba-l23-volby");
         const lenRow = el("div", null, "hudba-volby-riadok");
@@ -2653,37 +2884,8 @@ const MestoHudobnaSkola = (() => {
           }
         );
         if (gChords) extraOpts.append(gChords);
-        nodes.push(extraOpts);
+        postGridNodes.push(extraOpts);
       }
-
-      if (!info.done) {
-        const expLbl = info.isRest ? "" : MusicRules.noteLabel(info.expectedNote, av.scale, code);
-        const hintText = info.isRest
-          ? t.guideRestHint.replace("{b}", String(info.nextBeat + 1))
-          : t.guideNoteHint
-            .replace("{b}", String(info.nextBeat + 1))
-            .replace("{n}", expLbl);
-        const hintEl = el("p", guidedMsg || hintText, "hudba-asistent");
-        hintEl.dataset.guideHint = "1";
-        hintEl.setAttribute("aria-live", "polite");
-        nodes.push(hintEl);
-      }
-
-      const measureBar = renderMeasureTabs(guidedLength, guidedPage, (pg) => {
-        guidedPage = pg;
-        render();
-      });
-      if (measureBar) nodes.push(measureBar);
-
-      nodes.push(buildGrid({
-        steps: guidedDraft,
-        rests: guidedRests,
-        mode: "guided",
-        guideInfo: info,
-        scale: av.scale,
-        rhythm: guidedRhythm,
-        page: guidedPage,
-      }));
 
       if (!info.done && info.isRest) {
         const restBtn = el("button", t.guideRestBtn.replace("{b}", String(info.nextBeat + 1)), "stavba-akcia hlavne hudba-pauza-btn");
@@ -2692,10 +2894,15 @@ const MestoHudobnaSkola = (() => {
         restBtn.addEventListener("click", async () => {
           guidedDraft[info.nextBeat] = -1;
           guidedRests[info.nextBeat] = true;
+          guidedSelfSteps++;
           guidedMsg = "";
           const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+            if (guidedSelfSteps >= 2 && !guidedDemoUsed) {
+              await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+            } else {
+              guidedDemoUsed = true;
+            }
           } else {
             guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
@@ -2740,7 +2947,11 @@ const MestoHudobnaSkola = (() => {
           guidedMsg = "";
           const after = MusicRules.guidedNextBeat(guidedDraft, guidedRests, av.steps, av.scale);
           if (after.done) {
-            await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+            if (guidedSelfSteps >= 2 && !guidedDemoUsed) {
+              await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+            } else {
+              guidedDemoUsed = true;
+            }
           } else {
             guidedPage = Math.floor(after.nextBeat / MusicRules.PAGE_STEPS);
           }
@@ -2750,11 +2961,11 @@ const MestoHudobnaSkola = (() => {
         const fillBtn = el("button", t.guideFillBtn, "stavba-akcia kronika-kviz-btn");
         fillBtn.type = "button";
         fillBtn.dataset.guideFill = "1";
-        fillBtn.addEventListener("click", async () => {
+        fillBtn.addEventListener("click", () => {
           guidedDraft = av.steps.slice();
           guidedRests = av.steps.map((v) => v === -1);
           guidedMsg = "";
-          await completeWithLevelCheck((st) => MusicRules.markGuidedComplete(st.priebeh, av.id, false, av));
+          guidedDemoUsed = true;
           playSequence(av.steps, av.bpm, "template", {
             instrument: guidedInstrument, scale: av.scale, rhythm: guidedRhythm, chords: av.chords,
           });
@@ -2793,12 +3004,30 @@ const MestoHudobnaSkola = (() => {
 
       if (info.done) {
         const win = el("div", null, "hudba-oslavena");
-        win.dataset.guideDone = "1";
-        win.append(
-          el("strong", t.guideDoneTitle.replace("{t}", tplName)),
-          el("p", t.guideDoneText.replace("{bpm}", String(av.bpm)))
-        );
+        if (guidedDemoUsed) {
+          win.dataset.guideDemo = "1";
+          win.append(
+            el("strong", t.guideDemoTitle),
+            el("p", t.guideDemoText)
+          );
+        } else {
+          win.dataset.guideDone = "1";
+          win.append(
+            el("strong", t.guideDoneTitle.replace("{t}", tplName)),
+            el("p", t.guideDoneText.replace("{bpm}", String(av.bpm)))
+          );
+        }
         const winBtns = el("div", null, "hudba-akcie");
+        if (guidedDemoUsed) {
+          const retrySelf = el("button", "↻ " + t.guideRetrySelfBtn, "stavba-akcia hlavne");
+          retrySelf.type = "button";
+          retrySelf.dataset.guideRetrySelf = "1";
+          retrySelf.addEventListener("click", () => {
+            resetGuided(tpl.id, guidedParts, guidedTempoIdx);
+            render();
+          });
+          winBtns.append(retrySelf);
+        }
         const nextVarBtn = el("button", "🎲 " + t.nextVariationBtn, "stavba-akcia kronika-kviz-btn");
         nextVarBtn.type = "button";
         nextVarBtn.dataset.guideNextVar = "1";
@@ -2940,6 +3169,24 @@ const MestoHudobnaSkola = (() => {
         nodes.push(schoolTown);
       }
 
+      nodes.push(moreDet, ...postGridNodes);
+      if (ms.level >= 2 && s.priebeh?.prvyDom == null && !(Array.isArray(s.priebeh?.veci) && s.priebeh.veci.includes("obyvacka-08"))) {
+        const claimBtn = el("button", "🎹 " + t.claimHomePianoBtn, "stavba-akcia hlavne");
+        claimBtn.type = "button";
+        claimBtn.dataset.claimHomePiano = "1";
+        claimBtn.addEventListener("click", async () => {
+          await persistOrAlert(
+            (st) => MusicRules.grantHomePianoIfEarned(st.priebeh),
+            () => {
+              claimPianoMsg = t.claimHomePianoDone;
+              renderStatus();
+              render();
+            }
+          );
+        });
+        nodes.push(claimBtn);
+      }
+      if (claimPianoMsg) nodes.push(el("p", claimPianoMsg, "dom-zviera-sprava"));
       if (s.nastavenia?.zvuk === false || s.nastavenia?.hudba === false) {
         nodes.push(el("p", t.soundOffNote, "kronika-poznamka"));
       }
@@ -3624,6 +3871,106 @@ const MestoHudobnaSkola = (() => {
       const bkErrBanner = renderSaveErrorBanner();
       if (bkErrBanner) nodes.push(bkErrBanner);
 
+      if (MusicRules.hasDievcaStoryDone(s.priebeh)) {
+        const stCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        stCard.dataset.storyMelodyCard = "1";
+        stCard.append(
+          el("h3", "🎵 " + t.storyCardTitle),
+          el("p", t.storyCardIntro, "kronika-vysvetlenie"),
+          el("p", t.storyEndingHint, "hudba-casti-popis")
+        );
+        const sGrid = el("div", null, "hudba-mriezka-pribeh");
+        sGrid.dataset.hudbaGrid = "story";
+        sGrid.append(el("span", "", "hudba-roh"));
+        for (let col = 0; col < 8; col++) {
+          const hd = el("span", String(col + 1), "hudba-doba" + (col < 3 ? " ciel" : ""));
+          sGrid.append(hd);
+        }
+        for (const noteIdx of [4, 3, 2, 1, 0]) {
+          const nLbl = MusicRules.noteLabel(noteIdx, "pentatonic", code);
+          const nFreq = MusicRules.noteFreq(noteIdx, "pentatonic");
+          sGrid.append(el("span", nLbl, `hudba-riadok-nota hudba-nota-${noteIdx}`));
+          for (let col = 0; col < 8; col++) {
+            const locked = col < 3;
+            const active = storyDraft[col] === noteIdx;
+            const cb = el("button", active ? nLbl : "", `hudba-bunka hudba-nota-${noteIdx}`);
+            cb.type = "button";
+            if (locked) {
+              cb.dataset.storyLocked = `${col}:${noteIdx}`;
+              if (active) cb.classList.add("aktivna", "zamknuta");
+              else cb.disabled = true;
+              cb.setAttribute("aria-label", `${t.storyFoundLabel} ${col + 1}, ${nLbl}`);
+              cb.addEventListener("click", () => {
+                playInstrumentNote(nFreq, { instrument: "bell", duration: 0.36, gain: 0.14 });
+                ringBell();
+              });
+            } else {
+              cb.dataset.storyCell = `${col}:${noteIdx}`;
+              if (active) cb.classList.add("aktivna");
+              cb.setAttribute("aria-pressed", String(active));
+              cb.setAttribute("aria-label", `${t.beatLabel.replace("{b}", String(col + 1))}, ${t.noteName.replace("{n}", nLbl)}`);
+              cb.addEventListener("click", () => {
+                const nextV = storyDraft[col] === noteIdx ? -1 : noteIdx;
+                storyDraft[col] = nextV;
+                storyMsg = "";
+                if (nextV >= 0) {
+                  playInstrumentNote(nFreq, { instrument: "bell", duration: 0.36, gain: 0.14 });
+                  ringBell();
+                }
+                render();
+              });
+            }
+            sGrid.append(cb);
+          }
+        }
+        stCard.append(sGrid);
+        const endingCount = storyDraft.slice(3).filter((x) => x >= 0).length;
+        const stBtns = el("div", null, "hudba-akcie");
+        const stPlay = el("button", "♪ " + t.storyPlayBtn, "stavba-akcia kronika-kviz-btn");
+        stPlay.type = "button";
+        stPlay.dataset.storyPlay = "1";
+        stPlay.addEventListener("click", () => playSequence(storyDraft, 112, "story", {
+          instrument: "bell", scale: "pentatonic",
+        }));
+        const stSave = el("button", "💾 " + t.storySaveBtn, "stavba-akcia hlavne");
+        stSave.type = "button";
+        stSave.dataset.storySave = "1";
+        stSave.disabled = endingCount < 1;
+        stSave.addEventListener("click", async () => {
+          if (storyDraft.slice(3).filter((x) => x >= 0).length < 1) {
+            storyMsg = t.storyNeedOwnNote;
+            render();
+            return;
+          }
+          await persistOrAlert(
+            (st) => MusicRules.saveStoryMelody(st.priebeh, { steps: storyDraft, instrument: "bell", bpm: 112 }),
+            () => {
+              storyMsg = t.storySavedMsg;
+              renderStatus();
+              render();
+            }
+          );
+        });
+        stBtns.append(stPlay, stSave);
+        if (MusicRules.readStoryMelody(s.priebeh) && typeof MestoKronika !== "undefined") {
+          const stKr = el("button", "📖 " + t.storyOpenKronikaBtn, "stavba-akcia kronika-kviz-btn");
+          stKr.type = "button";
+          stKr.dataset.storyOpenKronika = "1";
+          stKr.addEventListener("click", () => {
+            box.close();
+            MestoKronika.open("timeline");
+          });
+          stBtns.append(stKr);
+        }
+        stCard.append(stBtns);
+        if (storyMsg) {
+          const sm = el("p", storyMsg, "dom-zviera-sprava");
+          sm.dataset.storySaved = "1";
+          stCard.append(sm);
+        }
+        nodes.push(stCard);
+      }
+
       if (!tower) {
         const lock = el("div", null, "dom-zaujimavost-karta");
         lock.dataset.bakeryLocked = "1";
@@ -3832,6 +4179,10 @@ const MestoHudobnaSkola = (() => {
     activeDialog = box;
     render();
     box.showModal();
+    if (focusStoryCard) {
+      focusStoryCard = false;
+      box.querySelector("[data-story-melody-card]")?.scrollIntoView({ block: "start" });
+    }
     closeX.focus({ preventScroll: true });
     return true;
   }
@@ -3863,6 +4214,7 @@ const MestoHudobnaSkola = (() => {
     playInstrumentNote,
     playChord,
     playRhythmHit,
+    playMelodyPreview,
     createTownPlayer,
     open,
     openStudio,

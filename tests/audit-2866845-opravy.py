@@ -233,7 +233,7 @@ def run(engine_name, preview_path=None):
             p.locator('[data-template-id="smutna"]').click()
             p.wait_for_timeout(120)
             p.locator('[data-guide-fill="1"]').click()
-            p.wait_for_selector('[data-guide-done="1"]')
+            p.wait_for_selector('[data-guide-demo="1"]')
             p.wait_for_timeout(150)
 
             after_fill = p.evaluate('() => window.readV7().priebeh.hudba')

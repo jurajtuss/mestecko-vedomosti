@@ -51,6 +51,11 @@ const MestoKronika = (() => {
       timelineIntro: "Príbeh toho, ako tvoje mestečko rástlo od prvého domu až po veľké projekty.",
       timelineEmpty: "Postav ďalšiu budovu alebo dokonči príbeh obyvateľa a pribudne sem prvý záznam.",
       legacyTag: "Z histórie mesta",
+      storyPlayBtn: "▶ Prehrať melódiu",
+      storyStopBtn: "⏹ Zastaviť",
+      storyEditBtn: "✏ Upraviť",
+      storyAddEndingBtn: "🎵 Pridať vlastný záver",
+      storyMelodyNote: "Melódia príbehu:",
       conqueredIntro: "Ťažké otázky, ktoré si najskôr pomýlil a potom sám správne pokoril.",
       conqueredFixesNote: "Spolu opravených ťažkých otázok: {n}. Nové opravy sa sem ukladajú aj s vysvetlením.",
       conqueredEmpty: "Zatiaľ tu nie je žiadna opravená otázka. Keď sa k ťažkej otázke vrátiš a správne ju vyriešiš, pribudne sem!",
@@ -131,6 +136,11 @@ const MestoKronika = (() => {
       timelineIntro: "The story of how your island town grew from its very first house.",
       timelineEmpty: "Build another landmark or finish a resident story to add your first entry.",
       legacyTag: "Town history",
+      storyPlayBtn: "▶ Play melody",
+      storyStopBtn: "⏹ Stop",
+      storyEditBtn: "✏ Edit",
+      storyAddEndingBtn: "🎵 Add your ending",
+      storyMelodyNote: "Story melody:",
       conqueredIntro: "Tricky questions you missed once and later solved on your own.",
       conqueredFixesNote: "Total tricky questions fixed: {n}. New fixes appear here with explanations.",
       conqueredEmpty: "No conquered questions yet. Return to a tricky question and solve it to save it here!",
@@ -211,6 +221,11 @@ const MestoKronika = (() => {
       timelineIntro: "Die Geschichte deiner Inselstadt — vom ersten Haus bis zu großen Projekten.",
       timelineEmpty: "Baue ein weiteres Gebäude oder hilf einem Bewohner für den ersten Eintrag.",
       legacyTag: "Stadtgeschichte",
+      storyPlayBtn: "▶ Melodie abspielen",
+      storyStopBtn: "⏹ Stopp",
+      storyEditBtn: "✏ Bearbeiten",
+      storyAddEndingBtn: "🎵 Eigenes Ende ergänzen",
+      storyMelodyNote: "Geschichtenmelodie:",
       conqueredIntro: "Knifflige Fragen, die du zuerst verfehlt und später selbst gelöst hast.",
       conqueredFixesNote: "Insgesamt gemeisterte Fragen: {n}. Neue Erfolge werden hier mit Erklärung gespeichert.",
       conqueredEmpty: "Noch keine gemeisterte Frage. Löse eine knifflige Rückkehr-Frage, damit sie hier erscheint!",
@@ -291,6 +306,11 @@ const MestoKronika = (() => {
       timelineIntro: "История того, как рос твой городок с самого первого дома.",
       timelineEmpty: "Построй ещё одно здание или закончи историю жителя для первой записи.",
       legacyTag: "Из истории города",
+      storyPlayBtn: "▶ Сыграть мелодию",
+      storyStopBtn: "⏹ Стоп",
+      storyEditBtn: "✏ Изменить",
+      storyAddEndingBtn: "🎵 Добавить свой финал",
+      storyMelodyNote: "Мелодия истории:",
       conqueredIntro: "Трудные вопросы, в которых ты сначала ошибся, а потом сам справился.",
       conqueredFixesNote: "Всего исправлено трудных вопросов: {n}. Новые победы сохраняются здесь с объяснением.",
       conqueredEmpty: "Пока нет покорённых вопросов. Вернись к трудному вопросу и реши его правильно!",
@@ -371,6 +391,11 @@ const MestoKronika = (() => {
       timelineIntro: "记录你的小岛从第一座房子一步步长大的故事。",
       timelineEmpty: "再建一座建筑或完成居民故事，这里就会出现第一条记录。",
       legacyTag: "小镇历史",
+      storyPlayBtn: "▶ 播放旋律",
+      storyStopBtn: "⏹ 停止",
+      storyEditBtn: "✏ 修改",
+      storyAddEndingBtn: "🎵 添加结尾旋律",
+      storyMelodyNote: "故事旋律：",
       conqueredIntro: "这些难题你曾经答错，后来又靠自己成功答对了。",
       conqueredFixesNote: "累计订正难题：{n}。新的订正会连同解析一起保存在这里。",
       conqueredEmpty: "还没有已攻克的难题。下次答对曾做错的题目就会出现在这里！",
@@ -451,6 +476,11 @@ const MestoKronika = (() => {
       timelineIntro: "さいしょの家から町が大きくなるまでのきろくです。",
       timelineEmpty: "たてものを建てるか、住人のお話をクリアするとさいしょの記録がふえます。",
       legacyTag: "これまでの記録",
+      storyPlayBtn: "▶ メロディをきく",
+      storyStopBtn: "⏹ とめる",
+      storyEditBtn: "✏ かえる",
+      storyAddEndingBtn: "🎵 じぶんのしめを足す",
+      storyMelodyNote: "ものがたりのメロディ：",
       conqueredIntro: "いちどまちがえても、あとでじぶんの力でとけた問題です。",
       conqueredFixesNote: "これまでになおした問題: {n}。新しいきろくはかいせつ付きでのります。",
       conqueredEmpty: "まだありません。むずかしい問題に再チャレンジしてとけるとここにふえます！",
@@ -531,6 +561,11 @@ const MestoKronika = (() => {
       timelineIntro: "पहले घर से लेकर बड़े निर्माणों तक तुम्हारे नगर की पूरी कहानी।",
       timelineEmpty: "पहली झलक पाने के लिए एक और इमारत बनाओ या किसी निवासी की मदद करो।",
       legacyTag: "नगर के इतिहास से",
+      storyPlayBtn: "▶ धुन सुनें",
+      storyStopBtn: "⏹ रोकें",
+      storyEditBtn: "✏ बदलें",
+      storyAddEndingBtn: "🎵 अपना अंत जोड़ें",
+      storyMelodyNote: "कहानी की धुन:",
       conqueredIntro: "वे कठिन प्रश्न जो पहले गलत हुए थे और बाद में तुमने खुद सही हल कर लिए।",
       conqueredFixesNote: "कुल सुधारे गए कठिन प्रश्न: {n}। नए सुधार अब व्याख्या के साथ यहाँ दिखेंगे।",
       conqueredEmpty: "अभी कोई जीता हुआ कठिन प्रश्न नहीं है। कठिन प्रश्न सही हल करते ही यहाँ जुड़ जाएगा!",
@@ -923,7 +958,21 @@ const MestoKronika = (() => {
     let quizMode = false;
     const revealed = new Set();
 
+    let activeStoryPlayer = null;
+    let playingStory = false;
+
+    function stopStoryPlayback() {
+      if (activeStoryPlayer) {
+        activeStoryPlayer.stop();
+        activeStoryPlayer = null;
+      }
+      playingStory = false;
+      for (const n of box.querySelectorAll(".kronika-melodia-nota.hraje")) n.classList.remove("hraje");
+      for (const b of box.querySelectorAll("[data-kronika-play-story-melody]")) b.textContent = t.storyPlayBtn;
+    }
+
     function stopVoice() {
+      stopStoryPlayback();
       if (typeof MestoHlas !== "undefined") MestoHlas.stop();
     }
 
@@ -1060,6 +1109,75 @@ const MestoKronika = (() => {
             top.append(el("small", tagText, item.date ? "kronika-datum" : "kronika-legacy"));
             txt.append(top);
             if (desc) txt.append(el("p", desc));
+            if (item.key === "story:dievca") {
+              const sm = typeof MusicRules !== "undefined" ? MusicRules.readStoryMelody(p) : null;
+              const actRow = el("div", null, "kronika-melodia-akcie");
+              if (sm) {
+                const strip = el("div", null, "kronika-melodia-pas");
+                strip.dataset.kronikaStoryStrip = "1";
+                strip.setAttribute("aria-label", t.storyMelodyNote);
+                sm.steps.forEach((nIdx, bi) => {
+                  const lbl = nIdx >= 0 && typeof MusicRules !== "undefined"
+                    ? MusicRules.noteLabel(nIdx, "pentatonic", code)
+                    : "—";
+                  const chip = el("span", lbl, "kronika-melodia-nota" + (nIdx >= 0 ? ` hudba-nota-${nIdx}` : " pauza"));
+                  chip.dataset.kronikaBeat = String(bi);
+                  strip.append(chip);
+                });
+                txt.append(strip);
+                if (typeof MestoHudobnaSkola !== "undefined" && typeof MestoHudobnaSkola.playMelodyPreview === "function") {
+                  const playBtn = el("button", playingStory ? t.storyStopBtn : t.storyPlayBtn, "stavba-akcia hlavne kronika-melodia-btn");
+                  playBtn.type = "button";
+                  playBtn.dataset.kronikaPlayStoryMelody = "1";
+                  playBtn.addEventListener("click", () => {
+                    if (playingStory) {
+                      stopStoryPlayback();
+                      return;
+                    }
+                    stopVoice();
+                    playingStory = true;
+                    playBtn.textContent = t.storyStopBtn;
+                    activeStoryPlayer = MestoHudobnaSkola.playMelodyPreview(sm.steps, {
+                      bpm: sm.bpm,
+                      instrument: sm.instrument,
+                      scale: "pentatonic",
+                      onStep: (col) => {
+                        for (const n of strip.querySelectorAll(".kronika-melodia-nota.hraje")) n.classList.remove("hraje");
+                        const target = strip.querySelector(`[data-kronika-beat="${col}"]`);
+                        if (target) target.classList.add("hraje");
+                      },
+                      onDone: () => {
+                        activeStoryPlayer = null;
+                        playingStory = false;
+                        for (const n of strip.querySelectorAll(".kronika-melodia-nota.hraje")) n.classList.remove("hraje");
+                        if (playBtn.isConnected) playBtn.textContent = t.storyPlayBtn;
+                      },
+                    });
+                  });
+                  actRow.append(playBtn);
+                }
+                if (typeof MestoHudobnaSkola !== "undefined") {
+                  const editBtn = el("button", t.storyEditBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                  editBtn.type = "button";
+                  editBtn.dataset.kronikaEditStoryMelody = "1";
+                  editBtn.addEventListener("click", () => {
+                    box.close();
+                    MestoHudobnaSkola.open("story");
+                  });
+                  actRow.append(editBtn);
+                }
+              } else if (typeof MestoHudobnaSkola !== "undefined") {
+                const addBtn = el("button", t.storyAddEndingBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                addBtn.type = "button";
+                addBtn.dataset.kronikaEditStoryMelody = "1";
+                addBtn.addEventListener("click", () => {
+                  box.close();
+                  MestoHudobnaSkola.open("story");
+                });
+                actRow.append(addBtn);
+              }
+              if (actRow.childNodes.length) txt.append(actRow);
+            }
             li.append(ic, txt);
             list.append(li);
           }

@@ -437,4 +437,50 @@ const afterClearS5 = MusicRules.readState(auditP0);
 assert.equal(afterClearS5.nightSongId, null);
 assert.equal(afterClearS5.useTown, false, 'useTown turns off once no playable town song remains');
 
+// === Astra proposals (2866845): guaranteed L2 Piano (obyvacka-08) + Dievca story melody ===
+const l1NoPiano = { prvyDom: null, postaveneDomy: ['06', '01', '04'], veci: [] };
+assert.equal(MusicRules.hasHomeStudio(l1NoPiano), false, 'L1 without obyvacka-08 stays locked');
+assert.equal(MusicRules.grantHomePianoIfEarned(l1NoPiano), false, 'L1 must not grant obyvacka-08 yet');
+MusicRules.markGuidedComplete(l1NoPiano, 'vesela');
+MusicRules.markGuidedComplete(l1NoPiano, 'pomala');
+assert.equal(MusicRules.readState(l1NoPiano).level, 1);
+assert.equal(l1NoPiano.veci.includes('obyvacka-08'), false);
+MusicRules.recordChallengeWin(l1NoPiano); // progress = 3 -> L2!
+assert.equal(MusicRules.readState(l1NoPiano).level, 2);
+assert.equal(l1NoPiano.veci.includes('obyvacka-08'), true, 'reaching L2 grants obyvacka-08 automatically');
+assert.equal(MusicRules.hasHomeStudio(l1NoPiano), true, 'Home Studio unlocked at L2');
+assert.equal(MusicRules.grantHomePianoIfEarned(l1NoPiano), false, 'idempotent: no duplicate obyvacka-08');
+// Even after House 06 renovation clears veci, L2+ retains studio access and can reclaim Piano
+const postRenov = { prvyDom: null, postaveneDomy: ['06', '01', '04'], veci: [], hudba: l1NoPiano.hudba };
+assert.equal(MusicRules.hasHomeStudio(postRenov), true);
+assert.equal(MusicRules.grantHomePianoIfEarned(postRenov), true);
+assert.equal(postRenov.veci.includes('obyvacka-08'), true);
+
+// Dievca story melody: locked before story, enforces [0,2,4] start & >=1 ending note, never mutates town songs
+assert.equal(JSON.stringify(MusicRules.STORY_DIEVCA_FOUND), JSON.stringify([0, 2, 4]));
+const storySave = {
+  prvyDom: null,
+  postaveneDomy: ['06', '01', '04'],
+  vystavba: { levels: { '04': 1 }, district: { sever: 5 } },
+  ulohyObyvatelov: { datum: '2026-12-31', dievca: true, hotove: { dievca: 1 } },
+};
+MusicRules.saveSong(storySave, { id: 's1', bpm: 144, instrument: 'harp', scale: 'major', rhythm: 'march', chords: ['I'], steps: [0, 2, 4, 5, 4, 2, 1, 0] });
+MusicRules.setTownSlot(storySave, 'day', 's1');
+MusicRules.setUseTown(storySave, true);
+const townBeforeStory = JSON.stringify(MusicRules.activeSong(storySave));
+
+const noStorySave = { prvyDom: null, postaveneDomy: ['06', '01', '04'] };
+assert.equal(MusicRules.hasDievcaStoryDone(noStorySave), false);
+assert.equal(MusicRules.saveStoryMelody(noStorySave, { steps: [0, 2, 4, 3, 2, 1, 0, -1] }), null, 'blocked before dievca story done');
+assert.equal(MusicRules.hasDievcaStoryDone(storySave), true);
+assert.equal(MusicRules.saveStoryMelody(storySave, { steps: [0, 2, 4, -1, -1, -1, -1, -1] }), null, 'requires >=1 own note in beats 4-8');
+const sm = MusicRules.saveStoryMelody(storySave, { steps: [4, 4, 4, 3, 2, -1, 4, 0], instrument: 'bell', bpm: 112 });
+assert.equal(JSON.stringify(sm.steps), JSON.stringify([0, 2, 4, 3, 2, -1, 4, 0]), 'first 3 beats forced to [0,2,4]');
+assert.equal(JSON.stringify(MusicRules.activeSong(storySave)), townBeforeStory, 'storyMelody must NOT touch s1');
+assert.equal(MusicRules.readState(storySave).useTown, true);
+assert.equal(MusicRules.readState(storySave).daySongId, 's1');
+// Subsequent saveSong preserves storyMelody
+MusicRules.saveSong(storySave, { id: 's1', bpm: 120 });
+assert.equal(JSON.stringify(MusicRules.readStoryMelody(storySave).steps), JSON.stringify([0, 2, 4, 3, 2, -1, 4, 0]));
+
 console.log(`PASS tests/vlna-c-hudba.mjs (6 moods x 625 = ${allMelodies.size} melodies, ${allWithTempo.size} w/tempo, ${rhythmCombos} w/rhythm, L1=${bytes} B, L3=${l3Bytes} B, L5=${l5Bytes} B)`);

@@ -156,6 +156,23 @@ def l5_hudba():
     }
 
 
+def complete_guided_manual(p):
+    for _ in range(80):
+        if p.locator("[data-guide-done=\"1\"]").count() > 0 or p.locator("[data-level-up]").count() > 0:
+            return
+        rest = p.locator("[data-guide-rest=\"1\"]")
+        if rest.count() > 0:
+            rest.click()
+            p.wait_for_timeout(45)
+            continue
+        tgt = p.locator("[data-guide-target=\"1\"]")
+        if tgt.count() > 0:
+            tgt.click()
+            p.wait_for_timeout(45)
+            continue
+        p.wait_for_timeout(60)
+    raise AssertionError("guided melody did not complete manually")
+
 def run(engine_name, preview_path=None, gif_path=None):
     srv = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     port = srv.server_address[1]
@@ -179,7 +196,7 @@ def run(engine_name, preview_path=None, gif_path=None):
             p.locator('[data-pokrok-hudba="1"] button').click()
             p.wait_for_selector('dialog[data-hudba-skola="1"][open]')
             p.locator('[data-template-id="rychla"]').click()
-            p.locator('[data-guide-fill="1"]').click()
+            complete_guided_manual(p)
             p.wait_for_selector('[data-level-up="4"]')
             assert p.locator('[data-music-level]').get_attribute('data-music-level') == '4'
             p.wait_for_selector('[data-guide-instrument="harp"]')

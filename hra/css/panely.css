@@ -2265,3 +2265,68 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 }
 .hudba-kopia-volba p{margin:0;font-size:.85rem;font-weight:700;color:#4a3000;overflow-wrap:break-word;}
 
+
+/* Návrhy Astry (2866845): mobilný náčrtník, príbehová melódia Dievčaťa a Kronika */
+.hudba-sablony .kronika-filter{min-height:44px;padding:.24rem .5rem;font-size:.82rem;}
+.hudba-viac-volieb{
+  border:1.5px solid #d9c79e;
+  border-radius:.8rem;
+  background:#fffaf0;
+  padding:.18rem .58rem;
+}
+.hudba-viac-volieb>summary{
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.4rem;
+  cursor:pointer;
+  font-weight:800;
+  font-size:.88rem;
+  color:#173c39;
+  list-style:none;
+}
+.hudba-viac-volieb>summary::-webkit-details-marker{display:none;}
+.hudba-viac-volieb>summary::after{content:"▾";font-size:.9rem;color:#2e6f68;flex:0 0 auto;}
+.hudba-viac-volieb[open]>summary::after{content:"▴";}
+.hudba-viac-obsah{display:flex;flex-direction:column;gap:.45rem;padding:.25rem 0 .5rem;}
+.hudba-pribeh-karta{border:2px solid #2e6f68;background:#f4fbf8;}
+.hudba-bunka.zamknuta{border:2px solid #2e6f68;opacity:.96;cursor:pointer;}
+.hudba-mriezka-pribeh{
+  display:grid;
+  grid-template-columns:1.5rem repeat(8,minmax(0,1fr));
+  gap:2px;
+  align-items:center;
+  min-width:0;
+}
+.hudba-mriezka-pribeh .hudba-bunka{min-height:44px;padding:0;font-size:.76rem;}
+.hudba-mriezka-pribeh .hudba-riadok-nota{font-size:.76rem;text-align:center;font-weight:800;border-radius:.3rem;}
+.kronika-melodia-pas{
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:3px;
+  margin-top:.45rem;
+  min-width:0;
+}
+.kronika-melodia-nota{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:30px;
+  border-radius:.45rem;
+  border:1.5px solid rgba(23,60,57,.22);
+  font-size:.75rem;
+  font-weight:800;
+  color:#173c39;
+}
+.kronika-melodia-nota.pauza{background:#f1ead8;color:#6e6858;}
+.kronika-melodia-nota.hraje{
+  outline:2.5px solid #173c39;
+  transform:scale(1.06);
+  box-shadow:0 2px 6px rgba(23,60,57,.22);
+}
+.kronika-melodia-akcie{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem;}
+.kronika-melodia-btn{min-height:44px;flex:1 1 auto;}
+@media (prefers-reduced-motion:reduce){
+  .kronika-melodia-nota.hraje{transform:none;}
+}

@@ -38,6 +38,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "Stratené tóny pre zvonicu",
       dievcaIntro: "Dievča hľadá 3 stratené noty pre vežu so zvonicou. Pomôžeš jej ich objaviť?",
       dievcaDone: "Všetky tri noty sú späť v notovom zápise! Zvonica už čaká na prvú melódiu.",
+      dievcaOpenMusic: "🎵 Dokončiť melódiu v Hudobnej škole",
       continueIntro: "Máš už {done}/{total} hotové! Tvoj postup počká aj do zajtra. Chceš pokračovať?",
       optional: "Dobrovoľná úloha · bez pokuty",
       rewardHint: "Odmena za správnu odpoveď: +{n} mincí",
@@ -78,6 +79,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "Lost notes for the bell tower",
       dievcaIntro: "The girl is searching for 3 lost notes for the bell tower. Want to help find them?",
       dievcaDone: "All three notes are back in the music sheet! The bell tower awaits its first melody.",
+      dievcaOpenMusic: "🎵 Finish melody in Music School",
       continueIntro: "You already finished {done}/{total}! Your progress waits even tomorrow. Continue?",
       optional: "Optional story · no penalty",
       rewardHint: "Reward per right answer: +{n} coins",
@@ -118,6 +120,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "Verlorene Töne für den Turm",
       dievcaIntro: "Das Mädchen sucht 3 verlorene Noten für den Glockenturm. Hilfst du ihr?",
       dievcaDone: "Alle drei Noten sind zurück! Der Glockenturm wartet auf seine erste Melodie.",
+      dievcaOpenMusic: "🎵 Melodie in der Musikschule beenden",
       continueIntro: "Du hast schon {done}/{total} geschafft! Dein Stand bleibt auch morgen erhalten. Weiter?",
       optional: "Freiwillige Geschichte · ohne Abzug",
       rewardHint: "Belohnung je richtiger Antwort: +{n} Münzen",
@@ -158,6 +161,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "Потерянные ноты колокольни",
       dievcaIntro: "Девочка ищет 3 потерянные ноты для колокольни. Поможешь их найти?",
       dievcaDone: "Все три ноты нашлись! Колокольня ждёт свою первую мелодию.",
+      dievcaOpenMusic: "🎵 Закончить мелодию в музыкальной школе",
       continueIntro: "Уже готово {done}/{total}! Прогресс сохранится и до завтра. Продолжим?",
       optional: "Добровольная история · без штрафа",
       rewardHint: "Награда за верный ответ: +{n} монет",
@@ -198,6 +202,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "钟楼遗失的音符",
       dievcaIntro: "小女孩正在为钟楼寻找 3 个遗失的音符。你愿意一起找吗？",
       dievcaDone: "三个音符都回到乐谱里啦！钟楼正等着第一首旋律。",
+      dievcaOpenMusic: "🎵 在音乐学校完成旋律",
       continueIntro: "你已完成 {done}/{total}！进度明天也会保留。要继续吗？",
       optional: "自愿故事 · 答错不扣分",
       rewardHint: "每答对一题奖励：+{n} 金币",
@@ -238,6 +243,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "かねのとうのなくした音符",
       dievcaIntro: "女の子がかねのとうのために3つの音符をさがしています。いっしょにさがす？",
       dievcaDone: "3つの音符がすべて戻ったよ！さいしょのメロディがたのしみだね。",
+      dievcaOpenMusic: "🎵 音楽学校でメロディをしあげる",
       continueIntro: "もう {done}/{total} まで進んだよ！明日も続きから遊べます。続ける？",
       optional: "自由なお話 · 減点なし",
       rewardHint: "1問せいかいごと：+{n} コイン",
@@ -278,6 +284,7 @@ const MestoUlohyObyvatelov = (() => {
       dievcaTitle: "घंटाघर के खोए स्वर",
       dievcaIntro: "लड़की घंटाघर के लिए 3 खोए सुर ढूँढ रही है। क्या तुम मदद करोगे?",
       dievcaDone: "तीनों सुर वापस मिल गए! घंटाघर अपनी पहली धुन का इंतज़ार कर रहा है।",
+      dievcaOpenMusic: "🎵 संगीत स्कूल में धुन पूरी करें",
       continueIntro: "तुम {done}/{total} पूरे कर चुके हो! यह प्रगति कल भी रहेगी। आगे चलें?",
       optional: "स्वैच्छिक कहानी · कोई कटौती नहीं",
       rewardHint: "हर सही उत्तर पर: +{n} सिक्के",
@@ -747,11 +754,25 @@ const MestoUlohyObyvatelov = (() => {
         if (saved && storyCompleted) {
           parts.push(el("p", doneFor(role, code), "obyvatel-uvod obyvatel-hotovo"));
           parts.push(sol, whyNode);
-          const backBtn = el("button", t.back, "stavba-akcia hlavne");
+          const backBtn = el("button", t.back, "stavba-akcia" + (role === "dievca" && typeof MestoHudobnaSkola !== "undefined" ? "" : " hlavne"));
           backBtn.type = "button";
           backBtn.addEventListener("click", () => box.close());
-          parts.push(backBtn);
-          focusBtn = backBtn;
+          if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
+            const openMusicBtn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
+            openMusicBtn.type = "button";
+            openMusicBtn.dataset.storyOpenMusic = "dievca";
+            openMusicBtn.addEventListener("click", () => {
+              box.close();
+              MestoHudobnaSkola.open("story");
+            });
+            const doneActions = el("div", null, "obyvatel-volby");
+            doneActions.append(openMusicBtn, backBtn);
+            parts.push(doneActions);
+            focusBtn = openMusicBtn;
+          } else {
+            parts.push(backBtn);
+            focusBtn = backBtn;
+          }
         } else if (saved && !storyCompleted) {
           const nextNum = newStep + 1;
           const nextLabel = (nextNum === STEPS_PER_STORY ? t.lastStepBtn : t.nextStepBtn)
