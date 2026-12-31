@@ -875,24 +875,28 @@ const MestoKronika = (() => {
     if (activeDialog?.open) activeDialog.close();
   }
 
-  function open(initialTab = "timeline") {
+  function open(initialTab = "timeline", opts = null) {
     if (!readState || activeDialog?.open) return false;
     const state = readState();
-    if (!state || state.nastavenia?.vek == null || !isUnlocked(state)) return false;
+    if (!state || state.nastavenia?.vek == null) return false;
+    const unlocked = isUnlocked(state);
+    const hasHolidays = typeof MestoSviatky !== "undefined";
+    if (!unlocked && !(initialTab === "holidays" && hasHolidays)) return false;
 
     const conf = typeof MestoPredmety !== "undefined" ? MestoPredmety.settings(state) : state.nastavenia;
     const code = typeof kodRozhrania === "function" ? kodRozhrania(conf) : (conf.jazykRozhrania || conf.jazyk || "sk");
     const t = textFor(code);
+    const hText = hasHolidays ? MestoSviatky.uiText(code) : null;
 
     const box = el("dialog", null, "predmet-trening kronika-dialog");
     box.dataset.kronika = "1";
     box.lang = code;
-    box.setAttribute("aria-label", t.title);
+    box.setAttribute("aria-label", unlocked ? t.title : hText.title);
 
     const head = el("header", null, "obyvatel-hlava kronika-hlava");
-    const icon = el("span", "📖", "obyvatel-znak");
+    const icon = el("span", unlocked ? "📖" : "🌍", "obyvatel-znak");
     icon.setAttribute("aria-hidden", "true");
-    const heading = el("h2", t.title);
+    const heading = el("h2", unlocked ? t.title : hText.title);
     const closeX = el("button", "×", "zavri");
     closeX.type = "button";
     closeX.setAttribute("aria-label", t.close);
@@ -908,8 +912,14 @@ const MestoKronika = (() => {
 
     box.append(head, tabNav, body, foot);
 
-    let tab = ["timeline", "conquered", "knowledge"].includes(initialTab) ? initialTab : "timeline";
+    const validTabs = unlocked
+      ? (hasHolidays ? ["timeline", "conquered", "knowledge", "holidays"] : ["timeline", "conquered", "knowledge"])
+      : ["holidays"];
+    let tab = validTabs.includes(initialTab) ? initialTab : validTabs[0];
     let subjectFilter = "all";
+    let holidayCountry = hasHolidays && opts && typeof opts.country === "string" && MestoSviatky.COUNTRIES.includes(opts.country)
+      ? opts.country
+      : "all";
     let quizMode = false;
     const revealed = new Set();
 
@@ -918,11 +928,14 @@ const MestoKronika = (() => {
     }
 
     function renderTabs(counts) {
-      const defs = [
+      const defs = unlocked ? [
         ["timeline", t.tabTimeline, counts.milestones, "🗓️"],
         ["conquered", t.tabConquered, counts.conquered, "💪"],
         ["knowledge", t.tabKnowledge, counts.cards, "📚"],
-      ];
+      ] : [];
+      if (hasHolidays) {
+        defs.push(["holidays", hText.tabHolidays, MestoSviatky.HOLIDAYS.length, "🌍"]);
+      }
       tabNav.replaceChildren();
       for (const [id, label, count, ico] of defs) {
         const btn = el("button", null, "kronika-tab");
@@ -1071,6 +1084,94 @@ const MestoKronika = (() => {
           for (const e of entries) list.append(renderCard(e, "c"));
           nodes.push(list);
         }
+        body.replaceChildren(...nodes);
+        return;
+      }
+
+      if (tab === "holidays" && hasHolidays) {
+        const todayIso = MestoSviatky.todayDate();
+        const year = Number(String(todayIso || "2026").slice(0, 4)) || 2026;
+        const todayList = MestoSviatky.holidaysOn(todayIso);
+        const todayIds = new Set(todayList.map((h) => h.id));
+        const nodes = [el("p", hText.intro, "kronika-uvod")];
+
+        const makeHolidayCard = (item, extraCls = "", badgeText = "") => {
+          const info = MestoSviatky.describe(item.id, code);
+          if (!info) return null;
+          const card = el("article", null, "kronika-karta sviatok-karta" + (extraCls ? " " + extraCls : ""));
+          card.dataset.sviatokId = item.id;
+          if (extraCls === "sviatok-dnes") card.dataset.sviatokDnes = "1";
+          if (extraCls === "sviatok-najblizsi") card.dataset.sviatokNajblizsi = "1";
+
+          const meta = el("div", null, "kronika-karta-meta sviatok-znacky");
+          meta.append(el("span", `${info.flag} ${info.countryName}`, "kronika-predmet-stitek"));
+          meta.append(el("span", info.kind === "state" ? hText.kindState : hText.kindCultural, "sviatok-stitek"));
+          if (item.date) meta.append(el("small", MestoSviatky.formatDate(item.date, code), "kronika-datum"));
+          if (badgeText) meta.append(el("span", badgeText, "sviatok-odznak"));
+
+          const titleEl = el("h3", `${info.icon} ${info.name}`, "sviatok-hlava");
+          const sumEl = el("p", info.summary, "sviatok-popis");
+          const sumNode = typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
+            ? MestoHlas.attachExplanation(sumEl, `${info.summary} ${info.fact}`, code, code)
+            : sumEl;
+
+          const factEl = el("p", null, "kronika-vysvetlenie");
+          factEl.append(el("strong", hText.factLabel + ": "), document.createTextNode(info.fact));
+
+          const greetEl = el("p", null, "sviatok-pozdrav");
+          greetEl.append(el("strong", hText.greetingLabel + ": "), document.createTextNode(info.greeting));
+
+          card.append(meta, titleEl, sumNode, factEl, greetEl);
+          return card;
+        };
+
+        if (todayList.length > 0) {
+          for (const item of todayList) {
+            const spot = makeHolidayCard(item, "sviatok-dnes", hText.todayBadge);
+            if (spot) nodes.push(spot);
+          }
+        } else {
+          const nextItem = MestoSviatky.upcoming(todayIso, 1)[0];
+          if (nextItem) {
+            const distText = nextItem.daysUntil === 1
+              ? hText.tomorrowBadge
+              : hText.inDays.replace("{n}", String(nextItem.daysUntil));
+            const spot = makeHolidayCard(nextItem, "sviatok-najblizsi", `${hText.upcomingBadge} · ${distText}`);
+            if (spot) nodes.push(spot);
+          }
+        }
+
+        const filters = el("div", null, "kronika-filtre");
+        filters.setAttribute("role", "group");
+        const makeCountryPill = (val, label) => {
+          const b = el("button", label, "kronika-filter");
+          b.type = "button";
+          b.dataset.sviatkyKrajina = val;
+          b.setAttribute("aria-pressed", String(holidayCountry === val));
+          b.addEventListener("click", () => {
+            stopVoice();
+            holidayCountry = val;
+            render();
+          });
+          return b;
+        };
+        filters.append(makeCountryPill("all", hText.filterAll));
+        for (const cc of MestoSviatky.COUNTRIES) {
+          const sample = MestoSviatky.forCountry(cc, year)[0];
+          const flag = sample ? sample.flag : "🌍";
+          filters.append(makeCountryPill(cc, `${flag} ${hText.countries[cc] || cc}`));
+        }
+        nodes.push(filters);
+
+        const shown = holidayCountry === "all"
+          ? MestoSviatky.allForYear(year)
+          : MestoSviatky.forCountry(holidayCountry, year);
+        const list = el("div", null, "kronika-karty");
+        for (const item of shown) {
+          const card = makeHolidayCard(item, "", todayIds.has(item.id) ? hText.todayBadge : "");
+          if (card) list.append(card);
+        }
+        nodes.push(list, el("p", hText.beachNote, "kronika-poznamka"));
         body.replaceChildren(...nodes);
         return;
       }

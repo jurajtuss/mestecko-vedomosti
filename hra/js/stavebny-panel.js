@@ -765,9 +765,36 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         if(dialog.open)dialog.close();
         MestoHudobnaSkola.open();
       });
-      hBtn.classList.add("pokrok-kronika-btn");
+      hBtn.classList.add("pokrok-hudba-btn");
       hudbaCard.append(hInfo,hBtn);
       body.append(hudbaCard);
+    }
+
+    if(typeof MestoSviatky!=="undefined"&&typeof MestoKronika!=="undefined"){
+      const st=MestoSviatky.uiText(code);
+      const todayIso=MestoSviatky.todayDate();
+      const todayList=MestoSviatky.holidaysOn(todayIso);
+      const nextItem=todayList.length?todayList[0]:MestoSviatky.upcoming(todayIso,1)[0];
+      const info=nextItem?MestoSviatky.describe(nextItem.id,code):null;
+      if(info){
+        const svCard=node("section",undefined,"pokrok-kronika-karta");
+        svCard.dataset.pokrokSviatky="1";
+        const sInfo=node("div",undefined,"pokrok-kronika-text");
+        const sIcon=node("span",info.icon,"pokrok-kronika-ikona");sIcon.setAttribute("aria-hidden","true");
+        const sBody=node("div");
+        const sub=todayList.length
+          ?st.progressToday.replace("{flag}",info.flag).replace("{name}",info.name)
+          :st.progressUpcoming.replace("{flag}",info.flag).replace("{name}",info.name).replace("{date}",MestoSviatky.formatDate(nextItem.date,code));
+        sBody.append(node("strong",st.title),node("small",sub));
+        sInfo.append(sIcon,sBody);
+        const sBtn=action(st.openBtn,()=>{
+          if(dialog.open)dialog.close();
+          MestoKronika.open("holidays");
+        });
+        sBtn.classList.add("pokrok-sviatky-btn");
+        svCard.append(sInfo,sBtn);
+        body.append(svCard);
+      }
     }
 
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){

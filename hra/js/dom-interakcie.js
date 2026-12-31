@@ -945,6 +945,32 @@ const MestoDomInterakcie = (() => {
         card.append(typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
           ? MestoHlas.attachExplanation(factEl, fact, code, code)
           : factEl);
+        if (typeof MestoSviatky !== "undefined") {
+          const st = MestoSviatky.uiText(code);
+          const yr = Number(String(MestoSviatky.todayDate() || "2026").slice(0, 4)) || 2026;
+          const items = MestoSviatky.forCountry(current, yr);
+          if (items.length) {
+            const listBox = el("div", null, "sviatok-globus-zoznam");
+            listBox.append(el("span", st.globeHolidaysTitle, "dom-sekcia-nadpis"));
+            for (const item of items) {
+              const info = MestoSviatky.describe(item.id, code);
+              if (!info) continue;
+              const row = el("p", `${info.icon} ${info.name} · ${MestoSviatky.formatDate(item.date, code)}`, "sviatok-globus-riadok");
+              listBox.append(row);
+            }
+            card.append(listBox);
+          }
+          if (typeof MestoKronika !== "undefined") {
+            const openCal = el("button", "🌍 " + st.globeHolidaysBtn, "stavba-akcia kronika-kviz-btn");
+            openCal.type = "button";
+            openCal.dataset.globusSviatky = "1";
+            openCal.addEventListener("click", () => {
+              box.close();
+              MestoKronika.open("holidays", { country: current });
+            });
+            card.append(openCal);
+          }
+        }
         const nextBtn = el("button", t.globeNext, "stavba-akcia kronika-kviz-btn");
         nextBtn.type = "button";
         nextBtn.dataset.globusDalsia = "1";
