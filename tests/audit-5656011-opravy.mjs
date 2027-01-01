@@ -34,6 +34,7 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 
+loadScript(ctx, "hra/js/pravidla/sviatky-texty.js");
 loadScript(ctx, "hra/js/pravidla/sviatky-sveta.js");
 loadScript(ctx, "hra/js/pravidla/hudba.js");
 loadScript(ctx, "hra/js/kronika.js");

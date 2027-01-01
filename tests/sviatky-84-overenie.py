@@ -1,8 +1,8 @@
-"""Focused Playwright verification for Balík 2 (49 balanced collision-free world holidays, D+1 visibility, Globe summaries).
+"""Focused Playwright verification for 84 balanced collision-free world holidays (12/country, D+1 visibility, Globe summaries, MestoSviatkyTexty).
 
 Built on tests/_pomocnik.py:
-  python3 tests/sviatky-49-overenie.py chromium --preview <path.png>
-  python3 tests/sviatky-49-overenie.py webkit
+  python3 tests/sviatky-84-overenie.py chromium --preview <path.png>
+  python3 tests/sviatky-84-overenie.py webkit
 """
 from __future__ import annotations
 
@@ -37,7 +37,6 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
     errors: list[str] = []
     shots: list[tuple[str, Image.Image]] = []
 
-    # --- Scene A: D+1 after Diwali (2026-11-09) in Slovak ---
     ctx, p = pm.open_scene(
         browser,
         base,
@@ -48,6 +47,18 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
         errors=errors,
     )
     try:
+        # Verify MestoSviatkyTexty loaded before MestoSviatky and count matches 2026 schedule dynamically
+        meta = p.evaluate("""() => ({
+            hasTexty: typeof MestoSviatkyTexty !== 'undefined',
+            catalogLen: MestoSviatky.HOLIDAYS.length,
+            yearLen: MestoSviatky.allForYear(2026).length,
+            enLen: MestoSviatky.forCountry('en', 2026).length,
+        })""")
+        assert meta["hasTexty"] is True, f"[{name}] MestoSviatkyTexty missing"
+        assert meta["catalogLen"] == 84, f"[{name}] expected 84 catalog holidays, got {meta['catalogLen']}"
+        expected_2026 = meta["yearLen"]
+        assert 61 <= expected_2026 <= 70, f"[{name}] unexpected 2026 scheduled count: {expected_2026}"
+
         # 1. Môj pokrok shows active beach festival D+1 ('Na pláži: 🇮🇳 Diwali')
         p.locator("#otvor-pokrok").click()
         p.wait_for_selector('[data-pokrok-sviatky="1"]')
@@ -58,34 +69,39 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
         p.locator("dialog[open] .zavri").last.click()
         p.wait_for_timeout(150)
 
-        # 2. Kronika -> Sviatky sveta shows D+1 active spotlight + tab count == expanded count (47 in 2026)
+        # 2. Kronika -> Sviatky sveta shows D+1 active spotlight + tab count == expanded count
         assert p.evaluate("() => MestoKronika.open('holidays')") is True
         p.wait_for_selector('dialog[data-kronika="1"][open] [data-sviatok-aktivny="1"]')
         spot_txt = p.locator('[data-sviatok-aktivny="1"]').inner_text()
         assert "Slávnosť ešte trvá na pláži!" in spot_txt and "Diwali" in spot_txt, f"[{name}] D+1 spotlight mismatch: {spot_txt!r}"
         tab_txt = p.locator('[data-kronika-tab="holidays"]').inner_text()
-        assert "47" in tab_txt.split(), f"[{name}] expected 47 scheduled holidays on tab badge in 2026, got {tab_txt!r}"
+        assert str(expected_2026) in tab_txt.split(), f"[{name}] expected {expected_2026} on tab badge in 2026, got {tab_txt!r}"
         ov_kr = p.evaluate("() => { const d = document.querySelector('dialog[data-kronika=\"1\"][open]'); return d.scrollWidth > d.clientWidth + 2; }")
         assert not ov_kr, f"[{name}] Kronika 390x844 horizontal overflow"
         p.locator('[data-sviatky-vsetky="1"] summary').click()
-        p.wait_for_timeout(100)
+        p.wait_for_timeout(120)
         total_cards = p.locator('[data-sviatky-vsetky="1"] .sviatok-karta').count()
-        assert total_cards == 47, f"[{name}] expected 47 expanded holiday cards in 2026, got {total_cards}"
+        assert total_cards == expected_2026, f"[{name}] expected {expected_2026} expanded cards in 2026, got {total_cards}"
         if preview_path:
-            shots.append(("2. Kronika · 47 sviatkov (D+1 odznak)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
+            shots.append((f"2. Kronika · {expected_2026} sviatkov (D+1 odznak)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
 
-        # Check all 7 country filters return 6..7 balanced cards
+        # Check all 7 country filters return strictly balanced 9..10 cards (max - min <= 1) in 2026
+        counts = []
         for cc in ("sk", "en", "de", "ru", "zh-Hans", "ja", "hi"):
             p.locator(f'[data-sviatky-krajina="{cc}"]').click()
             p.wait_for_timeout(60)
             cnt = p.locator('.kronika-karty .sviatok-karta').count()
-            assert cnt in (6, 7), f"[{name}] country {cc} expected 6..7 in 2026, got {cnt}"
+            assert cnt in (9, 10), f"[{name}] country {cc} expected 9..10 in 2026, got {cnt}"
+            counts.append(cnt)
+        assert max(counts) - min(counts) <= 1, f"[{name}] unbalanced 2026 counts: {counts}"
+
         p.locator('[data-sviatky-krajina="en"]').click()
         p.wait_for_timeout(100)
         en_txt = p.locator('.kronika-karty').inner_text()
         assert "Kanada" in en_txt and "🇨🇦" in en_txt, f"[{name}] Canada Day missing under EN filter: {en_txt!r}"
+        assert "Írsko" in en_txt and "🇮🇪" in en_txt and "Patrika" in en_txt, f"[{name}] St. Patrick's Day missing under EN filter: {en_txt!r}"
         if preview_path:
-            shots.append(("3. Kronika · Filter krajiny (EN · 7 sviatkov)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
+            shots.append((f"3. Kronika · Filter EN ({meta['enLen']} sviatkov, CA/IE)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
         p.locator('dialog[data-kronika="1"] .zavri').click()
         p.wait_for_timeout(150)
 
@@ -95,11 +111,13 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
         p.locator('[data-globus-krajina="en"]').click()
         p.wait_for_timeout(120)
         desc_count = p.locator('.sviatok-globus-popis').count()
-        assert desc_count == 7, f"[{name}] expected 7 Globe summaries for EN in 2026, got {desc_count}"
+        assert desc_count == meta["enLen"], f"[{name}] expected {meta['enLen']} Globe summaries for EN in 2026, got {desc_count}"
+        gl_txt = p.locator("dialog[open]").last.inner_text()
+        assert "🇨🇦" in gl_txt and "🇮🇪" in gl_txt, f"[{name}] expected 🇨🇦 and 🇮🇪 flags in Globe EN view"
         ov_390 = p.evaluate("() => { const ds = document.querySelectorAll('dialog[open]'); const d = ds[ds.length - 1]; return d.scrollWidth > d.clientWidth + 2; }")
         assert not ov_390, f"[{name}] Globe 390x844 horizontal overflow"
         if preview_path:
-            shots.append(("4. Glóbus · 1-vetné popisy sviatkov", Image.open(io.BytesIO(p.locator("dialog[open]").last.screenshot())).convert("RGB")))
+            shots.append((f"4. Glóbus · EN ({meta['enLen']} popisov, CA/IE)", Image.open(io.BytesIO(p.locator("dialog[open]").last.screenshot())).convert("RGB")))
         p.set_viewport_size({"width": 844, "height": 390})
         p.wait_for_timeout(100)
         ov_844 = p.evaluate("() => { const ds = document.querySelectorAll('dialog[open]'); const d = ds[ds.length - 1]; return d.scrollWidth > d.clientWidth + 2; }")
@@ -115,12 +133,12 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
         pm.save_grid_preview(
             shots,
             preview_path,
-            title="Balík 2 · 49 vyvážených svetových sviatkov bez kolízií (emulovaný prehliadač, nie fyzický telefón)",
+            title="84 vyvážených svetových sviatkov · 12/krajinu ±1 (emulovaný prehliadač, nie fyzický telefón)",
             cols=2,
             cell_size=(420, 560),
         )
         print(f"Saved preview PNG: {preview_path}", flush=True)
-    print(f"  [{name}] Scene A PASS (D+1, 47/2026, 6-7/country, Globe summaries, errors=0)", flush=True)
+    print(f"  [{name}] Scene A PASS (84 catalog, {expected_2026}/2026, ±1 balanced {counts}, 🇨🇦/🇮🇪, Globe summaries, errors=0)", flush=True)
 
 
 def main():
@@ -131,12 +149,12 @@ def main():
         with sync_playwright() as pw:
             kw = {"executable_path": os.environ["CHROMIUM_PATH"]} if engine == "chromium" and os.getenv("CHROMIUM_PATH") else {}
             browser = getattr(pw, engine).launch(**kw)
-            print(f"=== sviatky-49-overenie ({engine} {browser.version}) ===", flush=True)
+            print(f"=== sviatky-84-overenie ({engine} {browser.version}) ===", flush=True)
             try:
                 run_engine(browser, engine, base, preview)
             finally:
                 browser.close()
-    print(f"sviatky-49-overenie ({engine}): PASS ({time.monotonic() - t0:.1f}s, errors=0)", flush=True)
+    print(f"sviatky-84-overenie ({engine}): PASS ({time.monotonic() - t0:.1f}s, errors=0)", flush=True)
 
 
 if __name__ == "__main__":

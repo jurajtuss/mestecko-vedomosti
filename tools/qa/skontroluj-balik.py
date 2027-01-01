@@ -624,7 +624,7 @@ def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]
         (("hra/js/laboratorium.js", "hra/js/pravidla/laboratorium.js"), ("tests/vlna-e-laboratorium.py", ("lab", "cross_tab"))),
         (("hra/js/umelecka-skola.js", "hra/js/pravidla/hudba.js"), ("tests/vlna-c-overenie.py", ("hudba", "cross_tab"))),
         (("hra/js/kronika.js",), ("tests/vlna-b2-overenie.py", ())),
-        (("hra/js/slavnosti.js", "hra/js/pravidla/sviatky-sveta.js"), ("tests/vlna-d1b-slavnosti.py", ())),
+        (("hra/js/slavnosti.js", "hra/js/pravidla/sviatky-sveta.js", "hra/js/pravidla/sviatky-texty.js"), ("tests/vlna-d1b-slavnosti.py", ())),
         (("hra/js/vyskusaj-rodica.js",), ("tests/vlna-d2-vyskusaj-rodica.py", ())),
         (("hra/js/ostrov-ulohy.js",), ("tests/h07-ulohy.py", ("ulohy",))),
         (("hra/js/stavebny-panel.js",), ("tests/spodna-lista.py", ())),
