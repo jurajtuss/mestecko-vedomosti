@@ -146,7 +146,7 @@ def run_browser(browser, name, base, capture_dir=None):
         if (s.id === 'north_front_east') { const pts = s.pts.map(p => [...p]); pts[0] = [1360, 744]; return { ...s, pts }; }
         return s;
       });
-      const levels = { '06': 5, '01': 5, '07': 5, '14': 5, '22': 5, GAR: 5, STD: 5, F1: 5 };
+      const levels = Object.assign(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1).padStart(2, '0'), 5])), { GAR: 5, STD: 5, F1: 5 });
       const c = MestoAuta.create(777);
       c.setRoads(segs, levels, false, false, true);
       const startPos = c.poses().map(x => [x.x, x.y]);

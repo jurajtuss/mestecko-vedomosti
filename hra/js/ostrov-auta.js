@@ -206,10 +206,15 @@ const MestoAuta = (() => {
     return { nodes: bestComp, edges: keepEdges, junctions, totalLen: keepLen };
   }
 
+  const RESIDENTIAL_IDS = Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(2, "0"));
+
+  function allResidentialBuilt(levels) {
+    if (!levels || typeof levels !== "object") return false;
+    return RESIDENTIAL_IDS.every(id => (Number(levels[id]) || 0) > 0);
+  }
+
   function targetCount(revealedSegments, levels, night, hasSmallFountain) {
-    if (!levels || !levels["06"]) return 0;
-    const built = Object.values(levels).filter(v => v > 0).length;
-    if (built < 3 && !(levels.GAR > 0)) return 0;
+    if (!allResidentialBuilt(levels)) return 0;
     const g = buildGraph(revealedSegments, hasSmallFountain);
     if (!g) return 0;
     // Scale organically with revealed arterial road length
@@ -680,5 +685,5 @@ const MestoAuta = (() => {
     return { setRoads, advance, settle, poses, onRoad, tapAt };
   }
 
-  return { create, targetCount, buildGraph, DRIVING_IDS, CAR_CLEARANCE, JUNCTION_RADIUS };
+  return { create, targetCount, buildGraph, RESIDENTIAL_IDS, allResidentialBuilt, DRIVING_IDS, CAR_CLEARANCE, JUNCTION_RADIUS };
 })();

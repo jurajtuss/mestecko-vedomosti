@@ -117,7 +117,7 @@ def run_browser(browser, name, base):
     sim = p.evaluate("""()=>{
       const segs = MESTO_DATA.roads.segments;
       const ctrl = MestoAuta.create(777);
-      ctrl.setRoads(segs, {'06': 5, 'GAR': 5, '01': 5}, false, false, true);
+      ctrl.setRoads(segs, Object.assign(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1).padStart(2, '0'), 5])), { GAR: 5 }), false, false, true);
       const start = ctrl.poses();
       // Place a pedestrian directly 28 px ahead of car 0 along its driving direction!
       const c0 = start[0];

@@ -70,16 +70,16 @@ def run_browser(browser, name, base):
     print(f'  [{name}] Day1 PASS: crowd=0, obyvatelia atlas not loaded', flush=True)
     p.close()
 
-    # 2. Small town (House 06 built L1): 2 residents on sidewalks
+    # 2. Small town (House 06 built L1): 1 resident (pekar) on sidewalks
     s_small = common['make_save']('day1', [], False)
     s_small['priebeh'].update(prvyDom=None, postaveneDomy=['06'], urovenDomu=1)
     s_small['priebeh']['dom06']['level'] = 1
     p = open_scene(browser, base, s_small, (390, 844), errors=errors)
     m = p.evaluate('aktivnyOstrov.metrics()')
-    assert len(m['crowdPoses']) == 2, m['crowdPoses']
+    assert len(m['crowdPoses']) == 1 and m['crowdPoses'][0]['id'] == 'pekar', m['crowdPoses']
     assert all(p.evaluate('([x,y])=>aktivnyOstrov.isWalkable(x,y)', [r['x'], r['y']]) for r in m['crowdPoses'])
     assert any(it['name'] == 'atlas:obyvatelia-2k' and it['mib'] < 6.5 for it in m['currentBreakdown']), m['currentBreakdown']
-    print(f'  [{name}] House06-L1 PASS: crowd=2, all walkable, atlas={next(i["mib"] for i in m["currentBreakdown"] if i["name"]=="atlas:obyvatelia-2k")} MiB', flush=True)
+    print(f'  [{name}] House06-L1 PASS: crowd=1 (pekar), all walkable, atlas={next(i["mib"] for i in m["currentBreakdown"] if i["name"]=="atlas:obyvatelia-2k")} MiB', flush=True)
     p.close()
 
     # 3. Full city (71/71) summer day: 6 unique residents, live sidewalk walking, roof occlusion, zero tap blocking

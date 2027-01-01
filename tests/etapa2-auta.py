@@ -266,7 +266,7 @@ def run_suite(engine: str, capture_dir: Path | None):
             kin = p.evaluate("""() => {
               const segs = MESTO_DATA.roads.segments;
               const ctrl = MestoAuta.create(2026);
-              ctrl.setRoads(segs, {'06': 5, 'GAR': 5, '01': 5}, false, false, true);
+              ctrl.setRoads(segs, Object.assign(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1).padStart(2, '0'), 5])), { GAR: 5 }), false, false, true);
               const wrap = a => { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; };
               const viewsSeen = new Set();
               const flipsSeen = new Set();
@@ -303,7 +303,7 @@ def run_suite(engine: str, capture_dir: Path | None):
 
               // Braking pitch dip check (pedestrian directly ahead)
               const ctrl2 = MestoAuta.create(777);
-              ctrl2.setRoads(segs, {'06': 5, 'GAR': 5, '01': 5}, false, false, true);
+              ctrl2.setRoads(segs, Object.assign(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1).padStart(2, '0'), 5])), { GAR: 5 }), false, false, true);
               const c0 = ctrl2.poses()[0];
               const ped = { x: c0.x + c0.dx * 28, y: c0.y + c0.dy * 28 };
               let maxPitch = 0, yielded = false;
@@ -336,7 +336,7 @@ def run_suite(engine: str, capture_dir: Path | None):
             ew = p.evaluate("""() => {
               const segs = MESTO_DATA.roads.segments;
               const ctrl = MestoAuta.create(101);
-              ctrl.setRoads(segs, {'06': 5, 'GAR': 5, '01': 5}, false, false, true);
+              ctrl.setRoads(segs, Object.assign(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [String(i + 1).padStart(2, '0'), 5])), { GAR: 5 }), false, false, true);
               let eastSide = false, westSide = false;
               for (let step = 0; step < 600; step++) {
                 ctrl.advance(0.05, false, []);

@@ -153,7 +153,7 @@ def run_browser(browser, name, base, capture_dir=None):
     ctx, p, errs = open_scene(browser, base, sv_mid, night=False, size=(844, 390) if capture_dir else (390, 844))
     m0 = p.evaluate('aktivnyOstrov.metrics()')
     assert m0['reactionState']['totalTriggered'] == 0 and m0['reactionState']['activeCount'] == 0, m0['reactionState']
-    assert len(m0['crowdPoses']) >= 4, m0['crowdPoses']
+    assert len(m0['crowdPoses']) >= 3, m0['crowdPoses']
 
     # Open real Obchod (#mesto-dialog) -> Budovy/Vylepšenia ([data-shop-buildings]) -> buy real upgrade
     p.locator('#otvor-obchod').click()

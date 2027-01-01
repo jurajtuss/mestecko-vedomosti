@@ -7,20 +7,45 @@
  */
 const MestoObyvatelia = (() => {
   const ROSTER = [
-    { id: "dievca",  speed: 1.08, pauseMin: 1.5, pauseMax: 3.2 },
     { id: "pekar",   speed: 1.02, pauseMin: 1.8, pauseMax: 3.6 },
+    { id: "dievca",  speed: 1.08, pauseMin: 1.5, pauseMax: 3.2 },
     { id: "pan",     speed: 0.98, pauseMin: 1.8, pauseMax: 3.8 },
+    { id: "babka",   speed: 0.88, pauseMin: 2.3, pauseMax: 4.4 },
     { id: "pani",    speed: 0.96, pauseMin: 2.0, pauseMax: 4.0 },
     { id: "chlapec", speed: 1.12, pauseMin: 1.4, pauseMax: 3.0 },
-    { id: "babka",   speed: 0.88, pauseMin: 2.3, pauseMax: 4.4 },
   ];
 
-  // Organic daytime-only crowd density: Day 1 (06 unbuilt) and Night keep 0 residents outside.
-  function targetCount(levels, night) {
-    if (!levels || !levels["06"] || night) return 0;
+  const TOTAL_BUILDINGS = 37;
+  const RESIDENTIAL_RE = /^(?:0[1-9]|[12]\d|30)$/;
+  const FACILITY_IDS = new Set(["GAR", "TR", "F1", "F2", "F3", "F4", "STD"]);
+
+  function countBuildings(levels) {
+    if (!levels || typeof levels !== "object") return 0;
     let built = 0;
-    for (const v of Object.values(levels)) if (v > 0) built++;
-    return built <= 4 ? 2 : built <= 15 ? 4 : 6;
+    for (const [id, v] of Object.entries(levels)) {
+      if ((RESIDENTIAL_RE.test(id) || FACILITY_IDS.has(id)) && (Number(v) || 0) > 0) {
+        built++;
+      }
+    }
+    return built;
+  }
+
+  // Organic daytime-only crowd density: Day 1 (06 unbuilt) and Night keep 0 residents outside.
+  // Scales gradually with built buildings (30 residential + 7 facilities = 37 total).
+  function targetCount(levels, night) {
+    if (!levels || !((Number(levels["06"]) || 0) > 0) || night) return 0;
+    const built = countBuildings(levels);
+    let count;
+    if (built <= 2) count = 1;
+    else if (built <= 9) count = 2;
+    else if (built <= 15) count = 3;
+    else if (built <= 23) count = 4;
+    else if (built <= 36) count = 5;
+    else count = 6;
+    if (count < 2 && ((Number(levels["02"]) || 0) > 0 || (Number(levels["04"]) || 0) > 0)) {
+      count = 2;
+    }
+    return Math.min(ROSTER.length, count);
   }
 
   function makeRng(seed) {
@@ -463,5 +488,5 @@ const MestoObyvatelia = (() => {
     return { setStreets, advance, settle, poses, cheerAt, clearCheer, sendHome, count: () => residents.length };
   }
 
-  return { create, targetCount, ROSTER };
+  return { create, targetCount, countBuildings, TOTAL_BUILDINGS, ROSTER };
 })();
