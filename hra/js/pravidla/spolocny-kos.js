@@ -438,10 +438,21 @@ const MestoMix = (() => {
       put(p,id,rec);
     }
     if(f.spravna && (a.kind==="regular" || a.kind==="bonus") && typeof MestoKronika!=="undefined"){
+      const dispLang=kodRozhrania(conf);
+      const disp=txt=>(typeof MestoPrekladUloh!=="undefined" && typeof MestoPrekladUloh.display==="function")
+        ? MestoPrekladUloh.display(task.idOtazky,txt,dispLang,conf.rocnik)
+        : String(txt ?? "");
+      const answerDisp=(typeof MestoPrekladUloh!=="undefined" && typeof MestoPrekladUloh.answers==="function")
+        ? MestoPrekladUloh.answers(task.idOtazky,f.answer||"",dispLang,conf.rocnik)
+        : String(f.answer||"");
+      const optList=(!q.kind && Number(q.required||1)===1 && Array.isArray(q.options) && q.options.length>=2)
+        ? q.options.map(v=>disp(v))
+        : null;
       MestoKronika.recordAnswer(p,{
-        id:task.idOtazky,subject:id,prompt:q.prompt||"",answer:f.answer||"",why:f.why||"",
+        id:task.idOtazky,subject:id,prompt:disp(q.prompt||""),answer:answerDisp,why:disp(f.why||""),
         kind:q.kind||"",required:Number(q.required)||1,
-        lang:f.lang||kodRozhrania(conf),day,
+        options:optList,
+        lang:f.lang||dispLang,day,
         fixed:a.kind==="regular" && (task.navrat==="skoro" || Boolean(task.neopravena)),
         result:f
       });

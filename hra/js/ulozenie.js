@@ -534,6 +534,7 @@ function vytvoritUlozenieHry({
       return vykonat((navrh) => {
         const priebeh = vypocitat(skopirovatJson(navrh));
         if (priebeh === null) return null;
+        if (priebeh === "konflikt") return priebeh;
         if (!jeZaznamUlozenia(priebeh)) throw new TypeError("Neplatný priebeh hry.");
         navrh.priebeh = skopirovatJson(priebeh);
         return { uspech: "ulozene" };

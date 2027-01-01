@@ -86,6 +86,34 @@ const MestoZapis = (() => {
     return freezeRecursive(cloned);
   }
 
+  function canonicalNormalize(value) {
+    if (value === null) return null;
+    if (typeof value !== "object") {
+      if (typeof value === "number" && !Number.isFinite(value)) return null;
+      return value;
+    }
+    if (Array.isArray(value)) {
+      const arr = new Array(value.length);
+      for (let i = 0; i < value.length; i++) {
+        arr[i] = value[i] === undefined ? null : canonicalNormalize(value[i]);
+      }
+      return arr;
+    }
+    const out = {};
+    const keys = Object.keys(value).sort();
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (value[k] !== undefined) out[k] = canonicalNormalize(value[k]);
+    }
+    return out;
+  }
+
+  function canonical(value) {
+    if (value === undefined) return "";
+    if (value === null) return "null";
+    return JSON.stringify(canonicalNormalize(value));
+  }
+
   async function runStrictWrite(writeFn, mutator, ownerProfileId = null) {
     if (typeof writeFn !== "function") {
       return { ok: false, reason: "invalid", detail: null };
@@ -100,6 +128,7 @@ const MestoZapis = (() => {
     const code = typeof detail.vysledok === "string" ? detail.vysledok : "";
     if (code === "ulozene") return { ok: true, reason: "ok", detail };
     if (code === "inyProfil") return { ok: false, reason: "profile_mismatch", detail };
+    if (code === "konflikt") return { ok: false, reason: "conflict", detail };
     if (code === "bezZmeny") return { ok: false, reason: "noop", detail };
     if (code === "neplatny") return { ok: false, reason: "invalid", detail };
     if (code === "neulozene" || code === "docasne") return { ok: false, reason: "quota", detail };
@@ -125,6 +154,10 @@ const MestoZapis = (() => {
         apply: entry.apply,
         onSuccess: entry.onSuccess,
       });
+    }
+
+    function get(key) {
+      return items.get(key) || null;
     }
 
     function remove(key) {
@@ -157,10 +190,10 @@ const MestoZapis = (() => {
 
     async function flush(writeFn, { atomic = false, storage } = {}) {
       if (items.size === 0) {
-        return { ok: true, reason: "ok", savedKeys: [], remaining: 0 };
+        return { ok: true, reason: "ok", savedKeys: [], noopKeys: [], remaining: 0 };
       }
       if (!matchesOwner(readActiveProfileId(storage))) {
-        return { ok: false, reason: "profile_mismatch", savedKeys: [], remaining: items.size };
+        return { ok: false, reason: "profile_mismatch", savedKeys: [], noopKeys: [], remaining: items.size };
       }
 
       const snapshot = entries();
@@ -176,6 +209,7 @@ const MestoZapis = (() => {
             for (const entry of snapshot) {
               if (typeof entry.apply !== "function") continue;
               const info = entry.apply(st);
+              if (info === "konflikt") return "konflikt";
               if (info !== false && info !== null) {
                 anyApplied = true;
                 appliedKeys.push(entry.key);
@@ -188,25 +222,38 @@ const MestoZapis = (() => {
         );
         if (!wr.ok) {
           if (wr.reason === "noop") {
-            for (const entry of snapshot) items.delete(entry.key);
-            return { ok: true, reason: "ok", savedKeys: [], remaining: items.size };
+            const noopKeys = [];
+            for (const entry of snapshot) {
+              items.delete(entry.key);
+              noopKeys.push(entry.key);
+            }
+            return { ok: true, reason: "ok", savedKeys: [], noopKeys, remaining: items.size };
           }
-          return { ok: false, reason: wr.reason, savedKeys: [], remaining: items.size };
+          if (wr.reason === "conflict") {
+            return { ok: false, reason: "conflict", conflictDetail: wr.detail, savedKeys: [], noopKeys: [], remaining: items.size };
+          }
+          return { ok: false, reason: wr.reason, savedKeys: [], noopKeys: [], remaining: items.size };
         }
         const savedKeys = [];
+        const noopKeys = [];
         for (const entry of snapshot) {
           items.delete(entry.key);
-          savedKeys.push(entry.key);
-          try {
-            entry.onSuccess?.(perEntryInfo.get(entry.key));
-          } catch {
-            // Keep remaining callbacks firing cleanly.
+          if (perEntryInfo.has(entry.key)) {
+            savedKeys.push(entry.key);
+            try {
+              entry.onSuccess?.(perEntryInfo.get(entry.key), entry);
+            } catch {
+              // Keep remaining callbacks firing cleanly.
+            }
+          } else {
+            noopKeys.push(entry.key);
           }
         }
-        return { ok: true, reason: "ok", savedKeys, remaining: items.size };
+        return { ok: true, reason: "ok", savedKeys, noopKeys, remaining: items.size };
       }
 
       const savedKeys = [];
+      const noopKeys = [];
       let lastReason = "ok";
       for (const entry of snapshot) {
         if (!items.has(entry.key)) continue;
@@ -220,21 +267,36 @@ const MestoZapis = (() => {
           (st) => {
             if (typeof entry.apply !== "function") return null;
             const res = entry.apply(st);
+            if (res === "konflikt") return "konflikt";
             if (res === false || res === null) return null;
             info = res;
             return st.priebeh;
           },
           entry.ownerProfileId !== undefined ? entry.ownerProfileId : ownerProfileId
         );
+        if (wr.reason === "conflict") {
+          return {
+            ok: false,
+            reason: "conflict",
+            conflictKey: entry.key,
+            conflictEntry: entry,
+            conflictDetail: wr.detail,
+            savedKeys,
+            noopKeys,
+            remaining: items.size,
+          };
+        }
         if (wr.ok || wr.reason === "noop") {
           items.delete(entry.key);
           if (wr.ok) {
             savedKeys.push(entry.key);
             try {
-              entry.onSuccess?.(info);
+              entry.onSuccess?.(info, entry);
             } catch {
               // Keep draining remaining queued entries.
             }
+          } else {
+            noopKeys.push(entry.key);
           }
         } else {
           lastReason = wr.reason;
@@ -245,6 +307,7 @@ const MestoZapis = (() => {
         ok: items.size === 0,
         reason: items.size === 0 ? "ok" : lastReason,
         savedKeys,
+        noopKeys,
         remaining: items.size,
       };
     }
@@ -253,6 +316,7 @@ const MestoZapis = (() => {
       owner: () => ownerProfileId,
       matchesOwner,
       set,
+      get,
       remove,
       clear,
       has,
@@ -273,6 +337,15 @@ const MestoZapis = (() => {
       ja: "べつのタブでちがうプレイヤーがひらいているよ——ほぞんをとめました。",
       hi: "दूसरे टैब में कोई और खिलाड़ी सक्रिय है — सहेजना रोक दिया गया।",
     }),
+    conflict: Object.freeze({
+      sk: "V inej karte sa medzitým uložila novšia verzia — nič sa neprepísalo.",
+      en: "A newer version was saved in another tab — nothing was overwritten.",
+      de: "In einem anderen Tab wurde eine neuere Version gespeichert — nichts wurde überschrieben.",
+      ru: "В другой вкладке уже сохранена более новая версия — ничего не перезаписано.",
+      "zh-Hans": "另一个标签页已保存较新版本——没有覆盖你的作品。",
+      ja: "べつのタブであたらしいバージョンがほぞんされているよ——うわがきしなかったよ。",
+      hi: "दूसरे टैब में नया संस्करण पहले ही सहेजा जा चुका है — कुछ भी नहीं बदला गया।",
+    }),
     quota: Object.freeze({
       sk: "Uloženie sa teraz nepodarilo — v prehliadači chýba voľné miesto.",
       en: "Saving failed right now — browser storage is full.",
@@ -286,7 +359,9 @@ const MestoZapis = (() => {
 
   function errorMessage(reason, lang = "sk") {
     if (reason === "ok" || reason === "noop") return "";
-    const bucket = reason === "profile_mismatch" ? ERROR_MESSAGES.profile_mismatch : ERROR_MESSAGES.quota;
+    const bucket = reason === "profile_mismatch"
+      ? ERROR_MESSAGES.profile_mismatch
+      : (reason === "conflict" ? ERROR_MESSAGES.conflict : ERROR_MESSAGES.quota);
     const key = typeof lang === "string" && Object.prototype.hasOwnProperty.call(bucket, lang) ? lang : "en";
     return bucket[key];
   }
@@ -299,6 +374,7 @@ const MestoZapis = (() => {
     isTabProfileActive,
     readActiveProfileId,
     deepFreeze,
+    canonical,
     runStrictWrite,
     createRetryQueue,
     errorMessage,

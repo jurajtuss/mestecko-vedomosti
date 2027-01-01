@@ -734,6 +734,7 @@ const MestoKronika = (() => {
   }
 
   const NON_STANDALONE_WIDGET_RE = /(poskladaj\s+vetu|zoraď\s+slová|zoraď\s+vety|nájdi\s+chybu|ťukni\s+na\s+chybu|označ\s+chybu|rozdeľ\s+na\s+slabiky|put\s+the\s+words\s+in\s+(?:the\s+)?(?:right\s+)?order|arrange\s+the\s+words|tap\s+the\s+mistake|find\s+the\s+mistake|split\s+into\s+syllables|bring\s+die\s+wörter\s+in\s+die\s+richtige\s+reihenfolge|tippe\s+auf\s+den\s+fehler|finde\s+den\s+fehler|составь\s+предложение|сложи\s+предложение|расставь\s+слова|найди\s+ошибку|нажми\s+на\s+ошибку|把词语连成句子|把词连成句子|排列成句子|找出错别字|点出错误|言葉を並べ替え|文を並べ替え|まちがいをタップ|間違いを見つけて|शब्दों\s+को\s+सही\s+क्रम|गलती\s+पर\s+टैप|गलती\s+खोजो)/i;
+  const NON_STANDALONE_VISUAL_RE = /(na\s+(?:obrázku|nákrese|schéme|diagrame|kresbe|ilustrácii)|podľa\s+(?:obrázku|nákresu|schémy|diagramu|kresby)|\b(?:in|on|from)\s+the\s+(?:picture|image|diagram|figure|drawing|illustration|sketch)\b|\bshown\s+(?:above|below|here)\b|auf\s+dem\s+(?:bild|diagramm|schema)|in\s+der\s+(?:abbildung|zeichnung|skizze)|на\s+(?:рисунке|картинке|схеме|диаграмме|чертеже)|по\s+(?:рисунку|картинке|схеме|диаграмме)|看图|下图|上图|如图所示|图中所示|(?:^|[^地])図を?見|(?:下の|上の)図|イラストを見|दिए\s*गए\s*(?:चित्र|आरेख)|इस\s*(?:चित्र|आरेख)\s*में|चित्र\s*(?:को\s*)?देखकर)/i;
   const _L = '(?:^|[\\s„“"\'()—–:,.!?])';
   const _R = '(?=$|[\\s“”"\'.,!?:;—–()])';
   const NON_STANDALONE_CHOICE_RE = new RegExp([
@@ -742,6 +743,8 @@ const MestoKronika = (() => {
     _L + '(?:na|z)\\s+ktorom\\s+lístku',
     _L + 'na\\s+ktorej\\s+kart(?:e|ičke)',
     _L + 'ktor[áéýí]\\s+(?:veta|slovo|slová|tvrdenie|možnosť|odpoveď|tvar|dvojica|trojica|príklad|ponúknut[áéýí]|zápis|skupin\\S*|rad|riadok|lístok|kart\\S*|fráz\\S*|popis|nepatr\\S*|tam\\s+patr\\S*|patria\\s+k\\s+sebe|sa\\s+hodí|je\\s+osamel\\S*\\s+lístok|sú\\s+(?:zoraden|napísan|správn)\\S*|je\\s+(?:správn|chybn|pravdiv|nepravdiv)\\S*|nie\\s+je\\s+správn\\S*|z\\s+(?:nich|týchto|ponuky|uvedených)|zo\\s+(?:slov|viet|možností|uvedených))',
+    _L + 'ktor[áéýí]\\s+(?:kód|číslo|počet|výraz|dvojica|trojica|pravidlo)\\s+(?:vyhovuje|platí|sedí|z\\s+ponuky)',
+    _L + 'z\\s+(?:ponuky|možností|týchto|uvedených)' + _R,
     _L + '(?:čo|kto|ktoré\\s+číslo|ktorý\\s+obrázok|ktorá\\s+karta)\\s+nepatrí',
     'nepatrí\\s+(?:do\\s+(?:skupin|radu|série)|medzi|sem)',
     _L + 'vyber\\s+(?:správn[úéý]|vhodn[úéý]|možnosť|odpoveď|tvrdenie|vetu|slovo|tvar|lístok|skupinu|jeden\\s+pás|neurčitý|privlastňovacie)',
@@ -751,13 +754,17 @@ const MestoKronika = (() => {
     _L + 'nájdi\\s+(?:správn|vhodn|pravdiv|nepravdiv|chybn)[úéýí]?\\s+(?:vet|slov|tvrden|možnosť|odpoveď)',
     '\\bin\\s+which\\s+(?:group|row|list|set|line|pair|card|sentence|phrase)\\b',
     '\\bwhich\\s+(?:sentence|word|words|other\\s+word|numbers|statement|option|answer|choice|form|pair|pairs|trio|group|row|set|line|lines|list|card|cards|item|items|spelling|description|phrase|one|of\\s+these|of\\s+the\\s+following|offered|given)\\b',
+    '\\bwhich\\s+(?:code|number|value|amount|count|rule|expression)\\s+(?:fits|works|matches|could|applies)\\b',
+    '\\b(?:from|of)\\s+the\\s+(?:choices|options|list|offered|given)\\b',
     '\\bwhich\\s+(?:one\\s+)?is\\s+(?:it|correct|incorrect|true|false|wrong|spelled|spelt|different|odd)\\b',
     '\\b(?:does\\s+not\\s+belong|odd\\s+one\\s+out)\\b',
     '\\bchoose\\s+(?:the\\s+)?(?:correct|right|best|suitable|true|false|sentence|word|option|answer|form|statement|group)\\b',
     '\\b(?:pick|select)\\s+the\\s+(?:correct|right|best|true|false|one\\s+strip|strip|card)\\b',
     _L + '(?:in|auf)\\s+welcher\\s+(?:gruppe|reihe|zeile|karte|aussage)',
     _L + 'welcher\\s+zettel',
-    _L + 'welch(?:e|er|es)\\s+(?:satz|wort|wörter|zahlen|aussage|antwort|option|form|möglichkeit|gruppe|reihe|zeile|karte|karten|schreibweise|paar|kombination|weg|beschreibung|davon|aussagen|der\\s+folgenden)' + _R,
+    _L + 'welch(?:e|er|es)\\s+(?:satz|wort|wörter|zahlen|aussage|antwort|option|form|möglichkeit|gruppe|reihe|zeile|karte|karten|schreibweise|paar|kombination|weg|beschreibung|davon|aussagen|der\\s+folgenden|dieser)' + _R,
+    _L + 'welche\\s+(?:anzahl|zahl|code|kombination|regel)\\s+(?:passt|gilt|stimmt|kann)',
+    _L + 'aus\\s+(?:der\\s+auswahl|den\\s+(?:optionen|antworten|vorschlägen))',
     _L + 'welche[rs]?\\s+passt\\s*\\?',
     _L + 'welche\\s+ist\\s+(?:es|das|die\\s+zweite|richtig|falsch)\\s*\\?',
     'passt\\s+nicht(?:\\s+dazu)?|gehört\\s+nicht\\s+dazu',
@@ -766,11 +773,12 @@ const MestoKronika = (() => {
     _L + 'на\\s+каком\\s+билете',
     _L + 'в\\s+каком\\s+(?:ряду|слове|предложении|примере)',
     _L + '(?:какое|какая|какой|какие)\\s+(?:предложение|слово|слова|утверждение|ответ|вариант|форма|пара|группа|карточка|фраза|запись|строка|написание|выражение|ряд|способ|это\\s+карточка|из\\s+этих|из\\s+предложенных|из\\s+следующих)',
+    _L + '(?:из\\s+(?:предложенных|вариантов|этих)|какой\\s+код\\s+(?:подходит|верный)|какое\\s+число\\s+подходит)',
     'лишн(?:ее|ий|яя|ие)\\b',
     _L + 'выбери(?:те)?\\s+(?:группу|правильн|верн|подходящ|нужн|ответ|вариант|предложение|слово)',
-    '(哪一句|哪个句子|哪个词|哪一项|哪一个选项|哪一个说法|哪项说法|下列哪|选择正确|选出正确|选出最合适|选出合适|选出[^。]*一组|哪一组|哪组|哪一行|哪张卡片|哪张卡|哪张票|是哪张|哪张可以|哪张原来|另一张可能是哪张|哪些词|哪个写法|不属于|哪一个不同|哪项不同)',
-    '(どの文|どの言葉|どの選択肢|どれが正し|正しい文|正しいもの|正しい答えを選|適切なものを選|つぎのうち|次のうち|どのグループ|どの組|どの組み合わせ|組を選ぼう|どのカード|カードは\\s*どれ|カードは[？?]|一まいは[？?]|どれが\\s*入る|どれが違|仲間はずれ|どの書き方|どのならび|どの並び)',
-    '(कौन\\s*सा\\s*(?:वाक्य|शब्द|विकल्प|उत्तर|कथन|रूप)|कौन\\s*सी\\s*(?:बात|पंक्ति|जोड़ी)|सही\\s*(?:वाक्य|विकल्प|उत्तर|कथन|शब्द)\\s*चुन|वह\\s+समूह\\s+चुनो|निम्नलिखित\\s*में\\s*से|किस\\s*(?:समूह|कार्ड|पर्ची|पंक्ति|जोड़ी|वाक्य|विकल्प)|कौन[-\\s]*(?:सा|सी|से)\\s*(?:कार्ड|समूह|शब्द|वर्तनी|पंक्ति|जोड़ी|पूरा\\s*समूह|अलग)|कौन-सा[？?]|दूसरा\\s*कार्ड\\s*कौन|अलग\\s*है|मेल\\s*नहीं\\s*खाता)',
+    '(哪一句|哪个句子|哪个词|哪一项|哪一个选项|哪一个说法|哪项说法|下列哪|选择正确|选出正确|选出最合适|选出合适|选出[^。]*一组|哪一组|哪组|哪一行|哪张卡片|哪张卡|哪张票|是哪张|哪张可以|哪张原来|另一张可能是哪张|哪些词|哪个写法|不属于|哪一个不同|哪项不同|选项中|选项里|从选项|哪个数量|哪个编号|哪个代码|哪一个符合|哪个符合)',
+    '(どの文|どの言葉|どの選択肢|どれが正し|正しい文|正しいもの|正しい答えを選|適切なものを選|つぎのうち|次のうち|どのグループ|どの組|どの組み合わせ|組を選ぼう|どのカード|カードは\\s*どれ|カードは[？?]|一まいは[？?]|どれが\\s*入る|どれが違|仲間はずれ|どの書き方|どのならび|どの並び|選択肢の|選択肢から|どの数なら|どのコード|どれがあてはまる|どれが当てはまる)',
+    '(कौन\\s*सा\\s*(?:वाक्य|शब्द|विकल्प|उत्तर|कथन|रूप)|कौन\\s*सी\\s*(?:बात|पंक्ति|जोड़ी)|सही\\s*(?:वाक्य|विकल्प|उत्तर|कथन|शब्द)\\s*चुन|वह\\s+समूह\\s+चुनो|निम्नलिखित\\s*में\\s*से|किस\\s*(?:समूह|कार्ड|पर्ची|पंक्ति|जोड़ी|वाक्य|विकल्प)|कौन[-\\s]*(?:सा|सी|से)\\s*(?:कार्ड|समूह|शब्द|वर्तनी|पंक्ति|जोड़ी|पूरा\\s*समूह|अलग)|कौन-सा[？?]|दूसरा\\s*कार्ड\\s*कौन|अलग\\s*है|मेल\\s*नहीं\\s*खाता|दिए\\s*गए\\s*विकल्पों|विकल्पों\\s*में|इनमें\\s*से\\s*कौन|कौन\\s*(?:सा|सी)\\s*(?:कोड|संख्या|मान)\\s*(?:सही|लागू|हो\\s*सकत))',
   ].join('|'), 'i');
 
   function hasUnlistedMultiTuple(prompt, answer) {
@@ -792,6 +800,35 @@ const MestoKronika = (() => {
     return syms.some((sym) => !prompt.includes(sym));
   }
 
+  function cleanOptions(raw) {
+    if (!Array.isArray(raw) || raw.length < 2 || raw.length > 6) return null;
+    const out = [];
+    const seen = new Set();
+    for (const item of raw) {
+      if (typeof item !== "string" && typeof item !== "number") return null;
+      const val = trimText(item, 80);
+      if (!val || seen.has(val)) return null;
+      seen.add(val);
+      out.push(val);
+    }
+    return out.length >= 2 && out.length <= 6 ? out : null;
+  }
+
+  function isChoiceDependent(info) {
+    if (!info || typeof info !== "object") return false;
+    const rawPrompt = info.prompt ?? info.q;
+    const rawAnswer = info.answer ?? info.a;
+    const p = String(rawPrompt ?? "").replace(/\s+/g, " ").trim();
+    const a = String(rawAnswer ?? "").replace(/\s+/g, " ").trim();
+    if (!p || !a) return false;
+    if (NON_STANDALONE_CHOICE_RE.test(p)) return true;
+    if (/\bwhich\s+ticket\b/i.test(p) && !/\bA\s*:.*\bB\s*:/i.test(p)) return true;
+    if (hasUnlistedMultiTuple(p, a)) return true;
+    if (hasUnlistedLetterChoice(p, a)) return true;
+    if (hasUnlistedSymbols(p, a)) return true;
+    return false;
+  }
+
   function isStandaloneCard(info) {
     if (!info || typeof info !== "object") return false;
     if (info.kind) return false;
@@ -804,11 +841,11 @@ const MestoKronika = (() => {
     if (p.length > 140 || a.length > 80) return false;
     if (p.endsWith("…") || p.endsWith("...")) return false;
     if (NON_STANDALONE_WIDGET_RE.test(p)) return false;
-    if (NON_STANDALONE_CHOICE_RE.test(p)) return false;
-    if (/\bwhich\s+ticket\b/i.test(p) && !/\bA\s*:.*\bB\s*:/i.test(p)) return false;
-    if (hasUnlistedMultiTuple(p, a)) return false;
-    if (hasUnlistedLetterChoice(p, a)) return false;
-    if (hasUnlistedSymbols(p, a)) return false;
+    if (NON_STANDALONE_VISUAL_RE.test(p)) return false;
+    if (isChoiceDependent(info)) {
+      const opts = cleanOptions(info.options ?? info.o);
+      return Boolean(opts && opts.includes(a));
+    }
     return true;
   }
 
@@ -845,6 +882,12 @@ const MestoKronika = (() => {
     return (p.vystavba?.steps?.domy || 0) >= 1;
   }
 
+  function normalizeCard(e) {
+    const opts = cleanOptions(e.o);
+    if (!opts) return e;
+    return { ...e, o: opts };
+  }
+
   function ensureStore(priebeh) {
     const cur = priebeh.kronika && typeof priebeh.kronika === "object" && !Array.isArray(priebeh.kronika)
       ? priebeh.kronika
@@ -857,10 +900,10 @@ const MestoKronika = (() => {
             .map(([k, v]) => ({ k, d: validDay(v) }))
         : []);
     const pokorene = Array.isArray(cur.pokorene)
-      ? cur.pokorene.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
+      ? cur.pokorene.filter((e) => e && typeof e.id === "string" && typeof e.q === "string").map(normalizeCard)
       : [];
     const karty = Array.isArray(cur.karty)
-      ? cur.karty.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
+      ? cur.karty.filter((e) => e && typeof e.id === "string" && typeof e.q === "string").map(normalizeCard)
       : [];
     const next = { milniky, pokorene, karty };
     if (cur.ucitelPrvy === true || milniky.some((e) => e.k === "teacher:first")) {
@@ -905,12 +948,15 @@ const MestoKronika = (() => {
     let changed = false;
 
     const standalone = isStandaloneCard(info);
+    const opts = isChoiceDependent(info) ? cleanOptions(info.options ?? info.o) : null;
+    const cardEntry = { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp };
+    if (opts && opts.includes(answer)) cardEntry.o = opts;
     if (standalone && id && subject && prompt && answer && why) {
-      upsertCard(store.karty, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CARDS);
+      upsertCard(store.karty, { ...cardEntry }, MAX_CARDS);
       changed = true;
     }
     if (standalone && info.fixed === true && id && subject && prompt && answer) {
-      upsertCard(store.pokorene, { id, s: subject, q: prompt, a: answer, w: why, l: lang, d: stamp }, MAX_CONQUERED);
+      upsertCard(store.pokorene, { ...cardEntry }, MAX_CONQUERED);
       changed = true;
     }
 
@@ -1576,10 +1622,20 @@ const MestoKronika = (() => {
 
         const filters = el("div", null, "kronika-filtre");
         filters.setAttribute("role", "group");
+        const originList = Array.isArray(MestoSviatky.ORIGINS) ? MestoSviatky.ORIGINS : MestoSviatky.COUNTRIES;
+        const activeOrigins = originList.filter((orig) => (
+          typeof MestoSviatky.forOrigin === "function"
+            ? MestoSviatky.forOrigin(orig, year).length > 0
+            : MestoSviatky.forCountry(orig, year).length > 0
+        ));
+        if (holidayCountry !== "all" && !activeOrigins.includes(holidayCountry)) {
+          holidayCountry = "all";
+        }
         const makeCountryPill = (val, label) => {
           const b = el("button", label, "kronika-filter");
           b.type = "button";
           b.dataset.sviatkyKrajina = val;
+          b.dataset.sviatkyPovod = val;
           b.setAttribute("aria-pressed", String(holidayCountry === val));
           b.addEventListener("click", () => {
             stopVoice();
@@ -1590,15 +1646,20 @@ const MestoKronika = (() => {
           return b;
         };
         filters.append(makeCountryPill("all", hText.filterAll));
-        for (const cc of MestoSviatky.COUNTRIES) {
-          const flag = typeof MestoSviatky.countryFlag === "function" ? MestoSviatky.countryFlag(cc) : "🌍";
-          filters.append(makeCountryPill(cc, `${flag} ${hText.countries[cc] || cc}`));
+        for (const orig of activeOrigins) {
+          const flag = typeof MestoSviatky.originFlag === "function"
+            ? MestoSviatky.originFlag(orig)
+            : (typeof MestoSviatky.countryFlag === "function" ? MestoSviatky.countryFlag(orig) : "🌍");
+          const label = (hText.origins && hText.origins[orig]) || (hText.countries && hText.countries[orig]) || orig;
+          filters.append(makeCountryPill(orig, `${flag} ${label}`));
         }
         nodes.push(filters);
 
         const shown = holidayCountry === "all"
           ? MestoSviatky.allForYear(year)
-          : MestoSviatky.forCountry(holidayCountry, year);
+          : (typeof MestoSviatky.forOrigin === "function"
+            ? MestoSviatky.forOrigin(holidayCountry, year)
+            : MestoSviatky.forCountry(holidayCountry, year));
         const list = el("div", null, "kronika-karty");
         for (const item of shown) {
           const rowBadge = todayIds.has(item.id)
@@ -1726,6 +1787,8 @@ const MestoKronika = (() => {
     bind(fn) { readState = typeof fn === "function" ? fn : null; },
     isUnlocked,
     isStandaloneCard,
+    isChoiceDependent,
+    cleanOptions,
     recordMilestone,
     recordAnswer,
     buildTimeline,

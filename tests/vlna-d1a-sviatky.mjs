@@ -321,4 +321,29 @@ assert.equal(S.activeFestival("2026-05-05")?.beachSet, "jar");
 assert.equal(S.activeFestival("2026-04-12")?.beachSet, "tradicia");
 assert.equal(S.activeFestival("2026-12-06")?.beachSet, "zima");
 
-console.log(`PASS tests/vlna-d1a-sviatky.mjs (84 holidays x 7 langs = ${totalEntries} entries, 15 tables, 1900-2199 DP minGap>=3d & strict ±1 verified)`);
+// P2-2: ORIGINS, forOrigin, originFlag, and 7-lang filterAll/origins.world labels
+assert.ok(Array.isArray(S.ORIGINS) && S.ORIGINS.length === 11, "11 distinct ORIGINS");
+assert.deepEqual([...S.ORIGINS], ["sk", "uk", "us", "ca", "ie", "de", "ru", "zh-Hans", "ja", "hi", "world"]);
+assert.equal(S.originFlag("ca"), "🇨🇦");
+assert.equal(S.originFlag("ie"), "🇮🇪");
+assert.equal(S.originFlag("world"), "🌍");
+for (let y = 2026; y <= 2035; y++) {
+  const sum = S.ORIGINS.reduce((acc, orig) => acc + S.forOrigin(orig, y).length, 0);
+  assert.equal(sum, S.allForYear(y).length, `forOrigin sum equals allForYear in ${y}`);
+}
+const expectedAll = {
+  sk: "Všetky sviatky", en: "All holidays", de: "Alle Feste", ru: "Все праздники",
+  "zh-Hans": "全部节日", ja: "すべての祝日", hi: "सभी त्योहार",
+};
+const expectedWorld = {
+  sk: "Svetové dni", en: "World days", de: "Welttage", ru: "Всемирные дни",
+  "zh-Hans": "世界日", ja: "世界デー", hi: "विश्व दिवस",
+};
+for (const lang of S.COUNTRIES) {
+  const ui = S.uiText(lang);
+  assert.equal(ui.filterAll, expectedAll[lang], `filterAll in ${lang}`);
+  assert.equal(ui.origins.world, expectedWorld[lang], `origins.world in ${lang}`);
+  assert.ok(!/7\s*(krajín|countries|ländern|стран|个国家|つの国|देश)/i.test(ui.intro), `intro should not claim 7 countries only in ${lang}: ${ui.intro}`);
+}
+
+console.log(`PASS tests/vlna-d1a-sviatky.mjs (84 holidays x 7 langs = ${totalEntries} entries, 11 ORIGINS, 15 tables, 1900-2199 DP minGap>=3d & strict ±1 verified)`);

@@ -359,7 +359,7 @@ const MestoVyskusajRodica = (() => {
         if (!id || !q || !a || seen.has(id)) continue;
         if (!isStandaloneCard(item)) continue;
         seen.add(id);
-        out.push({
+        const cardObj = {
           id,
           s: typeof item.s === "string" && item.s ? item.s : "logika",
           q,
@@ -368,7 +368,12 @@ const MestoVyskusajRodica = (() => {
           l: typeof item.l === "string" && item.l ? item.l : "sk",
           d: typeof item.d === "string" ? item.d : "",
           conquered: Boolean(conquered),
-        });
+        };
+        if (typeof MestoKronika !== "undefined" && MestoKronika.isChoiceDependent?.(item)) {
+          const opts = MestoKronika.cleanOptions?.(item.o);
+          if (opts && opts.length >= 2) cardObj.o = opts;
+        }
+        out.push(cardObj);
       }
     };
     pushList(k.pokorene, true);
@@ -635,7 +640,9 @@ const MestoVyskusajRodica = (() => {
         startBtn.addEventListener("click", () => {
           const picked = selectedIds.map(cardById).filter(Boolean);
           if (picked.length !== QUIZ_SIZE) return;
-          quizCards = picked;
+          quizCards = picked.map((c) => (Array.isArray(c.o) && c.o.length >= 2
+            ? { ...c, displayOptions: shuffle(c.o, Math.random) }
+            : c));
           quizIdx = 0;
           results = [];
           revealed = false;
@@ -660,10 +667,21 @@ const MestoVyskusajRodica = (() => {
         const cardEl = el("article", null, "kronika-karta rodic-kviz-host");
         cardEl.append(el("span", t.subjects[card.s] || card.s, "kronika-predmet-stitek"));
         const qHeading = el("h3", card.q, "rodic-kviz-otazka");
+        const guestOpts = Array.isArray(card.displayOptions) && card.displayOptions.length >= 2
+          ? card.displayOptions
+          : [];
         const qNode = typeof MestoHlas !== "undefined" && typeof MestoHlas.attach === "function"
-          ? MestoHlas.attach(qHeading, card.q, card.l || code, code, card.s, [])
+          ? MestoHlas.attach(qHeading, card.q, card.l || code, code, card.s, guestOpts)
           : qHeading;
         cardEl.append(qNode);
+        if (guestOpts.length >= 2) {
+          const optUl = el("ul", null, "rodic-kviz-moznosti");
+          optUl.dataset.rodicKvizMoznosti = "1";
+          for (const optText of guestOpts) {
+            optUl.append(el("li", optText, "rodic-kviz-moznost"));
+          }
+          cardEl.append(optUl);
+        }
         const hint = el("p", t.guestPrompt, "rodic-kviz-pokyn");
         const backBtn = el("button", t.handBackBtn, "stavba-akcia hlavne rodic-kviz-btn");
         backBtn.type = "button";

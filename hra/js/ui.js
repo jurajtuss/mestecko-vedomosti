@@ -219,7 +219,7 @@
       znovaOverit: true,
       ocakavanyProfilId: check.ownerId,
     });
-    if (opts?.out) Object.assign(opts.out, { vysledok: snapshot.vysledok, stavUlozenia: snapshot.stavUlozenia, aktivnyProfilId: snapshot.aktivnyProfilId });
+    if (opts?.out) Object.assign(opts.out, { vysledok: snapshot.vysledok, stavUlozenia: snapshot.stavUlozenia, aktivnyProfilId: snapshot.aktivnyProfilId, stav: snapshot.stav });
     if (snapshot.vysledok === "inyProfil") {
       oznacitInyProfil(snapshot.aktivnyProfilId || null);
       return false;

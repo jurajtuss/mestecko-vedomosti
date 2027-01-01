@@ -85,23 +85,41 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
         if preview_path:
             shots.append((f"2. Kronika · {expected_2026} sviatkov (D+1 odznak)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
 
-        # Check all 7 country filters return strictly balanced 9..10 cards (max - min <= 1) in 2026
-        counts = []
-        for cc in ("sk", "en", "de", "ru", "zh-Hans", "ja", "hi"):
-            p.locator(f'[data-sviatky-krajina="{cc}"]').click()
-            p.wait_for_timeout(60)
+        # P2-2: Kronika shows separate origin chips (no mixed 'en' chip); Globe keeps 'en' group.
+        assert p.locator('[data-sviatky-krajina="en"]').count() == 0, f"[{name}] mixed 'en' chip must NOT exist in Kronika"
+        origin_counts = p.evaluate("""() => {
+            const out = {};
+            for (const o of MestoSviatky.ORIGINS) out[o] = MestoSviatky.forOrigin(o, 2026).length;
+            return out;
+        }""")
+        total_by_origin = 0
+        for orig, exp_cnt in origin_counts.items():
+            if exp_cnt == 0:
+                assert p.locator(f'[data-sviatky-povod="{orig}"]').count() == 0, f"[{name}] empty origin {orig} should be hidden"
+                continue
+            p.locator(f'[data-sviatky-povod="{orig}"]').click()
+            p.wait_for_timeout(40)
             cnt = p.locator('.kronika-karty .sviatok-karta').count()
-            assert cnt in (9, 10), f"[{name}] country {cc} expected 9..10 in 2026, got {cnt}"
-            counts.append(cnt)
-        assert max(counts) - min(counts) <= 1, f"[{name}] unbalanced 2026 counts: {counts}"
+            assert cnt == exp_cnt, f"[{name}] origin {orig} expected {exp_cnt} in 2026, got {cnt}"
+            total_by_origin += cnt
+        assert total_by_origin == expected_2026, f"[{name}] sum of origins {total_by_origin} != {expected_2026}"
 
-        p.locator('[data-sviatky-krajina="en"]').click()
-        p.wait_for_timeout(100)
-        en_txt = p.locator('.kronika-karty').inner_text()
-        assert "Kanada" in en_txt and "🇨🇦" in en_txt, f"[{name}] Canada Day missing under EN filter: {en_txt!r}"
-        assert "Írsko" in en_txt and "🇮🇪" in en_txt and "Patrika" in en_txt, f"[{name}] St. Patrick's Day missing under EN filter: {en_txt!r}"
+        p.locator('[data-sviatky-povod="ca"]').click()
+        p.wait_for_timeout(60)
+        ca_txt = p.locator('.kronika-karty').inner_text()
+        assert "Kanada" in ca_txt and "🇨🇦" in ca_txt, f"[{name}] Canada missing under CA origin chip: {ca_txt!r}"
+        p.locator('[data-sviatky-povod="ie"]').click()
+        p.wait_for_timeout(60)
+        ie_txt = p.locator('.kronika-karty').inner_text()
+        assert "Írsko" in ie_txt and "🇮🇪" in ie_txt, f"[{name}] Ireland missing under IE origin chip: {ie_txt!r}"
+        p.locator('[data-sviatky-povod="world"]').click()
+        p.wait_for_timeout(60)
+        w_txt = p.locator('[data-sviatky-povod="world"]').inner_text()
+        assert "Svetové dni" in w_txt and "🌍" in w_txt, f"[{name}] World days label mismatch: {w_txt!r}"
+        counts = p.evaluate("() => MestoSviatky.COUNTRIES.map(cc => MestoSviatky.forCountry(cc, 2026).length)")
+        assert max(counts) - min(counts) <= 1, f"[{name}] unbalanced 2026 country counts: {counts}"
         if preview_path:
-            shots.append((f"3. Kronika · Filter EN ({meta['enLen']} sviatkov, CA/IE)", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
+            shots.append((f"3. Kronika - Filter povodu CA/IE/World", Image.open(io.BytesIO(p.locator('dialog[data-kronika="1"]').screenshot())).convert("RGB")))
         p.locator('dialog[data-kronika="1"] .zavri').click()
         p.wait_for_timeout(150)
 

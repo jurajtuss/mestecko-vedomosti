@@ -3054,4 +3054,86 @@ dialog.lab-dialog .hudba-chyba-ulozenia[hidden]{display:none;}
   dialog.hudba-studio-dialog .hudba-studio-pata{margin-top:.16rem;padding-top:.16rem;}
 }
 
-
+/* Audit v52 · Balík 1: konflikt v inej karte, staršia uložená verzia, neuložené zmeny a neutrálne možnosti kvízu */
+.zapis-konflikt-box,
+.zapis-stary-oznam{
+  margin:.4rem 0;
+  padding:.68rem .82rem;
+  border-radius:.85rem;
+  line-height:1.38;
+  overflow-wrap:anywhere;
+  box-sizing:border-box;
+  max-width:100%;
+}
+.zapis-konflikt-box{
+  background:#fff1ed;
+  border:2px solid #c95f3c;
+  color:#6f2310;
+}
+dialog.lab-dialog .zapis-konflikt-box{display:block;}
+.zapis-stary-oznam{
+  background:#fff8e6;
+  border:2px solid #c78e34;
+  color:#4f3506;
+}
+.zapis-konflikt-box strong,
+.zapis-stary-oznam strong{display:block;margin-bottom:.25rem;font-size:.92rem;}
+.zapis-konflikt-box p,
+.zapis-stary-oznam p{margin:.2rem 0 .45rem;font-size:.86rem;}
+.zapis-konflikt-box .stavba-akcia,
+.zapis-stary-oznam .stavba-akcia{
+  min-height:44px;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.zapis-konflikt-box .hudba-akcie,
+.zapis-konflikt-box .atelier-akcie{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.4rem;
+}
+.zapis-neulozene-cip{
+  display:inline-flex;
+  align-items:center;
+  align-self:flex-start;
+  padding:.18rem .56rem;
+  border-radius:999px;
+  background:#fff3d1;
+  border:1.5px solid #c78e34;
+  color:#5b3d05;
+  font-size:.76rem;
+  font-weight:800;
+  line-height:1.25;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.rodic-kviz-moznosti{
+  margin:.65rem 0 0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:.42rem;
+}
+.rodic-kviz-moznost{
+  padding:.52rem .72rem;
+  border-radius:.75rem;
+  background:#fffdf8;
+  border:1.5px solid #d7c39c;
+  color:#173c39;
+  font-size:.92rem;
+  font-weight:700;
+  line-height:1.3;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+@media (max-width:440px){
+  .zapis-konflikt-box .hudba-akcie,
+  .zapis-konflikt-box .atelier-akcie{flex-direction:column;}
+  .zapis-konflikt-box .hudba-akcie .stavba-akcia,
+  .zapis-konflikt-box .atelier-akcie .stavba-akcia,
+  .zapis-konflikt-box .stavba-akcia,
+  .zapis-stary-oznam .stavba-akcia{width:100%;flex:none;}
+  .rodic-kviz-moznosti{grid-template-columns:repeat(2,minmax(0,1fr));}
+}

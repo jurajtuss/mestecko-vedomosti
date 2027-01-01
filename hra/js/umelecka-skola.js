@@ -1703,6 +1703,135 @@ const MestoHudobnaSkola = (() => {
     },
   };
 
+  const COPY_V52 = {
+    sk: {
+      unsavedChip: "Neuložený koncept",
+      lockedFallback: "{locked} je teraz zamknutá (odomkne sa na L{l}). Tvoj koncept zostal bokom, teraz vidíš {shown}.",
+      conflictTitle: "Novšia verzia v inej karte",
+      conflictBody: "V inej karte je uložená iná {slot} ({live}). Tvoj návrh má ({mine}). Nič sa neprepísalo.",
+      conflictCopyBtn: "Uložiť môj návrh do {copy}",
+      conflictKeepBtn: "Ponechať novšiu verziu",
+      conflictOverwriteBtn: "Nahradiť mojou verziou",
+      conflictCopiedMsg: "Tvoj návrh je uložený ako kópia v {copy}! Pôvodná {slot} zostala zachovaná.",
+      conflictKeptMsg: "Ponechaná je novšia {slot}.",
+      songStats: "{bpm} BPM · {n} nôt",
+      savedOlderMsg: "Uložená je staršia verzia ({saved}). Aktuálny koncept ({current}) ešte čaká na uloženie.",
+      saveCurrentBtn: "Uložiť teraz: {current}",
+      savedNamedMsg: "Uložené: {saved}.",
+      storyConflictBody: "V inej karte bola uložená iná záverečná melódia ({live}). Nič sa neprepísalo.",
+      storySavedOlderMsg: "Uložená je staršia melódia. Aktuálny koncept ešte čaká na uloženie.",
+      storySaveCurrentBtn: "Uložiť aktuálnu melódiu",
+    },
+    en: {
+      unsavedChip: "Unsaved draft",
+      lockedFallback: "{locked} is locked right now (unlocks at L{l}). Your draft was kept aside; showing {shown}.",
+      conflictTitle: "Newer version in another tab",
+      conflictBody: "Another tab saved a different {slot} ({live}). Your draft has ({mine}). Nothing was overwritten.",
+      conflictCopyBtn: "Save my draft to {copy}",
+      conflictKeepBtn: "Keep newer version",
+      conflictOverwriteBtn: "Replace with my version",
+      conflictCopiedMsg: "Your draft was saved as a copy in {copy}! The original {slot} was kept safe.",
+      conflictKeptMsg: "Kept the newer {slot}.",
+      songStats: "{bpm} BPM · {n} notes",
+      savedOlderMsg: "Saved the older version ({saved}). Your current draft ({current}) still waits to be saved.",
+      saveCurrentBtn: "Save now: {current}",
+      savedNamedMsg: "Saved: {saved}.",
+      storyConflictBody: "Another tab saved a different ending melody ({live}). Nothing was overwritten.",
+      storySavedOlderMsg: "Saved the older melody. Your current draft still waits to be saved.",
+      storySaveCurrentBtn: "Save current melody",
+    },
+    de: {
+      unsavedChip: "Nicht gespeicherter Entwurf",
+      lockedFallback: "{locked} ist gerade gesperrt (ab L{l}). Dein Entwurf bleibt beiseite; gezeigt wird {shown}.",
+      conflictTitle: "Neuere Version in einem anderen Tab",
+      conflictBody: "In einem anderen Tab liegt ein anderes {slot} ({live}). Dein Entwurf hat ({mine}). Nichts wurde überschrieben.",
+      conflictCopyBtn: "Meinen Entwurf in {copy} speichern",
+      conflictKeepBtn: "Neuere Version behalten",
+      conflictOverwriteBtn: "Mit meiner Version ersetzen",
+      conflictCopiedMsg: "Dein Entwurf wurde als Kopie in {copy} gespeichert! Das ursprüngliche {slot} blieb erhalten.",
+      conflictKeptMsg: "Das neuere {slot} wurde behalten.",
+      songStats: "{bpm} BPM · {n} Noten",
+      savedOlderMsg: "Die ältere Version ({saved}) wurde gespeichert. Dein aktueller Entwurf ({current}) wartet noch.",
+      saveCurrentBtn: "Jetzt speichern: {current}",
+      savedNamedMsg: "Gespeichert: {saved}.",
+      storyConflictBody: "In einem anderen Tab wurde eine andere Schlussmelodie ({live}) gespeichert. Nichts wurde überschrieben.",
+      storySavedOlderMsg: "Die ältere Melodie wurde gespeichert. Dein aktueller Entwurf wartet noch.",
+      storySaveCurrentBtn: "Aktuelle Melodie speichern",
+    },
+    ru: {
+      unsavedChip: "Несохранённый черновик",
+      lockedFallback: "{locked} сейчас закрыта (откроется на L{l}). Твой черновик сохранён отдельно; показана {shown}.",
+      conflictTitle: "Более новая версия в другой вкладке",
+      conflictBody: "В другой вкладке сохранена другая {slot} ({live}). В твоём черновике ({mine}). Ничего не перезаписано.",
+      conflictCopyBtn: "Сохранить мой вариант в {copy}",
+      conflictKeepBtn: "Оставить новую версию",
+      conflictOverwriteBtn: "Заменить моим вариантом",
+      conflictCopiedMsg: "Твой вариант сохранён копией в {copy}! Исходная {slot} сохранена.",
+      conflictKeptMsg: "Оставлена более новая {slot}.",
+      songStats: "{bpm} BPM · {n} нот",
+      savedOlderMsg: "Сохранена более старая версия ({saved}). Текущий черновик ({current}) ещё не сохранён.",
+      saveCurrentBtn: "Сохранить сейчас: {current}",
+      savedNamedMsg: "Сохранено: {saved}.",
+      storyConflictBody: "В другой вкладке сохранена другая мелодия ({live}). Ничего не перезаписано.",
+      storySavedOlderMsg: "Сохранена более старая мелодия. Текущий черновик ещё не сохранён.",
+      storySaveCurrentBtn: "Сохранить текущую мелодию",
+    },
+    "zh-Hans": {
+      unsavedChip: "未保存的草稿",
+      lockedFallback: "{locked} 当前未解锁（L{l} 解锁）。草稿已暂存，当前显示 {shown}。",
+      conflictTitle: "另一个标签页有较新版本",
+      conflictBody: "另一个标签页保存了不同的{slot}（{live}）。你的草稿为（{mine}）。没有覆盖任何作品。",
+      conflictCopyBtn: "把我的草稿存到 {copy}",
+      conflictKeepBtn: "保留较新版本",
+      conflictOverwriteBtn: "用我的版本替换",
+      conflictCopiedMsg: "你的草稿已另存到 {copy}！原来的{slot}已安全保留。",
+      conflictKeptMsg: "已保留较新的{slot}。",
+      songStats: "{bpm} BPM · {n} 个音",
+      savedOlderMsg: "已保存旧版本（{saved}）。当前草稿（{current}）仍待保存。",
+      saveCurrentBtn: "立即保存：{current}",
+      savedNamedMsg: "已保存：{saved}。",
+      storyConflictBody: "另一个标签页保存了不同的结尾旋律（{live}）。没有覆盖任何作品。",
+      storySavedOlderMsg: "已保存旧旋律。当前草稿仍待保存。",
+      storySaveCurrentBtn: "保存当前旋律",
+    },
+    ja: {
+      unsavedChip: "まだほぞんしていない下書き",
+      lockedFallback: "{locked} はいまロック中です（L{l} でひらくよ）。下書きはとっておいて、{shown} をみせています。",
+      conflictTitle: "べつのタブにあたらしいバージョン",
+      conflictBody: "べつのタブにちがう{slot}（{live}）があります。きみの下書きは（{mine}）。うわがきしませんでした。",
+      conflictCopyBtn: "下書きを {copy} にほぞん",
+      conflictKeepBtn: "あたらしい方をのこす",
+      conflictOverwriteBtn: "きみの曲におきかえる",
+      conflictCopiedMsg: "きみの下書きを {copy} にコピーほぞんしました！もとの{slot}ものこっています。",
+      conflictKeptMsg: "あたらしい{slot}をのこしました。",
+      songStats: "{bpm} BPM · {n} おん",
+      savedOlderMsg: "まえのバージョン（{saved}）をほぞんしました。いまの下書き（{current}）はまだほぞんされていません。",
+      saveCurrentBtn: "いまほぞん：{current}",
+      savedNamedMsg: "ほぞんしました：{saved}。",
+      storyConflictBody: "べつのタブにちがうメロディ（{live}）があります。うわがきしませんでした。",
+      storySavedOlderMsg: "まえのメロディをほぞんしました。いまの下書きはまだほぞんされていません。",
+      storySaveCurrentBtn: "いまのメロディをほぞん",
+    },
+    hi: {
+      unsavedChip: "बिना सहेजा ड्राफ़्ट",
+      lockedFallback: "{locked} अभी बंद है (L{l} पर खुलेगी)। तुम्हारा ड्राफ़्ट अलग सुरक्षित है; अभी {shown} दिख रही है।",
+      conflictTitle: "दूसरे टैब में नया संस्करण",
+      conflictBody: "दूसरे टैब में अलग {slot} ({live}) सहेजी गई है। तुम्हारे ड्राफ़्ट में ({mine}) है। कुछ भी बदला नहीं गया।",
+      conflictCopyBtn: "मेरा ड्राफ़्ट {copy} में सहेजो",
+      conflictKeepBtn: "नया संस्करण रखो",
+      conflictOverwriteBtn: "मेरे संस्करण से बदलो",
+      conflictCopiedMsg: "तुम्हारा ड्राफ़्ट {copy} में कॉपी के रूप में सहेजा गया! पहले वाली {slot} सुरक्षित है।",
+      conflictKeptMsg: "नई {slot} सुरक्षित रखी गई।",
+      songStats: "{bpm} BPM · {n} सुर",
+      savedOlderMsg: "पुराना संस्करण ({saved}) सहेजा गया। तुम्हारा मौजूदा ड्राफ़्ट ({current}) अभी सहेजा नहीं गया।",
+      saveCurrentBtn: "अभी सहेजो: {current}",
+      savedNamedMsg: "सहेजा गया: {saved}।",
+      storyConflictBody: "दूसरे टैब में अलग धुन ({live}) सहेजी गई है। कुछ भी बदला नहीं गया।",
+      storySavedOlderMsg: "पुरानी धुन सहेजी गई। तुम्हारा मौजूदा ड्राफ़्ट अभी सहेजा नहीं गया।",
+      storySaveCurrentBtn: "मौजूदा धुन सहेजो",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
@@ -1711,6 +1840,86 @@ const MestoHudobnaSkola = (() => {
   };
   let audioCtx = null;
   let activeDialog = null;
+  const studioSessionsByProfile = new Map();
+  const schoolSessionsByProfile = new Map();
+
+  function getMusicSession(store, ownerProfileId) {
+    const key = ownerProfileId || "__default__";
+    let sess = store.get(key);
+    if (!sess) {
+      sess = {
+        drafts: {},
+        dirtySlots: new Set(),
+        bases: {},
+        activeSlotId: null,
+        storyDraft: null,
+        storyDirty: false,
+        storyBase: undefined,
+        queue: typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null,
+        lastErrorReason: "",
+        conflictState: null,
+        staleNotice: null,
+        storyStaleNotice: null,
+        lockedNotice: "",
+        lockedSlotId: null,
+        activeHooks: null,
+      };
+      store.set(key, sess);
+    }
+    return sess;
+  }
+
+  function canonicalSong(song) {
+    if (!song || typeof song !== "object") return null;
+    const canon = {
+      id: song.id,
+      bpm: Number(song.bpm) || 108,
+      scale: song.scale || "pentatonic",
+      rhythm: song.rhythm || "none",
+      instrument: song.instrument || "bell",
+      steps: Array.isArray(song.steps) ? song.steps.slice() : [],
+      chords: Array.isArray(song.chords) ? song.chords.slice() : ["none"],
+    };
+    return typeof MestoZapis !== "undefined" && MestoZapis.canonical
+      ? MestoZapis.canonical(canon)
+      : JSON.stringify(canon);
+  }
+
+  function canonicalStory(melody) {
+    if (!melody || typeof melody !== "object") return null;
+    const canon = {
+      steps: Array.isArray(melody.steps) ? melody.steps.slice() : [],
+      bpm: Number(melody.bpm) || 112,
+      instrument: melody.instrument || "bell",
+    };
+    return typeof MestoZapis !== "undefined" && MestoZapis.canonical
+      ? MestoZapis.canonical(canon)
+      : JSON.stringify(canon);
+  }
+
+  function liveSongFor(priebeh, slotId) {
+    if (!priebeh || typeof priebeh !== "object" || !slotId) return null;
+    const ms = MusicRules.readState(priebeh);
+    return ms.songs.find((s) => s.id === slotId) || null;
+  }
+
+  function liveSongCanonical(priebeh, slotId) {
+    return canonicalSong(liveSongFor(priebeh, slotId));
+  }
+
+  function findFreeUnlockedSlot(priebeh, excludeId) {
+    const ms = MusicRules.readState(priebeh);
+    const maxS = MusicRules.maxSongs(ms.level);
+    for (let i = 0; i < maxS; i++) {
+      const sid = MusicRules.SONG_SLOTS[i];
+      if (!sid || sid === excludeId) continue;
+      const existing = ms.songs.find((s) => s.id === sid);
+      if (!existing || MusicRules.countNotes(existing.steps, existing.scale) < 2) {
+        return sid;
+      }
+    }
+    return null;
+  }
 
   function uiCode(state) {
     const raw = state?.nastavenia?.jazykRozhrania || state?.nastavenia?.jazyk || "sk";
@@ -1724,7 +1933,8 @@ const MestoHudobnaSkola = (() => {
     const extAudit = COPY_AUDIT[code] || COPY_AUDIT.en;
     const extNav = COPY_NAVRHY[code] || COPY_NAVRHY.en;
     const extUx = COPY_UX[code] || COPY_UX.en;
-    return Object.assign({}, base, ext, ext45, extAudit, extNav, extUx);
+    const extV52 = COPY_V52[code] || COPY_V52.en;
+    return Object.assign({}, base, ext, ext45, extAudit, extNav, extUx, extV52);
   }
 
   function priebehFrom(stateOrView) {
@@ -2309,6 +2519,19 @@ const MestoHudobnaSkola = (() => {
     const musicInit = MusicRules.readState(initial.priebeh);
     const savedSong = MusicRules.activeSong(initial.priebeh);
 
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
+    const sess = getMusicSession(isStudio ? studioSessionsByProfile : schoolSessionsByProfile, ownerProfileId);
+    const writeQueue = sess.queue;
+    let lastErrorReason = sess.lastErrorReason || "";
+    let saving = false;
+    const freeDrafts = sess.drafts;
+    const dirtySlots = sess.dirtySlots;
+    const slotBases = sess.bases;
+    const setLastError = (reason) => {
+      lastErrorReason = reason || "";
+      sess.lastErrorReason = lastErrorReason;
+    };
+
     const focusStoryInit = initialTab === "story";
     let tab = focusStoryInit ? "bakery" : (["guided", "challenge", "bakery"].includes(initialTab) ? initialTab : "guided");
     let templateId = MusicRules.GUIDED_TEMPLATES.find((tpl) => !musicInit.guidedDone.includes(tpl.id))?.id || "vesela";
@@ -2330,15 +2553,70 @@ const MestoHudobnaSkola = (() => {
     let guidedMoreOpen = false;
     let focusStoryCard = focusStoryInit;
     const savedStory = typeof MusicRules !== "undefined" ? MusicRules.readStoryMelody(initial.priebeh) : null;
-    let storyDraft = savedStory ? savedStory.steps.slice() : [0, 2, 4, -1, -1, -1, -1, -1];
+    if (!sess.storyDirty && !writeQueue?.has("story:dievca")) {
+      sess.storyBase = canonicalStory(savedStory);
+      sess.storyDraft = savedStory ? savedStory.steps.slice() : [0, 2, 4, -1, -1, -1, -1, -1];
+    } else if (!Array.isArray(sess.storyDraft)) {
+      sess.storyDraft = savedStory ? savedStory.steps.slice() : [0, 2, 4, -1, -1, -1, -1, -1];
+    }
+    let storyDraft = sess.storyDraft;
     let storyMsg = "";
     let claimPianoMsg = "";
 
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
-    const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
-    let lastErrorReason = "";
-    let saving = false;
-    const freeDrafts = {};
+    const slotLabel = (sid) => {
+      if (!sid) return t.dayNightNone;
+      const n = MusicRules.SONG_SLOTS.indexOf(sid) + 1;
+      return n > 0 ? t.songSlot.replace("{n}", String(n)) : sid;
+    };
+    const songStatsText = (song) => {
+      if (!song) return "";
+      const notes = MusicRules.countNotes(song.steps, song.scale || "pentatonic");
+      return t.songStats.replace("{bpm}", String(song.bpm || 108)).replace("{n}", String(notes));
+    };
+    const songSummary = (song) => {
+      if (!song) return "";
+      return `${slotLabel(song.id)} · ${songStatsText(song)}`;
+    };
+    const currentMaxSlots = MusicRules.maxSongs(musicInit.level);
+    let initialSlotId = savedSong.id;
+    let lockedNoticeShown = false;
+    sess.lockedNotice = sess.lockedNotice || "";
+    if (sess.lockedSlotId && MusicRules.SONG_SLOTS.indexOf(sess.lockedSlotId) >= 0 && MusicRules.SONG_SLOTS.indexOf(sess.lockedSlotId) < currentMaxSlots) {
+      sess.lockedNotice = "";
+      sess.lockedSlotId = null;
+    }
+    const storyDraftCanon = (steps, priebeh) => {
+      const liveSt = MusicRules.readStoryMelody(priebeh);
+      return canonicalStory({
+        steps,
+        bpm: liveSt?.bpm || 112,
+        instrument: liveSt?.instrument || "bell",
+      });
+    };
+    if (isStudio && sess.activeSlotId && MusicRules.SONG_SLOTS.includes(sess.activeSlotId)) {
+      const prevIdx = MusicRules.SONG_SLOTS.indexOf(sess.activeSlotId);
+      if (prevIdx >= currentMaxSlots) {
+        const fallbackId = "s1";
+        sess.lockedSlotId = sess.activeSlotId;
+        sess.lockedNotice = t.lockedFallback
+          .replace("{locked}", slotLabel(sess.activeSlotId))
+          .replace("{l}", String(prevIdx + 1))
+          .replace("{shown}", slotLabel(fallbackId));
+        sess.activeSlotId = fallbackId;
+        initialSlotId = fallbackId;
+      } else {
+        initialSlotId = sess.activeSlotId;
+      }
+    }
+    const initHasPendingFor = (sid) => Boolean(dirtySlots.has(sid) || (writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === sid)));
+    const initLiveSong = MusicRules.slotPreview(initial.priebeh, initialSlotId) || savedSong;
+    if (!initHasPendingFor(initialSlotId)) {
+      slotBases[initialSlotId] = liveSongCanonical(initial.priebeh, initialSlotId);
+    }
+    const startSong = (initHasPendingFor(initialSlotId) && freeDrafts[initialSlotId])
+      ? freeDrafts[initialSlotId]
+      : initLiveSong;
+
     const syncCurrentToDraft = () => {
       freeDrafts[freeSongId] = {
         id: freeSongId,
@@ -2350,10 +2628,25 @@ const MestoHudobnaSkola = (() => {
         chords: freeChords.slice(),
         page: freePage,
       };
+      sess.activeSlotId = freeSongId;
     };
-    const snapshotFreeSong = (activate = false) => {
+    const markSlotEdited = () => {
+      syncCurrentToDraft();
+      const liveCanon = liveSongCanonical(currentState().priebeh, freeSongId);
+      const draftCanon = canonicalSong(freeDrafts[freeSongId]);
+      const hasQueueForSlot = Boolean(writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === freeSongId));
+      if (draftCanon !== liveCanon || hasQueueForSlot) {
+        dirtySlots.add(freeSongId);
+      } else {
+        dirtySlots.delete(freeSongId);
+      }
+      if (sess.staleNotice && sess.staleNotice.slotId === freeSongId && draftCanon === liveCanon) {
+        sess.staleNotice = null;
+      }
+    };
+    const snapshotFreeSong = (activate = false, overrideId = null) => {
       const payload = {
-        id: freeSongId,
+        id: overrideId || freeSongId,
         steps: freeDraft.slice(),
         bpm: freeBpm,
         instrument: freeInstrument,
@@ -2367,14 +2660,14 @@ const MestoHudobnaSkola = (() => {
     };
     const freezeObj = (obj) => (typeof MestoZapis !== "undefined" ? MestoZapis.deepFreeze(obj) : JSON.parse(JSON.stringify(obj)));
 
-    let freeSongId = savedSong.id;
-    let freeDraft = savedSong.steps.slice();
-    let freeBpm = savedSong.bpm;
-    let freeScale = savedSong.scale || "pentatonic";
-    let freeRhythm = savedSong.rhythm || "none";
-    let freeInstrument = savedSong.instrument || "bell";
-    let freeChords = Array.isArray(savedSong.chords) ? savedSong.chords.slice() : ["none"];
-    let freePage = 0;
+    let freeSongId = startSong.id;
+    let freeDraft = startSong.steps.slice();
+    let freeBpm = startSong.bpm;
+    let freeScale = startSong.scale || "pentatonic";
+    let freeRhythm = startSong.rhythm || "none";
+    let freeInstrument = startSong.instrument || "bell";
+    let freeChords = Array.isArray(startSong.chords) ? startSong.chords.slice() : ["none"];
+    let freePage = Number.isInteger(startSong.page) ? startSong.page : 0;
     syncCurrentToDraft();
     let freeMsg = "";
     let freeMsgKind = "";
@@ -2592,6 +2885,7 @@ const MestoHudobnaSkola = (() => {
       for (const entry of writeQueue.entries()) {
         if (entry?.meta?.slotId === slotId) writeQueue.remove(entry.key);
       }
+      if (sess.conflictState?.slotId === slotId) sess.conflictState = null;
     }
 
     function clearSuperseded(supersedesKeys, supersedesPrefixes) {
@@ -2608,17 +2902,43 @@ const MestoHudobnaSkola = (() => {
       }
     }
 
-    async function persistQueued({ key, label, slotId = null, supersedesKeys = null, supersedesPrefixes = null, apply, onSuccess }) {
+    function recordConflict(entry, detail) {
+      const freshState = detail?.stav || currentState();
+      const slotId = entry?.meta?.slotId || null;
+      const snap = entry?.meta?.snap || null;
+      const isStory = entry?.key === "story:dievca";
+      const liveSong = slotId ? liveSongFor(freshState?.priebeh, slotId) : null;
+      const liveStory = isStory && typeof MusicRules !== "undefined" ? MusicRules.readStoryMelody(freshState?.priebeh) : null;
+      const freeSlotId = slotId ? findFreeUnlockedSlot(freshState?.priebeh, slotId) : null;
+      sess.conflictState = {
+        key: entry?.key || "",
+        slotId,
+        isStory,
+        actionKind: entry?.meta?.actionKind || "save",
+        snap,
+        snapSummary: entry?.meta?.snapSummary || "",
+        liveSong,
+        liveStory,
+        freeSlotId,
+      };
+      setLastError("conflict");
+      freeMsg = "";
+      freeMsgKind = "";
+    }
+
+    async function persistQueued({ key, label, slotId = null, meta = null, supersedesKeys = null, supersedesPrefixes = null, apply, onSuccess }) {
       if (saving) return false;
       saving = true;
       const safeKey = key || "music:op";
       const safeLabel = label || "";
+      const fullMeta = slotId ? { ...(meta || {}), slotId } : (meta ? { ...meta } : null);
       let wr;
       try {
         wr = await MestoZapis.runStrictWrite(
           deps.write,
           (st) => {
             const res = apply(st);
+            if (res === "konflikt") return "konflikt";
             return res === false || res === null ? null : st.priebeh;
           },
           ownerProfileId
@@ -2626,11 +2946,27 @@ const MestoHudobnaSkola = (() => {
       } finally {
         saving = false;
       }
+      if (wr.reason === "conflict") {
+        const entryObj = {
+          key: safeKey,
+          label: safeLabel,
+          ownerProfileId,
+          meta: fullMeta,
+          apply,
+          onSuccess,
+        };
+        writeQueue?.set(entryObj);
+        recordConflict(entryObj, wr.detail);
+        sess.activeHooks?.renderStatus();
+        sess.activeHooks?.render();
+        return false;
+      }
       if (wr.ok) {
         writeQueue?.remove(safeKey);
         dropStaleForSlot(slotId);
         clearSuperseded(supersedesKeys, supersedesPrefixes);
-        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
+        if (sess.conflictState?.key === safeKey) sess.conflictState = null;
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
         onSuccess?.();
         return true;
       }
@@ -2638,8 +2974,25 @@ const MestoHudobnaSkola = (() => {
         writeQueue?.remove(safeKey);
         dropStaleForSlot(slotId);
         clearSuperseded(supersedesKeys, supersedesPrefixes);
-        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
-        if (box.open) render();
+        if (sess.conflictState?.key === safeKey) sess.conflictState = null;
+        if (slotId) {
+          const liveC = liveSongCanonical(currentState().priebeh, slotId);
+          slotBases[slotId] = liveC;
+          if (canonicalSong(freeDrafts[slotId]) === liveC) {
+            dirtySlots.delete(slotId);
+            if (sess.staleNotice?.slotId === slotId) sess.staleNotice = null;
+          }
+        } else if (safeKey === "story:dievca") {
+          const liveP = currentState().priebeh;
+          const liveStC = canonicalStory(MusicRules.readStoryMelody(liveP));
+          sess.storyBase = liveStC;
+          if (storyDraftCanon(sess.storyDraft, liveP) === liveStC) {
+            sess.storyDirty = false;
+            sess.storyStaleNotice = null;
+          }
+        }
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
+        sess.activeHooks?.render();
         return false;
       }
       if (wr.reason !== "profile_mismatch") {
@@ -2650,14 +3003,14 @@ const MestoHudobnaSkola = (() => {
         key: safeKey,
         label: safeLabel,
         ownerProfileId,
-        meta: slotId ? { slotId } : null,
+        meta: fullMeta,
         apply,
         onSuccess,
       });
-      lastErrorReason = wr.reason;
+      setLastError(wr.reason);
       freeMsg = "";
       freeMsgKind = "";
-      if (box.open) render();
+      sess.activeHooks?.render();
       return false;
     }
 
@@ -2670,7 +3023,337 @@ const MestoHudobnaSkola = (() => {
       });
     }
 
+    async function saveSongAction({ targetId = null, actionKind = "save", activate = true, overrideBase = undefined, isCopyFromConflict = false, conflictKeyToDrop = null } = {}) {
+      const snap = snapshotFreeSong(activate, targetId);
+      const savedSnapCanon = canonicalSong(snap);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (slotBases[snap.id] !== undefined ? slotBases[snap.id] : liveSongCanonical(currentState().priebeh, snap.id));
+      const snapText = songSummary(snap);
+      const key = actionKind === "town"
+        ? "town:" + snap.id
+        : (actionKind === "day"
+          ? "town:day:" + snap.id
+          : (actionKind === "night" ? "town:night:" + snap.id : "song:" + snap.id));
+      const label = actionKind === "town"
+        ? `${t.townMusicTarget} · ${slotLabel(snap.id)}`
+        : (actionKind === "day"
+          ? `${t.daySongTarget} · ${slotLabel(snap.id)}`
+          : (actionKind === "night" ? `${t.nightSongTarget} · ${slotLabel(snap.id)}` : slotLabel(snap.id)));
+      const msBefore = MusicRules.readState(currentState().priebeh);
+      const keepPairSnap = Boolean(
+        actionKind === "town" && msBefore.level >= 5 && msBefore.daySongId && msBefore.nightSongId &&
+        snap.id !== msBefore.daySongId && snap.id !== msBefore.nightSongId
+      );
+      const dayKeepSnap = msBefore.daySongId;
+      const nightKeepSnap = msBefore.nightSongId;
+
+      const townSupersedes = actionKind === "save" ? {} : { supersedesKeys: ["town:restore"] };
+      return persistQueued({
+        key,
+        label,
+        slotId: snap.id,
+        meta: { slotId: snap.id, snap, snapCanonical: savedSnapCanon, snapSummary: snapText, actionKind },
+        ...townSupersedes,
+        apply: (st) => {
+          const explicitIdx = MusicRules.SONG_SLOTS.indexOf(snap.id);
+          if (explicitIdx < 0 || explicitIdx >= MusicRules.maxSongs(MusicRules.readState(st.priebeh).level)) {
+            return null;
+          }
+          const liveCanon = liveSongCanonical(st.priebeh, snap.id);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== savedSnapCanon) {
+            return "konflikt";
+          }
+          const saved = MusicRules.saveSong(st.priebeh, snap);
+          if (!saved) return null;
+          if (actionKind === "town") return MusicRules.setUseTown(st.priebeh, true) ? saved : null;
+          if (actionKind === "day") return MusicRules.setTownSlot(st.priebeh, "day", snap.id) ? saved : null;
+          if (actionKind === "night") return MusicRules.setTownSlot(st.priebeh, "night", snap.id) ? saved : null;
+          return saved;
+        },
+        onSuccess: () => {
+          const persistedCanon = liveSongCanonical(currentState().priebeh, snap.id) || savedSnapCanon;
+          sess.bases[snap.id] = persistedCanon;
+          if (conflictKeyToDrop) writeQueue?.remove(conflictKeyToDrop);
+          if (isCopyFromConflict) {
+            sess.conflictState = null;
+          }
+          deps.syncMusic?.();
+          const curDraftCanon = canonicalSong(sess.drafts[snap.id]);
+          if (curDraftCanon && curDraftCanon !== persistedCanon) {
+            sess.dirtySlots.add(snap.id);
+            sess.staleNotice = { slotId: snap.id, savedSummary: snapText };
+            sess.activeHooks?.setFreeMsg("", "");
+          } else {
+            sess.dirtySlots.delete(snap.id);
+            if (sess.staleNotice?.slotId === snap.id) sess.staleNotice = null;
+            if (actionKind === "town") {
+              if (keepPairSnap) {
+                sess.activeHooks?.setFreeMsg(
+                  t.townDayNightKeptMsg
+                    .replace("{d}", slotLabel(dayKeepSnap))
+                    .replace("{n}", slotLabel(nightKeepSnap)),
+                  "dayNightKept"
+                );
+              } else {
+                sess.activeHooks?.setFreeMsg(t.townActiveMsg, "town");
+              }
+            } else if (actionKind === "day") {
+              sess.activeHooks?.setFreeMsg(t.dayNightSavedDay, "day");
+            } else if (actionKind === "night") {
+              sess.activeHooks?.setFreeMsg(t.dayNightSavedNight, "night");
+            } else {
+              sess.activeHooks?.setFreeMsg(t.savedMsg, "saved");
+            }
+          }
+          sess.activeHooks?.renderStatus();
+          sess.activeHooks?.render();
+        },
+      });
+    }
+
+    function renderConflictBanner() {
+      const cs = sess.conflictState;
+      if (!cs) return null;
+      const cBox = el("div", null, "zapis-konflikt-box hudba-chyba-box");
+      cBox.dataset.hudbaConflict = "1";
+      cBox.setAttribute("role", "alert");
+      cBox.append(el("strong", "⚠ " + t.conflictTitle));
+      if (cs.isStory) {
+        const liveN = cs.liveStory ? MusicRules.countNotes(cs.liveStory.steps, "pentatonic") : 0;
+        cBox.append(el("p", t.storyConflictBody.replace("{live}", t.songStats.replace("{bpm}", String(cs.liveStory?.bpm || 112)).replace("{n}", String(liveN)))));
+      } else {
+        cBox.append(el("p", t.conflictBody
+          .replace("{slot}", slotLabel(cs.slotId))
+          .replace("{live}", songStatsText(cs.liveSong))
+          .replace("{mine}", songStatsText(cs.snap))));
+      }
+      if (cs.copyError) {
+        const errP = el("p", "⚠ " + (cs.copyError === "profile_mismatch" ? t.profileMismatchError : t.saveErrorBody), "hudba-chyba-detail");
+        errP.dataset.hudbaCopyError = "1";
+        cBox.append(errP);
+      }
+      const row = el("div", null, "hudba-akcie");
+      if (!cs.isStory && cs.freeSlotId && cs.snap) {
+        const copyBtn = el("button", t.conflictCopyBtn.replace("{copy}", slotLabel(cs.freeSlotId)), "stavba-akcia hlavne");
+        copyBtn.type = "button";
+        copyBtn.dataset.hudbaConflictCopy = "1";
+        copyBtn.addEventListener("click", async () => {
+          if (saving) return;
+          cs.copyError = "";
+          const freeId = cs.freeSlotId;
+          const copySnap = freezeObj({ ...cs.snap, id: freeId, activate: false });
+          const copyCanon = canonicalSong(copySnap);
+          const origSlot = cs.slotId;
+          const origKey = cs.key;
+          const ok = await persistQueued({
+            key: "song:" + freeId,
+            label: slotLabel(freeId),
+            slotId: freeId,
+            meta: { slotId: freeId, snap: copySnap, snapCanonical: copyCanon, snapSummary: songSummary(copySnap), actionKind: "save" },
+            apply: (st) => {
+              const explicitIdx = MusicRules.SONG_SLOTS.indexOf(freeId);
+              if (explicitIdx < 0 || explicitIdx >= MusicRules.maxSongs(MusicRules.readState(st.priebeh).level)) return null;
+              const existingDest = liveSongFor(st.priebeh, freeId);
+              if (existingDest && MusicRules.countNotes(existingDest.steps, existingDest.scale) >= 2 && liveSongCanonical(st.priebeh, freeId) !== copyCanon) {
+                return "konflikt";
+              }
+              return MusicRules.saveSong(st.priebeh, copySnap);
+            },
+            onSuccess: () => {
+              writeQueue?.remove(origKey);
+              dropStaleForSlot(origSlot);
+              sess.conflictState = null;
+              const freshP = currentState().priebeh;
+              sess.bases[origSlot] = liveSongCanonical(freshP, origSlot);
+              sess.dirtySlots.delete(origSlot);
+              delete sess.drafts[origSlot];
+              sess.bases[freeId] = liveSongCanonical(freshP, freeId) || copyCanon;
+              sess.dirtySlots.delete(freeId);
+              if (sess.staleNotice?.slotId === origSlot) sess.staleNotice = null;
+              const loadedCopy = liveSongFor(freshP, freeId) || copySnap;
+              sess.drafts[freeId] = {
+                id: freeId,
+                steps: loadedCopy.steps.slice(),
+                bpm: loadedCopy.bpm,
+                instrument: loadedCopy.instrument,
+                scale: loadedCopy.scale || "pentatonic",
+                rhythm: loadedCopy.rhythm || "none",
+                chords: Array.isArray(loadedCopy.chords) ? loadedCopy.chords.slice() : ["none"],
+                page: 0,
+              };
+              sess.activeSlotId = freeId;
+              sess.activeHooks?.loadFreeSongAndSync?.(sess.drafts[freeId]);
+              if (!writeQueue || writeQueue.size() === 0) setLastError("");
+              deps.syncMusic?.();
+              sess.activeHooks?.setFreeMsg(
+                t.conflictCopiedMsg
+                  .replace("{copy}", slotLabel(freeId))
+                  .replace("{slot}", slotLabel(origSlot)),
+                "saved"
+              );
+              sess.activeHooks?.renderStatus();
+              sess.activeHooks?.render();
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            writeQueue?.remove("song:" + freeId);
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        });
+        row.append(copyBtn);
+      }
+      const keepBtn = el("button", t.conflictKeepBtn, "stavba-akcia" + (cs.freeSlotId ? "" : " hlavne"));
+      keepBtn.type = "button";
+      keepBtn.dataset.hudbaConflictKeep = "1";
+      keepBtn.addEventListener("click", () => {
+        if (saving) return;
+        writeQueue?.remove(cs.key);
+        if (cs.isStory) {
+          const freshStory = MusicRules.readStoryMelody(currentState().priebeh);
+          sess.storyBase = canonicalStory(freshStory);
+          sess.storyDraft = freshStory ? freshStory.steps.slice() : [0, 2, 4, -1, -1, -1, -1, -1];
+          storyDraft = sess.storyDraft;
+          sess.storyDirty = false;
+          sess.storyStaleNotice = null;
+          storyMsg = t.conflictKeptMsg.replace("{slot}", t.storyTarget);
+        } else if (cs.slotId) {
+          dropStaleForSlot(cs.slotId);
+          const freshSong = liveSongFor(currentState().priebeh, cs.slotId) || MusicRules.slotPreview(currentState().priebeh, cs.slotId);
+          slotBases[cs.slotId] = liveSongCanonical(currentState().priebeh, cs.slotId);
+          dirtySlots.delete(cs.slotId);
+          if (sess.staleNotice?.slotId === cs.slotId) sess.staleNotice = null;
+          if (freshSong) {
+            freeDrafts[cs.slotId] = { ...freshSong, steps: freshSong.steps.slice(), chords: (freshSong.chords || ["none"]).slice() };
+            if (isStudio && freeSongId === cs.slotId) loadFreeSong(freeDrafts[cs.slotId]);
+          }
+          const keptLabel = freshSong ? `${slotLabel(cs.slotId)} (${songStatsText(freshSong)})` : slotLabel(cs.slotId);
+          freeMsg = t.conflictKeptMsg.replace("{slot}", keptLabel);
+          freeMsgKind = "saved";
+        }
+        sess.conflictState = null;
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
+        renderStatus();
+        render();
+      });
+      const owBtn = el("button", t.conflictOverwriteBtn, "stavba-akcia");
+      owBtn.type = "button";
+      owBtn.dataset.hudbaConflictOverwrite = "1";
+      owBtn.addEventListener("click", async () => {
+        if (saving) return;
+        cs.copyError = "";
+        if (cs.isStory && cs.snap) {
+          const storySnap = cs.snap;
+          const storySnapCanon = canonicalStory(storySnap);
+          const liveBase = canonicalStory(cs.liveStory);
+          const ok = await persistQueued({
+            key: "story:dievca",
+            label: t.storyTarget,
+            meta: { snap: storySnap, snapCanonical: storySnapCanon },
+            apply: (st) => {
+              const liveCanon = canonicalStory(MusicRules.readStoryMelody(st.priebeh));
+              if (liveCanon !== liveBase && liveCanon !== storySnapCanon) return "konflikt";
+              return MusicRules.saveStoryMelody(st.priebeh, storySnap);
+            },
+            onSuccess: () => {
+              const liveP = currentState().priebeh;
+              const persistedCanon = canonicalStory(MusicRules.readStoryMelody(liveP)) || storySnapCanon;
+              sess.storyBase = persistedCanon;
+              sess.conflictState = null;
+              if (storyDraftCanon(sess.storyDraft, liveP) !== persistedCanon) {
+                sess.storyDirty = true;
+                sess.storyStaleNotice = true;
+                sess.activeHooks?.setStoryMsg("");
+              } else {
+                sess.storyDirty = false;
+                sess.storyStaleNotice = null;
+                sess.activeHooks?.setStoryMsg(t.storySavedMsg);
+              }
+              sess.activeHooks?.renderStatus();
+              sess.activeHooks?.render();
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        } else if (cs.slotId && cs.snap) {
+          const liveBase = canonicalSong(cs.liveSong);
+          const origSnap = cs.snap;
+          const origCanon = canonicalSong(origSnap);
+          const act = cs.actionKind || "save";
+          const owSummary = songSummary(origSnap);
+          const ok = await persistQueued({
+            key: cs.key,
+            label: slotLabel(cs.slotId),
+            slotId: cs.slotId,
+            meta: { slotId: cs.slotId, snap: origSnap, snapCanonical: origCanon, snapSummary: owSummary, actionKind: act },
+            apply: (st) => {
+              const explicitIdx = MusicRules.SONG_SLOTS.indexOf(cs.slotId);
+              if (explicitIdx < 0 || explicitIdx >= MusicRules.maxSongs(MusicRules.readState(st.priebeh).level)) return null;
+              const liveCanon = liveSongCanonical(st.priebeh, cs.slotId);
+              if (liveCanon !== liveBase && liveCanon !== origCanon) return "konflikt";
+              const saved = MusicRules.saveSong(st.priebeh, origSnap);
+              if (!saved) return null;
+              if (act === "town") return MusicRules.setUseTown(st.priebeh, true) ? saved : null;
+              if (act === "day") return MusicRules.setTownSlot(st.priebeh, "day", cs.slotId) ? saved : null;
+              if (act === "night") return MusicRules.setTownSlot(st.priebeh, "night", cs.slotId) ? saved : null;
+              return saved;
+            },
+            onSuccess: () => {
+              const persistedCanon = liveSongCanonical(currentState().priebeh, cs.slotId) || origCanon;
+              sess.bases[cs.slotId] = persistedCanon;
+              sess.conflictState = null;
+              deps.syncMusic?.();
+              const curDraftCanon = canonicalSong(sess.drafts[cs.slotId]);
+              if (curDraftCanon && curDraftCanon !== persistedCanon) {
+                sess.dirtySlots.add(cs.slotId);
+                sess.staleNotice = { slotId: cs.slotId, savedSummary: owSummary };
+                sess.activeHooks?.setFreeMsg("", "");
+              } else {
+                sess.dirtySlots.delete(cs.slotId);
+                if (sess.staleNotice?.slotId === cs.slotId) sess.staleNotice = null;
+                const okMsg = act === "town" ? t.townActiveMsg
+                  : (act === "day" ? t.dayNightSavedDay
+                    : (act === "night" ? t.dayNightSavedNight : t.savedMsg));
+                sess.activeHooks?.setFreeMsg(okMsg, act === "save" ? "saved" : act);
+              }
+              sess.activeHooks?.renderStatus();
+              sess.activeHooks?.render();
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        }
+      });
+      row.append(keepBtn, owBtn);
+      cBox.append(row);
+      return cBox;
+    }
+
+    function renderStaleNotice() {
+      const sn = sess.staleNotice;
+      if (!sn || !isStudio || sn.slotId !== freeSongId) return null;
+      const curSummary = songSummary(snapshotFreeSong(false));
+      const boxEl = el("div", null, "zapis-stary-oznam");
+      boxEl.dataset.savedOlderNotice = "1";
+      boxEl.setAttribute("role", "status");
+      boxEl.append(el("p", t.savedOlderMsg.replace("{saved}", sn.savedSummary).replace("{current}", curSummary)));
+      const saveNow = el("button", t.saveCurrentBtn.replace("{current}", curSummary), "stavba-akcia hlavne");
+      saveNow.type = "button";
+      saveNow.dataset.saveCurrentDraft = "1";
+      saveNow.addEventListener("click", async () => {
+        await saveSongAction({ actionKind: "save", activate: true });
+      });
+      boxEl.append(saveNow);
+      return boxEl;
+    }
+
     function renderSaveErrorBanner() {
+      if (sess.conflictState) return renderConflictBanner();
       if (!writeQueue || writeQueue.size() === 0) return null;
       const errBox = el("div", null, "hudba-chyba-box");
       errBox.dataset.hudbaSaveError = "1";
@@ -2696,7 +3379,34 @@ const MestoHudobnaSkola = (() => {
         } finally {
           saving = false;
         }
-        lastErrorReason = res.ok ? "" : res.reason;
+        if (Array.isArray(res.noopKeys) && res.noopKeys.length > 0) {
+          const freshP = currentState().priebeh;
+          for (const nk of res.noopKeys) {
+            if (nk === "story:dievca") {
+              const liveStC = canonicalStory(MusicRules.readStoryMelody(freshP));
+              sess.storyBase = liveStC;
+              if (storyDraftCanon(sess.storyDraft, freshP) === liveStC) {
+                sess.storyDirty = false;
+                sess.storyStaleNotice = null;
+              }
+            } else if (nk.startsWith("song:") || nk.startsWith("town:")) {
+              const sid = nk.split(":").pop();
+              if (MusicRules.SONG_SLOTS.includes(sid)) {
+                const liveC = liveSongCanonical(freshP, sid);
+                sess.bases[sid] = liveC;
+                if (canonicalSong(sess.drafts[sid]) === liveC) {
+                  sess.dirtySlots.delete(sid);
+                  if (sess.staleNotice?.slotId === sid) sess.staleNotice = null;
+                }
+              }
+            }
+          }
+        }
+        if (res.reason === "conflict") {
+          recordConflict(res.conflictEntry, res.conflictDetail);
+        } else {
+          setLastError(res.ok ? "" : res.reason);
+        }
         if (!box.open) return;
         renderStatus();
         render();
@@ -2707,7 +3417,8 @@ const MestoHudobnaSkola = (() => {
       cancelBtn.addEventListener("click", () => {
         if (saving || retryBtn.disabled) return;
         writeQueue.clear();
-        lastErrorReason = "";
+        sess.conflictState = null;
+        setLastError("");
         renderStatus();
         render();
       });
@@ -2903,6 +3614,7 @@ const MestoHudobnaSkola = (() => {
             } else {
               const nextVal = steps[col] === noteIdx ? -1 : noteIdx;
               freeDraft[col] = nextVal;
+              markSlotEdited();
               freeMsg = "";
               if (nextVal >= 0) {
                 playInstrumentNote(noteFreq, { instrument: freeInstrument, duration: 0.34, gain: 0.14 });
@@ -3294,7 +4006,14 @@ const MestoHudobnaSkola = (() => {
           slotId: targetSlot,
           apply: (st) => MusicRules.copyToSlot(st.priebeh, targetSlot, guidedSnap),
           onSuccess: () => {
-            const savedCopy = MusicRules.slotPreview(currentState().priebeh, targetSlot);
+            const freshP = currentState().priebeh;
+            const savedCopy = MusicRules.slotPreview(freshP, targetSlot);
+            const liveC = liveSongCanonical(freshP, targetSlot);
+            const stSess = studioSessionsByProfile.get(ownerProfileId || "__default__");
+            if (stSess && !stSess.dirtySlots.has(targetSlot)) {
+              stSess.bases[targetSlot] = liveC;
+              delete stSess.drafts[targetSlot];
+            }
             if (savedCopy) {
               freeDrafts[targetSlot] = {
                 id: targetSlot,
@@ -3313,8 +4032,8 @@ const MestoHudobnaSkola = (() => {
             guidedCopyPicker = false;
             guidedCopyMsg = t.saveCopySaved.replace("{s}", slotLabel(targetSlot));
             deps.syncMusic?.();
-            renderStatus();
-            render();
+            sess.activeHooks?.renderStatus();
+            sess.activeHooks?.render();
           },
         });
         return ok;
@@ -3556,8 +4275,22 @@ const MestoHudobnaSkola = (() => {
       const maxSlot = MusicRules.maxSongs(ms.level);
       const curSlotIdx = MusicRules.SONG_SLOTS.indexOf(freeSongId);
       if (curSlotIdx < 0 || curSlotIdx >= maxSlot) {
-        const fallbackDraft = freeDrafts.s1 || MusicRules.slotPreview(s.priebeh, "s1") || ms.songs[0];
-        if (fallbackDraft) loadFreeSong(fallbackDraft);
+        const prevSlotId = freeSongId;
+        if (MusicRules.SONG_SLOTS.includes(prevSlotId)) {
+          syncCurrentToDraft();
+          sess.lockedSlotId = prevSlotId;
+          sess.lockedNotice = t.lockedFallback
+            .replace("{locked}", slotLabel(prevSlotId))
+            .replace("{l}", String(curSlotIdx + 1))
+            .replace("{shown}", slotLabel("s1"));
+        }
+        const s1Dirty = dirtySlots.has("s1") || Boolean(writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === "s1"));
+        const fallbackDraft = (s1Dirty && freeDrafts.s1) || MusicRules.slotPreview(s.priebeh, "s1") || ms.songs[0];
+        if (!s1Dirty) slotBases.s1 = liveSongCanonical(s.priebeh, "s1");
+        if (fallbackDraft) {
+          loadFreeSong(fallbackDraft);
+          syncCurrentToDraft();
+        }
       }
       const unlockedInsts = MusicRules.unlockedInstruments(ms.level);
       const allowedLens = MusicRules.unlockedLengths(ms.level);
@@ -3585,9 +4318,15 @@ const MestoHudobnaSkola = (() => {
             if (slotId === freeSongId) return;
             stopPlayback(true);
             syncCurrentToDraft();
-            const nextDraft = freeDrafts[slotId] || MusicRules.slotPreview(currentState().priebeh, slotId);
+            const isSlotDirty = dirtySlots.has(slotId) || Boolean(writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === slotId));
+            const liveP = currentState().priebeh;
+            if (!isSlotDirty) slotBases[slotId] = liveSongCanonical(liveP, slotId);
+            const nextDraft = (isSlotDirty && freeDrafts[slotId]) || MusicRules.slotPreview(liveP, slotId);
             if (!nextDraft) return;
+            sess.lockedNotice = "";
+            sess.lockedSlotId = null;
             loadFreeSong(nextDraft);
+            syncCurrentToDraft();
             freeMsg = "";
             freeMsgKind = "";
             renderStatus();
@@ -3606,6 +4345,8 @@ const MestoHudobnaSkola = (() => {
         tb.setAttribute("aria-pressed", String(freeBpm === preset.bpm));
         tb.addEventListener("click", () => {
           freeBpm = preset.bpm;
+          markSlotEdited();
+          freeMsg = "";
           render();
         });
         tempoRow.append(tb);
@@ -3626,6 +4367,7 @@ const MestoHudobnaSkola = (() => {
         if (unlocked) {
           ib.addEventListener("click", () => {
             freeInstrument = inst.id;
+            markSlotEdited();
             playInstrumentNote(MusicRules.noteFreq(2, freeScale), { instrument: freeInstrument, duration: 0.36, gain: 0.14 });
             renderStatus();
             render();
@@ -3655,6 +4397,7 @@ const MestoHudobnaSkola = (() => {
             for (let i = 0; i < nextBars; i++) nextC.push(freeChords[i % Math.max(1, freeChords.length)] || "none");
             freeChords = nextC;
             freePage = 0;
+            markSlotEdited();
             render();
           });
           lenRow.append(lb);
@@ -3668,6 +4411,7 @@ const MestoHudobnaSkola = (() => {
           rb.setAttribute("aria-pressed", String(freeRhythm === r.id));
           rb.addEventListener("click", () => {
             freeRhythm = r.id;
+            markSlotEdited();
             if (r.id !== "none") playRhythmHit(2, { gain: 0.06 });
             render();
           });
@@ -3688,6 +4432,7 @@ const MestoHudobnaSkola = (() => {
             stopPlayback(true);
             freeDraft = convertDraftScale(freeDraft, freeScale, sc.id);
             freeScale = sc.id;
+            markSlotEdited();
             render();
           });
           scRow.append(sb);
@@ -3701,12 +4446,14 @@ const MestoHudobnaSkola = (() => {
         ms.level,
         (barIdx, cid) => {
           freeChords[barIdx] = cid;
+          markSlotEdited();
           render();
         },
         (pattern) => {
           const nb = Math.max(1, Math.floor(freeDraft.length / MusicRules.PAGE_STEPS));
           freeChords = [];
           for (let i = 0; i < nb; i++) freeChords.push(pattern[i % pattern.length]);
+          markSlotEdited();
           render();
         }
       );
@@ -3741,6 +4488,7 @@ const MestoHudobnaSkola = (() => {
         randomIdx++;
         if (freeScale !== "pentatonic") raw = convertDraftScale(raw, "pentatonic", freeScale);
         freeDraft = raw;
+        markSlotEdited();
         freeMsg = "";
         render();
       });
@@ -3751,6 +4499,7 @@ const MestoHudobnaSkola = (() => {
       clearBtn.addEventListener("click", () => {
         stopPlayback(true);
         freeDraft = new Array(freeDraft.length).fill(-1);
+        markSlotEdited();
         freeMsg = t.clearedMsg;
         render();
       });
@@ -3759,30 +4508,11 @@ const MestoHudobnaSkola = (() => {
       saveBtn.type = "button";
       saveBtn.dataset.saveSong = "1";
       saveBtn.addEventListener("click", async () => {
-        const snap = snapshotFreeSong(true);
-        await persistQueued({
-          key: "song:" + snap.id,
-          label: slotLabel(snap.id),
-          slotId: snap.id,
-          apply: (st) => MusicRules.saveSong(st.priebeh, snap),
-          onSuccess: () => {
-            deps.syncMusic?.();
-            freeMsg = t.savedMsg;
-            freeMsgKind = "saved";
-            renderStatus();
-            render();
-          },
-        });
+        await saveSongAction({ actionKind: "save", activate: true });
       });
       actions.append(playBtn, saveBtn);
       const secActions = el("div", null, "hudba-akcie hudba-vedlajsie-akcie");
       secActions.append(randBtn, clearBtn);
-
-      const slotLabel = (sid) => {
-        if (!sid) return t.dayNightNone;
-        const n = MusicRules.SONG_SLOTS.indexOf(sid) + 1;
-        return n > 0 ? t.songSlot.replace("{n}", String(n)) : sid;
-      };
 
       const townBox = el("section", null, "dom-zaujimavost-karta hudba-mesto-box");
       townBox.append(el("h3", "🎼 " + t.townTitle));
@@ -3799,38 +4529,7 @@ const MestoHudobnaSkola = (() => {
             render();
             return;
           }
-          const snap = snapshotFreeSong(true);
-          const keepPairSnap = Boolean(
-            ms.level >= 5 && ms.daySongId && ms.nightSongId &&
-            snap.id !== ms.daySongId && snap.id !== ms.nightSongId
-          );
-          const dayKeepSnap = ms.daySongId;
-          const nightKeepSnap = ms.nightSongId;
-          await persistQueued({
-            key: "town:" + snap.id,
-            label: `${t.townMusicTarget} · ${slotLabel(snap.id)}`,
-            slotId: snap.id,
-            supersedesKeys: ["town:restore"],
-            apply: (st) => {
-              const saved = MusicRules.saveSong(st.priebeh, snap);
-              if (!saved) return null;
-              return MusicRules.setUseTown(st.priebeh, true) ? saved : null;
-            },
-            onSuccess: () => {
-              deps.syncMusic?.();
-              if (keepPairSnap) {
-                freeMsg = t.townDayNightKeptMsg
-                  .replace("{d}", slotLabel(dayKeepSnap))
-                  .replace("{n}", slotLabel(nightKeepSnap));
-                freeMsgKind = "dayNightKept";
-              } else {
-                freeMsg = t.townActiveMsg;
-                freeMsgKind = "town";
-              }
-              renderStatus();
-              render();
-            },
-          });
+          await saveSongAction({ actionKind: "town", activate: true });
         });
         const restoreBtn = el("button", "🎵 " + t.restoreTownBtn, "stavba-akcia kronika-kviz-btn");
         restoreBtn.type = "button";
@@ -3873,25 +4572,7 @@ const MestoHudobnaSkola = (() => {
               render();
               return;
             }
-            const snap = snapshotFreeSong(true);
-            await persistQueued({
-              key: "town:day:" + snap.id,
-              label: `${t.daySongTarget} · ${slotLabel(snap.id)}`,
-              slotId: snap.id,
-              supersedesKeys: ["town:restore"],
-              apply: (st) => {
-                const saved = MusicRules.saveSong(st.priebeh, snap);
-                if (!saved) return null;
-                return MusicRules.setTownSlot(st.priebeh, "day", snap.id) ? saved : null;
-              },
-              onSuccess: () => {
-                deps.syncMusic?.();
-                freeMsg = t.dayNightSavedDay;
-                freeMsgKind = "day";
-                renderStatus();
-                render();
-              },
-            });
+            await saveSongAction({ actionKind: "day", activate: true });
           });
           const setNight = el("button", t.setNightSongBtn, "stavba-akcia kronika-kviz-btn");
           setNight.type = "button";
@@ -3904,25 +4585,7 @@ const MestoHudobnaSkola = (() => {
               render();
               return;
             }
-            const snap = snapshotFreeSong(true);
-            await persistQueued({
-              key: "town:night:" + snap.id,
-              label: `${t.nightSongTarget} · ${slotLabel(snap.id)}`,
-              slotId: snap.id,
-              supersedesKeys: ["town:restore"],
-              apply: (st) => {
-                const saved = MusicRules.saveSong(st.priebeh, snap);
-                if (!saved) return null;
-                return MusicRules.setTownSlot(st.priebeh, "night", snap.id) ? saved : null;
-              },
-              onSuccess: () => {
-                deps.syncMusic?.();
-                freeMsg = t.dayNightSavedNight;
-                freeMsgKind = "night";
-                renderStatus();
-                render();
-              },
-            });
+            await saveSongAction({ actionKind: "night", activate: true });
           });
           dnBtns.append(setDay, setNight);
           dnBox.append(dnStatus, dnBtns);
@@ -3941,11 +4604,28 @@ const MestoHudobnaSkola = (() => {
           ? MestoHlas.attachExplanation(introP, t.studioShortIntro, code, code)
           : introP
       );
+      if (sess.lockedNotice) {
+        lockedNoticeShown = true;
+        const ln = el("p", "🔒 " + sess.lockedNotice, "zapis-stary-oznam");
+        ln.dataset.hudbaLockedNotice = "1";
+        ln.setAttribute("role", "status");
+        mainCol.append(ln);
+      }
       const errBanner = renderSaveErrorBanner();
       if (errBanner) mainCol.append(errBanner);
+      const staleBanner = renderStaleNotice();
+      if (staleBanner) mainCol.append(staleBanner);
+      const slotHasUnsaved = dirtySlots.has(freeSongId) || Boolean(writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === freeSongId));
+      if (slotHasUnsaved) {
+        const chip = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+        chip.dataset.hudbaUnsaved = "1";
+        chip.setAttribute("role", "status");
+        mainCol.append(chip);
+      }
       mainCol.append(slotsRow);
       const measureBar = renderMeasureTabs(freeDraft.length, freePage, (pg) => {
         freePage = pg;
+        syncCurrentToDraft();
         render();
       });
       if (measureBar) mainCol.append(measureBar);
@@ -3957,7 +4637,7 @@ const MestoHudobnaSkola = (() => {
         summaryRow,
         actions
       );
-      if (freeMsg && (!writeQueue || writeQueue.size() === 0)) {
+      if (freeMsg && sess.staleNotice?.slotId !== freeSongId && !sess.conflictState && (!writeQueue || writeQueue.size() === 0)) {
         const msgEl = el("p", freeMsg, "dom-zviera-sprava");
         if (freeMsgKind === "saved") msgEl.dataset.songSaved = "1";
         if (freeMsgKind === "dayNightKept") msgEl.dataset.townDayNightKept = "1";
@@ -4212,7 +4892,7 @@ const MestoHudobnaSkola = (() => {
           challengeFeedback = null;
           challengeSolved = false;
           challengeBusy = false;
-          if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
+          if (!writeQueue || writeQueue.size() === 0) setLastError("");
           levelUpNotice = 0;
           render();
         });
@@ -4238,6 +4918,11 @@ const MestoHudobnaSkola = (() => {
           el("p", t.storyCardIntro.replace("{notes}", MusicRules.STORY_DIEVCA_FOUND.map((n) => MusicRules.noteLabel(n, "pentatonic", code)).join("–")), "kronika-vysvetlenie"),
           el("p", t.storyEndingHint, "hudba-casti-popis")
         );
+        if (sess.storyDirty || writeQueue?.has("story:dievca")) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.hudbaUnsaved = "1";
+          stCard.append(uc);
+        }
         const sGrid = el("div", null, "hudba-mriezka-pribeh");
         sGrid.dataset.hudbaGrid = "story";
         sGrid.append(el("span", "", "hudba-roh"));
@@ -4271,6 +4956,12 @@ const MestoHudobnaSkola = (() => {
               cb.addEventListener("click", () => {
                 const nextV = storyDraft[col] === noteIdx ? -1 : noteIdx;
                 storyDraft[col] = nextV;
+                sess.storyDraft = storyDraft;
+                const liveP = currentState().priebeh;
+                const liveStCanon = canonicalStory(MusicRules.readStoryMelody(liveP));
+                const curStCanon = storyDraftCanon(storyDraft, liveP);
+                sess.storyDirty = curStCanon !== liveStCanon || Boolean(writeQueue?.has("story:dievca"));
+                if (!sess.storyDirty) sess.storyStaleNotice = null;
                 storyMsg = "";
                 if (nextV >= 0) {
                   playInstrumentNote(nFreq, { instrument: "bell", duration: 0.36, gain: 0.14 });
@@ -4291,28 +4982,53 @@ const MestoHudobnaSkola = (() => {
         stPlay.addEventListener("click", () => playSequence(storyDraft, 112, "story", {
           instrument: "bell", scale: "pentatonic",
         }));
-        const stSave = el("button", "💾 " + t.storySaveBtn, "stavba-akcia hlavne");
-        stSave.type = "button";
-        stSave.dataset.storySave = "1";
-        stSave.disabled = endingCount < 1;
-        stSave.addEventListener("click", async () => {
+        const saveStoryNow = async () => {
           if (storyDraft.slice(3).filter((x) => x >= 0).length < 1) {
             storyMsg = t.storyNeedOwnNote;
             render();
             return;
           }
           const storySnap = freezeObj({ steps: storyDraft.slice(), instrument: "bell", bpm: 112 });
+          const storySnapCanon = canonicalStory(storySnap);
+          const expectedBase = sess.storyBase !== undefined
+            ? sess.storyBase
+            : canonicalStory(MusicRules.readStoryMelody(currentState().priebeh));
           await persistQueued({
             key: "story:dievca",
             label: t.storyTarget,
-            apply: (st) => MusicRules.saveStoryMelody(st.priebeh, storySnap),
+            meta: { snap: storySnap, snapCanonical: storySnapCanon },
+            apply: (st) => {
+              const liveCanon = canonicalStory(MusicRules.readStoryMelody(st.priebeh));
+              if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== storySnapCanon) {
+                return "konflikt";
+              }
+              return MusicRules.saveStoryMelody(st.priebeh, storySnap);
+            },
             onSuccess: () => {
-              storyMsg = t.storySavedMsg;
-              renderStatus();
-              render();
+              const liveP = currentState().priebeh;
+              const persistedCanon = canonicalStory(MusicRules.readStoryMelody(liveP)) || storySnapCanon;
+              sess.storyBase = persistedCanon;
+              sess.conflictState = sess.conflictState?.key === "story:dievca" ? null : sess.conflictState;
+              const curStCanon = storyDraftCanon(sess.storyDraft, liveP);
+              if (curStCanon !== persistedCanon) {
+                sess.storyDirty = true;
+                sess.storyStaleNotice = true;
+                sess.activeHooks?.setStoryMsg("");
+              } else {
+                sess.storyDirty = false;
+                sess.storyStaleNotice = null;
+                sess.activeHooks?.setStoryMsg(t.storySavedMsg);
+              }
+              sess.activeHooks?.renderStatus();
+              sess.activeHooks?.render();
             },
           });
-        });
+        };
+        const stSave = el("button", "💾 " + t.storySaveBtn, "stavba-akcia hlavne");
+        stSave.type = "button";
+        stSave.dataset.storySave = "1";
+        stSave.disabled = endingCount < 1;
+        stSave.addEventListener("click", saveStoryNow);
         stBtns.append(stPlay, stSave);
         if (MusicRules.readStoryMelody(s.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(s)) {
           const stKr = el("button", "📖 " + t.storyOpenKronikaBtn, "stavba-akcia kronika-kviz-btn");
@@ -4326,7 +5042,17 @@ const MestoHudobnaSkola = (() => {
           stBtns.append(stKr);
         }
         stCard.append(stBtns);
-        if (storyMsg) {
+        if (sess.storyStaleNotice && !sess.conflictState?.isStory) {
+          const sBox = el("div", null, "zapis-stary-oznam");
+          sBox.dataset.savedOlderNotice = "1";
+          sBox.append(el("p", t.storySavedOlderMsg));
+          const sNow = el("button", t.storySaveCurrentBtn, "stavba-akcia hlavne");
+          sNow.type = "button";
+          sNow.dataset.saveCurrentDraft = "1";
+          sNow.addEventListener("click", saveStoryNow);
+          sBox.append(sNow);
+          stCard.append(sBox);
+        } else if (storyMsg && !sess.conflictState?.isStory) {
           const sm = el("p", storyMsg, "dom-zviera-sprava");
           sm.dataset.storySaved = "1";
           stCard.append(sm);
@@ -4532,9 +5258,28 @@ const MestoHudobnaSkola = (() => {
       if (activeCol >= 0) applyPlayheadDom(activeCol);
     }
 
+    const hooks = {
+      renderStatus,
+      render,
+      setFreeMsg(m, k) {
+        freeMsg = m;
+        freeMsgKind = k;
+      },
+      setStoryMsg(m) {
+        storyMsg = m;
+      },
+      loadFreeSongAndSync(songObj) {
+        if (isStudio && songObj) {
+          loadFreeSong(songObj);
+          syncCurrentToDraft();
+        }
+      },
+    };
+    sess.activeHooks = hooks;
+
     const onProfileChanged = () => {
       if (box.open && writeQueue && writeQueue.size() > 0) {
-        lastErrorReason = "profile_mismatch";
+        setLastError("profile_mismatch");
         render();
       }
     };
@@ -4543,6 +5288,23 @@ const MestoHudobnaSkola = (() => {
     closeX.addEventListener("click", () => box.close());
     doneBtn.addEventListener("click", () => box.close());
     box.addEventListener("close", () => {
+      if (isStudio) {
+        syncCurrentToDraft();
+        const liveCanon = liveSongCanonical(currentState().priebeh, freeSongId);
+        const draftCanon = canonicalSong(freeDrafts[freeSongId]);
+        const hasQueueForSlot = Boolean(writeQueue && writeQueue.entries().some((e) => e?.meta?.slotId === freeSongId));
+        if (dirtySlots.has(freeSongId) || hasQueueForSlot) {
+          if (draftCanon !== liveCanon || hasQueueForSlot) dirtySlots.add(freeSongId);
+          else dirtySlots.delete(freeSongId);
+        }
+        if (lockedNoticeShown) {
+          sess.lockedNotice = "";
+          sess.lockedSlotId = null;
+        }
+      } else {
+        sess.storyDraft = storyDraft.slice();
+      }
+      if (sess.activeHooks === hooks) sess.activeHooks = null;
       document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
       stopPlayback(false);
       if (bellTimer !== null) {

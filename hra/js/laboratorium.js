@@ -1234,6 +1234,79 @@ const MestoLaboratorium = (() => {
     },
   };
 
+  const COPY_V52 = Object.freeze({
+    sk: Object.freeze({
+      unsavedChip: "Neuložené zmeny",
+      conflictTitle: "Novšia verzia v inej karte",
+      conflictBody: "V inej karte sa medzitým uložila novšia verzia ({target}: {live}). Tvoj rozpracovaný pokus ({mine}) sa neprepísal.",
+      conflictKeepBtn: "Ponechať novšiu verziu",
+      conflictOverwriteBtn: "Nahradiť mojou verziou",
+      conflictKeptMsg: "Novšia verzia ({live}) zostala bezpečne uložená.",
+      savedOlderMsg: "Uložila sa staršia verzia ({saved}). Tvoja aktuálna voľba ({current}) ešte nie je uložená.",
+      saveCurrentBtn: "Uložiť aktuálnu: {current}",
+    }),
+    en: Object.freeze({
+      unsavedChip: "Unsaved changes",
+      conflictTitle: "Newer version in another tab",
+      conflictBody: "A newer version was saved in another tab ({target}: {live}). Your draft ({mine}) did not overwrite it.",
+      conflictKeepBtn: "Keep newer version",
+      conflictOverwriteBtn: "Replace with mine",
+      conflictKeptMsg: "Kept the newer version ({live}) safely.",
+      savedOlderMsg: "An older version ({saved}) was saved. Your current choice ({current}) is not saved yet.",
+      saveCurrentBtn: "Save current: {current}",
+    }),
+    de: Object.freeze({
+      unsavedChip: "Ungespeicherte Änderungen",
+      conflictTitle: "Neuere Version in einem anderen Tab",
+      conflictBody: "In einem anderen Tab wurde bereits eine neuere Version gespeichert ({target}: {live}). Dein Entwurf ({mine}) hat sie nicht überschrieben.",
+      conflictKeepBtn: "Neuere Version behalten",
+      conflictOverwriteBtn: "Mit meiner ersetzen",
+      conflictKeptMsg: "Die neuere Version ({live}) wurde sicher behalten.",
+      savedOlderMsg: "Eine ältere Version ({saved}) wurde gespeichert. Deine aktuelle Auswahl ({current}) ist noch nicht gespeichert.",
+      saveCurrentBtn: "Aktuelle speichern: {current}",
+    }),
+    ru: Object.freeze({
+      unsavedChip: "Несохранённые изменения",
+      conflictTitle: "Более новая версия в другой вкладке",
+      conflictBody: "В другой вкладке уже сохранена более новая версия ({target}: {live}). Твой черновик ({mine}) её не перезаписал.",
+      conflictKeepBtn: "Оставить новую версию",
+      conflictOverwriteBtn: "Заменить моей",
+      conflictKeptMsg: "Более новая версия ({live}) сохранена.",
+      savedOlderMsg: "Сохранена старая версия ({saved}). Твой текущий выбор ({current}) ещё не сохранён.",
+      saveCurrentBtn: "Сохранить текущий: {current}",
+    }),
+    "zh-Hans": Object.freeze({
+      unsavedChip: "未保存的修改",
+      conflictTitle: "另一个标签页有较新版本",
+      conflictBody: "另一个标签页已保存较新版本（{target}：{live}）。你的草稿（{mine}）没有覆盖它。",
+      conflictKeepBtn: "保留较新版本",
+      conflictOverwriteBtn: "替换为我的",
+      conflictKeptMsg: "已安全保留较新版本（{live}）。",
+      savedOlderMsg: "已保存的是旧版本（{saved}）。你当前的选择（{current}）尚未保存。",
+      saveCurrentBtn: "保存当前：{current}",
+    }),
+    ja: Object.freeze({
+      unsavedChip: "ほぞんしていないへんこう",
+      conflictTitle: "べつのタブにあたらしいバージョン",
+      conflictBody: "べつのタブであたらしいバージョンがほぞんされています（{target}：{live}）。あなたのえらび（{mine}）はうわがきしませんでした。",
+      conflictKeepBtn: "あたらしいほうをのこす",
+      conflictOverwriteBtn: "わたしのでおきかえる",
+      conflictKeptMsg: "あたらしいバージョン（{live}）をのこしたよ。",
+      savedOlderMsg: "まえのバージョン（{saved}）がほぞんされました。いまのえらび（{current}）はまだほぞんされていません。",
+      saveCurrentBtn: "いまのをほぞん：{current}",
+    }),
+    hi: Object.freeze({
+      unsavedChip: "असहेजे बदलाव",
+      conflictTitle: "दूसरे टैब में नया संस्करण",
+      conflictBody: "दूसरे टैब में पहले ही नया संस्करण सहेजा गया है ({target}: {live})। तुम्हारे ड्राफ़्ट ({mine}) ने उसे नहीं बदला।",
+      conflictKeepBtn: "नया संस्करण रखो",
+      conflictOverwriteBtn: "मेरे संस्करण से बदलो",
+      conflictKeptMsg: "नया संस्करण ({live}) सुरक्षित रखा गया।",
+      savedOlderMsg: "पुराना विकल्प ({saved}) सहेजा गया। तुम्हारी मौजूदा पसंद ({current}) अभी सहेजी नहीं गई।",
+      saveCurrentBtn: "अभी सहेजो: {current}",
+    }),
+  });
+
   let deps = { read: null, write: null };
   let activeDialog = null;
   let activeTab = "circuit";
@@ -1263,8 +1336,46 @@ const MestoLaboratorium = (() => {
   let hypFeedback = {};
   const pendingByProfile = new Map();
   const storyQueueByProfile = new Map();
-  let lastErrorReason = "";
+  const storySessionByProfile = new Map();
   let saving = false;
+
+  function canonObj(val) {
+    if (!val || typeof val !== "object") return null;
+    return typeof MestoZapis !== "undefined" && MestoZapis.canonical
+      ? MestoZapis.canonical(val)
+      : JSON.stringify(val);
+  }
+
+  function canonicalBabka(note) {
+    if (!note || typeof note !== "object") return null;
+    return canonObj({ herb: note.herb, mix: note.mix });
+  }
+
+  function canonicalKapitan(log) {
+    if (!log || typeof log !== "object") return null;
+    return canonObj({ moonIdx: log.moonIdx, planetId: log.planetId });
+  }
+
+  function getStorySession(pKey) {
+    const key = pKey || "__default__";
+    let sess = storySessionByProfile.get(key);
+    if (!sess) {
+      sess = {
+        babkaBase: undefined,
+        kapitanBase: undefined,
+        babkaDraft: null,
+        kapitanDraft: null,
+        babkaDirty: false,
+        kapitanDirty: false,
+        conflictState: null,
+        staleNotices: {},
+        lastErrorReason: "",
+        activeHooks: null,
+      };
+      storySessionByProfile.set(key, sess);
+    }
+    return sess;
+  }
 
   function activeIdFor(groupIds, rs) {
     const key = groupIds.join(",");
@@ -1302,7 +1413,8 @@ const MestoLaboratorium = (() => {
   function hasPending(pKey) {
     const m = pendingByProfile.get(pKey);
     const q = storyQueueByProfile.get(pKey);
-    return Boolean((m && m.size > 0) || (q && q.size() > 0));
+    const s = storySessionByProfile.get(pKey);
+    return Boolean((m && m.size > 0) || (q && q.size() > 0) || s?.conflictState);
   }
 
   function currentProfileKey() {
@@ -1325,7 +1437,7 @@ const MestoLaboratorium = (() => {
   }
 
   function textFor(code) {
-    return COPY[code] || COPY.en;
+    return Object.assign({}, COPY[code] || COPY.en, COPY_V52[code] || COPY_V52.en);
   }
 
   function hasDomeTower(stateOrPriebeh) {
@@ -1384,23 +1496,67 @@ const MestoLaboratorium = (() => {
     } finally {
       saving = false;
     }
+    const sess = getStorySession(pKey);
     if (wr.ok || wr.reason === "noop") {
       const map = pendingByProfile.get(pKey);
       if (map) {
         map.delete(targetId);
         if (map.size === 0) pendingByProfile.delete(pKey);
       }
-      if (!hasPending(pKey)) lastErrorReason = "";
+      if (!hasPending(pKey)) sess.lastErrorReason = "";
       hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: true, failed: false, milestone: wr.ok && milestoneMsg };
       return true;
     }
     pendingMapFor(pKey).set(targetId, { id: targetId, chosenIdx, tabSnap });
-    lastErrorReason = wr.reason;
+    sess.lastErrorReason = wr.reason;
     hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: false, failed: true, milestone: false };
     return false;
   }
 
-  async function persistStoryNote(pKey, ownerProfileId, { key, label, apply, onOk }) {
+  function recordStoryConflict(pKey, entry, detail, t) {
+    const sess = getStorySession(pKey);
+    const freshState = detail?.stav || deps.read?.();
+    const rs = typeof LabRules !== "undefined" ? LabRules.readState(freshState?.priebeh) : null;
+    const key = entry?.key || "";
+    const isBabka = key === "story:babka";
+    const which = isBabka ? "babka" : "kapitan";
+    const liveItem = isBabka ? rs?.grandmaNote : rs?.captainLog;
+    const liveSummary = isBabka
+      ? (liveItem ? `${t.herbs?.[liveItem.herb] || liveItem.herb} · ${t.mixes?.[liveItem.mix] || liveItem.mix}` : "—")
+      : (liveItem ? `${t.moonPhases?.[liveItem.moonIdx] || liveItem.moonIdx} · ${t.planets?.[liveItem.planetId]?.[0] || liveItem.planetId}` : "—");
+    sess.conflictState = {
+      key,
+      which,
+      label: entry?.label || (isBabka ? t.babkaTarget : t.kapitanTarget),
+      snap: entry?.meta?.snap || null,
+      snapSummary: entry?.meta?.snapSummary || "",
+      liveItem,
+      liveSummary,
+    };
+    sess.lastErrorReason = "conflict";
+    sess.activeHooks?.setStatus(which, "");
+  }
+
+  function syncStoryNoopKey(sess, key) {
+    const rsNow = typeof LabRules !== "undefined" ? LabRules.readState(deps.read?.()?.priebeh) : null;
+    if (key === "story:babka") {
+      const liveC = canonicalBabka(rsNow?.grandmaNote);
+      sess.babkaBase = liveC;
+      if (canonicalBabka(sess.babkaDraft) === liveC) {
+        sess.babkaDirty = false;
+        delete sess.staleNotices["story:babka"];
+      }
+    } else if (key === "story:kapitan") {
+      const liveC = canonicalKapitan(rsNow?.captainLog);
+      sess.kapitanBase = liveC;
+      if (canonicalKapitan(sess.kapitanDraft) === liveC) {
+        sess.kapitanDirty = false;
+        delete sess.staleNotices["story:kapitan"];
+      }
+    }
+  }
+
+  async function persistStoryNote(pKey, ownerProfileId, { key, label, meta = null, apply, onOk, t }) {
     if (!deps.write || saving) return false;
     saving = true;
     let info = null;
@@ -1410,6 +1566,7 @@ const MestoLaboratorium = (() => {
         deps.write,
         (s) => {
           const res = apply(s);
+          if (res === "konflikt") return "konflikt";
           if (res === false || res === null) return null;
           info = res;
           return s.priebeh;
@@ -1419,17 +1576,34 @@ const MestoLaboratorium = (() => {
     } finally {
       saving = false;
     }
+    const sess = getStorySession(pKey);
+    if (wr.reason === "conflict") {
+      const q = storyQueueFor(pKey, ownerProfileId);
+      const entryObj = {
+        key,
+        label: label || key,
+        ownerProfileId,
+        meta,
+        apply,
+        onSuccess: (resInfo) => { onOk?.(resInfo); },
+      };
+      q?.set(entryObj);
+      recordStoryConflict(pKey, entryObj, wr.detail, t || textFor(uiCode(deps.read?.())));
+      return false;
+    }
     if (wr.ok || wr.reason === "noop") {
       const existingQ = storyQueueByProfile.get(pKey);
       if (existingQ) {
         existingQ.remove(key);
         if (existingQ.size() === 0) storyQueueByProfile.delete(pKey);
       }
-      if (!hasPending(pKey)) lastErrorReason = "";
+      if (sess.conflictState?.key === key) sess.conflictState = null;
+      if (!hasPending(pKey)) sess.lastErrorReason = "";
       if (wr.ok) {
         onOk?.(info);
         return true;
       }
+      syncStoryNoopKey(sess, key);
       return false;
     }
     const q = storyQueueFor(pKey, ownerProfileId);
@@ -1437,15 +1611,17 @@ const MestoLaboratorium = (() => {
       key,
       label: label || key,
       ownerProfileId,
+      meta,
       apply,
       onSuccess: (resInfo) => { onOk?.(resInfo); },
     });
-    lastErrorReason = wr.reason;
+    sess.lastErrorReason = wr.reason;
     return false;
   }
 
-  async function flushPendingDiscoveries(pKey, ownerProfileId, onStorySaved) {
+  async function flushPendingDiscoveries(pKey, ownerProfileId, onStorySaved, t) {
     if (!deps.write || saving) return false;
+    const sess = getStorySession(pKey);
     const map = pendingByProfile.get(pKey);
     const sq = storyQueueByProfile.get(pKey);
     const hasDisc = Boolean(map && map.size > 0);
@@ -1453,7 +1629,7 @@ const MestoLaboratorium = (() => {
     if (!hasDisc && !hasStory) return true;
     const activeId = MestoZapis.readActiveProfileId();
     if (ownerProfileId && activeId && activeId !== ownerProfileId) {
-      lastErrorReason = "profile_mismatch";
+      sess.lastErrorReason = "profile_mismatch";
       return false;
     }
     let ok = true;
@@ -1498,7 +1674,7 @@ const MestoLaboratorium = (() => {
         }
         if (map.size === 0) pendingByProfile.delete(pKey);
       } else {
-        lastErrorReason = wr.reason;
+        sess.lastErrorReason = wr.reason;
         ok = false;
       }
     }
@@ -1513,14 +1689,20 @@ const MestoLaboratorium = (() => {
       if (Array.isArray(sRes.savedKeys) && typeof onStorySaved === "function") {
         for (const k of sRes.savedKeys) onStorySaved(k);
       }
-      if (!sRes.ok) {
-        lastErrorReason = sRes.reason;
+      if (Array.isArray(sRes.noopKeys)) {
+        for (const nk of sRes.noopKeys) syncStoryNoopKey(sess, nk);
+      }
+      if (sRes.reason === "conflict") {
+        recordStoryConflict(pKey, sRes.conflictEntry, sRes.conflictDetail, t || textFor(uiCode(deps.read?.())));
+        ok = false;
+      } else if (!sRes.ok) {
+        sess.lastErrorReason = sRes.reason;
         ok = false;
       } else if (sq.size() === 0) {
         storyQueueByProfile.delete(pKey);
       }
     }
-    if (ok && !hasPending(pKey)) lastErrorReason = "";
+    if (ok && !hasPending(pKey)) sess.lastErrorReason = "";
     return ok;
   }
 
@@ -1685,16 +1867,54 @@ const MestoLaboratorium = (() => {
     daySlotId = "noon";
     selectedHyp = {};
     triedHyp = {};
-    babkaHerb = saved.grandmaNote?.herb || "lavender";
-    mixState = saved.grandmaNote?.mix
-      ? { id: saved.grandmaNote.mix, mixed: true }
-      : { id: "sugar", mixed: false };
-    moonIdx = saved.captainLog ? saved.captainLog.moonIdx : 4;
-    planetId = (saved.captainLog && NAV_PLANETS.includes(saved.captainLog.planetId))
-      ? saved.captainLog.planetId
-      : "venus";
     const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
     const pKey = ownerProfileId || currentProfileKey();
+    const sess = getStorySession(pKey);
+    const hasBabkaQ = Boolean(storyQueueByProfile.get(pKey)?.has("story:babka"));
+    const hasKapQ = Boolean(storyQueueByProfile.get(pKey)?.has("story:kapitan"));
+    if ((!sess.babkaDirty && !hasBabkaQ) || !sess.babkaDraft) {
+      babkaHerb = saved.grandmaNote?.herb || "lavender";
+      mixState = saved.grandmaNote?.mix
+        ? { id: saved.grandmaNote.mix, mixed: true }
+        : { id: "sugar", mixed: false };
+      sess.babkaDraft = { herb: babkaHerb, mix: mixState.id };
+      sess.babkaBase = canonicalBabka(saved.grandmaNote);
+      sess.babkaDirty = false;
+    } else {
+      babkaHerb = sess.babkaDraft.herb || "lavender";
+      mixState = { id: sess.babkaDraft.mix || "sugar", mixed: true };
+    }
+    if ((!sess.kapitanDirty && !hasKapQ) || !sess.kapitanDraft) {
+      moonIdx = saved.captainLog ? saved.captainLog.moonIdx : 4;
+      planetId = (saved.captainLog && NAV_PLANETS.includes(saved.captainLog.planetId))
+        ? saved.captainLog.planetId
+        : "venus";
+      sess.kapitanDraft = { moonIdx, planetId };
+      sess.kapitanBase = canonicalKapitan(saved.captainLog);
+      sess.kapitanDirty = false;
+    } else {
+      moonIdx = Number.isInteger(sess.kapitanDraft.moonIdx) ? sess.kapitanDraft.moonIdx : 4;
+      planetId = NAV_PLANETS.includes(sess.kapitanDraft.planetId) ? sess.kapitanDraft.planetId : "venus";
+    }
+    const babkaSummary = (obj) => obj ? `${t.herbs?.[obj.herb] || obj.herb} · ${t.mixes?.[obj.mix] || obj.mix}` : "—";
+    const kapitanSummary = (obj) => obj ? `${t.moonPhases?.[obj.moonIdx] || obj.moonIdx} · ${t.planets?.[obj.planetId]?.[0] || obj.planetId}` : "—";
+    const syncBabkaDraft = () => {
+      sess.babkaDraft = { herb: babkaHerb, mix: mixState.id };
+      const rsNow = LabRules.readState(deps.read?.()?.priebeh);
+      const liveC = canonicalBabka(rsNow?.grandmaNote);
+      const curC = canonicalBabka(sess.babkaDraft);
+      sess.babkaDirty = curC !== liveC || Boolean(storyQueueByProfile.get(pKey)?.has("story:babka"));
+      if (sess.staleNotices["story:babka"] && curC === liveC) delete sess.staleNotices["story:babka"];
+    };
+    const syncKapitanDraft = (pidOverride = null) => {
+      const pVal = NAV_PLANETS.includes(pidOverride || planetId) ? (pidOverride || planetId) : "venus";
+      sess.kapitanDraft = { moonIdx, planetId: pVal };
+      const rsNow = LabRules.readState(deps.read?.()?.priebeh);
+      const liveC = canonicalKapitan(rsNow?.captainLog);
+      const curC = canonicalKapitan(sess.kapitanDraft);
+      sess.kapitanDirty = curC !== liveC || Boolean(storyQueueByProfile.get(pKey)?.has("story:kapitan"));
+      if (sess.staleNotices["story:kapitan"] && curC === liveC) delete sess.staleNotices["story:kapitan"];
+    };
     const existingPending = pendingByProfile.get(pKey);
     const nextFb = {};
     if (existingPending && existingPending.size > 0) {
@@ -1711,7 +1931,7 @@ const MestoLaboratorium = (() => {
     hypFeedback = nextFb;
     selectedHyp = {};
     triedHyp = {};
-    if (!hasPending(pKey)) lastErrorReason = "";
+    if (!hasPending(pKey)) sess.lastErrorReason = "";
 
     const dlg = document.createElement("dialog");
     dlg.className = "kronika-dialog lab-dialog";
@@ -1764,30 +1984,174 @@ const MestoLaboratorium = (() => {
     foot.append(backBtn);
 
     dlg.append(head, tabsNav, errBox, body, foot);
+    const hooks = {
+      setStatus(which, msg) {
+        storyStatusMsg[which] = msg;
+      },
+      render() {
+        if (dlg.open) render();
+      },
+    };
+    sess.activeHooks = hooks;
+
     const onProfileChanged = () => {
       if (dlg.open && hasPending(pKey)) {
-        lastErrorReason = "profile_mismatch";
+        sess.lastErrorReason = "profile_mismatch";
         render();
       }
     };
     document.addEventListener("mesto:profil-zmeneny", onProfileChanged);
     dlg.addEventListener("close", () => {
+      if (sess.activeHooks === hooks) sess.activeHooks = null;
       document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
       stopVoice();
       if (activeDialog === dlg) activeDialog = null;
       dlg.remove();
     });
 
+    async function saveBabkaAction(snapOverride = null, overrideBase = undefined) {
+      const snap = MestoZapis.deepFreeze(snapOverride || { herb: babkaHerb, mix: mixState.id });
+      const snapCanon = canonicalBabka(snap);
+      const snapSum = babkaSummary(snap);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (sess.babkaBase !== undefined ? sess.babkaBase : canonicalBabka(LabRules.readState(deps.read()?.priebeh)?.grandmaNote));
+      await persistStoryNote(pKey, ownerProfileId, {
+        key: "story:babka",
+        label: t.babkaTarget,
+        meta: { snap, snapCanonical: snapCanon, snapSummary: snapSum },
+        t,
+        apply: (s) => {
+          const liveCanon = canonicalBabka(LabRules.readState(s.priebeh)?.grandmaNote);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== snapCanon) return "konflikt";
+          return LabRules.saveGrandmaNote(s.priebeh, snap) ? s.priebeh : null;
+        },
+        onOk: () => {
+          const persistedCanon = canonicalBabka(LabRules.readState(deps.read()?.priebeh)?.grandmaNote) || snapCanon;
+          sess.babkaBase = persistedCanon;
+          sess.conflictState = sess.conflictState?.key === "story:babka" ? null : sess.conflictState;
+          const curCanon = canonicalBabka(sess.babkaDraft);
+          if (curCanon !== persistedCanon) {
+            sess.babkaDirty = true;
+            sess.staleNotices["story:babka"] = { savedSummary: snapSum };
+            sess.activeHooks?.setStatus("babka", "");
+          } else {
+            sess.babkaDirty = false;
+            delete sess.staleNotices["story:babka"];
+            sess.activeHooks?.setStatus("babka", t.babkaSavedMsg);
+          }
+        },
+      });
+      sess.activeHooks?.render();
+    }
+
+    async function saveKapitanAction(kapPlanet, snapOverride = null, overrideBase = undefined) {
+      const snap = MestoZapis.deepFreeze(snapOverride || { moonIdx, planetId: kapPlanet });
+      const snapCanon = canonicalKapitan(snap);
+      const snapSum = kapitanSummary(snap);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (sess.kapitanBase !== undefined ? sess.kapitanBase : canonicalKapitan(LabRules.readState(deps.read()?.priebeh)?.captainLog));
+      await persistStoryNote(pKey, ownerProfileId, {
+        key: "story:kapitan",
+        label: t.kapitanTarget,
+        meta: { snap, snapCanonical: snapCanon, snapSummary: snapSum },
+        t,
+        apply: (s) => {
+          const liveCanon = canonicalKapitan(LabRules.readState(s.priebeh)?.captainLog);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== snapCanon) return "konflikt";
+          return LabRules.saveCaptainLog(s.priebeh, snap) ? s.priebeh : null;
+        },
+        onOk: () => {
+          const persistedCanon = canonicalKapitan(LabRules.readState(deps.read()?.priebeh)?.captainLog) || snapCanon;
+          sess.kapitanBase = persistedCanon;
+          sess.conflictState = sess.conflictState?.key === "story:kapitan" ? null : sess.conflictState;
+          const curCanon = canonicalKapitan(sess.kapitanDraft);
+          if (curCanon !== persistedCanon) {
+            sess.kapitanDirty = true;
+            sess.staleNotices["story:kapitan"] = { savedSummary: snapSum };
+            sess.activeHooks?.setStatus("kapitan", "");
+          } else {
+            sess.kapitanDirty = false;
+            delete sess.staleNotices["story:kapitan"];
+            sess.activeHooks?.setStatus("kapitan", t.kapitanSavedMsg);
+          }
+        },
+      });
+      sess.activeHooks?.render();
+    }
+
     function renderErr() {
+      const cs = sess.conflictState;
       const showErr = hasPending(pKey);
       errBox.hidden = !showErr;
-      errBox.dataset.labSaveError = showErr ? "1" : "0";
+      errBox.dataset.labSaveError = showErr && !cs ? "1" : "0";
+      errBox.className = cs ? "zapis-konflikt-box hudba-chyba-ulozenia" : "hudba-chyba-ulozenia";
       if (!showErr) {
+        delete errBox.dataset.labConflict;
         errBox.replaceChildren();
         return;
       }
+      if (cs) {
+        errBox.dataset.labConflict = "1";
+        const bodyTxt = t.conflictBody
+          .replace("{target}", cs.label)
+          .replace("{live}", cs.liveSummary)
+          .replace("{mine}", cs.snapSummary);
+        const row = el("div", null, "hudba-akcie");
+        const keepBtn = el("button", t.conflictKeepBtn, "stavba-akcia hlavne");
+        keepBtn.type = "button";
+        keepBtn.dataset.labConflictKeep = "1";
+        keepBtn.addEventListener("click", () => {
+          if (saving) return;
+          const sq = storyQueueByProfile.get(pKey);
+          if (sq) {
+            sq.remove(cs.key);
+            if (sq.size() === 0) storyQueueByProfile.delete(pKey);
+          }
+          const rsNow = LabRules.readState(deps.read()?.priebeh);
+          let keptText = cs.liveSummary;
+          if (cs.which === "babka") {
+            const liveItem = rsNow?.grandmaNote;
+            sess.babkaBase = canonicalBabka(liveItem);
+            babkaHerb = liveItem?.herb || "lavender";
+            mixState = { id: liveItem?.mix || "sugar", mixed: Boolean(liveItem?.mix) };
+            sess.babkaDraft = { herb: babkaHerb, mix: mixState.id };
+            sess.babkaDirty = false;
+            keptText = babkaSummary(liveItem);
+          } else {
+            const liveItem = rsNow?.captainLog;
+            sess.kapitanBase = canonicalKapitan(liveItem);
+            moonIdx = liveItem ? liveItem.moonIdx : 4;
+            planetId = liveItem && NAV_PLANETS.includes(liveItem.planetId) ? liveItem.planetId : "venus";
+            sess.kapitanDraft = { moonIdx, planetId };
+            sess.kapitanDirty = false;
+            keptText = kapitanSummary(liveItem);
+          }
+          delete sess.staleNotices[cs.key];
+          storyStatusMsg[cs.which] = t.conflictKeptMsg.replace("{live}", keptText);
+          sess.conflictState = null;
+          if (!hasPending(pKey)) sess.lastErrorReason = "";
+          render();
+        });
+        const owBtn = el("button", t.conflictOverwriteBtn, "stavba-akcia");
+        owBtn.type = "button";
+        owBtn.dataset.labConflictOverwrite = "1";
+        owBtn.addEventListener("click", async () => {
+          if (saving || !cs.snap) return;
+          if (cs.which === "babka") {
+            await saveBabkaAction(cs.snap, canonicalBabka(cs.liveItem));
+          } else {
+            await saveKapitanAction(cs.snap.planetId, cs.snap, canonicalKapitan(cs.liveItem));
+          }
+        });
+        row.append(keepBtn, owBtn);
+        errBox.replaceChildren(el("strong", "⚠ " + t.conflictTitle), el("p", bodyTxt), row);
+        return;
+      }
+      delete errBox.dataset.labConflict;
       const sqLabels = storyQueueByProfile.get(pKey)?.labels() || [];
-      const msgText = lastErrorReason === "profile_mismatch"
+      const msgText = sess.lastErrorReason === "profile_mismatch"
         ? t.profileErr
         : (sqLabels.length && t.saveErrTarget
           ? t.saveErrTarget.replace("{target}", sqLabels.join(", "))
@@ -1799,10 +2163,7 @@ const MestoLaboratorium = (() => {
       retry.addEventListener("click", async () => {
         if (saving || retry.disabled) return;
         retry.disabled = true;
-        await flushPendingDiscoveries(pKey, ownerProfileId, (savedKey) => {
-          if (savedKey === "story:babka") storyStatusMsg.babka = t.babkaSavedMsg;
-          if (savedKey === "story:kapitan") storyStatusMsg.kapitan = t.kapitanSavedMsg;
-        });
+        await flushPendingDiscoveries(pKey, ownerProfileId, null, t);
         if (!dlg.open) return;
         render();
       });
@@ -1819,9 +2180,10 @@ const MestoLaboratorium = (() => {
           pendingByProfile.delete(pKey);
         }
         storyQueueByProfile.delete(pKey);
+        sess.conflictState = null;
         storyStatusMsg.babka = "";
         storyStatusMsg.kapitan = "";
-        lastErrorReason = "";
+        sess.lastErrorReason = "";
         render();
       });
       errBox.replaceChildren(msg, retry, cancel);
@@ -1943,7 +2305,15 @@ const MestoLaboratorium = (() => {
           mb.type = "button";
           mb.dataset.labMixture = m.id;
           mb.setAttribute("aria-pressed", String(mixState.id === m.id));
-          mb.addEventListener("click", () => { if (mixState.id !== m.id || mixState.mixed) { mixState = { id: m.id, mixed: false }; storyStatusMsg.babka = ""; markTried(HYP_GROUPS.density); render(); } });
+          mb.addEventListener("click", () => {
+            if (mixState.id !== m.id || mixState.mixed) {
+              mixState = { id: m.id, mixed: false };
+              syncBabkaDraft();
+              storyStatusMsg.babka = "";
+              markTried(HYP_GROUPS.density);
+              render();
+            }
+          });
           mr.append(mb);
         }
         ctrl.append(mr);
@@ -2012,6 +2382,11 @@ const MestoLaboratorium = (() => {
         babkaCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
         babkaCard.dataset.babkaStoryCard = "1";
         babkaCard.append(el("h3", "🌿 " + t.babkaTitle));
+        if (sess.babkaDirty || storyQueueByProfile.get(pKey)?.has("story:babka")) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.labUnsaved = "1";
+          babkaCard.append(uc);
+        }
         babkaCard.append(attachTts(el("p", t.babkaIntro, "kronika-vysvetlenie"), t.babkaIntro, code));
         babkaCard.append(el("span", t.babkaHerbLabel, "lab-sekcia-label"));
         const hRow = el("div", null, "lab-cip-riadok");
@@ -2023,6 +2398,7 @@ const MestoLaboratorium = (() => {
           hb.addEventListener("click", () => {
             if (babkaHerb !== h.id) {
               babkaHerb = h.id;
+              syncBabkaDraft();
               storyStatusMsg.babka = "";
               render();
             }
@@ -2039,15 +2415,7 @@ const MestoLaboratorium = (() => {
         saveBtn.dataset.babkaSave = "1";
         saveBtn.addEventListener("click", async () => {
           if (saving) return;
-          const snap = MestoZapis.deepFreeze({ herb: babkaHerb, mix: mixState.id });
-          await persistStoryNote(pKey, ownerProfileId, {
-            key: "story:babka",
-            label: t.babkaTarget,
-            apply: (s) => (LabRules.saveGrandmaNote(s.priebeh, snap) ? s.priebeh : null),
-            onOk: () => { storyStatusMsg.babka = t.babkaSavedMsg; },
-          });
-          if (!dlg.open) return;
-          render();
+          await saveBabkaAction();
         });
         actRow.append(saveBtn);
         if (LabRules.readGrandmaNote(state.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(state)) {
@@ -2062,7 +2430,23 @@ const MestoLaboratorium = (() => {
           actRow.append(krBtn);
         }
         babkaCard.append(actRow);
-        if (storyStatusMsg.babka) {
+        const babkaStale = sess.staleNotices["story:babka"];
+        if (babkaStale && !sess.conflictState) {
+          const curSum = babkaSummary({ herb: babkaHerb, mix: mixState.id });
+          const stBox = el("div", null, "zapis-stary-oznam");
+          stBox.dataset.savedOlderNotice = "1";
+          stBox.setAttribute("role", "status");
+          stBox.append(el("p", t.savedOlderMsg.replace("{saved}", babkaStale.savedSummary).replace("{current}", curSum)));
+          const stBtn = el("button", t.saveCurrentBtn.replace("{current}", curSum), "stavba-akcia hlavne");
+          stBtn.type = "button";
+          stBtn.dataset.saveCurrentDraft = "1";
+          stBtn.addEventListener("click", async () => {
+            if (saving) return;
+            await saveBabkaAction();
+          });
+          stBox.append(stBtn);
+          babkaCard.append(stBox);
+        } else if (storyStatusMsg.babka && !sess.conflictState) {
           const okP = el("p", storyStatusMsg.babka, "lab-hyp-fb ok");
           okP.dataset.babkaSaved = "1";
           okP.setAttribute("role", "status");
@@ -2140,13 +2524,30 @@ const MestoLaboratorium = (() => {
         status.dataset.labMoonStatus = String(moonIdx);
         stage.append(svgWrap, status);
 
+        const curKapPlanet = () => {
+          const draftKap = sess.kapitanDraft?.planetId;
+          const savedKap = LabRules.readState(deps.read()?.priebeh)?.captainLog?.planetId;
+          return NAV_PLANETS.includes(planetId)
+            ? planetId
+            : (NAV_PLANETS.includes(draftKap)
+              ? draftKap
+              : (NAV_PLANETS.includes(savedKap) ? savedKap : "venus"));
+        };
         const pr = el("div", null, "lab-cip-riadok lab-moon-grid");
         LabRules.MOON_PHASES.forEach((entry, idx) => {
           const pb = el("button", t.moonPhases[idx], "kronika-filter lab-cip");
           pb.type = "button";
           pb.dataset.labMoon = String(idx);
           pb.setAttribute("aria-pressed", String(idx === moonIdx));
-          pb.addEventListener("click", () => { if (moonIdx !== idx) { moonIdx = idx; storyStatusMsg.kapitan = ""; markTried(HYP_GROUPS.observatory); render(); } });
+          pb.addEventListener("click", () => {
+            if (moonIdx !== idx) {
+              moonIdx = idx;
+              syncKapitanDraft(curKapPlanet());
+              storyStatusMsg.kapitan = "";
+              markTried(HYP_GROUPS.observatory);
+              render();
+            }
+          });
           pr.append(pb);
         });
         ctrl.append(pr);
@@ -2171,7 +2572,17 @@ const MestoLaboratorium = (() => {
           pb.type = "button";
           pb.dataset.labPlanet = entry.id;
           pb.setAttribute("aria-pressed", String(entry.id === pl.id));
-          pb.addEventListener("click", () => { if (planetId !== entry.id) { planetId = entry.id; storyStatusMsg.kapitan = ""; markTried(HYP_GROUPS.observatory); render(); } });
+          pb.addEventListener("click", () => {
+            if (planetId !== entry.id) {
+              planetId = entry.id;
+              if (NAV_PLANETS.includes(entry.id)) {
+                syncKapitanDraft(entry.id);
+                storyStatusMsg.kapitan = "";
+              }
+              markTried(HYP_GROUPS.observatory);
+              render();
+            }
+          });
           pr.append(pb);
         }
         ctrl.append(pr);
@@ -2186,13 +2597,21 @@ const MestoLaboratorium = (() => {
       layout.append(stage, ctrl);
       let kapitanCard = null;
       if ((obsSub === "moon" || obsSub === "planets") && LabRules.hasKapitanStoryDone(state.priebeh)) {
+        const draftKapPlanet = sess.kapitanDraft?.planetId;
         const savedKapPlanet = LabRules.readState(state.priebeh).captainLog?.planetId;
         const kapPlanet = NAV_PLANETS.includes(planetId)
           ? planetId
-          : (NAV_PLANETS.includes(savedKapPlanet) ? savedKapPlanet : "venus");
+          : (NAV_PLANETS.includes(draftKapPlanet)
+            ? draftKapPlanet
+            : (NAV_PLANETS.includes(savedKapPlanet) ? savedKapPlanet : "venus"));
         kapitanCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
         kapitanCard.dataset.kapitanStoryCard = "1";
         kapitanCard.append(el("h3", "⚓ " + t.kapitanTitle));
+        if (sess.kapitanDirty || storyQueueByProfile.get(pKey)?.has("story:kapitan")) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.labUnsaved = "1";
+          kapitanCard.append(uc);
+        }
         kapitanCard.append(attachTts(el("p", t.kapitanIntro, "kronika-vysvetlenie"), t.kapitanIntro, code));
         const moonLbl = t.moonPhases[moonIdx] || String(moonIdx);
         const planetLbl = t.planets[kapPlanet]?.[0] || kapPlanet;
@@ -2207,6 +2626,7 @@ const MestoLaboratorium = (() => {
           mPrev.setAttribute("aria-label", `${t.moonLabel || "Moon"} −`);
           mPrev.addEventListener("click", () => {
             moonIdx = (moonIdx + 7) % 8;
+            syncKapitanDraft(kapPlanet);
             storyStatusMsg.kapitan = "";
             render();
           });
@@ -2217,6 +2637,7 @@ const MestoLaboratorium = (() => {
           mNext.setAttribute("aria-label", `${t.moonLabel || "Moon"} +`);
           mNext.addEventListener("click", () => {
             moonIdx = (moonIdx + 1) % 8;
+            syncKapitanDraft(kapPlanet);
             storyStatusMsg.kapitan = "";
             render();
           });
@@ -2232,6 +2653,7 @@ const MestoLaboratorium = (() => {
             kb.addEventListener("click", () => {
               if (planetId !== pid) {
                 planetId = pid;
+                syncKapitanDraft(pid);
                 storyStatusMsg.kapitan = "";
                 render();
               }
@@ -2246,15 +2668,7 @@ const MestoLaboratorium = (() => {
         saveBtn.dataset.kapitanSave = "1";
         saveBtn.addEventListener("click", async () => {
           if (saving) return;
-          const snap = MestoZapis.deepFreeze({ moonIdx, planetId: kapPlanet });
-          await persistStoryNote(pKey, ownerProfileId, {
-            key: "story:kapitan",
-            label: t.kapitanTarget,
-            apply: (s) => (LabRules.saveCaptainLog(s.priebeh, snap) ? s.priebeh : null),
-            onOk: () => { storyStatusMsg.kapitan = t.kapitanSavedMsg; },
-          });
-          if (!dlg.open) return;
-          render();
+          await saveKapitanAction(kapPlanet);
         });
         actRow.append(saveBtn);
         if (LabRules.readCaptainLog(state.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(state)) {
@@ -2269,7 +2683,23 @@ const MestoLaboratorium = (() => {
           actRow.append(krBtn);
         }
         kapitanCard.append(actRow);
-        if (storyStatusMsg.kapitan) {
+        const kapStale = sess.staleNotices["story:kapitan"];
+        if (kapStale && !sess.conflictState) {
+          const curSum = kapitanSummary({ moonIdx, planetId: kapPlanet });
+          const stBox = el("div", null, "zapis-stary-oznam");
+          stBox.dataset.savedOlderNotice = "1";
+          stBox.setAttribute("role", "status");
+          stBox.append(el("p", t.savedOlderMsg.replace("{saved}", kapStale.savedSummary).replace("{current}", curSum)));
+          const stBtn = el("button", t.saveCurrentBtn.replace("{current}", curSum), "stavba-akcia hlavne");
+          stBtn.type = "button";
+          stBtn.dataset.saveCurrentDraft = "1";
+          stBtn.addEventListener("click", async () => {
+            if (saving) return;
+            await saveKapitanAction(kapPlanet);
+          });
+          stBox.append(stBtn);
+          kapitanCard.append(stBox);
+        } else if (storyStatusMsg.kapitan && !sess.conflictState) {
           const okP = el("p", storyStatusMsg.kapitan, "lab-hyp-fb ok");
           okP.dataset.kapitanSaved = "1";
           okP.setAttribute("role", "status");

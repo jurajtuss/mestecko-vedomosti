@@ -640,12 +640,200 @@ const MestoAtelier = (() => {
     },
   };
 
+  const COPY_V52 = {
+    sk: {
+      unsavedChip: "Neuložený koncept",
+      conflictTitle: "Novšia verzia v inej karte",
+      conflictArtBody: "V inej karte je uložený iný {slot} ({live}). Tvoj návrh má ({mine}). Nič sa neprepísalo.",
+      conflictItemBody: "V inej karte bola uložená iná verzia ({target}: {live}). Tvoj návrh má ({mine}). Nič sa neprepísalo.",
+      conflictCopyBtn: "Uložiť môj návrh do {copy}",
+      conflictKeepBtn: "Ponechať novšiu verziu",
+      conflictOverwriteBtn: "Nahradiť mojou verziou",
+      conflictCopiedMsg: "Tvoj návrh je uložený ako kópia v {copy}! Pôvodný {slot} zostal zachovaný.",
+      conflictKeptMsg: "Ponechaná je novšia verzia ({live}).",
+      savedOlderMsg: "Uložená je staršia voľba ({saved}). Aktuálna voľba ({current}) ešte čaká na uloženie.",
+      saveCurrentBtn: "Uložiť teraz: {current}",
+      savedNamedMsg: "Uložené: {saved}.",
+    },
+    en: {
+      unsavedChip: "Unsaved draft",
+      conflictTitle: "Newer version in another tab",
+      conflictArtBody: "Another tab saved a different {slot} ({live}). Your draft has ({mine}). Nothing was overwritten.",
+      conflictItemBody: "Another tab saved a different {target} ({live}). Your draft has ({mine}). Nothing was overwritten.",
+      conflictCopyBtn: "Save my draft to {copy}",
+      conflictKeepBtn: "Keep newer version",
+      conflictOverwriteBtn: "Replace with my version",
+      conflictCopiedMsg: "Your draft was saved as a copy in {copy}! The original {slot} was kept safe.",
+      conflictKeptMsg: "Kept the newer version ({live}).",
+      savedOlderMsg: "Saved the older choice ({saved}). Your current choice ({current}) still waits to be saved.",
+      saveCurrentBtn: "Save now: {current}",
+      savedNamedMsg: "Saved: {saved}.",
+    },
+    de: {
+      unsavedChip: "Nicht gespeicherter Entwurf",
+      conflictTitle: "Neuere Version in einem anderen Tab",
+      conflictArtBody: "In einem anderen Tab liegt ein anderes {slot} ({live}). Dein Entwurf hat ({mine}). Nichts wurde überschrieben.",
+      conflictItemBody: "In einem anderen Tab liegt ein anderes {target} ({live}). Dein Entwurf hat ({mine}). Nichts wurde überschrieben.",
+      conflictCopyBtn: "Meinen Entwurf in {copy} speichern",
+      conflictKeepBtn: "Neuere Version behalten",
+      conflictOverwriteBtn: "Mit meiner Version ersetzen",
+      conflictCopiedMsg: "Dein Entwurf wurde als Kopie in {copy} gespeichert! Das ursprüngliche {slot} blieb erhalten.",
+      conflictKeptMsg: "Die neuere Version ({live}) wurde behalten.",
+      savedOlderMsg: "Die ältere Auswahl ({saved}) wurde gespeichert. Deine aktuelle Auswahl ({current}) wartet noch.",
+      saveCurrentBtn: "Jetzt speichern: {current}",
+      savedNamedMsg: "Gespeichert: {saved}.",
+    },
+    ru: {
+      unsavedChip: "Несохранённый черновик",
+      conflictTitle: "Более новая версия в другой вкладке",
+      conflictArtBody: "В другой вкладке сохранена другая {slot} ({live}). В твоём черновике ({mine}). Ничего не перезаписано.",
+      conflictItemBody: "В другой вкладке сохранена другая версия ({target}: {live}). Твой черновик ({mine}). Ничего не перезаписано.",
+      conflictCopyBtn: "Сохранить мой вариант в {copy}",
+      conflictKeepBtn: "Оставить новую версию",
+      conflictOverwriteBtn: "Заменить моим вариантом",
+      conflictCopiedMsg: "Твой вариант сохранён копией в {copy}! Исходная {slot} сохранена.",
+      conflictKeptMsg: "Оставлена более новая версия ({live}).",
+      savedOlderMsg: "Сохранена более старая версия ({saved}). Текущий выбор ({current}) ещё не сохранён.",
+      saveCurrentBtn: "Сохранить сейчас: {current}",
+      savedNamedMsg: "Сохранено: {saved}.",
+    },
+    "zh-Hans": {
+      unsavedChip: "未保存的草稿",
+      conflictTitle: "另一个标签页有较新版本",
+      conflictArtBody: "另一个标签页保存了不同的{slot}（{live}）。你的草稿为（{mine}）。没有覆盖任何作品。",
+      conflictItemBody: "另一个标签页保存了不同的{target}（{live}）。你的草稿为（{mine}）。没有覆盖任何作品。",
+      conflictCopyBtn: "把我的草稿存到 {copy}",
+      conflictKeepBtn: "保留较新版本",
+      conflictOverwriteBtn: "用我的版本替换",
+      conflictCopiedMsg: "你的草稿已另存到 {copy}！原来的{slot}已安全保留。",
+      conflictKeptMsg: "已保留较新版本（{live}）。",
+      savedOlderMsg: "已保存旧选择（{saved}）。当前选择（{current}）仍待保存。",
+      saveCurrentBtn: "立即保存：{current}",
+      savedNamedMsg: "已保存：{saved}。",
+    },
+    ja: {
+      unsavedChip: "まだほぞんしていない下書き",
+      conflictTitle: "べつのタブにあたらしいバージョン",
+      conflictArtBody: "べつのタブにちがう{slot}（{live}）があります。きみの下書きは（{mine}）。うわがきしませんでした。",
+      conflictItemBody: "べつのタブにちがう{target}（{live}）があります。きみの下書きは（{mine}）。うわがきしませんでした。",
+      conflictCopyBtn: "下書きを {copy} にほぞん",
+      conflictKeepBtn: "あたらしい方をのこす",
+      conflictOverwriteBtn: "きみの作品におきかえる",
+      conflictCopiedMsg: "きみの下書きを {copy} にコピーほぞんしました！もとの{slot}ものこっています。",
+      conflictKeptMsg: "あたらしいバージョン（{live}）をのこしました。",
+      savedOlderMsg: "まえのえらびかた（{saved}）をほぞんしました。いまのえらびかた（{current}）はまだほぞんされていません。",
+      saveCurrentBtn: "いまほぞん：{current}",
+      savedNamedMsg: "ほぞんしました：{saved}。",
+    },
+    hi: {
+      unsavedChip: "बिना सहेजा ड्राफ़्ट",
+      conflictTitle: "दूसरे टैब में नया संस्करण",
+      conflictArtBody: "दूसरे टैब में अलग {slot} ({live}) सहेजा गया है। तुम्हारे ड्राफ़्ट में ({mine}) है। कुछ भी बदला नहीं गया।",
+      conflictItemBody: "दूसरे टैब में अलग {target} ({live}) सहेजा गया है। तुम्हारे ड्राफ़्ट में ({mine}) है। कुछ भी बदला नहीं गया।",
+      conflictCopyBtn: "मेरा ड्राफ़्ट {copy} में सहेजो",
+      conflictKeepBtn: "नया संस्करण रखो",
+      conflictOverwriteBtn: "मेरे संस्करण से बदलो",
+      conflictCopiedMsg: "तुम्हारा ड्राफ़्ट {copy} में कॉपी के रूप में सहेजा गया! पहले वाला {slot} सुरक्षित है।",
+      conflictKeptMsg: "नया संस्करण ({live}) सुरक्षित रखा गया।",
+      savedOlderMsg: "पुराना विकल्प ({saved}) सहेजा गया। तुम्हारा मौजूदा विकल्प ({current}) अभी सहेजा नहीं गया।",
+      saveCurrentBtn: "अभी सहेजो: {current}",
+      savedNamedMsg: "सहेजा गया: {saved}।",
+    },
+  };
+
   let deps = {
     read: () => null,
     write: async () => false,
     onArtChange: () => {},
   };
   let activeDialog = null;
+  const atelierSessionsByProfile = new Map();
+
+  function getAtelierSession(ownerProfileId) {
+    const key = ownerProfileId || "__default__";
+    let sess = atelierSessionsByProfile.get(key);
+    if (!sess) {
+      sess = {
+        crestDraft: null,
+        crestDirty: false,
+        crestBase: undefined,
+        bakerDraft: null,
+        bakerDirty: false,
+        bakerBase: undefined,
+        artDrafts: {},
+        dirtyArts: new Set(),
+        artBases: {},
+        activeSlotId: null,
+        queue: typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null,
+        lastErrorReason: "",
+        conflictState: null,
+        staleNotices: {},
+        activeHooks: null,
+      };
+      atelierSessionsByProfile.set(key, sess);
+    }
+    return sess;
+  }
+
+  function canonObj(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    return typeof MestoZapis !== "undefined" && MestoZapis.canonical
+      ? MestoZapis.canonical(obj)
+      : JSON.stringify(obj);
+  }
+
+  function canonicalArt(a) {
+    if (!a || typeof a !== "object") return null;
+    return canonObj({ id: a.id, sky: a.sky, land: a.land, motif: a.motif, extra: a.extra, c1: a.c1, c2: a.c2, frame: a.frame });
+  }
+
+  function canonicalCrest(c) {
+    if (!c || typeof c !== "object") return null;
+    return canonObj({ shape: c.shape, pattern: c.pattern, c1: c.c1, c2: c.c2, sym: c.sym, border: c.border });
+  }
+
+  function canonicalBaker(b) {
+    if (!b || typeof b !== "object") return null;
+    return canonObj({ shape: b.shape, c1: b.c1, c2: b.c2, motif: b.motif });
+  }
+
+  function liveRawGalleryIds(priebeh) {
+    const rawG = Array.isArray(priebeh?.atelier?.gallery) ? priebeh.atelier.gallery : [];
+    const ids = new Set();
+    for (const item of rawG) {
+      const unpacked = typeof AtelierRules.unpackArt === "function" ? AtelierRules.unpackArt(item) : item;
+      const gid = typeof unpacked === "string" ? unpacked.split("|")[0] : unpacked?.id;
+      if (gid && typeof gid === "string") ids.add(gid);
+    }
+    return ids;
+  }
+
+  function liveArtFor(priebeh, slotId) {
+    if (!priebeh || typeof priebeh !== "object" || !slotId) return null;
+    if (!liveRawGalleryIds(priebeh).has(slotId)) return null;
+    return AtelierRules.readState(priebeh).gallery.find((g) => g.id === slotId) || null;
+  }
+
+  function liveArtCanonical(priebeh, slotId) {
+    return canonicalArt(liveArtFor(priebeh, slotId));
+  }
+
+  function liveCrestCanonical(priebeh) {
+    if (!priebeh?.atelier?.crestSaved) return null;
+    return canonicalCrest(AtelierRules.readState(priebeh).crest);
+  }
+
+  function liveBakerCanonical(priebeh) {
+    return canonicalBaker(AtelierRules.readBakerSign(priebeh));
+  }
+
+  function findFreeArtSlot(priebeh, excludeId) {
+    const used = liveRawGalleryIds(priebeh);
+    for (const sid of AtelierRules.GALLERY_SLOTS) {
+      if (sid !== excludeId && !used.has(sid)) return sid;
+    }
+    return null;
+  }
 
   function uiCode(state) {
     const raw = state?.nastavenia?.jazykRozhrania || state?.nastavenia?.jazyk || "sk";
@@ -653,7 +841,7 @@ const MestoAtelier = (() => {
   }
 
   function textFor(code) {
-    return COPY[code] || COPY.en;
+    return Object.assign({}, COPY[code] || COPY.en, COPY_V52[code] || COPY_V52.en);
   }
 
   function priebehFrom(s) {
@@ -739,23 +927,51 @@ const MestoAtelier = (() => {
     const t = textFor(code);
     const initA = AtelierRules.readState(initState.priebeh);
 
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
+    const sess = getAtelierSession(ownerProfileId);
+    const writeQueue = sess.queue;
+    let lastErrorReason = sess.lastErrorReason || "";
+    const setLastError = (reason) => {
+      lastErrorReason = reason || "";
+      sess.lastErrorReason = lastErrorReason;
+    };
+
     const bakerUnlocked = AtelierRules.hasBakerStoryDone(initState.priebeh);
     let tab = (initialTab === "baker" && bakerUnlocked)
       ? "baker"
       : (["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest");
     let crestStep = "shape";
     let picStep = "scene";
-    let crestDraft = { ...initA.crest };
-    let bakerDraft = initA.bakerSign ? { ...initA.bakerSign } : { ...AtelierRules.DEFAULT_BAKER_SIGN };
-    let artSlotId = initA.activeArtId;
-    const artDrafts = {};
-    for (const sid of AtelierRules.GALLERY_SLOTS) {
-      const found = initA.gallery.find((g) => g.id === sid);
-      artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
+
+    const hasCrestPending = Boolean(sess.crestDirty || writeQueue?.has("crest"));
+    if (!hasCrestPending || !sess.crestDraft) {
+      sess.crestDraft = { ...initA.crest };
+      sess.crestBase = liveCrestCanonical(initState.priebeh);
+      sess.crestDirty = false;
     }
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
-    const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
-    let lastErrorReason = "";
+    let crestDraft = sess.crestDraft;
+
+    const hasBakerPending = Boolean(sess.bakerDirty || writeQueue?.has("story:pekar"));
+    if (!hasBakerPending || !sess.bakerDraft) {
+      sess.bakerDraft = initA.bakerSign ? { ...initA.bakerSign } : { ...AtelierRules.DEFAULT_BAKER_SIGN };
+      sess.bakerBase = liveBakerCanonical(initState.priebeh);
+      sess.bakerDirty = false;
+    }
+    let bakerDraft = sess.bakerDraft;
+
+    let artSlotId = (sess.activeSlotId && AtelierRules.GALLERY_SLOTS.includes(sess.activeSlotId))
+      ? sess.activeSlotId
+      : initA.activeArtId;
+    const artDrafts = sess.artDrafts;
+    for (const sid of AtelierRules.GALLERY_SLOTS) {
+      const slotPending = Boolean(sess.dirtyArts.has(sid) || writeQueue?.has("art:" + sid));
+      if (!slotPending || !artDrafts[sid]) {
+        const found = liveArtFor(initState.priebeh, sid) || initA.gallery.find((g) => g.id === sid);
+        artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
+        sess.artBases[sid] = liveArtCanonical(initState.priebeh, sid);
+        sess.dirtyArts.delete(sid);
+      }
+    }
     let statusMsg = "";
     let saving = false;
 
@@ -793,12 +1009,93 @@ const MestoAtelier = (() => {
 
     box.append(head, chipsBar, tabsBar, body, foot);
 
+    const artSummary = (art) => {
+      if (!art) return "";
+      const sky = t.skies?.[art.sky] || art.sky;
+      const motif = t.motifs?.[art.motif] || art.motif;
+      return `${sky} · ${motif}`;
+    };
+    const crestSummary = (c) => {
+      if (!c) return "";
+      const sh = t.shapes?.[c.shape] || c.shape;
+      const sym = t.symbols?.[c.sym] || c.sym;
+      return `${sh} · ${sym}`;
+    };
+    const bakerSummary = (b) => {
+      if (!b) return "";
+      return t.bakerMotifs?.[b.motif] || b.motif;
+    };
+    const slotLabelOf = (sid) => {
+      const idx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(sid));
+      return t.slot.replace("{n}", String(idx + 1));
+    };
+
+    const markCrestEdited = () => {
+      sess.crestDraft = crestDraft;
+      const curC = canonicalCrest(crestDraft);
+      const liveC = liveCrestCanonical((deps.read() || initState).priebeh);
+      sess.crestDirty = curC !== liveC || Boolean(writeQueue?.has("crest"));
+      if (sess.staleNotices.crest && curC === liveC) delete sess.staleNotices.crest;
+    };
+    const markBakerEdited = () => {
+      sess.bakerDraft = bakerDraft;
+      const curB = canonicalBaker(bakerDraft);
+      const liveB = liveBakerCanonical((deps.read() || initState).priebeh);
+      sess.bakerDirty = curB !== liveB || Boolean(writeQueue?.has("story:pekar"));
+      if (sess.staleNotices["story:pekar"] && curB === liveB) delete sess.staleNotices["story:pekar"];
+    };
+    const markArtEdited = (sid = artSlotId) => {
+      const curA = canonicalArt(artDrafts[sid]);
+      const liveA = liveArtCanonical((deps.read() || initState).priebeh, sid);
+      if (curA !== liveA || writeQueue?.has("art:" + sid)) sess.dirtyArts.add(sid);
+      else sess.dirtyArts.delete(sid);
+      if (sess.staleNotices["art:" + sid] && curA === liveA) delete sess.staleNotices["art:" + sid];
+    };
+
     function notifySaved() {
       document.dispatchEvent(new Event("mesto:atelier"));
       deps.onArtChange?.();
     }
 
-    async function persistQueued({ key, label, apply, onOk }) {
+    function recordConflict(entry, detail) {
+      const freshState = detail?.stav || deps.read() || initState;
+      const freshP = freshState?.priebeh;
+      const key = entry?.key || "";
+      const snap = entry?.meta?.snap || null;
+      if (key.startsWith("art:")) {
+        const slotId = entry?.meta?.slotId || key.slice(4);
+        sess.conflictState = {
+          kind: "art",
+          key,
+          slotId,
+          snap,
+          liveItem: liveArtFor(freshP, slotId),
+          freeSlotId: findFreeArtSlot(freshP, slotId),
+        };
+      } else if (key === "crest") {
+        sess.conflictState = {
+          kind: "crest",
+          key,
+          slotId: null,
+          snap,
+          liveItem: freshP?.atelier?.crestSaved ? AtelierRules.readState(freshP).crest : null,
+          freeSlotId: null,
+        };
+      } else if (key === "story:pekar") {
+        sess.conflictState = {
+          kind: "baker",
+          key,
+          slotId: null,
+          snap,
+          liveItem: AtelierRules.readBakerSign(freshP),
+          freeSlotId: null,
+        };
+      }
+      setLastError("conflict");
+      statusMsg = "";
+    }
+
+    async function persistQueued({ key, label, meta = null, apply, onOk }) {
       if (saving) return false;
       saving = true;
       const safeKey = key || "atelier:op";
@@ -809,6 +1106,7 @@ const MestoAtelier = (() => {
           deps.write,
           (st) => {
             const res = apply(st);
+            if (res === "konflikt") return "konflikt";
             if (res === false || res === null) return null;
             info = res;
             return st.priebeh;
@@ -818,37 +1116,431 @@ const MestoAtelier = (() => {
       } finally {
         saving = false;
       }
+      if (wr.reason === "conflict") {
+        const entryObj = {
+          key: safeKey,
+          label: label || "",
+          ownerProfileId,
+          meta,
+          apply,
+          onSuccess: (resInfo) => {
+            onOk?.(resInfo);
+            notifySaved();
+          },
+        };
+        writeQueue?.set(entryObj);
+        recordConflict(entryObj, wr.detail);
+        sess.activeHooks?.render();
+        return false;
+      }
       if (wr.ok) {
         writeQueue?.remove(safeKey);
-        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
+        if (sess.conflictState?.key === safeKey) sess.conflictState = null;
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
         onOk?.(info);
         notifySaved();
-        if (box.open) render();
+        sess.activeHooks?.render();
         return true;
       }
       if (wr.reason === "noop") {
         writeQueue?.remove(safeKey);
-        if (safeKey.startsWith("art:")) writeQueue?.remove("takedown");
-        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
-        if (box.open) render();
+        syncNoopKey(safeKey);
+        if (sess.conflictState?.key === safeKey) sess.conflictState = null;
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
+        sess.activeHooks?.render();
         return false;
       }
       writeQueue?.set({
         key: safeKey,
         label: label || "",
         ownerProfileId,
+        meta,
         apply,
         onSuccess: (resInfo) => {
           onOk?.(resInfo);
           notifySaved();
         },
       });
-      lastErrorReason = wr.reason;
-      if (box.open) render();
+      setLastError(wr.reason);
+      sess.activeHooks?.setStatusMsg("");
+      sess.activeHooks?.render();
       return false;
     }
 
+    function syncNoopKey(key) {
+      if (key.startsWith("art:")) {
+        writeQueue?.remove("takedown");
+        const sid = key.slice(4);
+        const freshP = (deps.read() || initState).priebeh;
+        const liveC = liveArtCanonical(freshP, sid);
+        sess.artBases[sid] = liveC;
+        if (canonicalArt(sess.artDrafts[sid]) === liveC) {
+          sess.dirtyArts.delete(sid);
+          delete sess.staleNotices[key];
+        }
+      } else if (key === "crest") {
+        const liveC = liveCrestCanonical((deps.read() || initState).priebeh);
+        sess.crestBase = liveC;
+        if (canonicalCrest(sess.crestDraft) === liveC) {
+          sess.crestDirty = false;
+          delete sess.staleNotices.crest;
+        }
+      } else if (key === "story:pekar") {
+        const liveC = liveBakerCanonical((deps.read() || initState).priebeh);
+        sess.bakerBase = liveC;
+        if (canonicalBaker(sess.bakerDraft) === liveC) {
+          sess.bakerDirty = false;
+          delete sess.staleNotices["story:pekar"];
+        }
+      }
+    }
+
+    async function saveBakerAction(overrideBase = undefined) {
+      const signSnap = MestoZapis.deepFreeze({ ...bakerDraft });
+      const snapCanon = canonicalBaker(signSnap);
+      const snapSum = bakerSummary(signSnap);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (sess.bakerBase !== undefined ? sess.bakerBase : liveBakerCanonical((deps.read() || initState).priebeh));
+      await persistQueued({
+        key: "story:pekar",
+        label: t.bakerTarget,
+        meta: { snap: signSnap, snapCanonical: snapCanon, snapSummary: snapSum },
+        apply: (st) => {
+          const liveCanon = liveBakerCanonical(st.priebeh);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== snapCanon) return "konflikt";
+          return AtelierRules.saveBakerSign(st.priebeh, signSnap) ? st.priebeh : null;
+        },
+        onOk: () => {
+          const persistedCanon = liveBakerCanonical((deps.read() || initState).priebeh) || snapCanon;
+          sess.bakerBase = persistedCanon;
+          sess.conflictState = sess.conflictState?.key === "story:pekar" ? null : sess.conflictState;
+          const curCanon = canonicalBaker(sess.bakerDraft);
+          if (curCanon !== persistedCanon) {
+            sess.bakerDirty = true;
+            sess.staleNotices["story:pekar"] = { savedSummary: snapSum };
+            sess.activeHooks?.setStatusMsg("");
+          } else {
+            sess.bakerDirty = false;
+            delete sess.staleNotices["story:pekar"];
+            sess.activeHooks?.setStatusMsg(t.savedBaker);
+          }
+        },
+      });
+    }
+
+    async function saveCrestAction(overrideBase = undefined) {
+      const crestSnapshot = MestoZapis.deepFreeze({ ...crestDraft });
+      const snapCanon = canonicalCrest(crestSnapshot);
+      const snapSum = crestSummary(crestSnapshot);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (sess.crestBase !== undefined ? sess.crestBase : liveCrestCanonical((deps.read() || initState).priebeh));
+      await persistQueued({
+        key: "crest",
+        label: t.crestTarget,
+        meta: { snap: crestSnapshot, snapCanonical: snapCanon, snapSummary: snapSum },
+        apply: (st) => {
+          const liveCanon = liveCrestCanonical(st.priebeh);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== snapCanon) return "konflikt";
+          return AtelierRules.saveCrest(st.priebeh, crestSnapshot) ? st.priebeh : null;
+        },
+        onOk: () => {
+          const persistedCanon = liveCrestCanonical((deps.read() || initState).priebeh) || snapCanon;
+          sess.crestBase = persistedCanon;
+          sess.conflictState = sess.conflictState?.key === "crest" ? null : sess.conflictState;
+          const curCanon = canonicalCrest(sess.crestDraft);
+          if (curCanon !== persistedCanon) {
+            sess.crestDirty = true;
+            sess.staleNotices.crest = { savedSummary: snapSum };
+            sess.activeHooks?.setStatusMsg("");
+          } else {
+            sess.crestDirty = false;
+            delete sess.staleNotices.crest;
+            sess.activeHooks?.setStatusMsg(t.savedCrest);
+          }
+        },
+      });
+    }
+
+    async function saveArtAction(slotId = artSlotId, overrideBase = undefined) {
+      const targetLabel = slotLabelOf(slotId);
+      const snapshot = MestoZapis.deepFreeze({ ...artDrafts[slotId], id: slotId });
+      const snapCanon = canonicalArt(snapshot);
+      const snapSum = artSummary(snapshot);
+      const expectedBase = overrideBase !== undefined
+        ? overrideBase
+        : (sess.artBases[slotId] !== undefined ? sess.artBases[slotId] : liveArtCanonical((deps.read() || initState).priebeh, slotId));
+      await persistQueued({
+        key: "art:" + snapshot.id,
+        label: targetLabel,
+        meta: { slotId: snapshot.id, snap: snapshot, snapCanonical: snapCanon, snapSummary: snapSum },
+        apply: (st) => {
+          const liveCanon = liveArtCanonical(st.priebeh, snapshot.id);
+          if (expectedBase !== undefined && liveCanon !== expectedBase && liveCanon !== snapCanon) return "konflikt";
+          return AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null;
+        },
+        onOk: () => {
+          writeQueue?.remove("takedown");
+          const persistedCanon = liveArtCanonical((deps.read() || initState).priebeh, snapshot.id) || snapCanon;
+          sess.artBases[snapshot.id] = persistedCanon;
+          sess.conflictState = sess.conflictState?.key === "art:" + snapshot.id ? null : sess.conflictState;
+          const curCanon = canonicalArt(sess.artDrafts[snapshot.id]);
+          if (curCanon !== persistedCanon) {
+            sess.dirtyArts.add(snapshot.id);
+            sess.staleNotices["art:" + snapshot.id] = { savedSummary: snapSum };
+            sess.activeHooks?.setStatusMsg("");
+          } else {
+            sess.dirtyArts.delete(snapshot.id);
+            delete sess.staleNotices["art:" + snapshot.id];
+            sess.activeHooks?.setStatusMsg(t.savedPic);
+          }
+        },
+      });
+    }
+
+    function renderConflictBanner() {
+      const cs = sess.conflictState;
+      if (!cs) return null;
+      const b = el("div", null, "zapis-konflikt-box hudba-chyba-ulozenia");
+      b.dataset.atelierConflict = "1";
+      b.setAttribute("role", "alert");
+      b.append(el("strong", "⚠ " + t.conflictTitle));
+      const liveText = cs.kind === "art"
+        ? artSummary(cs.liveItem)
+        : (cs.kind === "crest" ? crestSummary(cs.liveItem) : bakerSummary(cs.liveItem));
+      const mineText = cs.kind === "art"
+        ? artSummary(cs.snap)
+        : (cs.kind === "crest" ? crestSummary(cs.snap) : bakerSummary(cs.snap));
+      const bodyStr = cs.kind === "art"
+        ? t.conflictArtBody.replace("{slot}", slotLabelOf(cs.slotId)).replace("{live}", liveText).replace("{mine}", mineText)
+        : t.conflictItemBody.replace("{target}", cs.kind === "crest" ? t.crestTarget : t.bakerTarget).replace("{live}", liveText).replace("{mine}", mineText);
+      b.append(el("p", bodyStr));
+      if (cs.copyError) {
+        const errP = el("p", "⚠ " + (cs.copyError === "profile_mismatch" ? t.profileErr : t.saveErr), "hudba-chyba-detail");
+        errP.dataset.atelierCopyError = "1";
+        b.append(errP);
+      }
+      const row = el("div", null, "atelier-akcie");
+      if (cs.kind === "art" && cs.freeSlotId && cs.snap) {
+        const copyBtn = el("button", t.conflictCopyBtn.replace("{copy}", slotLabelOf(cs.freeSlotId)), "stavba-akcia hlavne");
+        copyBtn.type = "button";
+        copyBtn.dataset.atelierConflictCopy = "1";
+        copyBtn.addEventListener("click", async () => {
+          if (saving) return;
+          cs.copyError = "";
+          const freeId = cs.freeSlotId;
+          const copySnap = MestoZapis.deepFreeze({ ...cs.snap, id: freeId });
+          const copyCanon = canonicalArt(copySnap);
+          const origSlot = cs.slotId;
+          const origKey = cs.key;
+          const ok = await persistQueued({
+            key: "art:" + freeId,
+            label: slotLabelOf(freeId),
+            meta: { slotId: freeId, snap: copySnap, snapCanonical: copyCanon, snapSummary: artSummary(copySnap) },
+            apply: (st) => {
+              if (liveRawGalleryIds(st.priebeh).has(freeId) && liveArtCanonical(st.priebeh, freeId) !== copyCanon) return "konflikt";
+              return AtelierRules.savePicture(st.priebeh, copySnap, false) ? st.priebeh : null;
+            },
+            onOk: () => {
+              writeQueue?.remove(origKey);
+              sess.conflictState = null;
+              const freshP = (deps.read() || initState).priebeh;
+              sess.artBases[origSlot] = liveArtCanonical(freshP, origSlot);
+              sess.dirtyArts.delete(origSlot);
+              const freshOrig = liveArtFor(freshP, origSlot);
+              if (freshOrig) sess.artDrafts[origSlot] = { ...freshOrig };
+              delete sess.staleNotices[origKey];
+              sess.artBases[freeId] = liveArtCanonical(freshP, freeId) || copyCanon;
+              sess.artDrafts[freeId] = { ...(liveArtFor(freshP, freeId) || copySnap) };
+              sess.dirtyArts.delete(freeId);
+              sess.activeSlotId = freeId;
+              sess.activeHooks?.setActiveSlot?.(freeId);
+              if (!writeQueue || writeQueue.size() === 0) setLastError("");
+              sess.activeHooks?.setStatusMsg(
+                t.conflictCopiedMsg
+                  .replace("{copy}", slotLabelOf(freeId))
+                  .replace("{slot}", slotLabelOf(origSlot))
+              );
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            writeQueue?.remove("art:" + freeId);
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        });
+        row.append(copyBtn);
+      }
+      const keepBtn = el("button", t.conflictKeepBtn, "stavba-akcia" + (cs.freeSlotId ? "" : " hlavne"));
+      keepBtn.type = "button";
+      keepBtn.dataset.atelierConflictKeep = "1";
+      keepBtn.addEventListener("click", () => {
+        if (saving) return;
+        writeQueue?.remove(cs.key);
+        const freshP = (deps.read() || initState).priebeh;
+        let keptLiveText = "";
+        if (cs.kind === "art" && cs.slotId) {
+          sess.artBases[cs.slotId] = liveArtCanonical(freshP, cs.slotId);
+          const freshArt = liveArtFor(freshP, cs.slotId);
+          if (freshArt) sess.artDrafts[cs.slotId] = { ...freshArt };
+          sess.dirtyArts.delete(cs.slotId);
+          delete sess.staleNotices[cs.key];
+          keptLiveText = artSummary(freshArt);
+        } else if (cs.kind === "crest") {
+          sess.crestBase = liveCrestCanonical(freshP);
+          const freshCrest = freshP?.atelier?.crestSaved ? AtelierRules.readState(freshP).crest : null;
+          crestDraft = { ...AtelierRules.readState(freshP).crest };
+          sess.crestDraft = crestDraft;
+          sess.crestDirty = false;
+          delete sess.staleNotices.crest;
+          keptLiveText = crestSummary(freshCrest);
+        } else if (cs.kind === "baker") {
+          sess.bakerBase = liveBakerCanonical(freshP);
+          const freshB = AtelierRules.readBakerSign(freshP);
+          bakerDraft = freshB ? { ...freshB } : { ...AtelierRules.DEFAULT_BAKER_SIGN };
+          sess.bakerDraft = bakerDraft;
+          sess.bakerDirty = false;
+          delete sess.staleNotices["story:pekar"];
+          keptLiveText = bakerSummary(freshB);
+        }
+        sess.conflictState = null;
+        if (!writeQueue || writeQueue.size() === 0) setLastError("");
+        statusMsg = t.conflictKeptMsg.replace("{live}", keptLiveText || liveText);
+        render();
+      });
+      const owBtn = el("button", t.conflictOverwriteBtn, "stavba-akcia");
+      owBtn.type = "button";
+      owBtn.dataset.atelierConflictOverwrite = "1";
+      owBtn.addEventListener("click", async () => {
+        if (saving) return;
+        cs.copyError = "";
+        if (cs.kind === "art" && cs.slotId && cs.snap) {
+          const liveBase = canonicalArt(cs.liveItem);
+          const prevSnap = cs.snap;
+          const prevCanon = canonicalArt(prevSnap);
+          const prevSum = artSummary(prevSnap);
+          const ok = await persistQueued({
+            key: cs.key,
+            label: slotLabelOf(cs.slotId),
+            meta: { slotId: cs.slotId, snap: prevSnap, snapCanonical: prevCanon, snapSummary: prevSum },
+            apply: (st) => {
+              const lc = liveArtCanonical(st.priebeh, cs.slotId);
+              if (lc !== liveBase && lc !== prevCanon) return "konflikt";
+              return AtelierRules.savePicture(st.priebeh, prevSnap, true) ? st.priebeh : null;
+            },
+            onOk: () => {
+              const persistedCanon = liveArtCanonical((deps.read() || initState).priebeh, cs.slotId) || prevCanon;
+              sess.artBases[cs.slotId] = persistedCanon;
+              sess.conflictState = null;
+              const curCanon = canonicalArt(sess.artDrafts[cs.slotId]);
+              if (curCanon !== persistedCanon) {
+                sess.dirtyArts.add(cs.slotId);
+                sess.staleNotices[cs.key] = { savedSummary: prevSum };
+                sess.activeHooks?.setStatusMsg("");
+              } else {
+                sess.dirtyArts.delete(cs.slotId);
+                delete sess.staleNotices[cs.key];
+                sess.activeHooks?.setStatusMsg(t.savedPic);
+              }
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        } else if (cs.kind === "crest" && cs.snap) {
+          const liveBase = canonicalCrest(cs.liveItem);
+          const prevSnap = cs.snap;
+          const prevCanon = canonicalCrest(prevSnap);
+          const prevSum = crestSummary(prevSnap);
+          const ok = await persistQueued({
+            key: "crest",
+            label: t.crestTarget,
+            meta: { snap: prevSnap, snapCanonical: prevCanon, snapSummary: prevSum },
+            apply: (st) => {
+              const lc = liveCrestCanonical(st.priebeh);
+              if (lc !== liveBase && lc !== prevCanon) return "konflikt";
+              return AtelierRules.saveCrest(st.priebeh, prevSnap) ? st.priebeh : null;
+            },
+            onOk: () => {
+              const persistedCanon = liveCrestCanonical((deps.read() || initState).priebeh) || prevCanon;
+              sess.crestBase = persistedCanon;
+              sess.conflictState = null;
+              const curCanon = canonicalCrest(sess.crestDraft);
+              if (curCanon !== persistedCanon) {
+                sess.crestDirty = true;
+                sess.staleNotices.crest = { savedSummary: prevSum };
+                sess.activeHooks?.setStatusMsg("");
+              } else {
+                sess.crestDirty = false;
+                delete sess.staleNotices.crest;
+                sess.activeHooks?.setStatusMsg(t.savedCrest);
+              }
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        } else if (cs.kind === "baker" && cs.snap) {
+          const liveBase = canonicalBaker(cs.liveItem);
+          const prevSnap = cs.snap;
+          const prevCanon = canonicalBaker(prevSnap);
+          const prevSum = bakerSummary(prevSnap);
+          const ok = await persistQueued({
+            key: "story:pekar",
+            label: t.bakerTarget,
+            meta: { snap: prevSnap, snapCanonical: prevCanon, snapSummary: prevSum },
+            apply: (st) => {
+              const lc = liveBakerCanonical(st.priebeh);
+              if (lc !== liveBase && lc !== prevCanon) return "konflikt";
+              return AtelierRules.saveBakerSign(st.priebeh, prevSnap) ? st.priebeh : null;
+            },
+            onOk: () => {
+              const persistedCanon = liveBakerCanonical((deps.read() || initState).priebeh) || prevCanon;
+              sess.bakerBase = persistedCanon;
+              sess.conflictState = null;
+              const curCanon = canonicalBaker(sess.bakerDraft);
+              if (curCanon !== persistedCanon) {
+                sess.bakerDirty = true;
+                sess.staleNotices["story:pekar"] = { savedSummary: prevSum };
+                sess.activeHooks?.setStatusMsg("");
+              } else {
+                sess.bakerDirty = false;
+                delete sess.staleNotices["story:pekar"];
+                sess.activeHooks?.setStatusMsg(t.savedBaker);
+              }
+            },
+          });
+          if (!ok && sess.conflictState === cs && lastErrorReason && lastErrorReason !== "conflict") {
+            cs.copyError = lastErrorReason;
+            sess.activeHooks?.render();
+          }
+        }
+      });
+      row.append(keepBtn, owBtn);
+      b.append(row);
+      return b;
+    }
+
+    function renderStaleBanner(key, curSummary, onSaveNow) {
+      const sn = sess.staleNotices[key];
+      if (!sn) return null;
+      const boxEl = el("div", null, "zapis-stary-oznam");
+      boxEl.dataset.savedOlderNotice = "1";
+      boxEl.setAttribute("role", "status");
+      boxEl.append(el("p", t.savedOlderMsg.replace("{saved}", sn.savedSummary).replace("{current}", curSummary)));
+      const btn = el("button", t.saveCurrentBtn.replace("{current}", curSummary), "stavba-akcia hlavne");
+      btn.type = "button";
+      btn.dataset.saveCurrentDraft = "1";
+      btn.addEventListener("click", onSaveNow);
+      boxEl.append(btn);
+      return boxEl;
+    }
+
     function renderErrBanner() {
+      if (sess.conflictState) return renderConflictBanner();
       if (!writeQueue || writeQueue.size() === 0) return null;
       const b = el("div", null, "hudba-chyba-ulozenia");
       b.dataset.atelierSaveError = "1";
@@ -865,11 +1557,19 @@ const MestoAtelier = (() => {
         if (saving || r.disabled) return;
         saving = true;
         r.disabled = true;
+        let res;
         try {
-          const res = await writeQueue.flush(deps.write, { atomic: false });
-          lastErrorReason = res.ok ? "" : res.reason;
+          res = await writeQueue.flush(deps.write, { atomic: false });
         } finally {
           saving = false;
+        }
+        if (Array.isArray(res.noopKeys)) {
+          for (const nk of res.noopKeys) syncNoopKey(nk);
+        }
+        if (res.reason === "conflict") {
+          recordConflict(res.conflictEntry, res.conflictDetail);
+        } else {
+          setLastError(res.ok ? "" : res.reason);
         }
         if (box.open) render();
       });
@@ -879,7 +1579,8 @@ const MestoAtelier = (() => {
       c.addEventListener("click", () => {
         if (saving) return;
         writeQueue.clear();
-        lastErrorReason = "";
+        sess.conflictState = null;
+        setLastError("");
         render();
       });
       b.append(r, c);
@@ -994,6 +1695,13 @@ const MestoAtelier = (() => {
         const prevCol = el("div", null, "atelier-nahlad-stlpec");
         prevCol.append(makeIntro(t.bakerIntro));
         if (err) prevCol.append(err);
+        const bakerStale = renderStaleBanner("story:pekar", bakerSummary(bakerDraft), () => saveBakerAction());
+        if (bakerStale) prevCol.append(bakerStale);
+        if (sess.bakerDirty || writeQueue?.has("story:pekar")) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.atelierUnsaved = "1";
+          prevCol.append(uc);
+        }
 
         const stage = el("div", null, "atelier-scena");
         const svgBox = el("div", null, "atelier-svg-obal");
@@ -1006,15 +1714,7 @@ const MestoAtelier = (() => {
         const saveBtn = el("button", t.saveBaker, "stavba-akcia hlavne");
         saveBtn.type = "button";
         saveBtn.dataset.atelierSaveBaker = "1";
-        saveBtn.addEventListener("click", () => {
-          const signSnap = MestoZapis.deepFreeze({ ...bakerDraft });
-          persistQueued({
-            key: "story:pekar",
-            label: t.bakerTarget,
-            apply: (st) => (AtelierRules.saveBakerSign(st.priebeh, signSnap) ? st.priebeh : null),
-            onOk: () => { statusMsg = t.savedBaker; },
-          });
-        });
+        saveBtn.addEventListener("click", () => saveBakerAction());
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
         randBtn.dataset.atelierRandomBaker = "1";
@@ -1025,6 +1725,7 @@ const MestoAtelier = (() => {
             c2: AtelierRules.BAKER_COLORS[Math.floor(Math.random() * AtelierRules.BAKER_COLORS.length)],
             motif: pickRandom(AtelierRules.BAKER_MOTIFS),
           };
+          markBakerEdited();
           statusMsg = "";
           render();
         });
@@ -1041,7 +1742,7 @@ const MestoAtelier = (() => {
           actRow.append(krBtn);
         }
         prevCol.append(actRow);
-        if (statusMsg) {
+        if (statusMsg && !sess.staleNotices["story:pekar"] && !sess.conflictState) {
           const okP = el("p", statusMsg, "atelier-sprava");
           okP.dataset.atelierStatus = "1";
           okP.setAttribute("role", "status");
@@ -1056,21 +1757,21 @@ const MestoAtelier = (() => {
             t.bakerMotifLabel,
             AtelierRules.BAKER_MOTIFS,
             bakerDraft.motif,
-            (v) => { bakerDraft.motif = v; statusMsg = ""; },
+            (v) => { bakerDraft.motif = v; markBakerEdited(); statusMsg = ""; },
             (it) => it.icon + " " + (t.bakerMotifs[it.id] || it.id)
           ),
           chipGroup(
             t.labels.shape,
             bakerShapes,
             bakerDraft.shape,
-            (v) => { bakerDraft.shape = v; statusMsg = ""; },
+            (v) => { bakerDraft.shape = v; markBakerEdited(); statusMsg = ""; },
             (it) => ({ html: AtelierRules.shapeMiniSvg ? AtelierRules.shapeMiniSvg(it.id, 20) : "", label: t.shapes[it.id] || it.id })
           ),
           chipGroup(
             t.labels.c1,
             bakerColors,
             bakerDraft.c1,
-            (v) => { bakerDraft.c1 = v; statusMsg = ""; },
+            (v) => { bakerDraft.c1 = v; markBakerEdited(); statusMsg = ""; },
             null,
             true
           ),
@@ -1078,7 +1779,7 @@ const MestoAtelier = (() => {
             t.labels.c2,
             bakerColors,
             bakerDraft.c2,
-            (v) => { bakerDraft.c2 = v; statusMsg = ""; },
+            (v) => { bakerDraft.c2 = v; markBakerEdited(); statusMsg = ""; },
             null,
             true
           )
@@ -1093,6 +1794,13 @@ const MestoAtelier = (() => {
         const prevCol = el("div", null, "atelier-nahlad-stlpec");
         prevCol.append(makeIntro(t.crestIntro));
         if (err) prevCol.append(err);
+        const crestStale = renderStaleBanner("crest", crestSummary(crestDraft), () => saveCrestAction());
+        if (crestStale) prevCol.append(crestStale);
+        if (sess.crestDirty || writeQueue?.has("crest")) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.atelierUnsaved = "1";
+          prevCol.append(uc);
+        }
 
         const stage = el("div", null, "atelier-scena");
         const svgBox = el("div", null, "atelier-svg-obal");
@@ -1111,15 +1819,7 @@ const MestoAtelier = (() => {
         const saveBtn = el("button", t.saveCrest, "stavba-akcia hlavne");
         saveBtn.type = "button";
         saveBtn.dataset.atelierSaveCrest = "1";
-        saveBtn.addEventListener("click", () => {
-          const crestSnapshot = MestoZapis.deepFreeze({ ...crestDraft });
-          persistQueued({
-            key: "crest",
-            label: t.crestTarget,
-            apply: (st) => (AtelierRules.saveCrest(st.priebeh, crestSnapshot) ? st.priebeh : null),
-            onOk: () => { statusMsg = t.savedCrest; },
-          });
-        });
+        saveBtn.addEventListener("click", () => saveCrestAction());
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
         randBtn.dataset.atelierRandomCrest = "1";
@@ -1132,12 +1832,13 @@ const MestoAtelier = (() => {
             sym: pickRandom(AtelierRules.allowed(AtelierRules.SYMBOLS, tier)),
             border: pickRandom(AtelierRules.allowed(AtelierRules.BORDERS, tier)),
           };
+          markCrestEdited();
           statusMsg = "";
           render();
         });
         actRow.append(saveBtn, randBtn);
         prevCol.append(actRow);
-        if (statusMsg) {
+        if (statusMsg && !sess.staleNotices.crest && !sess.conflictState) {
           const okP = el("p", statusMsg, "atelier-sprava");
           okP.dataset.atelierStatus = "1";
           okP.setAttribute("role", "status");
@@ -1160,24 +1861,24 @@ const MestoAtelier = (() => {
         if (crestStep === "shape") {
           ctrlCol.append(chipGroup(
             t.labels.shape, AtelierRules.allowed(AtelierRules.SHAPES, tier), crestDraft.shape,
-            (v) => { crestDraft.shape = v; statusMsg = ""; },
+            (v) => { crestDraft.shape = v; markCrestEdited(); statusMsg = ""; },
             (it) => ({ html: AtelierRules.shapeMiniSvg ? AtelierRules.shapeMiniSvg(it.id, 20) : "", label: t.shapes[it.id] || it.id })
           ));
         } else if (crestStep === "pattern") {
           ctrlCol.append(chipGroup(
             t.labels.pattern, AtelierRules.allowed(AtelierRules.PATTERNS, tier), crestDraft.pattern,
-            (v) => { crestDraft.pattern = v; statusMsg = ""; },
+            (v) => { crestDraft.pattern = v; markCrestEdited(); statusMsg = ""; },
             (it) => ({ html: AtelierRules.patternMiniSvg ? AtelierRules.patternMiniSvg(it.id, crestDraft.c1, crestDraft.c2, 22) : "", label: t.patterns[it.id] || it.id })
           ));
         } else if (crestStep === "colors") {
           ctrlCol.append(
-            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c1, (v) => { crestDraft.c1 = v; statusMsg = ""; }, null, true),
-            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c2, (v) => { crestDraft.c2 = v; statusMsg = ""; }, null, true)
+            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c1, (v) => { crestDraft.c1 = v; markCrestEdited(); statusMsg = ""; }, null, true),
+            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c2, (v) => { crestDraft.c2 = v; markCrestEdited(); statusMsg = ""; }, null, true)
           );
         } else {
           ctrlCol.append(
-            chipGroup(t.labels.sym, AtelierRules.allowed(AtelierRules.SYMBOLS, tier), crestDraft.sym, (v) => { crestDraft.sym = v; statusMsg = ""; }, (it) => symIconFor(it.id) + " " + (t.symbols[it.id] || it.id)),
-            chipGroup(t.labels.border, AtelierRules.allowed(AtelierRules.BORDERS, tier), crestDraft.border, (v) => { crestDraft.border = v; statusMsg = ""; }, (it) => t.borders[it.id] || it.id)
+            chipGroup(t.labels.sym, AtelierRules.allowed(AtelierRules.SYMBOLS, tier), crestDraft.sym, (v) => { crestDraft.sym = v; markCrestEdited(); statusMsg = ""; }, (it) => symIconFor(it.id) + " " + (t.symbols[it.id] || it.id)),
+            chipGroup(t.labels.border, AtelierRules.allowed(AtelierRules.BORDERS, tier), crestDraft.border, (v) => { crestDraft.border = v; markCrestEdited(); statusMsg = ""; }, (it) => t.borders[it.id] || it.id)
           );
         }
         const cNextIdx = (cSteps.indexOf(crestStep) + 1) % cSteps.length;
@@ -1199,6 +1900,13 @@ const MestoAtelier = (() => {
         const prevCol = el("div", null, "atelier-nahlad-stlpec");
         prevCol.append(makeIntro(t.picIntro));
         if (err) prevCol.append(err);
+        const artStale = renderStaleBanner("art:" + artSlotId, artSummary(artDraft), () => saveArtAction(artSlotId));
+        if (artStale) prevCol.append(artStale);
+        if (sess.dirtyArts.has(artSlotId) || writeQueue?.has("art:" + artSlotId)) {
+          const uc = el("span", "● " + t.unsavedChip, "zapis-neulozene-cip");
+          uc.dataset.atelierUnsaved = "1";
+          prevCol.append(uc);
+        }
 
         const slotRow = el("div", null, "atelier-sloty");
         AtelierRules.GALLERY_SLOTS.forEach((sid, idx) => {
@@ -1209,6 +1917,7 @@ const MestoAtelier = (() => {
           sb.addEventListener("click", () => {
             if (sid === artSlotId) return;
             artSlotId = sid;
+            sess.activeSlotId = sid;
             statusMsg = "";
             render();
           });
@@ -1224,20 +1933,7 @@ const MestoAtelier = (() => {
         const saveBtn = el("button", t.savePic, "stavba-akcia hlavne");
         saveBtn.type = "button";
         saveBtn.dataset.atelierSavePic = "1";
-        saveBtn.addEventListener("click", () => {
-          const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
-          const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
-          const snapshot = MestoZapis.deepFreeze({ ...artDrafts[artSlotId], id: artSlotId });
-          persistQueued({
-            key: "art:" + snapshot.id,
-            label: targetLabel,
-            apply: (st) => (AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null),
-            onOk: () => {
-              writeQueue?.remove("takedown");
-              statusMsg = t.savedPic;
-            },
-          });
-        });
+        saveBtn.addEventListener("click", () => saveArtAction(artSlotId));
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
         randBtn.dataset.atelierRandomPic = "1";
@@ -1252,6 +1948,7 @@ const MestoAtelier = (() => {
             c2: pickRandom(AtelierRules.allowed(AtelierRules.COLORS, tier)),
             frame: pickRandom(AtelierRules.allowed(AtelierRules.FRAMES, tier)),
           };
+          markArtEdited(artSlotId);
           statusMsg = "";
           render();
         });
@@ -1261,8 +1958,7 @@ const MestoAtelier = (() => {
           tdBtn.type = "button";
           tdBtn.dataset.atelierTakedown = "1";
           tdBtn.addEventListener("click", () => {
-            const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
-            const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
+            const targetLabel = slotLabelOf(artSlotId);
             persistQueued({
               key: "takedown",
               label: targetLabel,
@@ -1273,6 +1969,7 @@ const MestoAtelier = (() => {
                     if (e.key.startsWith("art:")) writeQueue.remove(e.key);
                   }
                 }
+                if (sess.conflictState?.kind === "art") sess.conflictState = null;
                 statusMsg = t.takenDown;
               },
             });
@@ -1280,7 +1977,7 @@ const MestoAtelier = (() => {
           actRow.append(tdBtn);
         }
         prevCol.append(actRow);
-        if (statusMsg) {
+        if (statusMsg && !sess.staleNotices["art:" + artSlotId] && !sess.conflictState) {
           const okP = el("p", statusMsg, "atelier-sprava");
           okP.dataset.atelierStatus = "1";
           okP.setAttribute("role", "status");
@@ -1302,22 +1999,22 @@ const MestoAtelier = (() => {
         ctrlCol.append(pBar);
         if (picStep === "scene") {
           ctrlCol.append(
-            chipGroup(t.labels.sky, AtelierRules.allowed(AtelierRules.SKIES, tier), artDraft.sky, (v) => { artDraft.sky = v; statusMsg = ""; }, (it) => t.skies[it.id] || it.id),
-            chipGroup(t.labels.land, AtelierRules.allowed(AtelierRules.LANDS, tier), artDraft.land, (v) => { artDraft.land = v; statusMsg = ""; }, (it) => t.lands[it.id] || it.id)
+            chipGroup(t.labels.sky, AtelierRules.allowed(AtelierRules.SKIES, tier), artDraft.sky, (v) => { artDraft.sky = v; markArtEdited(artSlotId); statusMsg = ""; }, (it) => t.skies[it.id] || it.id),
+            chipGroup(t.labels.land, AtelierRules.allowed(AtelierRules.LANDS, tier), artDraft.land, (v) => { artDraft.land = v; markArtEdited(artSlotId); statusMsg = ""; }, (it) => t.lands[it.id] || it.id)
           );
         } else if (picStep === "motif") {
           ctrlCol.append(
-            chipGroup(t.labels.motif, AtelierRules.allowed(AtelierRules.MOTIFS, tier), artDraft.motif, (v) => { artDraft.motif = v; statusMsg = ""; }, (it) => t.motifs[it.id] || it.id),
-            chipGroup(t.labels.extra, AtelierRules.allowed(AtelierRules.EXTRAS, tier), artDraft.extra, (v) => { artDraft.extra = v; statusMsg = ""; }, (it) => t.extras[it.id] || it.id)
+            chipGroup(t.labels.motif, AtelierRules.allowed(AtelierRules.MOTIFS, tier), artDraft.motif, (v) => { artDraft.motif = v; markArtEdited(artSlotId); statusMsg = ""; }, (it) => t.motifs[it.id] || it.id),
+            chipGroup(t.labels.extra, AtelierRules.allowed(AtelierRules.EXTRAS, tier), artDraft.extra, (v) => { artDraft.extra = v; markArtEdited(artSlotId); statusMsg = ""; }, (it) => t.extras[it.id] || it.id)
           );
         } else if (picStep === "colors") {
           ctrlCol.append(
-            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c1, (v) => { artDraft.c1 = v; statusMsg = ""; }, null, true),
-            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c2, (v) => { artDraft.c2 = v; statusMsg = ""; }, null, true)
+            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c1, (v) => { artDraft.c1 = v; markArtEdited(artSlotId); statusMsg = ""; }, null, true),
+            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c2, (v) => { artDraft.c2 = v; markArtEdited(artSlotId); statusMsg = ""; }, null, true)
           );
         } else {
           ctrlCol.append(
-            chipGroup(t.labels.frame, AtelierRules.allowed(AtelierRules.FRAMES, tier), artDraft.frame, (v) => { artDraft.frame = v; statusMsg = ""; }, (it) => t.frames[it.id] || it.id)
+            chipGroup(t.labels.frame, AtelierRules.allowed(AtelierRules.FRAMES, tier), artDraft.frame, (v) => { artDraft.frame = v; markArtEdited(artSlotId); statusMsg = ""; }, (it) => t.frames[it.id] || it.id)
           );
         }
         const pNextIdx = (pSteps.indexOf(picStep) + 1) % pSteps.length;
@@ -1450,9 +2147,21 @@ const MestoAtelier = (() => {
       body.replaceChildren(...nodes);
     }
 
+    const hooks = {
+      render,
+      setStatusMsg(m) {
+        statusMsg = m;
+      },
+      setActiveSlot(sid) {
+        artSlotId = sid;
+        sess.activeSlotId = sid;
+      },
+    };
+    sess.activeHooks = hooks;
+
     const onProfileChanged = () => {
       if (box.open && writeQueue && writeQueue.size() > 0) {
-        lastErrorReason = "profile_mismatch";
+        setLastError("profile_mismatch");
         render();
       }
     };
@@ -1467,6 +2176,8 @@ const MestoAtelier = (() => {
     closeX.addEventListener("click", () => box.close());
     backBtn.addEventListener("click", () => box.close());
     box.addEventListener("close", () => {
+      sess.activeSlotId = artSlotId;
+      if (sess.activeHooks === hooks) sess.activeHooks = null;
       document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
       window.removeEventListener("resize", onResize);
       stopVoice();

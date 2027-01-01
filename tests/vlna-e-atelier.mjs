@@ -111,7 +111,10 @@ const w1 = AtelierRules.recordChallengeWin(pCur, 'mix', 1); // skipped 0, won 1
 assert.equal(w1.challengesDone, 1);
 assert.equal(w1.nextChallengeIdx, 2, 'cursor must advance past solved idx 1, not repeat idx 1');
 assert.equal(AtelierRules.readState(pCur).nextChallengeIdx, 2);
-const w2 = AtelierRules.recordChallengeWin(pCur, 'pattern', 15);
+assert.equal(AtelierRules.recordChallengeWin(pCur, 'mix', 0).nextChallengeIdx, 2, 'stale retry idx 0 must not rewind cursor from 2');
+assert.equal(AtelierRules.recordChallengeWin(pCur, 'pattern', 15).nextChallengeIdx, 2, 'wrapped stale retry idx 15 must not rewind cursor from 2 to 0');
+const pWrap = { prvyDom: null, mince: 50, hviezdy: 2, postaveneDomy: ['06', '01'], atelier: { v: 1, c: 15, d: 15 } };
+const w2 = AtelierRules.recordChallengeWin(pWrap, 'pattern', 15);
 assert.equal(w2.nextChallengeIdx, 0, 'cursor wraps cleanly from 15 to 0');
 assert.equal(AtelierRules.readState({ prvyDom: null, atelier: { v: 1, challengesDone: 3 } }).nextChallengeIdx, 3, 'legacy save without c falls back to challengesDone % 16');
 // Check worst-case compact JSON size with c: 15

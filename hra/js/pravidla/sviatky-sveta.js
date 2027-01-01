@@ -217,13 +217,13 @@ const MestoSviatky = (() => {
     sk: Object.freeze({
       tabHolidays: "Sviatky sveta",
       title: "Sviatky sveta",
-      intro: "Spoznaj sviatky všetkých 7 krajín našej hry. Zisti, čo oslavujú deti v Indii, Japonsku, Číne, Nemecku aj doma!",
+      intro: "Spoznaj sviatky krajín sveta aj medzinárodné dni. Zisti, čo oslavujú deti v Indii, Japonsku, Číne, Kanade, Írsku aj doma!",
       todayBadge: "Dnes je sviatok!",
       beachOpenBadge: "Slávnosť ešte trvá na pláži!",
       upcomingBadge: "Najbližší sviatok",
       tomorrowBadge: "Už zajtra!",
       inDays: "O {n} dní",
-      filterAll: "Všetkých 7 krajín",
+      filterAll: "Všetky sviatky",
       kindState: "Štátny",
       kindCultural: "Kultúrny",
       greetingLabel: "Pozdrav",
@@ -240,20 +240,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
       }),
       origins: Object.freeze({
-        sk: "Slovensko", uk: "Spojené kráľovstvo", us: "USA", ca: "Kanada", ie: "Írsko", world: "Svet",
+        sk: "Slovensko", uk: "Spojené kráľovstvo", us: "USA", ca: "Kanada", ie: "Írsko", world: "Svetové dni",
         de: "Nemecko", ru: "Rusko", "zh-Hans": "Čína", ja: "Japonsko", hi: "India",
       }),
     }),
     en: Object.freeze({
       tabHolidays: "World holidays",
       title: "World Holidays",
-      intro: "Explore holidays from all 7 countries in the game and see how children celebrate around the globe!",
+      intro: "Explore holidays across countries and world days, and see how children celebrate around the globe!",
       todayBadge: "Festival today!",
       beachOpenBadge: "Beach festival still open!",
       upcomingBadge: "Next holiday",
       tomorrowBadge: "Tomorrow!",
       inDays: "In {n} days",
-      filterAll: "All 7 countries",
+      filterAll: "All holidays",
       kindState: "Public",
       kindCultural: "Cultural",
       greetingLabel: "Greeting",
@@ -270,20 +270,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "China", ja: "Japan", hi: "India",
       }),
       origins: Object.freeze({
-        sk: "Slovakia", uk: "United Kingdom", us: "United States", ca: "Canada", ie: "Ireland", world: "Worldwide",
+        sk: "Slovakia", uk: "United Kingdom", us: "United States", ca: "Canada", ie: "Ireland", world: "World days",
         de: "Germany", ru: "Russia", "zh-Hans": "China", ja: "Japan", hi: "India",
       }),
     }),
     de: Object.freeze({
       tabHolidays: "Weltfeiertage",
       title: "Weltfeiertage",
-      intro: "Entdecke Feste aus allen 7 Ländern unseres Spiels und erfahre, wie Kinder weltweit feiern!",
+      intro: "Entdecke Feste aus verschiedenen Ländern und Welttage und erfahre, wie Kinder weltweit feiern!",
       todayBadge: "Heute ist Feiertag!",
       beachOpenBadge: "Strandfest läuft noch!",
       upcomingBadge: "Nächster Feiertag",
       tomorrowBadge: "Schon morgen!",
       inDays: "In {n} Tagen",
-      filterAll: "Alle 7 Länder",
+      filterAll: "Alle Feste",
       kindState: "Staatlich",
       kindCultural: "Kulturell",
       greetingLabel: "Gruß",
@@ -300,20 +300,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "China", ja: "Japan", hi: "Indien",
       }),
       origins: Object.freeze({
-        sk: "Slowakei", uk: "Vereinigtes Königreich", us: "USA", ca: "Kanada", ie: "Irland", world: "Weltweit",
+        sk: "Slowakei", uk: "Vereinigtes Königreich", us: "USA", ca: "Kanada", ie: "Irland", world: "Welttage",
         de: "Deutschland", ru: "Russland", "zh-Hans": "China", ja: "Japan", hi: "Indien",
       }),
     }),
     ru: Object.freeze({
       tabHolidays: "Праздники мира",
       title: "Праздники мира",
-      intro: "Познакомься с праздниками всех 7 стран нашей игры и узнай, как отмечают их дети по всему миру!",
+      intro: "Познакомься с праздниками разных стран и всемирными днями и узнай, как отмечают их дети по всему миру!",
       todayBadge: "Сегодня праздник!",
       beachOpenBadge: "Праздник ещё идёт на пляже!",
       upcomingBadge: "Ближайший праздник",
       tomorrowBadge: "Уже завтра!",
       inDays: "Через {n} дн.",
-      filterAll: "Все 7 стран",
+      filterAll: "Все праздники",
       kindState: "Государственный",
       kindCultural: "Культурный",
       greetingLabel: "Поздравление",
@@ -330,20 +330,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
       }),
       origins: Object.freeze({
-        sk: "Словакия", uk: "Великобритания", us: "США", ca: "Канада", ie: "Ирландия", world: "Весь мир",
+        sk: "Словакия", uk: "Великобритания", us: "США", ca: "Канада", ie: "Ирландия", world: "Всемирные дни",
         de: "Германия", ru: "Россия", "zh-Hans": "Китай", ja: "Япония", hi: "Индия",
       }),
     }),
     "zh-Hans": Object.freeze({
       tabHolidays: "世界节日",
       title: "世界节日",
-      intro: "了解游戏中 7 个国家的特色节日，看看世界各地的小朋友怎样欢庆佳节！",
+      intro: "了解不同国家和世界日的特色节日，看看世界各地的小朋友怎样欢庆佳节！",
       todayBadge: "今天是节日！",
       beachOpenBadge: "海滩节庆仍在进行！",
       upcomingBadge: "即将到来",
       tomorrowBadge: "就是明天！",
       inDays: "还有 {n} 天",
-      filterAll: "全部 7 个国家",
+      filterAll: "全部节日",
       kindState: "法定",
       kindCultural: "文化",
       greetingLabel: "祝福语",
@@ -360,20 +360,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "中国", ja: "日本", hi: "印度",
       }),
       origins: Object.freeze({
-        sk: "斯洛伐克", uk: "英国", us: "美国", ca: "加拿大", ie: "爱尔兰", world: "全球",
+        sk: "斯洛伐克", uk: "英国", us: "美国", ca: "加拿大", ie: "爱尔兰", world: "世界日",
         de: "德国", ru: "俄罗斯", "zh-Hans": "中国", ja: "日本", hi: "印度",
       }),
     }),
     ja: Object.freeze({
       tabHolidays: "世界の祝日",
       title: "世界の祝日",
-      intro: "ゲームの7つの国の祝日やまつりを知って、せかいの子どもたちのお祝いをのぞいてみよう！",
+      intro: "いろいろな国の祝日や世界デーを知って、せかいの子どもたちのお祝いをのぞいてみよう！",
       todayBadge: "きょうは祝日！",
       beachOpenBadge: "ビーチのまつりはまだ開催中！",
       upcomingBadge: "つぎの祝日",
       tomorrowBadge: "いよいよ明日！",
       inDays: "あと {n} 日",
-      filterAll: "7つの国すべて",
+      filterAll: "すべての祝日",
       kindState: "国民の祝日",
       kindCultural: "文化のまつり",
       greetingLabel: "あいさつ",
@@ -390,20 +390,20 @@ const MestoSviatky = (() => {
         "zh-Hans": "中国", ja: "日本", hi: "インド",
       }),
       origins: Object.freeze({
-        sk: "スロバキア", uk: "イギリス", us: "アメリカ", ca: "カナダ", ie: "アイルランド", world: "世界",
+        sk: "スロバキア", uk: "イギリス", us: "アメリカ", ca: "カナダ", ie: "アイルランド", world: "世界デー",
         de: "ドイツ", ru: "ロシア", "zh-Hans": "中国", ja: "日本", hi: "インド",
       }),
     }),
     hi: Object.freeze({
       tabHolidays: "विश्व के त्योहार",
       title: "विश्व के त्योहार",
-      intro: "खेल के सभी 7 देशों के त्योहार जानो और देखो कि दुनिया भर के बच्चे कैसे खुशियाँ मनाते हैं!",
+      intro: "अलग-अलग देशों के त्योहार और विश्व दिवस जानो और देखो कि दुनिया भर के बच्चे कैसे खुशियाँ मनाते हैं!",
       todayBadge: "आज त्योहार है!",
       beachOpenBadge: "समुद्र तट का उत्सव अभी जारी है!",
       upcomingBadge: "अगला त्योहार",
       tomorrowBadge: "बस कल ही!",
       inDays: "{n} दिन बाद",
-      filterAll: "सभी 7 देश",
+      filterAll: "सभी त्योहार",
       kindState: "राष्ट्रीय",
       kindCultural: "सांस्कृतिक",
       greetingLabel: "शुभकामना",
@@ -420,7 +420,7 @@ const MestoSviatky = (() => {
         "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
       }),
       origins: Object.freeze({
-        sk: "स्लोवाकिया", uk: "यूनाइटेड किंगडम", us: "अमेरिका", ca: "कनाडा", ie: "आयरलैंड", world: "विश्व",
+        sk: "स्लोवाकिया", uk: "यूनाइटेड किंगडम", us: "अमेरिका", ca: "कनाडा", ie: "आयरलैंड", world: "विश्व दिवस",
         de: "जर्मनी", ru: "रूस", "zh-Hans": "चीन", ja: "जापान", hi: "भारत",
       }),
     }),
@@ -879,8 +879,14 @@ const MestoSviatky = (() => {
     return scheduleYear(year).deferred.map((h) => ({ ...h }));
   }
 
+  const ORIGINS = Object.freeze(["sk", "uk", "us", "ca", "ie", "de", "ru", "zh-Hans", "ja", "hi", "world"]);
+
   function forCountry(countryCode, year) {
     return allForYear(year).filter((h) => h.country === countryCode);
+  }
+
+  function forOrigin(originCode, year) {
+    return allForYear(year).filter((h) => (h.origin || h.country) === originCode);
   }
 
   function todayDate() {
@@ -1009,6 +1015,7 @@ const MestoSviatky = (() => {
 
   return Object.freeze({
     COUNTRIES,
+    ORIGINS,
     HOLIDAYS,
     FESTIVAL_SPAN_DAYS,
     MIN_GAP_DAYS,
@@ -1016,11 +1023,13 @@ const MestoSviatky = (() => {
     beachSetFor,
     beachSpriteFile,
     countryFlag,
+    originFlag,
     dateForYear,
     rawForYear,
     allForYear,
     deferredForYear,
     forCountry,
+    forOrigin,
     holidaysOn,
     activeFestival,
     upcoming,

@@ -495,7 +495,11 @@ const AtelierRules = (() => {
     const baseIdx = Number.isInteger(challengeIdx) && challengeIdx >= 0 && challengeIdx < CHALLENGES.length
       ? challengeIdx
       : st.nextChallengeIdx;
-    st.nextChallengeIdx = (baseIdx + 1) % CHALLENGES.length;
+    const len = CHALLENGES.length;
+    const dist = (baseIdx - st.nextChallengeIdx + len) % len;
+    if (dist < Math.floor(len / 2)) {
+      st.nextChallengeIdx = (baseIdx + 1) % len;
+    }
     if (["mix", "temp", "symmetry", "pattern"].includes(type) && !st.solvedTypes.includes(type)) {
       st.solvedTypes.push(type);
     }

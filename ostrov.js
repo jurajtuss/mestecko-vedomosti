@@ -2446,6 +2446,7 @@
       }
 
       for (const site of screen === "hra" ? active?.options?.staveniska || [] : []) {
+        if (site.id === "06" && document.body.dataset.prvyDom === "bonus") continue;
         const badge = siteLabel(site, cw, ch, s);
         const rimCol = active?.night ? "#e8b85c" : "#c79645";
         ctx.save();
@@ -2863,6 +2864,9 @@
       savedKey = key;
       const tick = ++version;
       canvas.setAttribute("aria-busy", "true");
+      if (active && document.body.dataset.prvyDom === "bonus" && active.options?.staveniska?.some((st) => st.id === "06")) {
+        schedulePaint();
+      }
 
       let lampPostSprites = null;
       pending = (async () => {
