@@ -424,6 +424,12 @@ const MestoKresba = (() => {
     okruh:()=>art2k("ikony/obchod/okruh.webp?v=ikony-b1-20261227-1"),
     trening:()=>art2k("ikony/obchod/trening.webp?v=ikony-b1-20261227-1"),
     stadion_ohnostroj:()=>art2k("ikony/obchod/stadion_ohnostroj.webp?v=ikony-b1-20261227-2"),
+    hudba:()=>art2k("ikony/obchod/hudba.webp?v=ikony-jednotne-20270101-1"),
+    atelier:()=>art2k("ikony/obchod/atelier.webp?v=ikony-jednotne-20270101-1"),
+    kronika:()=>art2k("ikony/obchod/kronika.webp?v=ikony-jednotne-20270101-1"),
+    veda:()=>art2k("ikony/obchod/veda.webp?v=ikony-jednotne-20270101-1"),
+    sviatky:()=>art2k("ikony/obchod/sviatky.webp?v=ikony-jednotne-20270101-1"),
+    ucitel:()=>art2k("ikony/obchod/ucitel.webp?v=ikony-jednotne-20270101-1"),
   };
   const DOCK_ICON_MAP={
     dok_pokrok:()=>art2k("ikony/dok/dok_pokrok.webp?v=ikony-b2-20261227-1"),
@@ -431,6 +437,7 @@ const MestoKresba = (() => {
     dok_rodicia:()=>art2k("ikony/dok/dok_rodicia.webp?v=ikony-b2-20261227-1"),
     dok_dom:()=>art2k("ikony/dok/dok_dom.webp?v=ikony-b2-20261227-1"),
     dok_stavba:()=>art2k("ikony/dok/dok_stavba.webp?v=ikony-b2-20261227-1"),
+    dok_minihry:()=>art2k("ikony/dok/dok_minihry.webp?v=ikony-jednotne-20270101-1"),
     park:()=>art2k("ikony/dok/park.webp?v=ikony-b2-20261227-1"),
     uloha_pekar:()=>art2k("ikony/dok/uloha_pekar.webp?v=ikony-b2-20261227-1"),
     uloha_kapitan:()=>art2k("ikony/dok/uloha_kapitan.webp?v=ikony-b2-20261227-1"),

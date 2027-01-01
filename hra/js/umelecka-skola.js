@@ -2231,34 +2231,11 @@ const MestoHudobnaSkola = (() => {
   }
 
   function createBellSvg() {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 36 36");
-    svg.setAttribute("class", "hudba-zvon-svg");
-    svg.setAttribute("aria-hidden", "true");
-    const loop = document.createElementNS(ns, "circle");
-    loop.setAttribute("cx", "18");
-    loop.setAttribute("cy", "6");
-    loop.setAttribute("r", "2.5");
-    loop.setAttribute("fill", "#d89c28");
-    const body = document.createElementNS(ns, "path");
-    body.setAttribute("d", "M18 8c-5.2 0-8.4 4-8.4 9.5 0 4.3-1.4 6.6-3.1 8.5-.5.5-.1 1.4.6 1.4h21.8c.7 0 1.1-.9.6-1.4-1.7-1.9-3.1-4.2-3.1-8.5C26.4 12 23.2 8 18 8z");
-    body.setAttribute("fill", "#f2c45a");
-    body.setAttribute("stroke", "#9c6d12");
-    body.setAttribute("stroke-width", "1.6");
-    const clapper = document.createElementNS(ns, "circle");
-    clapper.setAttribute("cx", "18");
-    clapper.setAttribute("cy", "29.5");
-    clapper.setAttribute("r", "2.8");
-    clapper.setAttribute("fill", "#9c6d12");
-    const shine = document.createElementNS(ns, "path");
-    shine.setAttribute("d", "M14.2 12.6c-.9 1.3-1.4 3.2-1.4 5.4");
-    shine.setAttribute("stroke", "#fff4c9");
-    shine.setAttribute("stroke-width", "1.8");
-    shine.setAttribute("stroke-linecap", "round");
-    shine.setAttribute("fill", "none");
-    svg.append(loop, body, shine, clapper);
-    return svg;
+    // Unified painted 2K B1 treble clef medallion (identical to Minihry & Môj pokrok)
+    const icon = document.createElement("span");
+    icon.className = "fw-picture fw-pic-hudba hudba-zvon-svg";
+    icon.setAttribute("aria-hidden", "true");
+    return icon;
   }
 
   const INST_ICONS = Object.freeze({ bell: "🔔", piano: "🎹", flute: "🎵", harp: "🎸", marimba: "🥁" });
@@ -3449,9 +3426,9 @@ const MestoHudobnaSkola = (() => {
 
       if (tower) {
         const schoolTown = el("section", null, "dom-zaujimavost-karta hudba-mesto-box");
-        schoolTown.append(el("h3", "🔔 " + t.townTitle));
+        schoolTown.append(el("h3", "🎼 " + t.townTitle));
         const stBtns = el("div", null, "hudba-akcie");
-        const useSaved = el("button", "🔔 " + t.useTownBtn, "stavba-akcia hlavne");
+        const useSaved = el("button", "🎼 " + t.useTownBtn, "stavba-akcia hlavne");
         useSaved.type = "button";
         useSaved.dataset.useTown = "1";
         useSaved.setAttribute("aria-pressed", String(ms.useTown));
@@ -3786,10 +3763,10 @@ const MestoHudobnaSkola = (() => {
       };
 
       const townBox = el("section", null, "dom-zaujimavost-karta hudba-mesto-box");
-      townBox.append(el("h3", "🔔 " + t.townTitle));
+      townBox.append(el("h3", "🎼 " + t.townTitle));
       if (tower) {
         const townBtns = el("div", null, "hudba-akcie");
-        const useBtn = el("button", "🔔 " + t.useTownBtn, "stavba-akcia hlavne");
+        const useBtn = el("button", "🎼 " + t.useTownBtn, "stavba-akcia hlavne");
         useBtn.type = "button";
         useBtn.dataset.useTown = "1";
         useBtn.setAttribute("aria-pressed", String(ms.useTown));
@@ -4360,7 +4337,7 @@ const MestoHudobnaSkola = (() => {
           instrument: freeInstrument, scale: freeScale, rhythm: freeRhythm, chords: freeChords,
         }));
 
-        const submitBtn = el("button", "🔔 " + t.bakerySubmit, "stavba-akcia hlavne");
+        const submitBtn = el("button", "🎼 " + t.bakerySubmit, "stavba-akcia hlavne");
         submitBtn.type = "button";
         submitBtn.dataset.bakerySubmit = "1";
         submitBtn.disabled = !ready;

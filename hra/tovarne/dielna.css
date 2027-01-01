@@ -114,6 +114,13 @@
 .fw-pic-shop{background:url("../../assets2k/ikony/dok/dok_obchod.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
 .fw-pic-parents{background:url("../../assets2k/ikony/dok/dok_rodicia.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
 .fw-pic-home{background:url("../../assets2k/ikony/dok/dok_dom.webp?v=ikony-b2-20261227-1") center/contain no-repeat}
+.fw-pic-hudba{background:url("../../assets2k/ikony/obchod/hudba.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-atelier{background:url("../../assets2k/ikony/obchod/atelier.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-kronika{background:url("../../assets2k/ikony/obchod/kronika.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-veda{background:url("../../assets2k/ikony/obchod/veda.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-sviatky{background:url("../../assets2k/ikony/obchod/sviatky.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-ucitel{background:url("../../assets2k/ikony/obchod/ucitel.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
+.fw-pic-minigames{background:url("../../assets2k/ikony/dok/dok_minihry.webp?v=ikony-jednotne-20270101-1") center/contain no-repeat}
 
 .dok .fw-picture{width:2.34rem;height:1.56rem;margin:auto}
 #island-subjects .mini-section{min-width:0}

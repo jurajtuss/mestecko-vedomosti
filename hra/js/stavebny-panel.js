@@ -733,6 +733,12 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
     body.append(hero);
 
+    const progressMedallion=(key)=>{
+      const ic=FactoryWorkshop.picture(key);
+      ic.classList.add("pokrok-kronika-ikona");
+      ic.setAttribute("aria-hidden","true");
+      return ic;
+    };
     const shortcutsGrid=node("div",undefined,"pokrok-skratky-mriezka");
     shortcutsGrid.dataset.pokrokSkratky="1";
 
@@ -741,7 +747,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const kronikaCard=node("section",undefined,"pokrok-kronika-karta");
       kronikaCard.dataset.pokrokKronika="1";
       const kInfo=node("div",undefined,"pokrok-kronika-text");
-      const kIcon=node("span","📖","pokrok-kronika-ikona");kIcon.setAttribute("aria-hidden","true");
+      const kIcon=progressMedallion("kronika");
       const kBody=node("div");
       kBody.append(node("strong",kt.title),node("small",MestoKronika.progressBannerText(state,code)));
       kInfo.append(kIcon,kBody);
@@ -759,7 +765,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const hudbaCard=node("section",undefined,"pokrok-kronika-karta");
       hudbaCard.dataset.pokrokHudba="1";
       const hInfo=node("div",undefined,"pokrok-kronika-text");
-      const hIcon=node("span","🔔","pokrok-kronika-ikona");hIcon.setAttribute("aria-hidden","true");
+      const hIcon=progressMedallion("hudba");
       const hBody=node("div");
       const hTitle=MestoHudobnaSkola.hasBellTower(state)?ht.titleTower:ht.titleEarly;
       hBody.append(node("strong",hTitle),node("small",MestoHudobnaSkola.progressBannerText(state,code)));
@@ -783,7 +789,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const svCard=node("section",undefined,"pokrok-kronika-karta");
         svCard.dataset.pokrokSviatky="1";
         const sInfo=node("div",undefined,"pokrok-kronika-text");
-        const sIcon=node("span",info.icon,"pokrok-kronika-ikona");sIcon.setAttribute("aria-hidden","true");
+        const sIcon=progressMedallion("sviatky");
         const sBody=node("div");
         const sub=todayList.length
           ?st.progressToday.replace("{flag}",info.flag).replace("{name}",info.name)
@@ -806,7 +812,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const rCard=node("section",undefined,"pokrok-kronika-karta");
       rCard.dataset.pokrokRodicKviz="1";
       const rInfo=node("div",undefined,"pokrok-kronika-text");
-      const rIcon=node("span","🎓","pokrok-kronika-ikona");rIcon.setAttribute("aria-hidden","true");
+      const rIcon=progressMedallion("ucitel");
       const rBody=node("div");
       rBody.append(node("strong",rt.cardTitle),node("small",MestoVyskusajRodica.bannerText(state,code)));
       rInfo.append(rIcon,rBody);
@@ -834,7 +840,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         aIcon=node("span",undefined,"pokrok-atelier-erb");
         aIcon.innerHTML=AtelierRules.crestSvg(AtelierRules.readState(state.priebeh).crest,28);
       }else{
-        aIcon=node("span","🎨","pokrok-kronika-ikona");
+        aIcon=progressMedallion("atelier");
       }
       aIcon.setAttribute("aria-hidden","true");
       const aBody=node("div");
@@ -854,7 +860,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const lCard=node("section",undefined,"pokrok-kronika-karta pokrok-lab-karta");
       lCard.dataset.pokrokLab="1";
       const lInfo=node("div",undefined,"pokrok-kronika-text");
-      const lIcon=node("span","🔬","pokrok-kronika-ikona");lIcon.setAttribute("aria-hidden","true");
+      const lIcon=progressMedallion("veda");
       const lBody=node("div");
       lBody.append(node("strong",lt.title),node("small",MestoLaboratorium.progressBannerText(state,code)));
       lInfo.append(lIcon,lBody);
@@ -1308,20 +1314,6 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     kronika:{sk:"Kronika",en:"Book",de:"Chronik",ru:"Хроника","zh-Hans":"编年史",ja:"年代記",hi:"इतिहास"},
     veda:{sk:"Veda",en:"Lab",de:"Labor",ru:"Наука","zh-Hans":"科学",ja:"科学",hi:"विज्ञान"},
   };
-  function miniExtraIcon(id){
-    const wrap=node("span",undefined,"fw-picture mini-pic-svg mini-pic-"+id);
-    wrap.setAttribute("aria-hidden","true");
-    if(id==="hudba"){
-      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#fff4d6" stroke="#c78e34" stroke-width="1.4"/><path d="M19 5c-4.2 0-6.8 2.8-6.8 7v3.6l-1.9 2.1h17.4l-1.9-2.1V12c0-4.2-2.6-7-6.8-7Z" fill="#e9b244" stroke="#8a5a14" stroke-width="1.2" stroke-linejoin="round"/><circle cx="19" cy="19.2" r="2.1" fill="#8a5a14"/><circle cx="16.4" cy="10.4" r="1.4" fill="#fff8dc"/><path d="M29 6.5v6.4a2.1 2.1 0 1 1-1.2-1.9V7.8l4-1v4.4a2.1 2.1 0 1 1-1.2-1.9V6.1L29 6.5Z" fill="#1f6f5b"/></svg>';
-    }else if(id==="atelier"){
-      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#fff5e0" stroke="#c78e34" stroke-width="1.4"/><path d="M18.5 4.8C12 4.8 7.5 8.5 7.5 13c0 4 3.4 7.2 7.8 7.2 1.7 0 2.5-.9 2.5-2s-.7-1.7-.7-2.6c0-1.1 1.1-1.8 2.6-1.8h2.6c3.7 0 6.5-2.1 6.5-4.7 0-2.6-4.1-4.3-10.3-4.3Z" fill="#d9a566" stroke="#7c5130" stroke-width="1.2"/><circle cx="12.5" cy="11.2" r="2" fill="#dc6954"/><circle cx="16.8" cy="8.2" r="1.9" fill="#e5a93b"/><circle cx="22.1" cy="8.4" r="1.9" fill="#4a93c9"/><circle cx="11.9" cy="15.7" r="1.9" fill="#1f7a6e"/><circle cx="24.8" cy="11.5" r="1.8" fill="#f7efdc" stroke="#7c5130" stroke-width=".9"/><path d="M23.5 18.8l8.8-8.2 1.5 1.5-8.8 8.2-2.4.8.9-2.3Z" fill="#7c5130"/><path d="M22.6 21.1l1.2-2.2 1.3 1.3-2.5.9Z" fill="#dc6954"/></svg>';
-    }else if(id==="veda"){
-      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#e8f4f8" stroke="#2e7b7e" stroke-width="1.4"/><path d="M8 14c0-4.2 3.3-7.5 7.5-7.5S23 9.8 23 14v5H8v-5Z" fill="#47a49a" stroke="#1e5652" stroke-width="1.15"/><path d="M12.5 8.5l7.2 2.4" stroke="#1e5652" stroke-width="1.2" stroke-linecap="round"/><rect x="7" y="18.2" width="17" height="2.4" rx="1" fill="#e3cfa4" stroke="#8a6c3e" stroke-width=".9"/><path d="M27.2 7.2v4.1l-3.4 6.1a1.9 1.9 0 0 0 1.65 2.85h6.1a1.9 1.9 0 0 0 1.65-2.85l-3.4-6.1V7.2Z" fill="#fffaf0" stroke="#1e5652" stroke-width="1.1" stroke-linejoin="round"/><path d="M24.8 16.4l1.1-2h5.2l1.1 2a1.2 1.2 0 0 1-1.05 1.8h-5.3a1.2 1.2 0 0 1-1.05-1.8Z" fill="#e9b244"/><circle cx="28.5" cy="11.2" r=".95" fill="#47a49a"/><circle cx="31.4" cy="5.6" r="1.4" fill="#e5a93b"/></svg>';
-    }else{
-      wrap.innerHTML='<svg viewBox="0 0 38 25" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="36" height="23" rx="6" fill="#eef6f2" stroke="#2e6f68" stroke-width="1.4"/><path d="M19 7c-3.5-2.1-7.5-2-11-.6v12.2c3.5-1.4 7.5-1.5 11 .6V7Z" fill="#fffaf0" stroke="#7c5130" stroke-width="1.2" stroke-linejoin="round"/><path d="M19 7c3.5-2.1 7.5-2 11-.6v12.2c-3.5-1.4-7.5-1.5-11 .6V7Z" fill="#f7ebd0" stroke="#7c5130" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.8 10h5.4M10.8 13h5.4M21.8 10h5.4M21.8 13h5.4" stroke="#8b7352" stroke-width="1.1" stroke-linecap="round"/><path d="M23.6 5.3v7.2l1.6-1.2 1.6 1.2V5.3Z" fill="#d99b31"/></svg>';
-    }
-    return wrap;
-  }
   let stripTab="stavby";
   let stripCollapsed=false;
   function goalStrip(strip,state) {
@@ -1399,20 +1391,22 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         btn.className="pata-tab";
         btn.setAttribute("role","tab");
         btn.dataset.pataTab=id;
-        const ic=node("span",icon,"pata-ikona");
+        const ic=FactoryWorkshop.picture(icon);
+        ic.classList.add("pata-ikona");
         ic.setAttribute("aria-hidden","true");
         btn.append(ic,node("span",label,"pata-txt"),node("span",String(count),"pata-pocet"));
         tabButtons.push(btn);
         return btn;
       };
       tabList.append(
-        makeTab("stavby","🏗️",pt.build,goals.length),
-        makeTab("minihry","🎮",miniLabel,games.length),
+        makeTab("stavby","startBuilding",pt.build,goals.length),
+        makeTab("minihry","minigames",miniLabel,games.length),
       );
       header.append(tabList);
     }else{
       const heading=node("span",undefined,"pata-nadpis");
-      const ic=node("span",stavanie?"🏗️":"🎮","pata-ikona");
+      const ic=FactoryWorkshop.picture(stavanie?"startBuilding":"minigames");
+      ic.classList.add("pata-ikona");
       ic.setAttribute("aria-hidden","true");
       const label=stavanie?vyberStavby[code][0]:miniLabel;
       heading.append(ic,node("span",label,"pata-txt"),node("span",String(stavanie?goals.length:games.length),"pata-pocet"));
@@ -1544,7 +1538,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         tileLabel.setAttribute("aria-hidden","true");
         tile.className="mini-tile";tile.dataset.game=id;
         tile.setAttribute("aria-label",name);tile.title=name;
-        tile.append(extra?miniExtraIcon(id):FactoryWorkshop.picture(id),tileLabel);list.append(tile);
+        tile.append(FactoryWorkshop.picture(id),tileLabel);list.append(tile);
       }
       miniPanel.append(list);
       strip.append(miniPanel);

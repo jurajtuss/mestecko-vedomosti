@@ -29,7 +29,7 @@ const MestoKronika = (() => {
     "lab:first",
   ]);
   const MILESTONE_ICONS = Object.freeze({
-    "06": "🏠", "01": "📖", "04": "🔔", "10": "🏡", "20": "🏘️", "30": "🏙️",
+    "06": "🏠", "01": "📖", "04": "🎼", "10": "🏡", "20": "🏘️", "30": "🏙️",
     F1: "🏭", F2: "🏭", F3: "🏭", F4: "🏭", STD: "🏟️", GAR: "🚗", TR: "🏁",
     P1: "🌳", P2: "🌳", P3: "🌳",
     "land:breh": "🌊", "land:pristav": "⚓", "land:okruh": "🛣️", "land:trening": "⚽",
@@ -1632,7 +1632,10 @@ const MestoKronika = (() => {
         const rCard = el("section", null, "pokrok-kronika-karta kronika-rodic-karta");
         rCard.dataset.kronikaRodicKviz = "1";
         const rInfo = el("div", null, "pokrok-kronika-text");
-        const rIcon = el("span", "🎓", "pokrok-kronika-ikona");
+        const rIcon = (typeof FactoryWorkshop !== "undefined" && typeof FactoryWorkshop.picture === "function")
+          ? FactoryWorkshop.picture("ucitel")
+          : el("span", "🎓");
+        rIcon.classList.add("pokrok-kronika-ikona");
         rIcon.setAttribute("aria-hidden", "true");
         const rBody = el("div");
         rBody.append(el("strong", rt.cardTitle), el("small", MestoVyskusajRodica.bannerText(cur, code)));
