@@ -99,7 +99,7 @@ def check_box_layout(page, sel: str, label: str):
     assert not m["small"], f"Small touch targets in {sel} ({label}): {m['small']}"
 
 
-def run_engine(browser, name: str, base: str, preview_path: str | None = None):
+def run_engine(browser, name: str, base: str, preview_path: str | None = None, all_langs: bool = False):
     shots: list[tuple[str, Image.Image]] = []
     errors: list[str] = []
 
@@ -262,9 +262,12 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
             p.locator('dialog[data-kronika="1"] .zavri').click()
             p.wait_for_selector('dialog[data-kronika="1"]', state="detached")
 
-        pm.check_langs_in_place(p, LANGS, on_lang)
+        checked_langs = pm.langs_for_browser(name, include_sk=False, all_langs=all_langs)
+        if checked_langs:
+            pm.check_langs_in_place(p, checked_langs, on_lang)
         assert not errors, f"[{name}] main flow errors: {errors}"
-        print(f"  [{name}] Checks 1-3 & 6 PASS (pekar, babka, kapitan, Quota x2, reload, 7/7 langs)", flush=True)
+        lang_tag = "7/7" if all_langs else f"sk+{','.join(checked_langs)}" if checked_langs else "sk"
+        print(f"  [{name}] Checks 1-3 & 6 PASS (pekar, babka, kapitan, Quota x2, reload, langs={lang_tag})", flush=True)
     finally:
         ctx.close()
 
@@ -347,6 +350,7 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
 def main():
     engine = sys.argv[1] if len(sys.argv) > 1 else "chromium"
     preview = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
+    all_langs = "--all-langs" in sys.argv
     t0 = time.monotonic()
     with pm.start_server() as base:
         with sync_playwright() as pw:
@@ -354,7 +358,7 @@ def main():
             browser = getattr(pw, engine).launch(**kw)
             print(f"=== balik3-prepojenie-overenie ({engine} {browser.version}) ===", flush=True)
             try:
-                run_engine(browser, engine, base, preview)
+                run_engine(browser, engine, base, preview, all_langs=all_langs)
             finally:
                 browser.close()
     print(f"balik3-prepojenie-overenie ({engine}): PASS ({time.monotonic() - t0:.1f}s, errors=0)", flush=True)

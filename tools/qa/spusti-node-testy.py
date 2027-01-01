@@ -7,7 +7,7 @@ Predvolene spúšťa rýchle aktívne testy (bez Playwrightu, s `--jobs 4` nad �
 - vyčerpávajúci 63-bunkový test `tests/vlna4-vyber.mjs` v `EXHAUSTIVE_TESTS` (`--banky` = 3 reprezentatívne `CELL=` bunky; `--vyber` / `--vsetky` = všetkých 63 buniek paralelne po `CELL=`).
 
 Použitie:
-  python3 tools/qa/spusti-node-testy.py [--banky] [--vyber] [--vsetky] [--jobs N] [--timeout N]
+  python3 tools/qa/spusti-node-testy.py [--base main] [--plne] [--banky] [--vyber] [--vsetky] [--jobs N] [--timeout N]
 """
 from __future__ import annotations
 
@@ -43,7 +43,66 @@ EXHAUSTIVE_TESTS: Dict[str, str] = {
     "tests/vlna4-vyber.mjs": "vyčerpávajúci výber nad 63 bunkami (s --banky bežia 3 reprezentatívne bunky; všetkých 63 cez --vyber)",
 }
 
+AREA_SLOW_TESTS: Dict[str, Tuple[str, Tuple[str, ...]]] = {
+    "tests/postavicka-krok.cjs": (
+        "krok postavičky (~18 s, spusti s --plne alebo pri zmene postavičky/chôdze)",
+        ("hra/js/postavicka", "hra/js/chodza.js", "assets2k/postavicka", "tools/postavicka/", "tests/postavicka-krok.cjs"),
+    ),
+    "tests/futbal-utes.mjs": (
+        "futbalové útesy (~13 s, spusti s --plne alebo pri zmene futbalu/bánk)",
+        ("futbal/", "hra/js/futbal", "hra/js/pravidla/spolocny-kos.js", "hra/data/", "tests/futbal-utes.mjs"),
+    ),
+    "tests/futbal-spolocny-kos.mjs": (
+        "futbalový spoločný kôš (~5 s, spusti s --plne alebo pri zmene futbalu/bánk)",
+        ("futbal/", "hra/js/futbal", "hra/js/pravidla/spolocny-kos.js", "hra/data/", "tests/futbal-spolocny-kos.mjs"),
+    ),
+    "tests/okruh.cjs": (
+        "pretekový okruh (~8 s, spusti s --plne alebo pri zmene pretekov/garáže/bánk)",
+        ("preteky/", "hra/js/garaz", "hra/js/pravidla/spolocny-kos.js", "hra/data/", "tests/okruh.cjs"),
+    ),
+    "tests/okruh-kos.mjs": (
+        "pretekový kôš (~7 s, spusti s --plne alebo pri zmene pretekov/garáže/bánk)",
+        ("preteky/", "hra/js/garaz", "hra/js/pravidla/spolocny-kos.js", "hra/data/", "tests/okruh-kos.mjs"),
+    ),
+}
+
 DEFAULT_VYBER_CELLS: Tuple[str, ...] = ("sk/2", "en/6", "de/4")
+
+
+def collect_changed_files(repo: Path, base_ref: str) -> List[str]:
+    files = set()
+    r_diff = subprocess.run(
+        ["git", "diff", "--name-only", base_ref],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+    )
+    if r_diff.returncode == 0:
+        files.update(ln.strip() for ln in r_diff.stdout.splitlines() if ln.strip())
+    r_untr = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard"],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+    )
+    if r_untr.returncode == 0:
+        files.update(ln.strip() for ln in r_untr.stdout.splitlines() if ln.strip())
+    return sorted(
+        f for f in files
+        if not f.startswith("-/") and f != "-" and "__pycache__/" not in f
+    )
+
+
+def area_test_triggered(rel: str, changed_files: List[str]) -> bool:
+    _, prefixes = AREA_SLOW_TESTS[rel]
+    for f in changed_files:
+        for pref in prefixes:
+            if pref.endswith("/"):
+                if f.startswith(pref):
+                    return True
+            elif f == pref or f.startswith(pref):
+                return True
+    return False
 
 
 def find_repo_root() -> Path:
@@ -94,6 +153,16 @@ def main() -> int:
         description="Spustí rýchle aktívne Node testy v tests/ (*.mjs, *.cjs); ťažké bankové testy cez --banky a všetkých 63 buniek vlna4-vyber cez --vyber."
     )
     parser.add_argument(
+        "--base",
+        default="main",
+        help="Základná git vetva/commit pre detekciu dotknutých oblastí (predvolene: main).",
+    )
+    parser.add_argument(
+        "--plne",
+        action="store_true",
+        help="Spustí všetky rýchle aj pomalšie oblastné Node testy (bez preskakovania AREA_SLOW_TESTS).",
+    )
+    parser.add_argument(
         "--banky",
         action="store_true",
         help="Zahrnie aj 6 ťažkých bankových testov (vlna1-*) a 3 reprezentatívne CELL= rezy vlna4-vyber.mjs (sk/2, en/6, de/4).",
@@ -126,9 +195,11 @@ def main() -> int:
         return 1
 
     repo = find_repo_root()
+    changed_files = [] if (args.plne or args.vsetky) else collect_changed_files(repo, args.base)
     tasks: List[Tuple[str, str, Optional[Dict[str, str]]]] = []
     skipped_hist: List[str] = []
     skipped_heavy: List[str] = []
+    skipped_area: List[str] = []
     skipped_exhaustive: List[str] = []
 
     vyber_only = args.vyber and not args.banky and not args.vsetky
@@ -145,6 +216,12 @@ def main() -> int:
                 skipped_hist.append(rel)
             elif not (args.banky or args.vsetky) and rel in HEAVY_BANK_TESTS:
                 skipped_heavy.append(rel)
+            elif (
+                not (args.plne or args.vsetky or args.banky)
+                and rel in AREA_SLOW_TESTS
+                and not area_test_triggered(rel, changed_files)
+            ):
+                skipped_area.append(rel)
             elif rel in EXHAUSTIVE_TESTS:
                 if args.vyber or args.vsetky:
                     for cell in load_all_vyber_cells(repo):
@@ -161,7 +238,7 @@ def main() -> int:
     failed: List[str] = []
     results: Dict[str, Tuple[str, float, str]] = {}
     t_all = time.monotonic()
-    skipped_total = len(skipped_hist) + len(skipped_heavy) + len(skipped_exhaustive)
+    skipped_total = len(skipped_hist) + len(skipped_heavy) + len(skipped_area) + len(skipped_exhaustive)
 
     print(
         f"=== spusti-node-testy.py · spúšťam {len(tasks)} testov (preskočené: {skipped_total}, jobs: {jobs}, limit: {timeout_s} s) ===",
@@ -192,6 +269,14 @@ def main() -> int:
         else:
             failed.append(f"{label} :: {msg}")
             print(f"  TIME  {timeout_s:3d}s+  {label}", flush=True)
+
+    if skipped_area:
+        print(
+            f"Preskočené ťažké oblastné testy ({len(skipped_area)}) — spusti s --plne alebo pri zmene danej oblasti:",
+            flush=True,
+        )
+        for rel in skipped_area:
+            print(f"  SKIP  {rel} — {AREA_SLOW_TESTS[rel][0]}", flush=True)
 
     if skipped_heavy:
         print(

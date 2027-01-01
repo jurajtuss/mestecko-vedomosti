@@ -526,6 +526,7 @@ def sw_only_cache_bump(repo: Path, base_ref: str, base_ok: bool, files: List[str
 def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]) -> Dict[str, object]:
     categories: List[str] = []
     pw_tests: List[str] = []
+    optional_reg: List[str] = []
     skips: List[str] = []
 
     def add_cat(name: str) -> None:
@@ -535,6 +536,10 @@ def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]
     def add_pw(cmd: str) -> None:
         if cmd not in pw_tests:
             pw_tests.append(cmd)
+
+    def add_opt(cmd: str) -> None:
+        if cmd not in optional_reg and cmd not in pw_tests:
+            optional_reg.append(cmd)
 
     runtime_files = [f for f in files if is_runtime_file(f) or f == "sw.js"]
     non_sw_runtime = [f for f in files if is_runtime_file(f)]
@@ -615,42 +620,109 @@ def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]
         skips.append("tests/ostrov-2k.py (žiadna zmena mapy/renderu/zvuku/TTS/atlasov/CSS)")
 
     module_map = (
-        (("hra/js/atelier.js", "hra/js/pravidla/atelier.js"), ("tests/vlna-e-atelier.py", True)),
-        (("hra/js/laboratorium.js", "hra/js/pravidla/laboratorium.js"), ("tests/vlna-e-laboratorium.py", True)),
-        (("hra/js/umelecka-skola.js", "hra/js/pravidla/hudba.js"), ("tests/vlna-c-overenie.py", True)),
-        (("hra/js/kronika.js",), ("tests/vlna-b2-overenie.py", False)),
-        (("hra/js/slavnosti.js", "hra/js/pravidla/sviatky-sveta.js"), ("tests/vlna-d1b-slavnosti.py", False)),
-        (("hra/js/vyskusaj-rodica.js",), ("tests/vlna-d2-vyskusaj-rodica.py", False)),
-        (("hra/js/ostrov-ulohy.js",), ("tests/h07-ulohy.py", True)),
-        (("hra/js/stavebny-panel.js",), ("tests/spodna-lista.py", False)),
-        (("hra/js/obchod-panel.js",), ("tests/obchod-leto.py", False)),
-        (("hra/js/obyvatelia.js", "hra/js/ostrov-auta.js"), ("tests/hotfix-auta-obyvatelia-overenie.py", False)),
-        (("hra/js/chodza.js",), ("tests/z01-chodci.py", False)),
-        (("hra/js/zvieratka.js",), ("tests/z02-zvieratka.py", False)),
-        (("hra/js/ostrov-zvuky.js",), ("tests/z07-zvuky.py", False)),
-        (("hra/js/ostrov-pocasie.js",), ("tests/etapa-b-pocasie.py", False)),
-        (("hra/js/ostrov-prostredie.js",), ("tests/etapa-a-prostredie.py", False)),
-        (("hra/js/dom-interakcie.js",), ("tests/vlna-b3-overenie.py", False)),
+        (("hra/js/atelier.js", "hra/js/pravidla/atelier.js"), ("tests/vlna-e-atelier.py", ("atelier", "cross_tab"))),
+        (("hra/js/laboratorium.js", "hra/js/pravidla/laboratorium.js"), ("tests/vlna-e-laboratorium.py", ("lab", "cross_tab"))),
+        (("hra/js/umelecka-skola.js", "hra/js/pravidla/hudba.js"), ("tests/vlna-c-overenie.py", ("hudba", "cross_tab"))),
+        (("hra/js/kronika.js",), ("tests/vlna-b2-overenie.py", ())),
+        (("hra/js/slavnosti.js", "hra/js/pravidla/sviatky-sveta.js"), ("tests/vlna-d1b-slavnosti.py", ())),
+        (("hra/js/vyskusaj-rodica.js",), ("tests/vlna-d2-vyskusaj-rodica.py", ())),
+        (("hra/js/ostrov-ulohy.js",), ("tests/h07-ulohy.py", ("ulohy",))),
+        (("hra/js/stavebny-panel.js",), ("tests/spodna-lista.py", ())),
+        (("hra/js/obchod-panel.js",), ("tests/obchod-leto.py", ())),
+        (("hra/js/obyvatelia.js", "hra/js/ostrov-auta.js"), ("tests/hotfix-auta-obyvatelia-overenie.py", ())),
+        (("hra/js/chodza.js",), ("tests/z01-chodci.py", ())),
+        (("hra/js/zvieratka.js",), ("tests/z02-zvieratka.py", ())),
+        (("hra/js/ostrov-zvuky.js",), ("tests/z07-zvuky.py", ())),
+        (("hra/js/ostrov-pocasie.js",), ("tests/etapa-b-pocasie.py", ())),
+        (("hra/js/ostrov-prostredie.js",), ("tests/etapa-a-prostredie.py", ())),
+        (("hra/js/dom-interakcie.js",), ("tests/vlna-b3-overenie.py", ())),
     )
-    need_contract = False
-    for triggers, (script, with_contract) in module_map:
-        if any(f in triggers for f in files):
-            add_cat("moduly")
-            add_pw(f"python3 {script}")
-            if with_contract:
-                need_contract = True
     prefix_map = (
         ("futbal/", "tests/futbal-dotyk.py"),
         ("preteky/", "tests/garaz-preteky.py"),
         ("hra/pristav/", "tests/pristav-dotyk.py"),
         ("hra/tovarne/", "tests/tovarne-dotyk.py"),
     )
+    engine_arg_scripts = {
+        "tests/vlna-e-atelier.py",
+        "tests/vlna-e-laboratorium.py",
+        "tests/vlna-c-overenie.py",
+        "tests/vlna-b2-overenie.py",
+        "tests/vlna-b3-overenie.py",
+        "tests/vlna-d1b-slavnosti.py",
+        "tests/vlna-d2-vyskusaj-rodica.py",
+        "tests/hotfix-auta-obyvatelia-overenie.py",
+    }
+    known_pw_scripts = (
+        {s for _, (s, _) in module_map}
+        | {s for _, s in prefix_map}
+        | {
+            "tests/_pomocnik.py",
+            "tests/kontrakt-ochrana-dat.py",
+            "tests/ostrov-2k.py",
+            "tests/orezy.py",
+            "tests/vylepsenia-pwa-zaloha.py",
+            "tests/profily-hracov.py",
+        }
+    )
+
+    matched_modules: List[str] = []
+    contract_target_set: Set[str] = set()
+    for triggers, (script, targets) in module_map:
+        if any(f in triggers for f in files):
+            add_cat("moduly")
+            if script not in matched_modules:
+                matched_modules.append(script)
+            contract_target_set.update(targets)
     for pref, script in prefix_map:
         if any(f.startswith(pref) for f in files):
             add_cat("moduly")
-            add_pw(f"python3 {script}")
-    if need_contract and not touches_storage:
-        add_pw("python3 tests/kontrakt-ochrana-dat.py chromium && python3 tests/kontrakt-ochrana-dat.py webkit")
+            if script not in matched_modules:
+                matched_modules.append(script)
+
+    feature_tests = sorted(
+        f for f in files
+        if f.startswith("tests/")
+        and f.endswith(".py")
+        and f not in known_pw_scripts
+        and (repo / f).is_file()
+    )
+
+    canonical_contract = ("hudba", "atelier", "lab", "ulohy", "cross_tab")
+    contract_targets = [t for t in canonical_contract if t in contract_target_set]
+    has_feature_test = bool(feature_tests) and bool(non_sw_runtime)
+
+    def _legacy_cmd(script: str) -> str:
+        return f"python3 {script} chromium" if script in engine_arg_scripts else f"python3 {script}"
+
+    if has_feature_test:
+        need_ft_wk = touches_storage or touches_heavy_map or bool(contract_targets) or bool(matched_modules)
+        for ft in feature_tests:
+            add_pw(f"python3 {ft} chromium")
+            if need_ft_wk:
+                add_pw(f"python3 {ft} webkit")
+        if matched_modules:
+            for script in matched_modules:
+                add_opt(_legacy_cmd(script))
+            skips.append(
+                f"staré modulové skripty ({len(matched_modules)}) presunuté do voliteľnej regresie — pokryté novým testom etapy"
+            )
+    elif matched_modules:
+        for script in matched_modules[:2]:
+            add_pw(_legacy_cmd(script))
+        if len(matched_modules) > 2:
+            for script in matched_modules[2:]:
+                add_opt(_legacy_cmd(script))
+            skips.append(
+                f"nad limit 2 starých modulových skriptov ({len(matched_modules) - 2} presunutých do voliteľnej regresie; odporúčame 1 cielený test)"
+            )
+
+    if contract_targets and not touches_storage:
+        cr_only = ",".join(contract_targets)
+        add_pw(f"python3 tests/kontrakt-ochrana-dat.py chromium --only {cr_only}")
+        if "cross_tab" in contract_targets:
+            wk_only = "cross_tab" if has_feature_test else cr_only
+            add_pw(f"python3 tests/kontrakt-ochrana-dat.py webkit --only {wk_only}")
 
     webkit_needed = (
         touches_storage
@@ -658,21 +730,29 @@ def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]
         or any("webkit" in c or "vylepsenia-pwa-zaloha.py" in c or "profily-hracov.py" in c for c in pw_tests)
     )
     if non_sw_runtime or (runtime_files and not sw_bump_only):
-        red_team = "nezávislý research subagent nad git diff + 8-bodový checklist"
+        red_team = "nezávislý research subagent nad git diff + 8-bodový checklist (PRED Playwrightom!)"
     elif sw_bump_only:
         red_team = "samokontrola 8 bodov (iba zvýšenie CACHE_NAME v sw.js)"
     else:
         red_team = "kontrola rozporov pravidiel/skriptov"
 
+    order = [
+        "Vrstva 0: skontroluj-balik.py (~1,5 s)",
+        "Vrstva 1: spusti-node-testy.py (~10 s)",
+        "Vrstva 2 (PRED Playwrightom): Red-Team audit + opravy ešte pred štartom prehliadača",
+        "Vrstva 3 (1× PO Red-Teame, strop <= 3 min): povinný Playwright nižšie",
+    ]
     return {
         "categories": categories,
+        "order": order,
+        "budget": "1× priechod Playwright PO Red-Teame (strop <= 3 min)",
         "node": node_cmd,
         "playwright": pw_tests,
+        "optionalRegression": optional_reg,
         "webkitNeeded": webkit_needed,
         "skip": skips,
         "redTeam": red_team,
     }
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -763,15 +843,18 @@ def main() -> int:
             print("  (žiadne zmeny oproti základu)")
         cats = ", ".join(test_plan["categories"]) if test_plan["categories"] else "žiadny runtime dopad"
         print(f"Plán testov podľa dopadu [{cats} | WebKit: {'áno' if test_plan['webkitNeeded'] else 'nie'}]:")
-        print(f"  - Node      : {test_plan['node']}")
+        print(f"  - Rozpočet      : {test_plan['budget']}")
+        print(f"  - Vrstva 1 Node : {test_plan['node']}")
+        print(f"  - Vrstva 2 RT   : {test_plan['redTeam']}")
         if test_plan["playwright"]:
             for cmd in test_plan["playwright"]:
-                print(f"  - Playwright: {cmd}")
+                print(f"  - Vrstva 3 PW   : {cmd}")
         else:
-            print("  - Playwright: (žiadny automatický — spusti len upravené testovacie skripty, ak existujú)")
+            print("  - Vrstva 3 PW   : (žiadny automatický — spusti len upravené testovacie skripty, ak existujú)")
+        if test_plan["optionalRegression"]:
+            print(f"  - Voliteľná reg.: {', '.join(test_plan['optionalRegression'])}")
         for sk in test_plan["skip"]:
-            print(f"  - Preskočiť : {sk}")
-        print(f"  - Red-Team  : {test_plan['redTeam']}")
+            print(f"  - Preskočiť     : {sk}")
         for w in all_warns:
             print(f"[WARN] {w}")
         for i in all_issues:

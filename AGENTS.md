@@ -24,7 +24,7 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
   - emulované **`FPS >= 30,0`** *(vždy výslovne uvádzaj, že ide o emulovaný prehliadač, nie fyzický telefón)*,
   - `rmDiff = 0`, `errors = 0` (JS aj HTTP),
   - Chromium a WebKit testy v Playwrighte spúšťaj **vždy sekvenčne**, nikdy paralelne.
-- **Matica dopadu a Red-Team brána:** rozsah testov určuje `tools/qa/skontroluj-balik.py` (Vrstvy 0–2) a pred náhľadom prebieha povinná nezávislá Red-Team kontrola — jediný záväzný postup je v **`.agents/skills/mesto-qa-gate/SKILL.md`**.
+- **1-priechodová QA brána (v2, strop `<= 3 min`):** poradie určuje **`tools/qa/skontroluj-balik.py`**: **Vrstva 0** statika (`~1,5 s`) → **Vrstva 1** cielený Node (`~10 s`) → **Vrstva 2** nezávislý Red-Team **PRED Playwrightom** → **Vrstva 3** iba 1× cielený sekvenčný Playwright — jediný záväzný postup je v **`.agents/skills/mesto-qa-gate/SKILL.md`**.
 - **Zmluva (`done_when`) a stop-pravidlo (Exits):**
   - Pred úpravou kódu definuj merateľné `done_when` (ktorý test / screenshot / SHA-256 dokáže povedať *nie*).
   - **2× rovnaká chyba bez nového faktu → stop**, zapíš príčinu do `.agents/PASCE_A_STAV.md`, zmeň hypotézu alebo eskaluj Jurajovi. Nikdy neupravuj test len na zamaskovanie chyby kódu.
@@ -39,7 +39,7 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
 | `tests/` | Playwright a Node testy (`ostrov-2k.py` = výkon/RAM, `_pomocnik.py` = zdieľané pomocné funkcie, `kontrakt-ochrana-dat.py` = spoločný kontrakt ochrany dát) |
 | `tools/qa/skontroluj-balik.py` | Statická QA brána (**9 kontrol** vrátane `MestoZapis` + **plán testov podľa dopadu**) |
 | `tools/qa/over-nasadenie.py` | Overenie živého nasadenia: HTTP `200` + SHA-256 a HTTP `404` na zmazané |
-| `tools/qa/spusti-node-testy.py` | Rýchle aktívne Node testy (`~24 s`, `--jobs 4`); `--banky` (6 `vlna1-*` + 3 `CELL=` rezy `vlna4-vyber`), `--vyber` (63 buniek paralelne) |
+| `tools/qa/spusti-node-testy.py` | Cielené rýchle Node testy (`~10 s`, `--jobs 4`, preskakuje nedotknuté pomalé oblastné testy); `--plne`, `--banky` (6 `vlna1-*` + 3 `CELL=`), `--vyber` (63 buniek) |
 | `.githooks/pre-commit` | Mechanická stena proti commitu na `main` a zlyhanému `skontroluj-balik.py` |
 | `.agents/PASCE_A_STAV.md` | Aktuálny stav a overené slepé uličky mimo chatu (čítaj po kompaktovaní) |
 | `1lLvwJajw1UwjNs-gVHYRbuVXAgLYJdXf` | Projektový priečinok na Google Disku |
@@ -62,4 +62,4 @@ Načítaj len skill potrebný pre aktuálnu úlohu (Progressive Disclosure):
 - **`mesto-lahky-hotfix`** — zlučovanie drobných opráv do 1 vetvy, minimálna oprava, PNG náhľad a overenie cez `mesto-qa-gate`.
 - **`mesto-plna-etapa`** — návrh `SPEC.md` (`.agents/templates/SPEC_TEMPLATE.md`), `MestoZapis`, PNG/GIF náhľad a overenie cez `mesto-qa-gate`.
 - **`mesto-grafika-2k`** — tvorba/oprava 2K B1 assetov, atlasov, masiek a postupy pre `gemini-nano-banana-3`; prehliadačovú QA deleguje na `mesto-qa-gate`.
-- **`mesto-qa-gate`** — jediný zdroj pravdy pre 4-vrstvovú QA bránu (Vrstva 0 statika + matica dopadu, Vrstva 1 rýchly Node, Vrstva 2 sekvenčný Playwright podľa dopadu, Vrstva 3 nezávislý Red-Team audit), stropy a živú paritu.
+- **`mesto-qa-gate`** — jediný zdroj pravdy pre 1-priechodovú 4-vrstvovú QA bránu v2 (Vrstva 0 statika, Vrstva 1 cielený Node, Vrstva 2 Red-Team PRED Playwrightom, Vrstva 3 1× Playwright `<= 3 min`), stropy a živú paritu.

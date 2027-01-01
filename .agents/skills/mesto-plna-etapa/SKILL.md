@@ -23,12 +23,12 @@ Použi tento postup pri väčších zmenách, nových atlasoch, zmenách mechani
    - Nedotýkaj sa `game/`, `hra/css/styl.css` (bez pokynu) ani priečinka `-`.
    - Každý nový interaktívny/tvorivý modul ukladajúci dáta musí používať **`MestoZapis`** (`hra/js/pravidla/zapis-ochrana.js`) a zaregistrovať sa do **`GUARDED_MODULES`** v `tools/qa/skontroluj-balik.py` aj do **`tests/kontrakt-ochrana-dat.py`**.
    - Priebežne aktualizuj `?v=` cache-bustery (prípadne `hits`/`parcelRevisions` v `katalog.js`) a `CACHE_NAME` v `sw.js`.
-3. **Overenie prísne podľa `mesto-qa-gate`:**
-   - Načítaj a dodrž **`mesto-qa-gate`** (jediný zdroj pravdy pre testy a Red-Team audit):
-     - **Vrstva 0:** `python3 tools/qa/skontroluj-balik.py --base main` (9 kontrol + matica dopadu).
-     - **Vrstva 1:** `python3 tools/qa/spusti-node-testy.py` (`~25 s`; `--banky` len pri zmene bánk).
-     - **Vrstva 2:** sekvenčné Playwright testy presne podľa matice dopadu (vrátane `tests/kontrakt-ochrana-dat.py` pri zmene ukladania/modulov; `tests/ostrov-2k.py` v Chromium → WebKit iba vtedy, keď to žiada matica dopadu).
-     - **Vrstva 3:** povinný nezávislý `research` Red-Team audit nad `git diff main` proti 8-bodovému zoznamu z `mesto-qa-gate`.
+3. **Overenie prísne podľa `mesto-qa-gate` (1-priechodová brána v2):**
+   - Načítaj a dodrž **`mesto-qa-gate`** (jediný zdroj pravdy pre poradie testov a limity):
+     - **Vrstva 0:** `python3 tools/qa/skontroluj-balik.py --base main` (`~1,5 s`, 9 kontrol + matica dopadu).
+     - **Vrstva 1:** `python3 tools/qa/spusti-node-testy.py` (`~10 s`, 7 jazykov v Node; `--plne` pre oblastné, `--banky` len pri zmene bánk).
+     - **Vrstva 2 (PRED Playwrightom):** povinný nezávislý `research` Red-Team audit nad `git diff main` proti 8-bodovému zoznamu — všetky opravy urob ešte pred spustením prehliadača.
+     - **Vrstva 3 (1× PO Red-Teame, strop `<= 3 min`):** iba povinný Playwright z matice (`tests/<etapa>.py` s `langs_for_browser()` + `kontrakt-ochrana-dat.py --only ...`; staré modulové skripty z `Voliteľná reg.` nespúšťaj automaticky).
 4. **Vizuálny náhľad pre Juraja:**
    - Priprav prehľadný **PNG náhľad** (ideálne PRED vs. PO pri úprave existujúcej scény) a pri animácii aj **8–10-snímkový GIF**.
    - Voliteľne spusti `python3 tools/qa/vizualna-kontrola.py <nahlad.png> --profil scena`.

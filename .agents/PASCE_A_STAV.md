@@ -2,7 +2,7 @@
 
 > Čítaj na začiatku nového okna alebo po kompaktovaní kontextu. Sem zapisujeme iba fakty a chyby, ktoré sa reálne stali.
 
-## 1. Aktuálny technický stav (`main` @ Balík 3 · LIVE)
+## 1. Aktuálny technický stav (`main` @ `28c1c46` + vetva `chore/rychla-qa-brana-v2`)
 - Natívny maľovaný **2K B1 ostrov** bez starého priečinka `assets/` (`sw.js` `mestecko-pwa-v47`, `?v=balik3-prepojenie-20270101-1`).
 - **2K doplnky & nočné osvetlenie:** 12 lámp pod `lampa`, ukotvené girlandy + domové `C1/C2`, maľovaná lanovka, lode prístavu `1–4`, `4,5 s` zážih rakety, `2,2 s` horák balóna, ohňostroj nad štadiónom (`STD`), organicky zasadená garáž `L1–L5` a `GAR_Site` (`b062dac`).
 - **Dom 06 a prevádzky:** L1–L5 interiér vrátane 6 pozadí L2, 5 masiek stien a 5 zvieratiek; postupné vylepšovanie štvrtí (`1bb0718`, `districtWork`), tovární `F1–F4`, štadióna `STD` a 4 pozemkov (`555140f`, `facilityWork` + `breh`/`pristav`/`okruh`/`trening` `0/12 → 12/12`).
@@ -43,6 +43,7 @@
 - **WebKit `due to access control checks.`:** Vzniká pri prerušení in-flight fetchov rýchlym `goto`+`reload` → `localStorage` v testoch vždy seeduj cez ľahký `/hra/manifest.webmanifest` pred prvým `goto` a čakaj na ustálenú mapu (`!aria-busy`).
 - **Úpravy súborov:** Nikdy neposielaj dve paralelné editácie toho istého súboru v jednom ťahu (hrozí strata prvej zmeny).
 - **Playwright:** Chromium a WebKit spúšťaj **vždy sekvenčne**, nikdy paralelne (skreslí RAM/FPS). Pri vlastných náhľadových skriptoch nemockuj `requestAnimationFrame` pred bootom hry v `add_init_script`. V horúcej slučke `paint()` → `residentTaskTargets()` / `availableRoles()` nikdy nevytváraj `new Set()`, `Object.entries()` ani viacnásobné `new Date()`/`crowd.poses()` na každý snímok; po sérii ťažkých testov nechaj CPU kontajnera 5–10 s ustáliť pred `tests/ostrov-2k.py`.
+- **Playwright PRED Red-Teamom a dlhé reťazce (`Balík 3` pasca, 01. 01. 2027):** Nikdy nespúšťaj Playwright skôr, než skončí Red-Team audit a opravy (inak beží celý Playwright 2×). Nikdy nereťaz viac ako `4 min` Playwrightu do jedného shell príkazu — 11 skriptov po sebe narazilo na 10-min timeout a nechalo visieť osirotený Chromium proces, ktorý zhodil ďalší beh. Staré modulové testy (`vlna-*`) patria pri novom teste etapy do `Voliteľná reg.` (nie do povinného behu).
 - **GitHub Pages `headSha` quirk:** Dynamický workflow `pages-build-deployment` niekedy hlási SHA predchádzajúceho commitu (napr. pri `b7c44e4` vypísal `edd23ae` v `pages/builds`). Skutočnou pravdou je vždy **`python3 tools/qa/over-nasadenie.py --commit <hash>`** (HTTP `200` + SHA-256 + HTTP `404`).
 - **Google Drive CLI:** Vždy `gdrive readonly download <id> --out <cesta>` a `gdrive mutate update <id> <cesta>` **bez `--file`**. Pri `RATE_LIMIT_EXCEEDED` počkaj `15 s` a pokus raz zopakuj.
 - **Tlačidlá s emoji v `#rodic-dialog`:** `iconBtn()` vykresľuje ikonu cez CSS `::before` — prístupné meno v Playwrighte obsahuje ikonu (napr. `🔐 Spravovať PIN`), nie čistý text.

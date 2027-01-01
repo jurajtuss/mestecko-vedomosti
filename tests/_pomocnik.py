@@ -20,6 +20,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "mestecko-vedomosti-stav"
+ALL_LANGS = ("sk", "en", "de", "ru", "zh-Hans", "ja", "hi")
+
+
+def langs_for_browser(engine: str, *, include_sk: bool = True, all_langs: bool = False) -> tuple[str, ...]:
+    """Return representative languages for browser UI checks (all 7 verified in Node)."""
+    if all_langs:
+        return ALL_LANGS
+    if engine == "webkit":
+        return ("sk",) if include_sk else ()
+    return ("sk", "de", "ja") if include_sk else ("de", "ja")
 READY = (
     "() => window.aktivnyOstrov?.snapshot()?.width === 2720 && "
     "!document.querySelector('#ostrov canvas[aria-busy]') && "
@@ -68,6 +78,7 @@ def open_scene(
     session_profile: str | None = None,
     errors: list[str] | None = None,
     reduced_motion: str = "no-preference",
+    wait_ms: int = 80,
 ):
     """Open a fresh mobile context seeded safely via /hra/manifest.webmanifest."""
     ctx = browser.new_context(
@@ -99,7 +110,8 @@ def open_scene(
     page.add_init_script(f"window.readV7 = () => JSON.parse(localStorage.getItem({KEY!r}));")
     page.goto(f"{base}/hra/index.html", wait_until="domcontentloaded")
     page.wait_for_function(READY)
-    page.wait_for_timeout(200)
+    if wait_ms > 0:
+        page.wait_for_timeout(wait_ms)
     return ctx, page
 
 
