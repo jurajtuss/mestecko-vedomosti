@@ -409,8 +409,11 @@ const LabRules = (() => {
         + (res.lit ? `<path d="M88 52 H232" fill="none" stroke="#fff099" stroke-width="2.2" class="${flowClass}"${flowDash}/>` : "");
       bulbs = bulbSvg(124, 44, res.lit, res.brightness) + bulbSvg(196, 44, res.lit, res.brightness);
     } else {
-      branchWires = `<path d="M88 52 H232 M116 52 V24 H204 V52 M116 52 V82 H204 V52" fill="none" stroke="${wireColor}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`
-        + (res.lit ? `<path d="M116 52 V24 H204 V52 M116 52 V82 H204 V52" fill="none" stroke="#fff099" stroke-width="2.1" class="${flowClass}"${flowDash}/>` : "");
+      const parallelPath = "M88 52 H116 M204 52 H232 M116 52 V24 H204 V52 M116 52 V82 H204 V52";
+      branchWires = `<path d="${parallelPath}" fill="none" stroke="${wireColor}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`
+        + (res.lit ? `<path d="${parallelPath}" fill="none" stroke="#fff099" stroke-width="2.1" class="${flowClass}"${flowDash}/>` : "")
+        + `<circle cx="116" cy="52" r="3.6" fill="${wireColor}"/>`
+        + `<circle cx="204" cy="52" r="3.6" fill="${wireColor}"/>`;
       bulbs = bulbSvg(160, 24, res.lit, res.brightness) + bulbSvg(160, 82, res.lit, res.brightness);
     }
 

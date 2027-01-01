@@ -129,8 +129,12 @@ for (const item of MUST_ACCEPT) {
   assert.equal(MestoKronika.isStandaloneCard(item), true, `Must accept: ${item.prompt}`);
 }
 
-// Verify all 7 languages in garaz-kos retain > 50% standalone cards
+// Explicitly assert the 3 visual logic card-riddles are rejected in all 7 languages (P1-6)
 const langs = ['sk', 'en', 'de', 'ru', 'zh-Hans', 'ja', 'hi'];
+const logicIds = ['all-symbols-different', 'exactly-two-kinds', 'three-match-one-differs'];
+let logicChecked = 0;
+
+// Verify all 7 languages in garaz-kos retain > 50% standalone cards using real q.answers (T1)
 const retention = {};
 for (const lang of langs) {
   let total = 0, okCount = 0;
@@ -139,16 +143,22 @@ for (const lang of langs) {
     const c = JSON.parse(fs.readFileSync(`${dir}/${fn}`, 'utf8'));
     for (const q of c.items || []) {
       total++;
-      const ans = q.answer || (Array.isArray(q.options) ? q.options[q.correct ?? 0] : '');
-      if (MestoKronika.isStandaloneCard({ prompt: q.prompt, answer: ans, kind: q.kind, required: q.required })) {
-        okCount++;
+      const ans = Array.isArray(q.answers) && q.answers.length
+        ? q.answers.join(' · ')
+        : (q.answer || (Array.isArray(q.options) ? q.options[q.correct ?? 0] : ''));
+      const accepted = MestoKronika.isStandaloneCard({ prompt: q.prompt, answer: ans, kind: q.kind, required: q.required });
+      if (logicIds.some((lid) => String(q.id || '').includes(lid))) {
+        logicChecked++;
+        assert.equal(accepted, false, `${lang} logic card must be rejected: ${q.id} (${q.prompt})`);
       }
+      if (accepted) okCount++;
     }
   }
   const pct = (100 * okCount) / total;
   assert.ok(pct >= 50, `${lang} standalone retention dropped below 50%: ${pct.toFixed(1)}%`);
   retention[lang] = `${okCount}/${total} (${pct.toFixed(1)}%)`;
 }
+assert.equal(logicChecked, langs.length * logicIds.length, `Expected ${langs.length * logicIds.length} logic cards checked, got ${logicChecked}`);
 
 // Verify vyskusaj-rodica fails closed without MestoKronika
 const vrCtx = vm.createContext({ globalThis: null, console });

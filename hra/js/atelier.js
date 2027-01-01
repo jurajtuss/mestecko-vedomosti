@@ -1216,7 +1216,7 @@ const MestoAtelier = (() => {
                 if (curCh && curCh.id === solvedId && chalPicked === correctIdx) {
                   const lvlUp = Boolean(resInfo?.leveledUp);
                   chalUnlocked = lvlUp;
-                  chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[solvedId] || "");
+                  chalMsg = (lvlUp ? t.chal.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[solvedId] || "");
                 }
               },
             });

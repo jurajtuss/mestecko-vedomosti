@@ -299,7 +299,7 @@ const AtelierRules = (() => {
     const nextIdx = Number.isInteger(st.nextChallengeIdx) && st.nextChallengeIdx >= 0 && st.nextChallengeIdx < CHALLENGES.length
       ? st.nextChallengeIdx
       : 0;
-    if (nextIdx > 0) out.c = nextIdx;
+    if (out.challengesDone > 0 || nextIdx > 0) out.c = nextIdx;
     return out;
   }
 
@@ -603,8 +603,18 @@ const AtelierRules = (() => {
     ctx.fillStyle = h1;
     ctx.fillRect(poleX, fy - 5, fw + 4, fh + 10);
     ctx.fillStyle = h2;
-    if (c.pattern === "stripe_v" || c.pattern === "diag") {
+    if (c.pattern === "stripe_v") {
       ctx.fillRect(poleX + fw * 0.5, fy - 5, fw * 0.6, fh + 10);
+    } else if (c.pattern === "diag") {
+      ctx.beginPath();
+      ctx.moveTo(poleX - 1, fy + fh + 5);
+      ctx.lineTo(poleX - 1, fy + fh);
+      ctx.lineTo(poleX, fy + fh);
+      ctx.lineTo(poleX + fw, fy);
+      ctx.lineTo(poleX + fw + 4, fy - 5);
+      ctx.lineTo(poleX + fw + 4, fy + fh + 5);
+      ctx.closePath();
+      ctx.fill();
     } else if (c.pattern === "stripe_h") {
       ctx.fillRect(poleX, fy + fh * 0.5, fw + 4, fh * 0.8);
     } else if (c.pattern === "quarters") {

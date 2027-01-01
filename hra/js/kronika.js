@@ -690,10 +690,12 @@ const MestoKronika = (() => {
   const NON_STANDALONE_CHOICE_RE = new RegExp([
     _L + 'v\\s+ktorej\\s+(?:skupin|dvojic|trojic|vet|rad|riadk|možnost|odpoved)',
     _L + 'v\\s+ktorom\\s+(?:riadk|rade|slove\\s+z|príklade|zápise)',
-    _L + 'ktor[áéýí]\\s+(?:veta|slovo|slová|tvrdenie|možnosť|odpoveď|tvar|dvojica|trojica|príklad|ponúknut[áéýí]|zápis|skupin\\S*|rad|riadok|lístok|kart\\S*|fráz\\S*|popis|nepatr\\S*|tam\\s+patr\\S*|patria\\s+k\\s+sebe|sa\\s+hodí|sú\\s+(?:zoraden|napísan|správn)\\S*|je\\s+(?:správn|chybn|pravdiv|nepravdiv)\\S*|nie\\s+je\\s+správn\\S*|z\\s+(?:nich|týchto|ponuky|uvedených)|zo\\s+(?:slov|viet|možností|uvedených))',
+    _L + '(?:na|z)\\s+ktorom\\s+lístku',
+    _L + 'na\\s+ktorej\\s+kart(?:e|ičke)',
+    _L + 'ktor[áéýí]\\s+(?:veta|slovo|slová|tvrdenie|možnosť|odpoveď|tvar|dvojica|trojica|príklad|ponúknut[áéýí]|zápis|skupin\\S*|rad|riadok|lístok|kart\\S*|fráz\\S*|popis|nepatr\\S*|tam\\s+patr\\S*|patria\\s+k\\s+sebe|sa\\s+hodí|je\\s+osamel\\S*\\s+lístok|sú\\s+(?:zoraden|napísan|správn)\\S*|je\\s+(?:správn|chybn|pravdiv|nepravdiv)\\S*|nie\\s+je\\s+správn\\S*|z\\s+(?:nich|týchto|ponuky|uvedených)|zo\\s+(?:slov|viet|možností|uvedených))',
     _L + '(?:čo|kto|ktoré\\s+číslo|ktorý\\s+obrázok|ktorá\\s+karta)\\s+nepatrí',
     'nepatrí\\s+(?:do\\s+(?:skupin|radu|série)|medzi|sem)',
-    _L + 'vyber\\s+(?:správn[úéý]|vhodn[úéý]|možnosť|odpoveď|tvrdenie|vetu|slovo|tvar|neurčitý|privlastňovacie)',
+    _L + 'vyber\\s+(?:správn[úéý]|vhodn[úéý]|možnosť|odpoveď|tvrdenie|vetu|slovo|tvar|lístok|skupinu|jeden\\s+pás|neurčitý|privlastňovacie)',
     _L + 'označ\\s+(?:správn|vhodn|pravdiv|nepravdiv|chybn)',
     _L + 'čo\\s+z\\s+(?:toho|ponuky|nasledujúcich|uvedených)',
     _L + 'ktorý\\s+ponúknutý',
@@ -702,22 +704,24 @@ const MestoKronika = (() => {
     '\\bwhich\\s+(?:sentence|word|words|other\\s+word|numbers|statement|option|answer|choice|form|pair|pairs|trio|group|row|set|line|lines|list|card|cards|item|items|spelling|description|phrase|one|of\\s+these|of\\s+the\\s+following|offered|given)\\b',
     '\\bwhich\\s+(?:one\\s+)?is\\s+(?:it|correct|incorrect|true|false|wrong|spelled|spelt|different|odd)\\b',
     '\\b(?:does\\s+not\\s+belong|odd\\s+one\\s+out)\\b',
-    '\\bchoose\\s+(?:the\\s+)?(?:correct|right|best|suitable|true|false|sentence|word|option|answer|form|statement)\\b',
-    '\\b(?:pick|select)\\s+the\\s+(?:correct|right|best|true|false)\\b',
-    _L + 'in\\s+welcher\\s+(?:gruppe|reihe|zeile|karte|aussage)',
+    '\\bchoose\\s+(?:the\\s+)?(?:correct|right|best|suitable|true|false|sentence|word|option|answer|form|statement|group)\\b',
+    '\\b(?:pick|select)\\s+the\\s+(?:correct|right|best|true|false|one\\s+strip|strip|card)\\b',
+    _L + '(?:in|auf)\\s+welcher\\s+(?:gruppe|reihe|zeile|karte|aussage)',
+    _L + 'welcher\\s+zettel',
     _L + 'welch(?:e|er|es)\\s+(?:satz|wort|wörter|zahlen|aussage|antwort|option|form|möglichkeit|gruppe|reihe|zeile|karte|karten|schreibweise|paar|kombination|weg|beschreibung|davon|aussagen|der\\s+folgenden)' + _R,
     _L + 'welche[rs]?\\s+passt\\s*\\?',
     _L + 'welche\\s+ist\\s+(?:es|das|die\\s+zweite|richtig|falsch)\\s*\\?',
     'passt\\s+nicht(?:\\s+dazu)?|gehört\\s+nicht\\s+dazu',
-    _L + 'wähle\\s+(?:den|die|das)\\s+(?:richtig|passend|wahr|falsch)',
-    _L + 'в\\s+какой\\s+(?:группе|строке|паре|карточке|фразе|записи)',
+    _L + 'wähle\\s+(?:die\\s+gruppe|(?:den|die|das)\\s+(?:richtig|passend|wahr|falsch))',
+    _L + '(?:в|на)\\s+какой\\s+(?:группе|строке|паре|карточке|фразе|записи)',
+    _L + 'на\\s+каком\\s+билете',
     _L + 'в\\s+каком\\s+(?:ряду|слове|предложении|примере)',
-    _L + '(?:какое|какая|какой|какие)\\s+(?:предложение|слово|слова|утверждение|ответ|вариант|форма|пара|группа|карточка|фраза|запись|строка|написание|выражение|ряд|способ|из\\s+этих|из\\s+предложенных|из\\s+следующих)',
+    _L + '(?:какое|какая|какой|какие)\\s+(?:предложение|слово|слова|утверждение|ответ|вариант|форма|пара|группа|карточка|фраза|запись|строка|написание|выражение|ряд|способ|это\\s+карточка|из\\s+этих|из\\s+предложенных|из\\s+следующих)',
     'лишн(?:ее|ий|яя|ие)\\b',
-    _L + 'выбери(?:те)?\\s+(?:правильн|верн|подходящ|нужн|ответ|вариант|предложение|слово)',
-    '(哪一句|哪个句子|哪个词|哪一项|哪一个选项|哪一个说法|哪项说法|下列哪|选择正确|选出正确|选出最合适|选出合适|哪一组|哪组|哪一行|哪张卡片|哪张卡|是哪张|哪张可以|哪张原来|另一张可能是哪张|哪些词|哪个写法|不属于|哪一个不同|哪项不同)',
-    '(どの文|どの言葉|どの選択肢|どれが正し|正しい文|正しいもの|正しい答えを選|適切なものを選|つぎのうち|次のうち|どのグループ|どの組|どの組み合わせ|どのカード|カードは\\s*どれ|どれが\\s*入る|どれが違|仲間はずれ|どの書き方|どのならび|どの並び)',
-    '(कौन\\s*सा\\s*(?:वाक्य|शब्द|विकल्प|उत्तर|कथन|रूप)|कौन\\s*सी\\s*(?:बात|पंक्ति|जोड़ी)|सही\\s*(?:वाक्य|विकल्प|उत्तर|कथन|शब्द)\\s*चुन|निम्नलिखित\\s*में\\s*से|किस\\s*(?:समूह|कार्ड|पंक्ति|जोड़ी|वाक्य|विकल्प)|कौन[-\\s]*(?:सा|सी|से)\\s*(?:कार्ड|समूह|शब्द|वर्तनी|पंक्ति|जोड़ी|पूरा\\s*समूह|अलग)|दूसरा\\s*कार्ड\\s*कौन|अलग\\s*है|मेल\\s*नहीं\\s*खाता)',
+    _L + 'выбери(?:те)?\\s+(?:группу|правильн|верн|подходящ|нужн|ответ|вариант|предложение|слово)',
+    '(哪一句|哪个句子|哪个词|哪一项|哪一个选项|哪一个说法|哪项说法|下列哪|选择正确|选出正确|选出最合适|选出合适|选出[^。]*一组|哪一组|哪组|哪一行|哪张卡片|哪张卡|哪张票|是哪张|哪张可以|哪张原来|另一张可能是哪张|哪些词|哪个写法|不属于|哪一个不同|哪项不同)',
+    '(どの文|どの言葉|どの選択肢|どれが正し|正しい文|正しいもの|正しい答えを選|適切なものを選|つぎのうち|次のうち|どのグループ|どの組|どの組み合わせ|組を選ぼう|どのカード|カードは\\s*どれ|カードは[？?]|一まいは[？?]|どれが\\s*入る|どれが違|仲間はずれ|どの書き方|どのならび|どの並び)',
+    '(कौन\\s*सा\\s*(?:वाक्य|शब्द|विकल्प|उत्तर|कथन|रूप)|कौन\\s*सी\\s*(?:बात|पंक्ति|जोड़ी)|सही\\s*(?:वाक्य|विकल्प|उत्तर|कथन|शब्द)\\s*चुन|वह\\s+समूह\\s+चुनो|निम्नलिखित\\s*में\\s*से|किस\\s*(?:समूह|कार्ड|पर्ची|पंक्ति|जोड़ी|वाक्य|विकल्प)|कौन[-\\s]*(?:सा|सी|से)\\s*(?:कार्ड|समूह|शब्द|वर्तनी|पंक्ति|जोड़ी|पूरा\\s*समूह|अलग)|कौन-सा[？?]|दूसरा\\s*कार्ड\\s*कौन|अलग\\s*है|मेल\\s*नहीं\\s*खाता)',
   ].join('|'), 'i');
 
   function hasUnlistedMultiTuple(prompt, answer) {
@@ -733,6 +737,12 @@ const MestoKronika = (() => {
     return /(ktoré\s+písmeno\s+(?:označuje|je\s+(?:mäkk|tvrd|obojak|samohlásk|spoluhlásk))|\bwhich\s+letter\s+(?:is|stands\s+for)\s+(?:a|an)\b)/i.test(prompt);
   }
 
+  function hasUnlistedSymbols(prompt, answer) {
+    const syms = answer.match(/[●▲■◆★○△□◇☆]/g);
+    if (!syms || syms.length === 0) return false;
+    return syms.some((sym) => !prompt.includes(sym));
+  }
+
   function isStandaloneCard(info) {
     if (!info || typeof info !== "object") return false;
     if (info.kind) return false;
@@ -746,8 +756,10 @@ const MestoKronika = (() => {
     if (p.endsWith("…") || p.endsWith("...")) return false;
     if (NON_STANDALONE_WIDGET_RE.test(p)) return false;
     if (NON_STANDALONE_CHOICE_RE.test(p)) return false;
+    if (/\bwhich\s+ticket\b/i.test(p) && !/\bA\s*:.*\bB\s*:/i.test(p)) return false;
     if (hasUnlistedMultiTuple(p, a)) return false;
     if (hasUnlistedLetterChoice(p, a)) return false;
+    if (hasUnlistedSymbols(p, a)) return false;
     return true;
   }
 

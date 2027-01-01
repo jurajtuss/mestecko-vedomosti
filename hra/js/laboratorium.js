@@ -30,10 +30,10 @@ const MestoLaboratorium = (() => {
       profileErr: "V inej karte je aktívny iný hráč — zápis bol zastavený, tvoje objavy zostali v tejto karte.",
       steps: ["1. Čo sa stane?", "2. Vyskúšaj", "3. Pozri", "4. Prečo"],
       nextHypBtn: "Ďalší pokus →",
-      youngGoalHint: "Tipni si odpoveď, potom klikni na obrázok a pozri sa!",
+      youngGoalHint: "Tipni si odpoveď, potom vyskúšaj ovládanie nižšie a pozri sa!",
       deepTitle: "Hlbšie porovnanie (12–14 r.)",
-      deepNotes: { circuit: "V sériovom obvode sa napätie delí medzi obe žiarovky (každá svieti slabšie). V paralelnom má každá vetva plné napätie zdroja.", density: "Hustota v g/cm³: korok 0,24 · olej 0,90 · ľad 0,92 · sladká voda 1,00 · vajce 1,03 · slaná voda 1,12 · železo 7,87.", observatory: "Slnko osvetľuje vždy polovicu Mesiaca aj Zeme. Sklon osi 23,5° mení uhol dopadu lúčov a dĺžku dňa (leto ~16 h, zima ~8 h)." },
-      hypNo: "Nevadí — skús si nastaviť pokus vyššie a pozri, čo sa stane.",
+      deepNotes: { circuit: "V sériovom obvode sa napätie delí medzi obe žiarovky (každá svieti slabšie). V paralelnom má každá vetva plné napätie zdroja.", density: "Hustota v g/cm³: korok 0,24 · olej 0,88 · ľad 0,92 · sladká voda 1,00 · vajce 1,06 · slaná voda 1,18 · železo 7,87.", observatory: "Slnko osvetľuje vždy polovicu Mesiaca aj Zeme. Sklon osi 23,5° mení uhol dopadu lúčov a dĺžku dňa (leto ~16 h, zima ~8 h)." },
+      hypNo: "Nevadí — skús si nastaviť pokus nižšie a pozri, čo sa stane.",
       firstMilestone: "Nový míľnik v Kronike: Mladý vedec!",
       cirSwitch: "Spínač",
       cirOn: "Zapnutý",
@@ -194,10 +194,10 @@ const MestoLaboratorium = (() => {
       profileErr: "Another player is active in another tab — saving was stopped, and your discoveries stayed in this tab.",
       steps: ["1. Predict", "2. Try it", "3. Look", "4. Why"],
       nextHypBtn: "Next experiment →",
-      youngGoalHint: "Pick a guess, then tap the picture to test it!",
+      youngGoalHint: "Pick a guess, then try the controls below and watch!",
       deepTitle: "Deeper comparison (12–14 y)",
-      deepNotes: { circuit: "In series, voltage splits across bulbs so each shines dimmer. In parallel, every branch gets full source voltage.", density: "Density in g/cm³: cork 0.24 · oil 0.90 · ice 0.92 · fresh water 1.00 · egg 1.03 · salt water 1.12 · iron 7.87.", observatory: "The Sun always lights half the Moon. Earth’s 23.5° axial tilt shifts solar angle and daylight length (~16 h summer, ~8 h winter)." },
-      hypNo: "Nice try — adjust the experiment above and watch what happens.",
+      deepNotes: { circuit: "In series, voltage splits across bulbs so each shines dimmer. In parallel, every branch gets full source voltage.", density: "Density in g/cm³: cork 0.24 · oil 0.88 · ice 0.92 · fresh water 1.00 · egg 1.06 · salt water 1.18 · iron 7.87.", observatory: "The Sun always lights half the Moon. Earth’s 23.5° axial tilt shifts solar angle and daylight length (~16 h summer, ~8 h winter)." },
+      hypNo: "Nice try — adjust the experiment below and watch what happens.",
       firstMilestone: "New Chronicle milestone: Young Scientist!",
       cirSwitch: "Switch",
       cirOn: "On",
@@ -358,10 +358,10 @@ const MestoLaboratorium = (() => {
       profileErr: "In einem anderen Tab ist ein anderer Spieler aktiv — das Speichern wurde gestoppt, deine Entdeckungen bleiben in diesem Tab.",
       steps: ["1. Vermute", "2. Teste", "3. Schau", "4. Warum"],
       nextHypBtn: "Nächster Versuch →",
-      youngGoalHint: "Rate erst, dann tippe auf das Bild zum Testen!",
+      youngGoalHint: "Rate erst, dann probiere die Steuerung unten aus!",
       deepTitle: "Tieferer Vergleich (12–14 J.)",
-      deepNotes: { circuit: "In Reihe teilt sich die Spannung auf beide Lampen. Parallel erhält jeder Zweig die volle Quellenspannung.", density: "Dichte in g/cm³: Kork 0,24 · Öl 0,90 · Eis 0,92 · Süßwasser 1,00 · Ei 1,03 · Salzwasser 1,12 · Eisen 7,87.", observatory: "Die Sonne beleuchtet stets den halben Mond. Die Achsneigung von 23,5° ändert Sonnenwinkel und Tageslänge (~16 h / ~8 h)." },
-      hypNo: "Kein Problem — teste es oben im Versuch und schau genau hin.",
+      deepNotes: { circuit: "In Reihe teilt sich die Spannung auf beide Lampen. Parallel erhält jeder Zweig die volle Quellenspannung.", density: "Dichte in g/cm³: Kork 0,24 · Öl 0,88 · Eis 0,92 · Süßwasser 1,00 · Ei 1,06 · Salzwasser 1,18 · Eisen 7,87.", observatory: "Die Sonne beleuchtet stets den halben Mond. Die Achsneigung von 23,5° ändert Sonnenwinkel und Tageslänge (~16 h / ~8 h)." },
+      hypNo: "Kein Problem — teste es unten im Versuch und schau genau hin.",
       firstMilestone: "Neuer Chronik-Meilenstein: Junger Forscher!",
       cirSwitch: "Schalter",
       cirOn: "An",
@@ -513,10 +513,10 @@ const MestoLaboratorium = (() => {
       profileErr: "В другой вкладке активен другой игрок — запись остановлена, твои открытия сохранены в этой вкладке.",
       steps: ["1. Что будет?", "2. Попробуй", "3. Посмотри", "4. Почему"],
       nextHypBtn: "Следующий опыт →",
-      youngGoalHint: "Сначала угадай, а потом проверь на картинке!",
+      youngGoalHint: "Сначала угадай, а потом проверь с помощью кнопок ниже!",
       deepTitle: "Сравнение поглубже (12–14 лет)",
-      deepNotes: { circuit: "При последовательном соединении напряжение делится. При параллельном каждая ветвь получает полное напряжение.", density: "Плотность (г/см³): пробка 0,24 · масло 0,90 · лёд 0,92 · пресная вода 1,00 · яйцо 1,03 · солёная вода 1,12 · железо 7,87.", observatory: "Солнце всегда освещает половину Луны. Наклон оси 23,5° меняет угол лучей и длину дня (~16 ч летом, ~8 ч зимой)." },
-      hypNo: "Не страшно — проверь опыт выше и посмотри, что получится.",
+      deepNotes: { circuit: "При последовательном соединении напряжение делится. При параллельном каждая ветвь получает полное напряжение.", density: "Плотность (г/см³): пробка 0,24 · масло 0,88 · лёд 0,92 · пресная вода 1,00 · яйцо 1,06 · солёная вода 1,18 · железо 7,87.", observatory: "Солнце всегда освещает половину Луны. Наклон оси 23,5° меняет угол лучей и длину дня (~16 ч летом, ~8 ч зимой)." },
+      hypNo: "Не страшно — проверь опыт ниже и посмотри, что получится.",
       firstMilestone: "Новое достижение в Хронике: Юный учёный!",
       cirSwitch: "Выключатель",
       cirOn: "Вкл.",
@@ -668,10 +668,10 @@ const MestoLaboratorium = (() => {
       profileErr: "另一个标签页中切换了其他玩家——已停止保存，你的发现仍保留在此标签页中。",
       steps: ["1. 猜一猜", "2. 试一试", "3. 看结果", "4. 为什么"],
       nextHypBtn: "下一个实验 →",
-      youngGoalHint: "先猜答案，再点一点画面来验证吧！",
+      youngGoalHint: "先猜答案，再用下面的按钮试一试吧！",
       deepTitle: "进阶对比（12–14岁）",
-      deepNotes: { circuit: "串联时电压分给两盏灯，灯较暗；并联时每条支路都有完整电源电压。", density: "密度 (g/cm³)：软木 0.24 · 油 0.90 · 冰 0.92 · 淡水 1.00 · 鸡蛋 1.03 · 盐水 1.12 · 铁 7.87。", observatory: "太阳始终照亮月球一半。23.5° 地轴倾角改变了太阳高度角和昼长（夏约16小时，冬约8小时）。" },
-      hypNo: "没关系，试试上面的实验观察变化。",
+      deepNotes: { circuit: "串联时电压分给两盏灯，灯较暗；并联时每条支路都有完整电源电压。", density: "密度 (g/cm³)：软木 0.24 · 油 0.88 · 冰 0.92 · 淡水 1.00 · 鸡蛋 1.06 · 盐水 1.18 · 铁 7.87。", observatory: "太阳始终照亮月球一半。23.5° 地轴倾角改变了太阳高度角和昼长（夏约16小时，冬约8小时）。" },
+      hypNo: "没关系，试试下面的实验观察变化。",
       firstMilestone: "新编年史里程碑：小小科学家！",
       cirSwitch: "开关",
       cirOn: "闭合",
@@ -823,10 +823,10 @@ const MestoLaboratorium = (() => {
       profileErr: "べつのタブでちがうプレイヤーが開かれています。ほぞんをとめましたが、発見はこのタブに残っています。",
       steps: ["1. よそう", "2. ためす", "3. みる", "4. なぜ"],
       nextHypBtn: "つぎの実験 →",
-      youngGoalHint: "こたえをえらんでから、えをさわってためそう！",
+      youngGoalHint: "こたえをえらんでから、下のボタンでためそう！",
       deepTitle: "もっとくわしく（12〜14さい）",
-      deepNotes: { circuit: "直列では電圧が分かれて暗くなります。並列ではそれぞれの枝に電源の電圧がそのまま加わります。", density: "密度 (g/cm³)：コルク 0.24 · 油 0.90 · 氷 0.92 · 真水 1.00 · 卵 1.03 · 塩水 1.12 · 鉄 7.87。", observatory: "太陽はいつも月の半分を照らしています。23.5°の地軸のかたむきで昼の長さ（夏16h・冬8h）が変わります。" },
-      hypNo: "大丈夫、上の実験でたしかめてみよう。",
+      deepNotes: { circuit: "直列では電圧が分かれて暗くなります。並列ではそれぞれの枝に電源の電圧がそのまま加わります。", density: "密度 (g/cm³)：コルク 0.24 · 油 0.88 · 氷 0.92 · 真水 1.00 · 卵 1.06 · 塩水 1.18 · 鉄 7.87。", observatory: "太陽はいつも月の半分を照らしています。23.5°の地軸のかたむきで昼の長さ（夏16h・冬8h）が変わります。" },
+      hypNo: "大丈夫、下の実験でたしかめてみよう。",
       firstMilestone: "年代記のきろく：わかい科学者！",
       cirSwitch: "スイッチ",
       cirOn: "オン",
@@ -978,10 +978,10 @@ const MestoLaboratorium = (() => {
       profileErr: "किसी दूसरे टैब में दूसरा खिलाड़ी सक्रिय है — सहेजना रोक दिया गया, तुम्हारी खोजें इसी टैब में सुरक्षित हैं।",
       steps: ["1. अंदाज़ा", "2. प्रयोग", "3. देखो", "4. क्यों"],
       nextHypBtn: "अगला प्रयोग →",
-      youngGoalHint: "पहले अंदाज़ा लगाओ, फिर चित्र छूकर जाँचो!",
+      youngGoalHint: "पहले अंदाज़ा लगाओ, फिर नीचे दिए बटनों से जाँचो!",
       deepTitle: "गहरी तुलना (12–14 वर्ष)",
-      deepNotes: { circuit: "श्रेणी क्रम में वोल्टेज दोनों बल्बों में बँट जाता है। समानांतर क्रम में हर शाखा को पूरा वोल्टेज मिलता है।", density: "घनत्व (g/cm³): कॉर्क 0.24 · तेल 0.90 · बर्फ़ 0.92 · साफ़ पानी 1.00 · अंडा 1.03 · नमकीन पानी 1.12 · लोहा 7.87।", observatory: "सूर्य हमेशा चाँद का आधा भाग चमकाता है। पृथ्वी के 23.5° झुकाव से दिन की लंबाई (गर्मी ~16 घं, सर्दी ~8 घं) बदलती है।" },
-      hypNo: "कोई बात नहीं — ऊपर प्रयोग करके देखो क्या होता है।",
+      deepNotes: { circuit: "श्रेणी क्रम में वोल्टेज दोनों बल्बों में बँट जाता है। समानांतर क्रम में हर शाखा को पूरा वोल्टेज मिलता है।", density: "घनत्व (g/cm³): कॉर्क 0.24 · तेल 0.88 · बर्फ़ 0.92 · साफ़ पानी 1.00 · अंडा 1.06 · नमकीन पानी 1.18 · लोहा 7.87।", observatory: "सूर्य हमेशा चाँद का आधा भाग चमकाता है। पृथ्वी के 23.5° झुकाव से दिन की लंबाई (गर्मी ~16 घं, सर्दी ~8 घं) बदलती है।" },
+      hypNo: "कोई बात नहीं — नीचे प्रयोग करके देखो क्या होता है।",
       firstMilestone: "इतिहास में नई उपलब्धि: नन्हा वैज्ञानिक!",
       cirSwitch: "स्विच",
       cirOn: "चालू",
@@ -1130,11 +1130,32 @@ const MestoLaboratorium = (() => {
   let moonIdx = 4;
   let seasonId = "summer";
   let daySlotId = "noon";
+  const HYP_GROUPS = Object.freeze({
+    circuit: ["cir_closed", "cir_conductor", "cir_parallel"],
+    density: ["den_ice", "den_salt", "mix_reaction"],
+    observatory: ["obs_orbits", "obs_gas", "obs_moon"],
+    seasons: ["sea_daynight", "sea_tilt", "sea_daylen"],
+  });
   let selectedHyp = {};
+  let triedHyp = {};
   let hypFeedback = {};
   const pendingByProfile = new Map();
   let lastErrorReason = "";
   let saving = false;
+
+  function activeIdFor(groupIds, rs) {
+    const key = groupIds.join(",");
+    if (groupIds.includes(selectedHyp[key])) return selectedHyp[key];
+    const firstLocked = groupIds.find((id) => !rs?.discoveries?.find((d) => d.id === id)?.byLab);
+    return firstLocked || groupIds[0];
+  }
+
+  function markTried(groupIds) {
+    if (!groupIds || !groupIds.length) return;
+    const rs = typeof LabRules !== "undefined" ? LabRules.readState(deps.read?.()?.priebeh) : null;
+    const id = activeIdFor(groupIds, rs);
+    if (id) triedHyp[id] = true;
+  }
 
   function pendingMapFor(pKey) {
     let m = pendingByProfile.get(pKey);
@@ -1304,8 +1325,17 @@ const MestoLaboratorium = (() => {
     const wrap = el("section", null, "lab-hyp-box");
     const stepBar = el("div", null, "lab-steps-strip");
     stepBar.dataset.labSteps = "1";
-    const fbCheck = hypFeedback[selectedHyp[areaIds.join(",")] || areaIds[0]];
-    const activeStepIdx = fbCheck?.saved ? 3 : (fbCheck ? 2 : 0);
+    const key = areaIds.join(",");
+    const activeId = activeIdFor(areaIds, rs);
+    selectedHyp[key] = activeId;
+    const discState = rs.discoveries.find((x) => x.id === activeId);
+    const fbCheck = hypFeedback[activeId];
+    const tried = Boolean(triedHyp[activeId]);
+    const activeStepIdx = (fbCheck?.saved || (!fbCheck && discState?.byLab))
+      ? 3
+      : (fbCheck?.failed || (fbCheck && fbCheck.ok === false && tried)
+        ? 2
+        : ((fbCheck && fbCheck.ok === false) || tried ? 1 : 0));
     t.steps.forEach((lbl, si) => {
       const sp = el("span", lbl, "lab-step-pill" + (si === activeStepIdx ? " aktivny" : (si < activeStepIdx ? " hotovy" : "")));
       stepBar.append(sp);
@@ -1316,10 +1346,6 @@ const MestoLaboratorium = (() => {
     }
 
     const pickRow = el("div", null, "lab-hyp-pilulky");
-    const firstLocked = areaIds.find((id) => !rs.discoveries.find((d) => d.id === id)?.byLab);
-    const key = areaIds.join(",");
-    if (!areaIds.includes(selectedHyp[key])) selectedHyp[key] = firstLocked || areaIds[0];
-    const activeId = selectedHyp[key];
 
     for (const id of areaIds) {
       const d = rs.discoveries.find((x) => x.id === id);
@@ -1337,7 +1363,6 @@ const MestoLaboratorium = (() => {
     wrap.append(pickRow);
 
     const hyp = LabRules.HYPOTHESES.find((h) => h.id === activeId);
-    const discState = rs.discoveries.find((x) => x.id === activeId);
     if (!hyp) return wrap;
 
     const [qText, optLabels] = t.hyps[activeId];
@@ -1359,7 +1384,8 @@ const MestoLaboratorium = (() => {
       btn.addEventListener("click", async () => {
         const ok = idx === hyp.correct;
         if (!ok) {
-          hypFeedback[activeId] = { chosen: idx, ok: false, saved: false, failed: false, milestone: false };
+          const isPending = Boolean(pendingByProfile.get(pKey)?.has(activeId));
+          hypFeedback[activeId] = { chosen: idx, ok: false, saved: false, failed: isPending, milestone: false };
           rerender();
           return;
         }
@@ -1460,6 +1486,8 @@ const MestoLaboratorium = (() => {
       if (existingPending.size === 0) pendingByProfile.delete(pKey);
     }
     hypFeedback = nextFb;
+    selectedHyp = {};
+    triedHyp = {};
     if (!hasPending(pKey)) lastErrorReason = "";
 
     const dlg = document.createElement("dialog");
@@ -1563,6 +1591,27 @@ const MestoLaboratorium = (() => {
       const stage = el("div", null, "lab-scena");
       const svgWrap = el("div", null, "lab-svg-obal");
       svgWrap.innerHTML = LabRules.circuitSvg(evalRes);
+      svgWrap.dataset.labCircuitStage = "1";
+      svgWrap.setAttribute("role", "button");
+      svgWrap.setAttribute("tabindex", "0");
+      svgWrap.setAttribute("aria-pressed", String(evalRes.closed));
+      svgWrap.setAttribute("aria-label", `${t.cirSwitch}: ${evalRes.closed ? t.cirOn : t.cirOff}`);
+      svgWrap.style.cursor = "pointer";
+      const toggleCircuit = (restoreFocus = false) => {
+        cirState.closed = !cirState.closed;
+        markTried(HYP_GROUPS.circuit);
+        render();
+        if (restoreFocus === true) {
+          body.querySelector("[data-lab-circuit-stage='1']")?.focus();
+        }
+      };
+      svgWrap.addEventListener("click", () => toggleCircuit(false));
+      svgWrap.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleCircuit(true);
+        }
+      });
       const statusText = evalRes.lit
         ? t.cirLit.replace("{b}", String(Math.round(evalRes.brightness * 100)))
         : (!evalRes.closed ? t.cirOffState : t.cirInsState);
@@ -1576,10 +1625,7 @@ const MestoLaboratorium = (() => {
       swBtn.type = "button";
       swBtn.dataset.labSwitch = "1";
       swBtn.setAttribute("aria-pressed", String(evalRes.closed));
-      swBtn.addEventListener("click", () => {
-        cirState.closed = !cirState.closed;
-        render();
-      });
+      swBtn.addEventListener("click", () => toggleCircuit(false));
       ctrl.append(swBtn);
 
       ctrl.append(el("span", t.cirModeLabel, "lab-sekcia-label"));
@@ -1589,7 +1635,7 @@ const MestoLaboratorium = (() => {
         mb.type = "button";
         mb.dataset.labCircuitMode = m;
         mb.setAttribute("aria-pressed", String(cirState.mode === m));
-        mb.addEventListener("click", () => { cirState.mode = m; render(); });
+        mb.addEventListener("click", () => { if (cirState.mode !== m) { cirState.mode = m; markTried(HYP_GROUPS.circuit); render(); } });
         modeRow.append(mb);
       }
       ctrl.append(modeRow);
@@ -1605,7 +1651,7 @@ const MestoLaboratorium = (() => {
         dot.style.backgroundColor = mat.color;
         dot.setAttribute("aria-hidden", "true");
         b.prepend(dot);
-        b.addEventListener("click", () => { cirState.material = mat.id; render(); });
+        b.addEventListener("click", () => { if (cirState.material !== mat.id) { cirState.material = mat.id; markTried(HYP_GROUPS.circuit); render(); } });
         matRow.append(b);
       }
       ctrl.append(matRow);
@@ -1620,7 +1666,7 @@ const MestoLaboratorium = (() => {
       ctrl.append(whyBox);
 
       layout.append(stage, ctrl);
-      const nodes = [renderHypothesisBox(["cir_closed", "cir_conductor", "cir_parallel"], code, t, tier, band, render, pKey, ownerProfileId), layout];
+      const nodes = [renderHypothesisBox(HYP_GROUPS.circuit, code, t, tier, band, render, pKey, ownerProfileId), layout];
       const deep = buildDeepBox("circuit", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1654,7 +1700,7 @@ const MestoLaboratorium = (() => {
           mb.type = "button";
           mb.dataset.labMixture = m.id;
           mb.setAttribute("aria-pressed", String(mixState.id === m.id));
-          mb.addEventListener("click", () => { mixState = { id: m.id, mixed: false }; render(); });
+          mb.addEventListener("click", () => { if (mixState.id !== m.id || mixState.mixed) { mixState = { id: m.id, mixed: false }; markTried(HYP_GROUPS.density); render(); } });
           mr.append(mb);
         }
         ctrl.append(mr);
@@ -1662,7 +1708,7 @@ const MestoLaboratorium = (() => {
         const actBtn = el("button", mixState.mixed ? t.mixReset : `🧪 ${t.mixBtn}`, `stavba-akcia lab-switch-btn${!mixState.mixed ? " hlavne" : ""}`);
         actBtn.type = "button";
         actBtn.dataset.labMixAction = "1";
-        actBtn.addEventListener("click", () => { mixState.mixed = !mixState.mixed; render(); });
+        actBtn.addEventListener("click", () => { mixState.mixed = !mixState.mixed; markTried(HYP_GROUPS.density); render(); });
         ctrl.append(actBtn);
 
         const mw = t.mixWhy[mixState.id][mixState.mixed ? 1 : 0];
@@ -1692,7 +1738,7 @@ const MestoLaboratorium = (() => {
           dot.style.backgroundColor = lq.color;
           dot.setAttribute("aria-hidden", "true");
           lb.prepend(dot);
-          lb.addEventListener("click", () => { denState.liquid = lq.id; render(); });
+          lb.addEventListener("click", () => { if (denState.liquid !== lq.id) { denState.liquid = lq.id; markTried(HYP_GROUPS.density); render(); } });
           lr.append(lb);
         }
         ctrl.append(lr);
@@ -1704,7 +1750,7 @@ const MestoLaboratorium = (() => {
           obBtn.type = "button";
           obBtn.dataset.labObject = ob.id;
           obBtn.setAttribute("aria-pressed", String(denState.object === ob.id));
-          obBtn.addEventListener("click", () => { denState.object = ob.id; render(); });
+          obBtn.addEventListener("click", () => { if (denState.object !== ob.id) { denState.object = ob.id; markTried(HYP_GROUPS.density); render(); } });
           or.append(obBtn);
         }
         ctrl.append(or);
@@ -1718,7 +1764,7 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      const nodes = [subBar, renderHypothesisBox(["den_ice", "den_salt", "mix_reaction"], code, t, tier, band, render, pKey, ownerProfileId), layout];
+      const nodes = [subBar, renderHypothesisBox(HYP_GROUPS.density, code, t, tier, band, render, pKey, ownerProfileId), layout];
       const deep = buildDeepBox("density", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1738,10 +1784,10 @@ const MestoLaboratorium = (() => {
       const layout = el("div", null, "lab-dvojica");
       const stage = el("div", null, "lab-scena");
       const ctrl = el("div", null, "lab-ovladanie");
-      let hypIds = ["obs_orbits", "obs_gas", "obs_moon"];
+      let hypIds = HYP_GROUPS.observatory;
 
       if (obsSub === "seasons") {
-        hypIds = ["sea_daynight", "sea_tilt", "sea_daylen"];
+        hypIds = HYP_GROUPS.seasons;
         const sea = LabRules.SEASONS.find((s) => s.id === seasonId) || LabRules.SEASONS[1];
         const svgWrap = el("div", null, "lab-svg-obal");
         svgWrap.innerHTML = LabRules.seasonsEarthSvg(seasonId, daySlotId);
@@ -1756,7 +1802,7 @@ const MestoLaboratorium = (() => {
           sb.type = "button";
           sb.dataset.labSeason = s.id;
           sb.setAttribute("aria-pressed", String(seasonId === s.id));
-          sb.addEventListener("click", () => { seasonId = s.id; render(); });
+          sb.addEventListener("click", () => { if (seasonId !== s.id) { seasonId = s.id; markTried(HYP_GROUPS.seasons); render(); } });
           sr.append(sb);
         }
         ctrl.append(sr);
@@ -1768,7 +1814,7 @@ const MestoLaboratorium = (() => {
           db.type = "button";
           db.dataset.labDaySlot = d.id;
           db.setAttribute("aria-pressed", String(daySlotId === d.id));
-          db.addEventListener("click", () => { daySlotId = d.id; render(); });
+          db.addEventListener("click", () => { if (daySlotId !== d.id) { daySlotId = d.id; markTried(HYP_GROUPS.seasons); render(); } });
           dr.append(db);
         }
         ctrl.append(dr);
@@ -1792,7 +1838,7 @@ const MestoLaboratorium = (() => {
           pb.type = "button";
           pb.dataset.labMoon = String(idx);
           pb.setAttribute("aria-pressed", String(idx === moonIdx));
-          pb.addEventListener("click", () => { moonIdx = idx; render(); });
+          pb.addEventListener("click", () => { if (moonIdx !== idx) { moonIdx = idx; markTried(HYP_GROUPS.observatory); render(); } });
           pr.append(pb);
         });
         ctrl.append(pr);
@@ -1817,7 +1863,7 @@ const MestoLaboratorium = (() => {
           pb.type = "button";
           pb.dataset.labPlanet = entry.id;
           pb.setAttribute("aria-pressed", String(entry.id === pl.id));
-          pb.addEventListener("click", () => { planetId = entry.id; render(); });
+          pb.addEventListener("click", () => { if (planetId !== entry.id) { planetId = entry.id; markTried(HYP_GROUPS.observatory); render(); } });
           pr.append(pb);
         }
         ctrl.append(pr);
@@ -1884,6 +1930,10 @@ const MestoLaboratorium = (() => {
             activeTab = item.tab;
             if (item.tab === "density" && item.sub) denSub = item.sub;
             if (item.tab === "observatory" && item.sub) obsSub = item.sub;
+            const grp = item.area === "seasons" ? HYP_GROUPS.seasons : HYP_GROUPS[item.tab];
+            if (grp && grp.includes(item.id)) {
+              selectedHyp[grp.join(",")] = item.id;
+            }
             render();
           });
           card.append(jump);
