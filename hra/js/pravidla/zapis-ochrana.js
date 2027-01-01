@@ -10,6 +10,46 @@
  */
 const MestoZapis = (() => {
   const KLUC_INDEXU_PROFILOV = "mestecko-vedomosti-profily";
+  const KLUC_RELACIE_PROFILU = "mestecko-profil-vybrany";
+  let boundTabProfileId = null;
+
+  function setTabProfileId(id) {
+    boundTabProfileId = (typeof id === "string" && id.trim().length > 0) ? id.trim() : null;
+  }
+
+  function readTabProfileId(storage, session) {
+    if (storage === undefined && session === undefined && boundTabProfileId) {
+      return boundTabProfileId;
+    }
+    try {
+      const store = storage !== undefined
+        ? storage
+        : (typeof window !== "undefined" ? window.localStorage : null);
+      const sess = session !== undefined
+        ? session
+        : (typeof window !== "undefined" ? window.sessionStorage : null);
+      const sid = sess && typeof sess.getItem === "function" ? sess.getItem(KLUC_RELACIE_PROFILU) : null;
+      if (typeof sid === "string" && sid.trim().length > 0 && store && typeof store.getItem === "function") {
+        const trimmed = sid.trim();
+        const raw = store.getItem(KLUC_INDEXU_PROFILOV);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data && typeof data === "object" && Array.isArray(data.profily) && data.profily.some((p) => p && p.id === trimmed)) {
+            return trimmed;
+          }
+        }
+      }
+    } catch {
+      // Fallback to active profile index.
+    }
+    return readActiveProfileId(storage);
+  }
+
+  function isTabProfileActive(storage, session) {
+    const tabId = readTabProfileId(storage, session);
+    const activeId = readActiveProfileId(storage);
+    return !(tabId && activeId && tabId !== activeId);
+  }
 
   function readActiveProfileId(storage) {
     try {
@@ -169,6 +209,7 @@ const MestoZapis = (() => {
       const savedKeys = [];
       let lastReason = "ok";
       for (const entry of snapshot) {
+        if (!items.has(entry.key)) continue;
         if (!matchesOwner(readActiveProfileId(storage))) {
           lastReason = "profile_mismatch";
           break;
@@ -224,6 +265,10 @@ const MestoZapis = (() => {
 
   return Object.freeze({
     KLUC_INDEXU_PROFILOV,
+    KLUC_RELACIE_PROFILU,
+    setTabProfileId,
+    readTabProfileId,
+    isTabProfileActive,
     readActiveProfileId,
     deepFreeze,
     runStrictWrite,

@@ -49,12 +49,22 @@
   if(!RELEASE_ENABLED||VERZIA_ULOZENIA_HRY!==7||!platnyHernyStav(st,7)||typeof globalThis.navigator?.locks?.request!=="function")return false;
   if(session||opening)return true;
   if(!Number.isInteger(minimum)||minimum<1)return false;
+  const tabOwner=typeof MestoZapis!=='undefined'&&typeof MestoZapis.readTabProfileId==='function'?MestoZapis.readTabProfileId():activeProfileId();
+  const currentActive=activeProfileId();
+  if(tabOwner&&currentActive!==tabOwner){
+   document.dispatchEvent(new Event('mesto:skontroluj-profil'));
+   return false;
+  }
   const cfg=context(st,minimum),wrap=document.createElement('dialog');
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
   if(typeof MestoMinihraOffline!=='undefined'){
    opening=true;let ok=false;
    try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=vlna-c-20261230-1',REQUIRED_ASSETS,cfg.locale);}finally{opening=false;}
    if(!ok)return false;
+  }
+  if(tabOwner&&activeProfileId()!==tabOwner){
+   document.dispatchEvent(new Event('mesto:skontroluj-profil'));
+   return false;
   }
   const token=crypto.randomUUID(), opener=document.activeElement,frame=document.createElement('iframe');
   const backBtn=document.createElement('button');
@@ -63,7 +73,7 @@
    zIndex:'20',minHeight:'44px',padding:'8px 14px',borderRadius:'12px',border:'2px solid #c9a86a',
    background:'#fffaf0',color:'#17493e',font:'700 15px/1.2 system-ui, sans-serif',cursor:'pointer',boxShadow:'0 4px 14px rgba(0,0,0,.16)'});
   backBtn.onclick=()=>{if(wrap.open)wrap.close();};
-  const s={token,wrap,frame,minimum,fireworks:false,ownerProfileId:activeProfileId()};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
+  const s={token,wrap,frame,minimum,fireworks:false,ownerProfileId:tabOwner};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
   Object.assign(wrap.style,{position:'relative',margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
   let readyReceived=false, readyTimer=null;

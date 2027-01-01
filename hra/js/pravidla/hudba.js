@@ -826,8 +826,15 @@ const MusicRules = (() => {
   }
 
   function saveSong(priebeh, patch = {}) {
+    const hasExplicitId = Boolean(patch && Object.prototype.hasOwnProperty.call(patch, "id") && patch.id !== undefined);
+    if (hasExplicitId) {
+      if (typeof patch.id !== "string") return null;
+      const previewState = readState(priebeh);
+      const explicitIdx = SONG_SLOTS.indexOf(patch.id);
+      if (explicitIdx < 0 || explicitIdx >= maxSongs(previewState.level)) return null;
+    }
     const state = ensure(priebeh);
-    const targetId = typeof patch.id === "string" && SONG_SLOTS.includes(patch.id) ? patch.id : state.activeId;
+    const targetId = hasExplicitId ? patch.id : state.activeId;
     let song = state.songs.find((s) => s.id === targetId);
     if (!song) {
       const slotIdx = SONG_SLOTS.indexOf(targetId);
@@ -835,6 +842,8 @@ const MusicRules = (() => {
         song = makeStarterSong(targetId, state.level);
         state.songs.push(song);
         state.activeId = song.id;
+      } else if (hasExplicitId) {
+        return null;
       } else {
         song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
       }

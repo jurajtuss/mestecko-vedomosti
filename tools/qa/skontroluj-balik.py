@@ -470,7 +470,7 @@ DIRECT_SAVE_RE = re.compile(
     r"""\blocalStorage\.setItem\s*\(\s*(?:KLUC_ULOZENIA_HRY(?=\s*,)|["'`]mestecko-vedomosti-(?:stav|profily|profil-[^"'`]+)["'`])"""
 )
 MESTO_ZAPIS_CALL_RE = re.compile(
-    r"""\bMestoZapis\.(?:readActiveProfileId|runStrictWrite|createRetryQueue|deepFreeze)\s*\("""
+    r"""\bMestoZapis\.(?:readActiveProfileId|readTabProfileId|isTabProfileActive|setTabProfileId|runStrictWrite|createRetryQueue|deepFreeze)\s*\("""
 )
 
 

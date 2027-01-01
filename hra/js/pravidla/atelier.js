@@ -449,14 +449,15 @@ const AtelierRules = (() => {
 
   function savePicture(priebeh, patch, hang = true) {
     if (!priebeh || priebeh.prvyDom != null) return false;
+    if (patch?.id !== undefined && !GALLERY_SLOTS.includes(patch.id)) return false;
     const st = ensure(priebeh);
-    const id = patch?.id && GALLERY_SLOTS.includes(patch.id) ? patch.id : st.activeArtId;
+    const id = patch?.id !== undefined ? patch.id : st.activeArtId;
     const existingIdx = st.gallery.findIndex((g) => g.id === id);
     const base = existingIdx >= 0 ? st.gallery[existingIdx] : { ...DEFAULT_ART, id };
     const next = normalizeArt({ ...base, ...(patch || {}), id }, id, st.tier);
     if (existingIdx >= 0) st.gallery[existingIdx] = next;
     else if (st.gallery.length < MAX_GALLERY) st.gallery.push(next);
-    else st.gallery[0] = next;
+    else return false;
     st.activeArtId = id;
     st.hangInHome = Boolean(hang);
     priebeh.atelier = packForSave(st);

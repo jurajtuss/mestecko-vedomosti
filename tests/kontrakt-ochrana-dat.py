@@ -30,7 +30,7 @@ d2 = runpy.run_path(str(ROOT / "tests/vlna-d2-vyskusaj-rodica.py"))
 ALL_CHECKS = ("hudba", "atelier", "lab", "ulohy", "cross_tab")
 
 
-def make_save(lang="sk", rocnik=2, vek=8, city_name="Mestečko", coins=500, hudba=None):
+def make_save(lang="sk", rocnik=2, vek=8, city_name="Mestečko", coins=500, hudba=None, stadion=0):
     built = ["06"] + [f"{i:02d}" for i in range(1, 27) if i != 6]
     sv = d2["make_save"](lang, cards=d2["SAMPLE_CARDS"])
     sv["nastavenia"]["rocnik"] = rocnik
@@ -41,7 +41,7 @@ def make_save(lang="sk", rocnik=2, vek=8, city_name="Mestečko", coins=500, hudb
     p["mesto"] = {"meno": city_name, "farba": None}
     p["postaveneDomy"] = built
     p["veci"] = ["obyvacka-08", "obyvacka-05", "detska-03", "detska-05"]
-    p["vystavba"]["steps"] = {"domy": 26, "auto": 0, "tovarne": 0, "draha": 0, "stadion": 0}
+    p["vystavba"]["steps"] = {"domy": 26, "auto": 0, "tovarne": 0, "draha": 0, "stadion": stadion}
     p["vystavba"]["levels"] = {h: 1 for h in built}
     if hudba is not None:
         p["hudba"] = hudba
@@ -95,8 +95,54 @@ def check_hudba(browser, base, name):
         s1 = next(s for s in songs if s["id"] == "s1")
         s2 = next(s for s in songs if s["id"] == "s2")
         assert s1["bpm"] == 148 and s2["bpm"] == 76, f"[{name}] hudba: {songs}"
+
+        # P0-B: failed night-song V1 superseded by newer saved V2 on same slot s1
+        p.locator('[data-song-slot="s1"]').click()
+        p.locator('[data-tempo-bpm="76"]').click()
+        pm.set_quota_fail(p, True)
+        p.locator('[data-set-night-song="1"]').click()
+        p.wait_for_selector('[data-hudba-save-error="1"]')
+        pm.set_quota_fail(p, False)
+        p.locator('[data-tempo-bpm="148"]').click()
+        p.locator('[data-save-song="1"]').click()
+        p.wait_for_function("!document.querySelector('[data-hudba-save-error=\"1\"]')")
+        p.reload(wait_until="domcontentloaded")
+        p.wait_for_function(pm.READY)
+        s1_after = next(s for s in p.evaluate("() => readV7().priebeh.hudba.songs") if s["id"] == "s1")
+        assert s1_after["bpm"] == 148, f"[{name}] hudba P0-B stale retry survived: {s1_after}"
+
+        # P0-A: failed save on s2 + older L1 backup restore -> Retry must NEVER overwrite s1
+        assert p.evaluate("() => MestoHudobnaSkola.openStudio()") is True
+        p.wait_for_selector('dialog[data-hudba-studio="1"][open]')
+        p.locator('[data-song-slot="s2"]').click()
+        p.locator('[data-tempo-bpm="148"]').click()
+        pm.set_quota_fail(p, True)
+        p.locator('[data-save-song="1"]').click()
+        p.wait_for_selector('[data-hudba-save-error="1"]')
+        p.evaluate(f"""() => {{
+          const origSet = window.__origStorageSetItem || Storage.prototype.setItem;
+          const st = JSON.parse(localStorage.getItem({pm.KEY!r}));
+          st.revizia = st.revizia + 5;
+          st.priebeh.hudba = {{
+            v: 2, level: 1, useTown: false, activeId: "s1",
+            songs: [{{ id: "s1", steps: [0, 2, 4, 2, 0, 1, 2, 4], bpm: 108, instrument: "bell", scale: "pentatonic", rhythm: "none", chords: ["none"] }}],
+            guidedDone: [], guidedCount: 0, challengesDone: 0
+          }};
+          origSet.call(localStorage, {pm.KEY!r}, JSON.stringify(st));
+          window.dispatchEvent(new StorageEvent("storage", {{ key: {pm.KEY!r} }}));
+        }}""")
+        p.wait_for_timeout(120)
+        pm.set_quota_fail(p, False)
+        p.locator('[data-hudba-retry-save="1"]').click()
+        p.wait_for_function("!document.querySelector('[data-hudba-save-error=\"1\"]')")
+        p.reload(wait_until="domcontentloaded")
+        p.wait_for_function(pm.READY)
+        songs_l1 = p.evaluate("() => readV7().priebeh.hudba.songs")
+        s1_l1 = next(s for s in songs_l1 if s["id"] == "s1")
+        assert s1_l1["bpm"] == 108 and len([x for x in s1_l1["steps"] if x >= 0]) == 8, f"[{name}] hudba P0-A clobbered s1: {songs_l1}"
+
         assert not errors, errors
-        print(f"  [{name}] contract hudba PASS", flush=True)
+        print(f"  [{name}] contract hudba (incl. P0-A & P0-B) PASS", flush=True)
     finally:
         ctx.close()
 
@@ -244,8 +290,8 @@ def check_ulohy(browser, base, name):
 def check_cross_tab(browser, base, name):
     errors_a: list[str] = []
     errors_b: list[str] = []
-    p1_sv = make_save("sk", city_name="Mia Mesto", coins=500, hudba=l5_hudba())
-    p2_sv = make_save("sk", city_name="Leo Mesto", coins=777, hudba=l5_hudba())
+    p1_sv = make_save("sk", city_name="Mia Mesto", coins=500, hudba=l5_hudba(), stadion=5)
+    p2_sv = make_save("sk", city_name="Leo Mesto", coins=2202, hudba=l5_hudba(), stadion=5)
     idx = pm.make_profile_index("p1", p1_sv, "p2", p2_sv)
     ctx, tab_a = pm.open_scene(
         browser,
@@ -293,10 +339,46 @@ def check_cross_tab(browser, base, name):
         assert "iný hráč" in tab_a.locator("[data-lab-retry='1']").locator("..").inner_text().lower()
         assert tab_b.evaluate(f"() => localStorage.getItem({pm.KEY!r})") == p2_raw_before
 
+        # P0-C: Futbal refuses to open in stale Mia tab; Preteky K5Save refuses pick; Leo stays at 2202
+        opened_futbal = tab_a.evaluate("() => MestoFutbalVstup.open(readV7())")
+        assert opened_futbal is False, f"[{name}] P0-C: Football opened inside stale tab"
+        k5_res = tab_a.evaluate("() => K5Save.pick('roadster', 0)")
+        assert k5_res.get("reason") == "profile-changed", f"[{name}] P0-C: K5Save allowed stale tab pick: {k5_res}"
+        assert tab_b.evaluate(f"() => localStorage.getItem({pm.KEY!r})") == p2_raw_before
+        p2_data = tab_b.evaluate(f"() => JSON.parse(localStorage.getItem({pm.KEY!r})).priebeh")
+        assert p2_data["mince"] == 2202 and not p2_data.get("futbal3dV1", {}).get("owned"), p2_data
+
         assert not errors_a and not errors_b, f"A={errors_a} B={errors_b}"
-        print(f"  [{name}] contract cross_tab PASS", flush=True)
+        print(f"  [{name}] contract cross_tab (incl. P0-C Futbal + K5Save) PASS", flush=True)
     finally:
         ctx.close()
+
+    # P0-C case 3C: Football opened on Mia BEFORE Tab B switches to Leo must auto-close & leave Leo untouched
+    err_c1: list[str] = []
+    err_c2: list[str] = []
+    ctx2, t1 = pm.open_scene(
+        browser,
+        base,
+        {
+            pm.KEY: p1_sv,
+            "mestecko-vedomosti-profily": idx,
+            "mestecko-vedomosti-profil-p1": p1_sv,
+            "mestecko-vedomosti-profil-p2": p2_sv,
+        },
+        session_profile="p1",
+        errors=err_c1,
+    )
+    try:
+        assert t1.evaluate("() => MestoFutbalVstup.open(readV7())") is True
+        t1.wait_for_selector("dialog iframe")
+        t2, p2_raw2 = pm.switch_profile_second_tab(ctx2, base, "p2", errors=err_c2)
+        t1.wait_for_function("!document.querySelector('dialog iframe')")
+        assert t2.evaluate(f"() => localStorage.getItem({pm.KEY!r})") == p2_raw2
+        assert t2.evaluate(f"() => JSON.parse(localStorage.getItem({pm.KEY!r})).priebeh.mince") == 2202
+        assert not err_c1 and not err_c2, f"C1={err_c1} C2={err_c2}"
+        print(f"  [{name}] contract cross_tab case 3C (open-before-switch Futbal) PASS", flush=True)
+    finally:
+        ctx2.close()
 
 
 CHECK_FNS = {

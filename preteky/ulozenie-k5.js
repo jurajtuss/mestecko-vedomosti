@@ -11,8 +11,33 @@ const K5Save=(()=>{
       return d&&typeof d==="object"&&typeof d.aktivnyId==="string"&&d.aktivnyId.length>0?d.aktivnyId:null;
     }catch(_){return null;}
   };
-  const ownerProfileId=activeProfileId();
-  const profileMatches=()=>{const cur=activeProfileId();return !(ownerProfileId&&cur&&cur!==ownerProfileId);};
+  const initialActiveProfileId=activeProfileId();
+  const sessionProfileId=()=>{
+    if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.readTabProfileId==="function"){
+      return MestoZapis.readTabProfileId();
+    }
+    try{
+      const sid=globalThis.sessionStorage?.getItem("mestecko-profil-vybrany");
+      if(typeof sid==="string"&&sid.trim().length>0){
+        const trimmed=sid.trim();
+        const rawIdx=localStorage.getItem("mestecko-vedomosti-profily");
+        if(rawIdx){
+          const d=JSON.parse(rawIdx);
+          if(d&&typeof d==="object"&&Array.isArray(d.profily)&&d.profily.some(p=>p&&p.id===trimmed)){
+            return trimmed;
+          }
+        }
+      }
+    }catch(_){}
+    return initialActiveProfileId;
+  };
+  const profileMatches=()=>{
+    const owner=sessionProfileId();
+    const cur=activeProfileId();
+    if(owner&&cur)return owner===cur;
+    if(owner&&!cur)return false;
+    return !(initialActiveProfileId&&cur&&cur!==initialActiveProfileId);
+  };
   const platform=()=>globalThis.isSecureContext===true&&typeof navigator.locks?.request==="function"&&typeof globalThis.crypto?.randomUUID==="function";
   function raw(){
     const s=get(PROFILE);

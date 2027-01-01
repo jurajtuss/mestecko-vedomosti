@@ -2357,9 +2357,10 @@ const MestoHudobnaSkola = (() => {
     let storyMsg = "";
     let claimPianoMsg = "";
 
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
     const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
     let lastErrorReason = "";
+    let saving = false;
     const freeDrafts = {};
     const syncCurrentToDraft = () => {
       freeDrafts[freeSongId] = {
@@ -2609,39 +2610,76 @@ const MestoHudobnaSkola = (() => {
       }, { ownerProfileId });
     }
 
-    async function persistQueued({ key, label, apply, onSuccess }) {
+    function dropStaleForSlot(slotId) {
+      if (!writeQueue || !slotId) return;
+      for (const entry of writeQueue.entries()) {
+        if (entry?.meta?.slotId === slotId) writeQueue.remove(entry.key);
+      }
+    }
+
+    function clearSuperseded(supersedesKeys, supersedesPrefixes) {
+      if (!writeQueue) return;
+      if (Array.isArray(supersedesKeys)) {
+        for (const sk of supersedesKeys) writeQueue.remove(sk);
+      }
+      if (Array.isArray(supersedesPrefixes)) {
+        for (const entry of writeQueue.entries()) {
+          if (supersedesPrefixes.some((p) => entry.key.startsWith(p))) {
+            writeQueue.remove(entry.key);
+          }
+        }
+      }
+    }
+
+    async function persistQueued({ key, label, slotId = null, supersedesKeys = null, supersedesPrefixes = null, apply, onSuccess }) {
+      if (saving) return false;
+      saving = true;
       const safeKey = key || "music:op";
       const safeLabel = label || "";
-      const wr = await MestoZapis.runStrictWrite(
-        deps.write,
-        (st) => {
-          const res = apply(st);
-          return res === false || res === null ? null : st.priebeh;
-        },
-        ownerProfileId
-      );
+      let wr;
+      try {
+        wr = await MestoZapis.runStrictWrite(
+          deps.write,
+          (st) => {
+            const res = apply(st);
+            return res === false || res === null ? null : st.priebeh;
+          },
+          ownerProfileId
+        );
+      } finally {
+        saving = false;
+      }
       if (wr.ok) {
         writeQueue?.remove(safeKey);
+        dropStaleForSlot(slotId);
+        clearSuperseded(supersedesKeys, supersedesPrefixes);
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
         onSuccess?.();
         return true;
       }
       if (wr.reason === "noop") {
         writeQueue?.remove(safeKey);
+        dropStaleForSlot(slotId);
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
+        if (box.open) render();
         return false;
+      }
+      if (wr.reason !== "profile_mismatch") {
+        dropStaleForSlot(slotId);
+        clearSuperseded(supersedesKeys, supersedesPrefixes);
       }
       writeQueue?.set({
         key: safeKey,
         label: safeLabel,
         ownerProfileId,
+        meta: slotId ? { slotId } : null,
         apply,
         onSuccess,
       });
       lastErrorReason = wr.reason;
       freeMsg = "";
       freeMsgKind = "";
-      render();
+      if (box.open) render();
       return false;
     }
 
@@ -2671,10 +2709,17 @@ const MestoHudobnaSkola = (() => {
       retryBtn.type = "button";
       retryBtn.dataset.hudbaRetrySave = "1";
       retryBtn.addEventListener("click", async () => {
-        if (retryBtn.disabled) return;
+        if (saving || retryBtn.disabled) return;
+        saving = true;
         retryBtn.disabled = true;
-        const res = await writeQueue.flush(deps.write, { atomic: false });
+        let res;
+        try {
+          res = await writeQueue.flush(deps.write, { atomic: false });
+        } finally {
+          saving = false;
+        }
         lastErrorReason = res.ok ? "" : res.reason;
+        if (!box.open) return;
         renderStatus();
         render();
       });
@@ -2682,6 +2727,7 @@ const MestoHudobnaSkola = (() => {
       cancelBtn.type = "button";
       cancelBtn.dataset.hudbaCancelRetry = "1";
       cancelBtn.addEventListener("click", () => {
+        if (saving || retryBtn.disabled) return;
         writeQueue.clear();
         lastErrorReason = "";
         renderStatus();
@@ -3267,6 +3313,7 @@ const MestoHudobnaSkola = (() => {
         const ok = await persistQueued({
           key: "copy:" + targetSlot,
           label: slotLabel(targetSlot),
+          slotId: targetSlot,
           apply: (st) => MusicRules.copyToSlot(st.priebeh, targetSlot, guidedSnap),
           onSuccess: () => {
             guidedCopyPicker = false;
@@ -3717,6 +3764,7 @@ const MestoHudobnaSkola = (() => {
         await persistQueued({
           key: "song:" + snap.id,
           label: slotLabel(snap.id),
+          slotId: snap.id,
           apply: (st) => MusicRules.saveSong(st.priebeh, snap),
           onSuccess: () => {
             deps.syncMusic?.();
@@ -3762,9 +3810,12 @@ const MestoHudobnaSkola = (() => {
           await persistQueued({
             key: "town:" + snap.id,
             label: `${t.townMusicTarget} · ${slotLabel(snap.id)}`,
+            slotId: snap.id,
+            supersedesKeys: ["town:restore"],
             apply: (st) => {
-              MusicRules.saveSong(st.priebeh, snap);
-              MusicRules.setUseTown(st.priebeh, true);
+              const saved = MusicRules.saveSong(st.priebeh, snap);
+              if (!saved) return null;
+              return MusicRules.setUseTown(st.priebeh, true) ? saved : null;
             },
             onSuccess: () => {
               deps.syncMusic?.();
@@ -3790,6 +3841,7 @@ const MestoHudobnaSkola = (() => {
           await persistQueued({
             key: "town:restore",
             label: t.townMusicTarget,
+            supersedesPrefixes: ["town:"],
             apply: (st) => {
               MusicRules.setUseTown(st.priebeh, false);
             },
@@ -3826,9 +3878,12 @@ const MestoHudobnaSkola = (() => {
             await persistQueued({
               key: "town:day:" + snap.id,
               label: `${t.daySongTarget} · ${slotLabel(snap.id)}`,
+              slotId: snap.id,
+              supersedesKeys: ["town:restore"],
               apply: (st) => {
-                MusicRules.saveSong(st.priebeh, snap);
-                MusicRules.setTownSlot(st.priebeh, "day", snap.id);
+                const saved = MusicRules.saveSong(st.priebeh, snap);
+                if (!saved) return null;
+                return MusicRules.setTownSlot(st.priebeh, "day", snap.id) ? saved : null;
               },
               onSuccess: () => {
                 deps.syncMusic?.();
@@ -3854,9 +3909,12 @@ const MestoHudobnaSkola = (() => {
             await persistQueued({
               key: "town:night:" + snap.id,
               label: `${t.nightSongTarget} · ${slotLabel(snap.id)}`,
+              slotId: snap.id,
+              supersedesKeys: ["town:restore"],
               apply: (st) => {
-                MusicRules.saveSong(st.priebeh, snap);
-                MusicRules.setTownSlot(st.priebeh, "night", snap.id);
+                const saved = MusicRules.saveSong(st.priebeh, snap);
+                if (!saved) return null;
+                return MusicRules.setTownSlot(st.priebeh, "night", snap.id) ? saved : null;
               },
               onSuccess: () => {
                 deps.syncMusic?.();

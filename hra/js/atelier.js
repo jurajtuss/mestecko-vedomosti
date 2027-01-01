@@ -720,22 +720,6 @@ const MestoAtelier = (() => {
       `</svg>`;
   }
 
-  function sessionOwnerId() {
-    try {
-      const sid = typeof window !== "undefined" ? window.sessionStorage?.getItem("mestecko-profil-vybrany") : null;
-      if (typeof sid === "string" && sid.trim().length > 0) {
-        const trimmed = sid.trim();
-        if (typeof MestoProfily !== "undefined" && typeof MestoProfily.list === "function") {
-          const idx = MestoProfily.list();
-          if (idx && Array.isArray(idx.profily) && idx.profily.some((p) => p && p.id === trimmed)) {
-            return trimmed;
-          }
-        }
-      }
-    } catch (_) {}
-    return typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
-  }
-
   function open(initialTab = "crest") {
     if (activeDialog?.open) return false;
     const initState = deps.read();
@@ -758,7 +742,7 @@ const MestoAtelier = (() => {
       const found = initA.gallery.find((g) => g.id === sid);
       artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
     }
-    const ownerProfileId = sessionOwnerId();
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
     const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
     let lastErrorReason = "";
     let statusMsg = "";
@@ -830,6 +814,7 @@ const MestoAtelier = (() => {
       }
       if (wr.reason === "noop") {
         writeQueue?.remove(safeKey);
+        if (safeKey.startsWith("art:")) writeQueue?.remove("takedown");
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
         if (box.open) render();
         return false;
@@ -1233,6 +1218,7 @@ const MestoAtelier = (() => {
             label: targetLabel,
             apply: (st) => (AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null),
             onOk: () => {
+              writeQueue?.remove("takedown");
               statusMsg = t.savedPic;
             },
           });
@@ -1266,7 +1252,14 @@ const MestoAtelier = (() => {
               key: "takedown",
               label: targetLabel,
               apply: (st) => (AtelierRules.setHangInHome(st.priebeh, false) ? st.priebeh : null),
-              onOk: () => { statusMsg = t.takenDown; },
+              onOk: () => {
+                if (writeQueue) {
+                  for (const e of writeQueue.entries()) {
+                    if (e.key.startsWith("art:")) writeQueue.remove(e.key);
+                  }
+                }
+                statusMsg = t.takenDown;
+              },
             });
           });
           actRow.append(tdBtn);

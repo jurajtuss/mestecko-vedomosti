@@ -522,7 +522,7 @@ function prepareParent({read,update,restore,install,profiles}) {
   function backupSettings() {
     if(!valid(read()))return authentication();
     refresh=backupSettings;
-    const backupOwnerId=typeof MestoZapis!=="undefined"?MestoZapis.readActiveProfileId():null;
+    const backupOwnerId=typeof MestoZapis!=="undefined"?MestoZapis.readTabProfileId():null;
     const heading=tr("Záloha mesta","Town backup");
     const desc=tr(
       "Uložte si kópiu mesta dieťaťa do súboru, aby ste ho mohli preniesť na iné zariadenie alebo neskôr obnoviť. Obnovenie nahradí terajšie mesto na tomto zariadení.",

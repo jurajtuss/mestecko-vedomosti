@@ -644,7 +644,7 @@ const MestoUlohyObyvatelov = (() => {
     const code = kodRozhrania(conf);
     const t = textFor(code);
     const day = currentDay();
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
 
     const box = el("dialog", null, "predmet-trening obyvatel-uloha");
     box.lang = code;

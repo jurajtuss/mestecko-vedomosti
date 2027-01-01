@@ -134,7 +134,13 @@
     btn.dataset.profilInaKartaNacitat = "1";
     btn.textContent = btnLbl;
     btn.setAttribute("style", "margin-inline-start:.65rem;padding:.25rem .65rem;border-radius:.5rem;border:1px solid #b58932;background:#fffaf0;color:#5d360f;font:600 .9em system-ui,sans-serif;cursor:pointer");
-    btn.onclick = () => location.reload();
+    btn.onclick = () => {
+      try {
+        const aktId = typeof MestoProfily !== "undefined" ? (MestoProfily.active?.()?.id || null) : null;
+        if (aktId && typeof MestoProfily.markSessionPicked === "function") MestoProfily.markSessionPicked(aktId);
+      } catch {}
+      location.reload();
+    };
     box.replaceChildren(text, btn);
     box.dataset.zdroj = "profil-ina-karta";
     box.hidden = false;
@@ -748,6 +754,7 @@
         if (reg?.ok && reg.id) {
           tabProfileId = reg.id;
           ulozenie.nastavitVlastnikaProfilu(tabProfileId);
+          if (typeof MestoZapis !== "undefined" && typeof MestoZapis.setTabProfileId === "function") MestoZapis.setTabProfileId(tabProfileId);
         }
       }
       miesto = "hra"; vykreslit(prehlad);
@@ -947,6 +954,7 @@
     }
     return false;
   }
+  document.addEventListener("mesto:skontroluj-profil", () => skontrolovatInyProfilVOknach());
 
   const priprava = ulozenie.inicializovat();
   window.addEventListener("storage", async (udalost) => {
@@ -983,6 +991,13 @@
     : { showPicker: false };
   tabProfileId = bootProfilov.activeId || (typeof MestoProfily !== "undefined" ? (MestoProfily.active?.()?.id || null) : null);
   ulozenie.nastavitVlastnikaProfilu(tabProfileId);
+  if (typeof MestoZapis !== "undefined" && typeof MestoZapis.setTabProfileId === "function") MestoZapis.setTabProfileId(tabProfileId);
+  if (tabProfileId && typeof MestoProfily !== "undefined" && typeof MestoProfily.markSessionPicked === "function") {
+    try {
+      const curSid = window.sessionStorage?.getItem("mestecko-profil-vybrany");
+      if (curSid && curSid !== tabProfileId) MestoProfily.markSessionPicked(tabProfileId);
+    } catch {}
+  }
   if (bootProfilov.showPicker) {
     miesto = "profily";
     profilySpusteneRucne = false;

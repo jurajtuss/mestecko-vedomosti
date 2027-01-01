@@ -1316,21 +1316,7 @@ const MestoLaboratorium = (() => {
     return `${s?.nastavenia?.jazyk || ""}:${s?.nastavenia?.rocnik || ""}`;
   }
 
-  function sessionOwnerId() {
-    try {
-      const sid = typeof window !== "undefined" ? window.sessionStorage?.getItem("mestecko-profil-vybrany") : null;
-      if (typeof sid === "string" && sid.trim().length > 0) {
-        const trimmed = sid.trim();
-        if (typeof MestoProfily !== "undefined" && typeof MestoProfily.list === "function") {
-          const idx = MestoProfily.list();
-          if (idx && Array.isArray(idx.profily) && idx.profily.some((p) => p && p.id === trimmed)) {
-            return trimmed;
-          }
-        }
-      }
-    } catch (_) {}
-    return typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
-  }
+
 
   function uiCode(state) {
     if (typeof kodRozhrania === "function" && state?.nastavenia) return kodRozhrania(state.nastavenia);
@@ -1699,7 +1685,7 @@ const MestoLaboratorium = (() => {
       moonIdx = saved.captainLog.moonIdx;
       planetId = saved.captainLog.planetId;
     }
-    const ownerProfileId = sessionOwnerId();
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
     const pKey = ownerProfileId || currentProfileKey();
     const existingPending = pendingByProfile.get(pKey);
     const nextFb = {};

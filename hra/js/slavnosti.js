@@ -590,7 +590,7 @@ const MestoSlavnosti = (() => {
     let activePlayer = null;
     let playing = false;
     let activeTask = null;
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
 
     function stopMelody() {
       if (activePlayer) {

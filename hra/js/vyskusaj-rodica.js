@@ -508,7 +508,7 @@ const MestoVyskusajRodica = (() => {
     let awardedNow = false;
     let milestoneSaveFailed = false;
     let savingMilestone = false;
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
 
     const stopVoice = () => {
       if (typeof MestoHlas !== "undefined") MestoHlas.stop();
