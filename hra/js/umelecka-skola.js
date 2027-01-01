@@ -3485,7 +3485,7 @@ const MestoHudobnaSkola = (() => {
         summaryRow.append(el("span", v >= 0 ? MusicRules.noteLabel(v, freeScale, code) : "—", "hudba-nota-znak"));
       }
 
-      const actions = el("div", null, "hudba-akcie");
+      const actions = el("div", null, "hudba-akcie hudba-studio-akcie");
       const playBtn = el("button", playingKind === "free" ? "■ " + t.stop : "▶ " + t.play, "stavba-akcia hlavne");
       playBtn.type = "button";
       playBtn.dataset.playFree = "1";

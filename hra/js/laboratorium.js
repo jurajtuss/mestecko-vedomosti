@@ -27,6 +27,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Správna odpoveď! Objav sa ale zatiaľ nepodarilo uložiť — skús uložiť znova.",
       alreadyDiscovered: "Tento objav už máš v Knihe objavov.",
       cancelRetry: "Zrušiť pokus",
+      steps: ["1. Čo sa stane?", "2. Vyskúšaj", "3. Pozri", "4. Prečo"],
+      nextHypBtn: "Ďalší pokus →",
+      youngGoalHint: "Tipni si odpoveď, potom klikni na obrázok a pozri sa!",
+      deepTitle: "Hlbšie porovnanie (12–14 r.)",
+      deepNotes: { circuit: "V sériovom obvode sa napätie delí medzi obe žiarovky (každá svieti slabšie). V paralelnom má každá vetva plné napätie zdroja.", density: "Hustota v g/cm³: korok 0,24 · olej 0,90 · ľad 0,92 · sladká voda 1,00 · vajce 1,03 · slaná voda 1,12 · železo 7,87.", observatory: "Slnko osvetľuje vždy polovicu Mesiaca aj Zeme. Sklon osi 23,5° mení uhol dopadu lúčov a dĺžku dňa (leto ~16 h, zima ~8 h)." },
       hypNo: "Nevadí — skús si nastaviť pokus vyššie a pozri, čo sa stane.",
       firstMilestone: "Nový míľnik v Kronike: Mladý vedec!",
       cirSwitch: "Spínač",
@@ -148,7 +153,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["Bublinky CO₂", "Citrón so sódou spolu vyrobia šumivý plyn.", "Reakciou kyseliny citrónovej a hydrogénuhličitanu sodného vzniká CO₂."],
         obs_orbits: ["Obežné dráhy", "Všetkých 8 planét obieha okolo nášho Slnka.", "Gravitácia Slnka drží planéty na takmer kruhových eliptických dráhach."],
         obs_gas: ["Kamenné a plynné svety", "Prvé 4 planéty sú skalnaté, ďalšie 4 sú obry.", "Vnútorné planéty tvoria horniny a kovy; vonkajšie sú plynné alebo ľadové obry."],
-        obs_moon: ["Fázy Mesiaca", "Tvar Mesiaca sa mení podľa svetla zo Slnka.", "Striedanie fáz závisí od vzájomnej polohy Slnka, Zeme a Mesiaca."],
+        obs_moon: ["Fázy Mesiaca", "Slnko vždy svieti na polovicu Mesiaca — pri splne vidíme celú túto jasnú stranu.", "Slnko osvetľuje vždy polovicu Mesiaca; pri splne leží Zem medzi Slnkom a Mesiacom, takže zo Zeme vidíme celý osvetlený kotúč."],
         sea_daynight: ["Striedanie dňa a noci", "Zem sa raz za deň otočí okolo vlastnej osi.", "Rotácia Zeme (24 h) strieda osvetlenú dennú a tienistú nočnú pologuľu."],
         sea_tilt: ["Sklon zemskej osi", "Ročné obdobia spôsobuje naklonenie Zeme (23,5°).", "Keby os nebola naklonená, leto a zima by sa vôbec nestriedali."],
         sea_daylen: ["Dĺžka dňa a noci", "V lete svieti slnko dlhšie než v zime.", "Pri naklonení k Slnku strávi severná pologuľa vo svetle až 16 h, v zime len 8 h."],
@@ -162,7 +167,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["Čo vznikne zo sódy a citróna?", ["Ľad", "Olejová vrstva", "Bublinky CO₂"]],
         obs_orbits: ["Okolo čoho obiehajú planéty?", ["Okolo Slnka", "Okolo Mesiaca", "Okolo Zeme"]],
         obs_gas: ["Ktorá planéta má slávne prstence?", ["Merkúr", "Saturn", "Mars"]],
-        obs_moon: ["Kedy je osvetlený celý Mesiac?", ["Pri nove", "V prvej štvrti", "Pri splne"]],
+        obs_moon: ["Kedy vidíme celý mesačný kotúč osvetlený?", ["Pri nove", "V prvej štvrti", "Pri splne"]],
         sea_daynight: ["Prečo je v noci tma?", ["Naša strana je v tieni Zeme", "Slnko zhasne", "Mraky zakryjú vesmír"]],
         sea_tilt: ["Prečo sa strieda leto a zima?", ["Slnko mení farbu", "Os Zeme je naklonená 23,5°", "Mesiac chladí more"]],
         sea_daylen: ["Kedy je u nás najdlhší deň?", ["V zime", "Na jar", "V lete"]],
@@ -185,6 +190,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Right answer! The discovery could not be saved yet — try saving again.",
       alreadyDiscovered: "This discovery is already in your Discovery Book.",
       cancelRetry: "Cancel",
+      steps: ["1. Predict", "2. Try it", "3. Look", "4. Why"],
+      nextHypBtn: "Next experiment →",
+      youngGoalHint: "Pick a guess, then tap the picture to test it!",
+      deepTitle: "Deeper comparison (12–14 y)",
+      deepNotes: { circuit: "In series, voltage splits across bulbs so each shines dimmer. In parallel, every branch gets full source voltage.", density: "Density in g/cm³: cork 0.24 · oil 0.90 · ice 0.92 · fresh water 1.00 · egg 1.03 · salt water 1.12 · iron 7.87.", observatory: "The Sun always lights half the Moon. Earth’s 23.5° axial tilt shifts solar angle and daylight length (~16 h summer, ~8 h winter)." },
       hypNo: "Nice try — adjust the experiment above and watch what happens.",
       firstMilestone: "New Chronicle milestone: Young Scientist!",
       cirSwitch: "Switch",
@@ -306,7 +316,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["CO₂ bubbles", "Lemon and baking soda fizz into gas.", "Citric acid reacts with baking soda to release carbon dioxide gas."],
         obs_orbits: ["Planetary orbits", "All 8 planets travel around the Sun.", "The Sun's gravity keeps each planet moving along its elliptical orbit."],
         obs_gas: ["Rocky & giant worlds", "The inner 4 planets are rocky; the outer 4 are giants.", "Inner planets are dense rock and metal; outer ones are gas or ice giants."],
-        obs_moon: ["Moon phases", "Sunlight shapes how the Moon looks.", "Phases change with the changing angle between the Sun, Earth, and Moon."],
+        obs_moon: ["Moon phases", "Sunlight always lights half the Moon — at Full Moon we see that whole bright face.", "The Sun always lights half of the Moon; at Full Moon Earth is between the Sun and Moon so we see the entire lit disc."],
         sea_daynight: ["Day and night", "Earth spins once every 24 hours.", "Earth's rotation carries each town from sunlit day into dark night."],
         sea_tilt: ["Earth's tilted axis", "A 23.5° tilt gives us the seasons.", "Without axial tilt, summer and winter would never take turns."],
         sea_daylen: ["Day length", "Summer days are much longer than winter days.", "Tilting toward the Sun stretches daylight to ~16 h; winter shrinks it to ~8 h."],
@@ -320,7 +330,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["What do soda and lemon make?", ["Ice", "Oil layers", "CO₂ bubbles"]],
         obs_orbits: ["What do the planets orbit?", ["The Sun", "The Moon", "Earth"]],
         obs_gas: ["Which planet has famous rings?", ["Mercury", "Saturn", "Mars"]],
-        obs_moon: ["When is the whole Moon face lit?", ["New Moon", "First Quarter", "Full Moon"]],
+        obs_moon: ["When do we see the whole face of the Moon lit?", ["New Moon", "First Quarter", "Full Moon"]],
         sea_daynight: ["Why is it dark at night?", ["Our side is in Earth's shadow", "The Sun turns off", "Clouds cover space"]],
         sea_tilt: ["Why do seasons change?", ["The Sun changes colour", "Earth's axis tilts 23.5°", "The Moon cools the sea"]],
         sea_daylen: ["When is the longest day?", ["Winter", "Spring", "Summer"]],
@@ -343,6 +353,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Richtige Antwort! Die Entdeckung konnte noch nicht gespeichert werden — versuche es erneut.",
       alreadyDiscovered: "Diese Entdeckung steht schon im Entdeckerbuch.",
       cancelRetry: "Abbrechen",
+      steps: ["1. Vermute", "2. Teste", "3. Schau", "4. Warum"],
+      nextHypBtn: "Nächster Versuch →",
+      youngGoalHint: "Rate erst, dann tippe auf das Bild zum Testen!",
+      deepTitle: "Tieferer Vergleich (12–14 J.)",
+      deepNotes: { circuit: "In Reihe teilt sich die Spannung auf beide Lampen. Parallel erhält jeder Zweig die volle Quellenspannung.", density: "Dichte in g/cm³: Kork 0,24 · Öl 0,90 · Eis 0,92 · Süßwasser 1,00 · Ei 1,03 · Salzwasser 1,12 · Eisen 7,87.", observatory: "Die Sonne beleuchtet stets den halben Mond. Die Achsneigung von 23,5° ändert Sonnenwinkel und Tageslänge (~16 h / ~8 h)." },
       hypNo: "Kein Problem — teste es oben im Versuch und schau genau hin.",
       firstMilestone: "Neuer Chronik-Meilenstein: Junger Forscher!",
       cirSwitch: "Schalter",
@@ -455,7 +470,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["CO₂-Sprudel", "Zitrone und Natron erzeugen Gas.", "Zitronensäure und Natron setzen Kohlendioxid frei."],
         obs_orbits: ["Umlaufbahnen", "Alle 8 Planeten umkreisen die Sonne.", "Die Schwerkraft der Sonne hält die Planeten auf ihrer Bahn."],
         obs_gas: ["Stein & Gasriesen", "Innen 4 Gesteinsplaneten, außen 4 Riesen.", "Innere Planeten bestehen aus Fels, äußere aus Gas oder Eis."],
-        obs_moon: ["Mondphasen", "Sonnenlicht formt die Mondsichel.", "Die Phasen folgen aus der Position von Sonne, Erde und Mond."],
+        obs_moon: ["Mondphasen", "Die Sonne beleuchtet immer die Hälfte — bei Vollmond sehen wir diese ganze helle Seite.", "Die Sonne beleuchtet stets eine Mondhälfte; bei Vollmond sehen wir von der Erde die ganze beleuchtete Scheibe."],
         sea_daynight: ["Tag und Nacht", "Die Erde dreht sich in 24 Stunden.", "Die Rotation wechselt Tagseite und Nachtschatten ab."],
         sea_tilt: ["Neigung der Erdachse", "23,5° sorgen für die Jahreszeiten.", "Ohne Achsneigung gäbe es keinen Wechsel von Sommer und Winter."],
         sea_daylen: ["Tageslänge", "Im Sommer ist der Tag länger als im Winter.", "Im Sommer sind es rund 16 h Licht, im Winter nur etwa 8 h."],
@@ -469,7 +484,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["Was entsteht aus Natron & Zitrone?", ["Eis", "Ölschicht", "CO₂-Blasen"]],
         obs_orbits: ["Was umkreisen die Planeten?", ["Die Sonne", "Den Mond", "Die Erde"]],
         obs_gas: ["Welcher Planet hat berühmte Ringe?", ["Merkur", "Saturn", "Mars"]],
-        obs_moon: ["Wann ist der ganze Mond hell?", ["Neumond", "Erstes Viertel", "Vollmond"]],
+        obs_moon: ["Wann sehen wir die ganze Mondscheibe beleuchtet?", ["Neumond", "Erstes Viertel", "Vollmond"]],
         sea_daynight: ["Warum ist es nachts dunkel?", ["Wir sind im Erdschatten", "Sonne geht aus", "Wolken verdecken alles"]],
         sea_tilt: ["Warum wechseln Jahreszeiten?", ["Sonne ändert Farbe", "Erdachse 23,5° geneigt", "Mond kühlt das Meer"]],
         sea_daylen: ["Wann ist der längste Tag?", ["Winter", "Frühling", "Sommer"]],
@@ -492,6 +507,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Верный ответ! Но открытие пока не сохранилось — попробуй сохранить снова.",
       alreadyDiscovered: "Это открытие уже есть в Книге открытий.",
       cancelRetry: "Отмена",
+      steps: ["1. Что будет?", "2. Попробуй", "3. Посмотри", "4. Почему"],
+      nextHypBtn: "Следующий опыт →",
+      youngGoalHint: "Сначала угадай, а потом проверь на картинке!",
+      deepTitle: "Сравнение поглубже (12–14 лет)",
+      deepNotes: { circuit: "При последовательном соединении напряжение делится. При параллельном каждая ветвь получает полное напряжение.", density: "Плотность (г/см³): пробка 0,24 · масло 0,90 · лёд 0,92 · пресная вода 1,00 · яйцо 1,03 · солёная вода 1,12 · железо 7,87.", observatory: "Солнце всегда освещает половину Луны. Наклон оси 23,5° меняет угол лучей и длину дня (~16 ч летом, ~8 ч зимой)." },
       hypNo: "Не страшно — проверь опыт выше и посмотри, что получится.",
       firstMilestone: "Новое достижение в Хронике: Юный учёный!",
       cirSwitch: "Выключатель",
@@ -604,7 +624,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["Пузырьки CO₂", "Лимон и сода образуют газ.", "В реакции выделяется углекислый газ CO₂."],
         obs_orbits: ["Орбиты планет", "Все 8 планет вращаются вокруг Солнца.", "Гравитация Солнца удерживает планеты на орбитах."],
         obs_gas: ["Каменные и гиганты", "4 внутренние планеты каменные, 4 внешние — гиганты.", "Внутренние планеты твёрдые, внешние — газовые и ледяные."],
-        obs_moon: ["Фазы Луны", "Солнечный свет рисует серп Луны.", "Вид Луны меняется от угла между Солнцем, Землёй и Луной."],
+        obs_moon: ["Фазы Луны", "Солнце всегда освещает половину Луны — в полнолуние мы видим весь её светлый диск.", "Солнце всегда освещает одну половину Луны; в полнолуние Земля находится между Солнцем и Луной, и виден весь диск."],
         sea_daynight: ["День и ночь", "Земля делает оборот за 24 часа.", "Вращение сменяет светлую дневную и ночную стороны."],
         sea_tilt: ["Наклон оси", "23,5° создают времена года.", "Без наклона оси сезоны бы не менялись."],
         sea_daylen: ["Длина дня", "Летом день намного длиннее зимы.", "Летом светло около 16 ч, а зимой всего около 8 ч."],
@@ -618,7 +638,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["Что даёт сода с лимоном?", ["Лёд", "Слой масла", "Пузырьки CO₂"]],
         obs_orbits: ["Вокруг чего движутся планеты?", ["Вокруг Солнца", "Вокруг Луны", "Вокруг Земли"]],
         obs_gas: ["У какой планеты кольца?", ["Меркурий", "Сатурн", "Марс"]],
-        obs_moon: ["Когда Луна полностью освещена?", ["Новолуние", "Четверть", "Полнолуние"]],
+        obs_moon: ["Когда мы видим весь лунный диск освещённым?", ["Новолуние", "Четверть", "Полнолуние"]],
         sea_daynight: ["Почему ночью темно?", ["Мы в тени Земли", "Солнце гаснет", "Облака"]],
         sea_tilt: ["Почему сменяются сезоны?", ["Цвет Солнца", "Наклон оси 23,5°", "Луна"]],
         sea_daylen: ["Когда самый длинный день?", ["Зимой", "Весной", "Летом"]],
@@ -641,6 +661,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "答对了！但发现暂时没能保存，请重试保存。",
       alreadyDiscovered: "这项发现已经在你的发现之书里啦。",
       cancelRetry: "取消",
+      steps: ["1. 猜一猜", "2. 试一试", "3. 看结果", "4. 为什么"],
+      nextHypBtn: "下一个实验 →",
+      youngGoalHint: "先猜答案，再点一点画面来验证吧！",
+      deepTitle: "进阶对比（12–14岁）",
+      deepNotes: { circuit: "串联时电压分给两盏灯，灯较暗；并联时每条支路都有完整电源电压。", density: "密度 (g/cm³)：软木 0.24 · 油 0.90 · 冰 0.92 · 淡水 1.00 · 鸡蛋 1.03 · 盐水 1.12 · 铁 7.87。", observatory: "太阳始终照亮月球一半。23.5° 地轴倾角改变了太阳高度角和昼长（夏约16小时，冬约8小时）。" },
       hypNo: "没关系，试试上面的实验观察变化。",
       firstMilestone: "新编年史里程碑：小小科学家！",
       cirSwitch: "开关",
@@ -753,7 +778,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["CO₂ 气泡", "柠檬加小苏打会冒气。", "柠檬酸与小苏打反应生成二氧化碳。"],
         obs_orbits: ["行星轨道", "八大行星都绕太阳运行。", "太阳引力让行星沿着轨道运转。"],
         obs_gas: ["岩石与巨行星", "内四颗是岩石，外四颗是巨头。", "内行星致密多岩，外行星多气或冰。"],
-        obs_moon: ["月相变化", "阳光照亮月球不同角度。", "日月地相对位置决定月相形状。"],
+        obs_moon: ["月相变化", "太阳总是照亮月球一半；满月时我们能看到整个亮面。", "太阳始终照亮月球半球；满月时地球位于日月之间，我们看到完整的受光圆面。"],
         sea_daynight: ["昼夜交替", "地球每24小时自转一圈。", "自转带我们交替进入白天与黑夜。"],
         sea_tilt: ["地轴倾角", "23.5° 倾角带来四季。", "没有地轴倾角就没有冬夏更替。"],
         sea_daylen: ["昼夜长短", "夏天白天比冬天长得多。", "北半球夏季昼约16小时，冬季约8小时。"],
@@ -767,7 +792,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["小苏打加柠檬会产生？", ["冰块", "油层", "CO₂气泡"]],
         obs_orbits: ["行星绕什么运行？", ["太阳", "月球", "地球"]],
         obs_gas: ["哪颗行星有明显光环？", ["水星", "土星", "火星"]],
-        obs_moon: ["什么时候月亮全亮？", ["新月", "上弦月", "满月"]],
+        obs_moon: ["什么时候我们看到整个月面都被照亮？", ["新月", "上弦月", "满月"]],
         sea_daynight: ["夜晚为什么黑？", ["在地球影子里", "太阳关灯", "云太多"]],
         sea_tilt: ["为什么会有四季？", ["太阳变色", "地轴倾斜23.5°", "月亮吹风"]],
         sea_daylen: ["哪个季节白天最长？", ["冬天", "春天", "夏天"]],
@@ -790,6 +815,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "せいかい！でも まだ ほぞんできなかったよ。もう一度ほぞんしてね。",
       alreadyDiscovered: "この発見は もう 発見ずかんにあるよ。",
       cancelRetry: "やめる",
+      steps: ["1. よそう", "2. ためす", "3. みる", "4. なぜ"],
+      nextHypBtn: "つぎの実験 →",
+      youngGoalHint: "こたえをえらんでから、えをさわってためそう！",
+      deepTitle: "もっとくわしく（12〜14さい）",
+      deepNotes: { circuit: "直列では電圧が分かれて暗くなります。並列ではそれぞれの枝に電源の電圧がそのまま加わります。", density: "密度 (g/cm³)：コルク 0.24 · 油 0.90 · 氷 0.92 · 真水 1.00 · 卵 1.03 · 塩水 1.12 · 鉄 7.87。", observatory: "太陽はいつも月の半分を照らしています。23.5°の地軸のかたむきで昼の長さ（夏16h・冬8h）が変わります。" },
       hypNo: "大丈夫、上の実験でたしかめてみよう。",
       firstMilestone: "年代記のきろく：わかい科学者！",
       cirSwitch: "スイッチ",
@@ -902,7 +932,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["CO₂ のあわ", "重そうとレモンであわが出るよ。", "クエン酸と重そうが反応してCO₂ができるよ。"],
         obs_orbits: ["わく星の道", "8つの星が太陽を回るよ。", "太陽の重力でわく星が軌道を守るよ。"],
         obs_gas: ["岩とガスの星", "うち4つは岩、そと4つは巨星だよ。", "内側は岩石、外側はガスや氷でできているよ。"],
-        obs_moon: ["月の満ち欠け", "太陽の光が形を変えるよ。", "太陽・地球・月のならび方で変わるよ。"],
+        obs_moon: ["月の満ち欠け", "太陽はいつも月の半分を照らしていて、満月の日にぜんぶの明るい面が見えるよ。", "太陽は常に月の半分を照らします。満月では地球が間にあり、照らされた円盤全体が見えます。"],
         sea_daynight: ["昼と夜", "地球は24時間で1回転するよ。", "自転のおかげで昼と夜が入れかわるよ。"],
         sea_tilt: ["地軸のかたむき", "23.5°の傾きがきせつをつくるよ。", "傾きがなければ夏も冬もないよ。"],
         sea_daylen: ["昼の長さ", "夏は冬より昼がぐっと長いよ。", "北半球では夏は約16時間、冬は約8時間だよ。"],
@@ -916,7 +946,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["重そうとレモンで何が出る？", ["氷", "油のそう", "CO₂のあわ"]],
         obs_orbits: ["わく星は何のまわりを回る？", ["太陽", "月", "地球"]],
         obs_gas: ["輪が有名な星は？", ["水星", "土星", "火星"]],
-        obs_moon: ["全部が明るく見えるのは？", ["新月", "上弦の月", "満月"]],
+        obs_moon: ["月のまるい面が全部明るく見えるのはいつ？", ["新月", "上弦の月", "満月"]],
         sea_daynight: ["なぜ夜は暗いの？", ["地球のかげにいる", "太陽が消える", "雲だけ"]],
         sea_tilt: ["きせつがある理由は？", ["太陽の色", "地軸が23.5°傾く", "月"]],
         sea_daylen: ["いちばん昼が長いのは？", ["冬", "春", "夏"]],
@@ -939,6 +969,11 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "सही जवाब! लेकिन खोज अभी सहेजी नहीं जा सकी — फिर से सहेजें।",
       alreadyDiscovered: "यह खोज पहले से तुम्हारी खोज किताब में है।",
       cancelRetry: "रद्द करें",
+      steps: ["1. अंदाज़ा", "2. प्रयोग", "3. देखो", "4. क्यों"],
+      nextHypBtn: "अगला प्रयोग →",
+      youngGoalHint: "पहले अंदाज़ा लगाओ, फिर चित्र छूकर जाँचो!",
+      deepTitle: "गहरी तुलना (12–14 वर्ष)",
+      deepNotes: { circuit: "श्रेणी क्रम में वोल्टेज दोनों बल्बों में बँट जाता है। समानांतर क्रम में हर शाखा को पूरा वोल्टेज मिलता है।", density: "घनत्व (g/cm³): कॉर्क 0.24 · तेल 0.90 · बर्फ़ 0.92 · साफ़ पानी 1.00 · अंडा 1.03 · नमकीन पानी 1.12 · लोहा 7.87।", observatory: "सूर्य हमेशा चाँद का आधा भाग चमकाता है। पृथ्वी के 23.5° झुकाव से दिन की लंबाई (गर्मी ~16 घं, सर्दी ~8 घं) बदलती है।" },
       hypNo: "कोई बात नहीं — ऊपर प्रयोग करके देखो क्या होता है।",
       firstMilestone: "इतिहास में नई उपलब्धि: नन्हा वैज्ञानिक!",
       cirSwitch: "स्विच",
@@ -1051,7 +1086,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["CO₂ बुलबुले", "सोडा और नींबू गैस बनाते हैं।", "नींबू का अम्ल और सोडा CO₂ गैस छोड़ते हैं।"],
         obs_orbits: ["ग्रहों की कक्षाएँ", "सभी 8 ग्रह सूरज की परिक्रमा करते हैं।", "सूर्य का गुरुत्व ग्रहों को कक्षा में रखता है।"],
         obs_gas: ["चट्टानी व गैस ग्रह", "भीतरी 4 चट्टानी, बाहरी 4 विशाल हैं।", "भीतरी ग्रह ठोस और बाहरी गैस/बर्फ़ के बने हैं।"],
-        obs_moon: ["चाँद की कलाएँ", "धूप से चाँद अलग दिखता है।", "सूर्य, पृथ्वी व चाँद के कोण से कलाएँ बनती हैं।"],
+        obs_moon: ["चाँद की कलाएँ", "सूरज हमेशा चाँद का आधा हिस्सा चमकाता है — पूर्णिमा पर पूरा चमकदार गोल भाग दिखता है।", "सूर्य हमेशा चाँद का आधा गोला रोशन करता है; पूर्णिमा पर पृथ्वी बीच में होने से पूरा रोशन भाग दिखाई देता है।"],
         sea_daynight: ["दिन और रात", "पृथ्वी 24 घंटे में एक चक्कर लगाती है।", "घूर्णन से दिन और रात बदलते रहते हैं।"],
         sea_tilt: ["धुरी का झुकाव", "23.5° झुकाव से मौसम बदलते हैं।", "बिना झुकाव के गर्मी-सर्दी नहीं बदलती।"],
         sea_daylen: ["दिन की लंबाई", "गर्मी में दिन सर्दी से बड़ा होता है।", "उत्तरी गोलार्ध में गर्मी में ~16 घंटे, सर्दी में ~8 घंटे।"],
@@ -1065,7 +1100,7 @@ const MestoLaboratorium = (() => {
         mix_reaction: ["सोडा और नींबू से क्या बनता है?", ["बर्फ़", "तेल परत", "CO₂ बुलबुले"]],
         obs_orbits: ["ग्रह किसके चारों ओर घूमते हैं?", ["सूरज", "चाँद", "पृथ्वी"]],
         obs_gas: ["छल्लों वाला ग्रह कौन है?", ["बुध", "शनि", "मंगल"]],
-        obs_moon: ["पूरा चाँद कब दिखता है?", ["अमावस्या", "चौथाई", "पूर्णिमा"]],
+        obs_moon: ["हमें चाँद का पूरा गोल भाग कब चमकता दिखता है?", ["अमावस्या", "चौथाई", "पूर्णिमा"]],
         sea_daynight: ["रात में अंधेरा क्यों है?", ["पृथ्वी की छाया में", "सूरज बंद", "बादल"]],
         sea_tilt: ["मौसम क्यों बदलते हैं?", ["सूरज का रंग", "धुरी 23.5° झुकी", "चाँद"]],
         sea_daylen: ["सबसे बड़ा दिन कब है?", ["सर्दी", "वसंत", "गर्मी"]],
@@ -1182,11 +1217,22 @@ const MestoLaboratorium = (() => {
     }
   }
 
-  function renderHypothesisBox(areaIds, code, t, tier, rerender) {
+  function renderHypothesisBox(areaIds, code, t, tier, band, rerender) {
     const st = deps.read();
     const rs = LabRules.readState(st?.priebeh);
     const wrap = el("section", null, "lab-hyp-box");
-    wrap.append(el("h4", t.hypTitle, "lab-hyp-nadpis"));
+    const stepBar = el("div", null, "lab-steps-strip");
+    stepBar.dataset.labSteps = "1";
+    const fbCheck = hypFeedback[selectedHyp[areaIds.join(",")] || areaIds[0]];
+    const activeStepIdx = fbCheck?.saved ? 3 : (fbCheck ? 2 : 0);
+    t.steps.forEach((lbl, si) => {
+      const sp = el("span", lbl, "lab-step-pill" + (si === activeStepIdx ? " aktivny" : (si < activeStepIdx ? " hotovy" : "")));
+      stepBar.append(sp);
+    });
+    wrap.append(stepBar);
+    if (band === "young" && t.youngGoalHint) {
+      wrap.append(attachTts(el("p", t.youngGoalHint, "lab-young-goal"), t.youngGoalHint, code));
+    }
 
     const pickRow = el("div", null, "lab-hyp-pilulky");
     const firstLocked = areaIds.find((id) => !rs.discoveries.find((d) => d.id === id)?.byLab);
@@ -1215,7 +1261,7 @@ const MestoLaboratorium = (() => {
 
     const [qText, optLabels] = t.hyps[activeId];
     const qWrap = el("div", null, "lab-hyp-otazka");
-    qWrap.append(el("p", qText, "lab-hyp-prompt"));
+    qWrap.append(attachTts(el("p", qText, "lab-hyp-prompt"), qText, code));
 
     const opts = el("div", null, "lab-hyp-moznosti");
     const fb = hypFeedback[activeId];
@@ -1281,6 +1327,17 @@ const MestoLaboratorium = (() => {
         const note = el("p", msg, "lab-hyp-fb ok");
         note.setAttribute("role", "status");
         qWrap.append(attachTts(note, explain, code));
+        const nextId = areaIds.find((id) => id !== activeId && !rs.discoveries.find((d) => d.id === id)?.byLab) || areaIds[(areaIds.indexOf(activeId) + 1) % areaIds.length];
+        if (nextId && nextId !== activeId) {
+          const nb = el("button", t.nextHypBtn, "stavba-akcia lab-hyp-next");
+          nb.type = "button";
+          nb.dataset.labHypNext = nextId;
+          nb.addEventListener("click", () => {
+            selectedHyp[key] = nextId;
+            rerender();
+          });
+          qWrap.append(nb);
+        }
       } else if (fb.failed) {
         const note = el("p", t.hypSaveFail, "lab-hyp-fb tip");
         note.dataset.labSavePending = "1";
@@ -1296,6 +1353,16 @@ const MestoLaboratorium = (() => {
 
     wrap.append(qWrap);
     return wrap;
+  }
+
+  function buildDeepBox(areaKey, t, code, band) {
+    if (band !== "older" || !t.deepNotes?.[areaKey]) return null;
+    const det = el("details", null, "lab-deep-box");
+    det.dataset.labDeep = areaKey;
+    const sum = el("summary", "🔎 " + t.deepTitle);
+    const p = el("p", t.deepNotes[areaKey], "kronika-vysvetlenie");
+    det.append(sum, attachTts(p, t.deepNotes[areaKey], code));
+    return det;
   }
 
   function open(initialTab, initialSub) {
@@ -1408,7 +1475,7 @@ const MestoLaboratorium = (() => {
       errBox.replaceChildren(msg, retry, cancel);
     }
 
-    function renderCircuit(state, tier) {
+    function renderCircuit(state, tier, band) {
       const evalRes = LabRules.evaluateCircuit(cirState);
       const layout = el("div", null, "lab-dvojica");
 
@@ -1472,10 +1539,13 @@ const MestoLaboratorium = (() => {
       ctrl.append(whyBox);
 
       layout.append(stage, ctrl);
-      body.replaceChildren(layout, renderHypothesisBox(["cir_closed", "cir_conductor", "cir_parallel"], code, t, tier, render));
+      const nodes = [renderHypothesisBox(["cir_closed", "cir_conductor", "cir_parallel"], code, t, tier, band, render), layout];
+      const deep = buildDeepBox("circuit", t, code, band);
+      if (deep) nodes.push(deep);
+      body.replaceChildren(...nodes);
     }
 
-    function renderDensity(state, tier) {
+    function renderDensity(state, tier, band) {
       const subBar = el("div", null, "lab-sub-taby");
       for (const sk of ["density", "mixtures"]) {
         const sb = el("button", t.denSub[sk], "kronika-filter lab-sub-btn");
@@ -1567,10 +1637,13 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      body.replaceChildren(subBar, layout, renderHypothesisBox(["den_ice", "den_salt", "mix_reaction"], code, t, tier, render));
+      const nodes = [subBar, renderHypothesisBox(["den_ice", "den_salt", "mix_reaction"], code, t, tier, band, render), layout];
+      const deep = buildDeepBox("density", t, code, band);
+      if (deep) nodes.push(deep);
+      body.replaceChildren(...nodes);
     }
 
-    function renderObservatory(state, tier) {
+    function renderObservatory(state, tier, band) {
       const subBar = el("div", null, "lab-sub-taby");
       for (const sk of ["planets", "moon", "seasons"]) {
         const sb = el("button", t.obsSub[sk], "kronika-filter lab-sub-btn");
@@ -1676,7 +1749,10 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      body.replaceChildren(subBar, layout, renderHypothesisBox(hypIds, code, t, tier, render));
+      const nodes = [subBar, renderHypothesisBox(hypIds, code, t, tier, band, render), layout];
+      const deep = buildDeepBox("observatory", t, code, band);
+      if (deep) nodes.push(deep);
+      body.replaceChildren(...nodes);
     }
 
     function renderBook(state, tier) {
@@ -1741,14 +1817,16 @@ const MestoLaboratorium = (() => {
       const state = deps.read();
       if (!state) return;
       const tier = LabRules.gradeTier(state);
+      const band = typeof LabRules.ageBand === "function" ? LabRules.ageBand(state) : (tier === "upper" ? "older" : "young");
+      dlg.dataset.labAgeBand = band;
       for (const [key, btn] of Object.entries(tabBtns)) {
         btn.setAttribute("aria-selected", String(key === activeTab));
         btn.setAttribute("aria-pressed", String(key === activeTab));
       }
       renderErr();
-      if (activeTab === "circuit") renderCircuit(state, tier);
-      else if (activeTab === "density") renderDensity(state, tier);
-      else if (activeTab === "observatory") renderObservatory(state, tier);
+      if (activeTab === "circuit") renderCircuit(state, tier, band);
+      else if (activeTab === "density") renderDensity(state, tier, band);
+      else if (activeTab === "observatory") renderObservatory(state, tier, band);
       else renderBook(state, tier);
     }
 

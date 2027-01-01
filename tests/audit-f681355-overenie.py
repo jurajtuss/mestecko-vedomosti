@@ -121,6 +121,7 @@ def run_browser(browser, name, base, preview_path=None):
     # Twin check: saveCrest snapshot immunity
     assert p.evaluate("() => MestoAtelier.open('crest')") is True
     p.locator("[data-atelier-pick='round']").click()
+    p.locator("[data-atelier-crest-step='symbol']").click()
     p.locator("[data-atelier-pick='crown']").click()
     p.evaluate("""() => {
       window.__origSet = Storage.prototype.setItem;

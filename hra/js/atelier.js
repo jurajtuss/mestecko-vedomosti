@@ -37,6 +37,11 @@ const MestoAtelier = (() => {
       retryBtn: "Skúsiť uložiť znova",
       cancelRetry: "Zrušiť pokus",
       crestTarget: "Mestský erb",
+      crestSteps: { shape: "1. Tvar", pattern: "2. Vzor", colors: "3. Farby", symbol: "4. Symbol" },
+      picSteps: { scene: "1. Obloha", motif: "2. Motív", colors: "3. Farby", frame: "4. Rámik" },
+      nextStepBtn: "Ďalší krok →",
+      chalColors: { "#ef8528": "Oranžová", "#4f8ed8": "Modrá", "#50a353": "Zelená", "#8e52b5": "Fialová", "#4ca35a": "Zelená", "#e87838": "Oranžová", "#ef9a30": "Oranžová", "#65b36a": "Zelená", "#8e51b3": "Fialová", "#f29bb2": "Ružová", "#787c84": "Sivá", "#46a3a0": "Tyrkysová", "#4a93c9": "Modrá", "#ef7a36": "Oranžová", "#3b667a": "Tmavomodrá", "#dc6954": "Červená", "#e5a93b": "Žltá", "#3988c9": "Modrá", "#e8b33b": "Žltá", "#3d5fa8": "Modrá", "#488f9e": "Tyrkysová", "#d95742": "Červená", "#2b8b9c": "Tyrkysová", "#cf8c32": "Hnedožltá" },
+      chalShapes: { heart: "Srdce", star: "Hviezda", house: "Domček", leaf: "List", boat: "Loďka", flag: "Vlajka", cloud: "Oblak", bird: "Vtáčik", wave: "Vlna", spiral: "Špirála", note: "Nota" },
       flagLabel: "Vlajka v meste",
       labels: {
         shape: "Tvar štítu", pattern: "Vzor", c1: "Farba 1", c2: "Farba 2", sym: "Symbol", border: "Okraj",
@@ -113,6 +118,11 @@ const MestoAtelier = (() => {
       retryBtn: "Try saving again",
       cancelRetry: "Cancel",
       crestTarget: "Town crest",
+      crestSteps: { shape: "1. Shape", pattern: "2. Pattern", colors: "3. Colours", symbol: "4. Symbol" },
+      picSteps: { scene: "1. Sky", motif: "2. Motif", colors: "3. Colours", frame: "4. Frame" },
+      nextStepBtn: "Next step →",
+      chalColors: { "#ef8528": "Orange", "#4f8ed8": "Blue", "#50a353": "Green", "#8e52b5": "Purple", "#4ca35a": "Green", "#e87838": "Orange", "#ef9a30": "Orange", "#65b36a": "Green", "#8e51b3": "Purple", "#f29bb2": "Pink", "#787c84": "Grey", "#46a3a0": "Teal", "#4a93c9": "Blue", "#ef7a36": "Orange", "#3b667a": "Dark blue", "#dc6954": "Red", "#e5a93b": "Yellow", "#3988c9": "Blue", "#e8b33b": "Yellow", "#3d5fa8": "Blue", "#488f9e": "Teal", "#d95742": "Red", "#2b8b9c": "Teal", "#cf8c32": "Ochre" },
+      chalShapes: { heart: "Heart", star: "Star", house: "House", leaf: "Leaf", boat: "Boat", flag: "Flag", cloud: "Cloud", bird: "Bird", wave: "Wave", spiral: "Spiral", note: "Note" },
       flagLabel: "Town flag",
       labels: {
         shape: "Shield shape", pattern: "Pattern", c1: "Colour 1", c2: "Colour 2", sym: "Symbol", border: "Border",
@@ -189,6 +199,11 @@ const MestoAtelier = (() => {
       retryBtn: "Erneut speichern",
       cancelRetry: "Abbrechen",
       crestTarget: "Stadtwappen",
+      crestSteps: { shape: "1. Form", pattern: "2. Muster", colors: "3. Farben", symbol: "4. Symbol" },
+      picSteps: { scene: "1. Himmel", motif: "2. Motiv", colors: "3. Farben", frame: "4. Rahmen" },
+      nextStepBtn: "Nächster Schritt →",
+      chalColors: { "#ef8528": "Orange", "#4f8ed8": "Blau", "#50a353": "Grün", "#8e52b5": "Lila", "#4ca35a": "Grün", "#e87838": "Orange", "#ef9a30": "Orange", "#65b36a": "Grün", "#8e51b3": "Lila", "#f29bb2": "Rosa", "#787c84": "Grau", "#46a3a0": "Türkis", "#4a93c9": "Blau", "#ef7a36": "Orange", "#3b667a": "Dunkelblau", "#dc6954": "Rot", "#e5a93b": "Gelb", "#3988c9": "Blau", "#e8b33b": "Gelb", "#3d5fa8": "Blau", "#488f9e": "Türkis", "#d95742": "Rot", "#2b8b9c": "Türkis", "#cf8c32": "Ocker" },
+      chalShapes: { heart: "Herz", star: "Stern", house: "Haus", leaf: "Blatt", boat: "Boot", flag: "Flagge", cloud: "Wolke", bird: "Vogel", wave: "Welle", spiral: "Spirale", note: "Note" },
       flagLabel: "Stadtflagge",
       labels: {
         shape: "Schildform", pattern: "Muster", c1: "Farbe 1", c2: "Farbe 2", sym: "Symbol", border: "Rand",
@@ -265,6 +280,11 @@ const MestoAtelier = (() => {
       retryBtn: "Повторить",
       cancelRetry: "Отмена",
       crestTarget: "Герб города",
+      crestSteps: { shape: "1. Форма", pattern: "2. Узор", colors: "3. Цвета", symbol: "4. Символ" },
+      picSteps: { scene: "1. Небо", motif: "2. Образ", colors: "3. Цвета", frame: "4. Рама" },
+      nextStepBtn: "Дальше →",
+      chalColors: { "#ef8528": "Оранжевый", "#4f8ed8": "Синий", "#50a353": "Зелёный", "#8e52b5": "Фиолетовый", "#4ca35a": "Зелёный", "#e87838": "Оранжевый", "#ef9a30": "Оранжевый", "#65b36a": "Зелёный", "#8e51b3": "Фиолетовый", "#f29bb2": "Розовый", "#787c84": "Серый", "#46a3a0": "Бирюзовый", "#4a93c9": "Синий", "#ef7a36": "Оранжевый", "#3b667a": "Тёмно-синий", "#dc6954": "Красный", "#e5a93b": "Жёлтый", "#3988c9": "Синий", "#e8b33b": "Жёлтый", "#3d5fa8": "Синий", "#488f9e": "Бирюзовый", "#d95742": "Красный", "#2b8b9c": "Бирюзовый", "#cf8c32": "Охра" },
+      chalShapes: { heart: "Сердце", star: "Звезда", house: "Домик", leaf: "Лист", boat: "Лодка", flag: "Флаг", cloud: "Облако", bird: "Птица", wave: "Волна", spiral: "Спираль", note: "Нота" },
       flagLabel: "Флаг города",
       labels: {
         shape: "Форма щита", pattern: "Узор", c1: "Цвет 1", c2: "Цвет 2", sym: "Символ", border: "Рамка",
@@ -341,6 +361,11 @@ const MestoAtelier = (() => {
       retryBtn: "重试保存",
       cancelRetry: "取消",
       crestTarget: "小镇徽章",
+      crestSteps: { shape: "1. 盾形", pattern: "2. 花纹", colors: "3. 颜色", symbol: "4. 图案" },
+      picSteps: { scene: "1. 天空", motif: "2. 主角", colors: "3. 颜色", frame: "4. 画框" },
+      nextStepBtn: "下一步 →",
+      chalColors: { "#ef8528": "橙色", "#4f8ed8": "蓝色", "#50a353": "绿色", "#8e52b5": "紫色", "#4ca35a": "绿色", "#e87838": "橙色", "#ef9a30": "橙色", "#65b36a": "绿色", "#8e51b3": "紫色", "#f29bb2": "粉色", "#787c84": "灰色", "#46a3a0": "青绿色", "#4a93c9": "蓝色", "#ef7a36": "橙色", "#3b667a": "深蓝色", "#dc6954": "红色", "#e5a93b": "黄色", "#3988c9": "蓝色", "#e8b33b": "黄色", "#3d5fa8": "蓝色", "#488f9e": "青绿色", "#d95742": "红色", "#2b8b9c": "青绿色", "#cf8c32": "赭黄色" },
+      chalShapes: { heart: "爱心", star: "星星", house: "小屋", leaf: "树叶", boat: "小船", flag: "旗子", cloud: "云朵", bird: "小鸟", wave: "波浪", spiral: "螺旋", note: "音符" },
       flagLabel: "小镇旗帜",
       labels: {
         shape: "盾形", pattern: "花纹", c1: "颜色 1", c2: "颜色 2", sym: "图案", border: "边框",
@@ -417,6 +442,11 @@ const MestoAtelier = (() => {
       retryBtn: "もういちど",
       cancelRetry: "やめる",
       crestTarget: "町のエンブレム",
+      crestSteps: { shape: "1. かたち", pattern: "2. もよう", colors: "3. いろ", symbol: "4. マーク" },
+      picSteps: { scene: "1. そら", motif: "2. しゅやく", colors: "3. いろ", frame: "4. わく" },
+      nextStepBtn: "つぎへ →",
+      chalColors: { "#ef8528": "オレンジ", "#4f8ed8": "あお", "#50a353": "みどり", "#8e52b5": "むらさき", "#4ca35a": "みどり", "#e87838": "オレンジ", "#ef9a30": "オレンジ", "#65b36a": "みどり", "#8e51b3": "むらさき", "#f29bb2": "ピンク", "#787c84": "はいいろ", "#46a3a0": "あおみどり", "#4a93c9": "あお", "#ef7a36": "オレンジ", "#3b667a": "こんいろ", "#dc6954": "あか", "#e5a93b": "きいろ", "#3988c9": "あお", "#e8b33b": "きいろ", "#3d5fa8": "あお", "#488f9e": "あおみどり", "#d95742": "あか", "#2b8b9c": "あおみどり", "#cf8c32": "おうどいろ" },
+      chalShapes: { heart: "ハート", star: "ほし", house: "おうち", leaf: "はっぱ", boat: "ふね", flag: "はた", cloud: "くも", bird: "とり", wave: "なみ", spiral: "うずまき", note: "おんぷ" },
       flagLabel: "町の旗",
       labels: {
         shape: "たてのかたち", pattern: "もよう", c1: "色 1", c2: "色 2", sym: "マーク", border: "ふち",
@@ -493,6 +523,11 @@ const MestoAtelier = (() => {
       retryBtn: "फिर से सहेजो",
       cancelRetry: "रद्द करें",
       crestTarget: "नगर चिह्न",
+      crestSteps: { shape: "1. आकार", pattern: "2. डिज़ाइन", colors: "3. रंग", symbol: "4. प्रतीक" },
+      picSteps: { scene: "1. आसमान", motif: "2. चित्र", colors: "3. रंग", frame: "4. फ्रेम" },
+      nextStepBtn: "अगला चरण →",
+      chalColors: { "#ef8528": "नारंगी", "#4f8ed8": "नीला", "#50a353": "हरा", "#8e52b5": "बैंगनी", "#4ca35a": "हरा", "#e87838": "नारंगी", "#ef9a30": "नारंगी", "#65b36a": "हरा", "#8e51b3": "बैंगनी", "#f29bb2": "गुलाबी", "#787c84": "स्लेटी", "#46a3a0": "फ़िरोज़ी", "#4a93c9": "नीला", "#ef7a36": "नारंगी", "#3b667a": "गहरा नीला", "#dc6954": "लाल", "#e5a93b": "पीला", "#3988c9": "नीला", "#e8b33b": "पीला", "#3d5fa8": "नीला", "#488f9e": "फ़िरोज़ी", "#d95742": "लाल", "#2b8b9c": "फ़िरोज़ी", "#cf8c32": "गेरुआ" },
+      chalShapes: { heart: "दिल", star: "तारा", house: "घर", leaf: "पत्ता", boat: "नाव", flag: "झंडा", cloud: "बादल", bird: "पक्षी", wave: "लहर", spiral: "चक्र", note: "स्वर" },
       flagLabel: "नगर का झंडा",
       labels: {
         shape: "ढाल आकार", pattern: "डिज़ाइन", c1: "रंग 1", c2: "रंग 2", sym: "प्रतीक", border: "किनारा",
@@ -601,7 +636,7 @@ const MestoAtelier = (() => {
     return AtelierRules.SYMBOLS.find((s) => s.id === id)?.icon || "★";
   }
 
-  function symSvgMini(kind, size = 56) {
+  function symSvgMini(kind, size = 56, showAxis = false) {
     const paths = {
       heart: `<path d="M50 82C16 58 14 26 35 24C44 23 48 31 50 35C52 31 56 23 65 24C86 26 84 58 50 82Z" fill="#dc6954"/>`,
       star: `<polygon points="50,12 60,38 88,38 65,55 74,82 50,65 26,82 35,55 12,38 40,38" fill="#e5a93b"/>`,
@@ -618,7 +653,7 @@ const MestoAtelier = (() => {
     const isSym = ["heart", "star", "house", "leaf"].includes(kind);
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">` +
       (paths[kind] || paths.star) +
-      (isSym ? `<line x1="50" y1="10" x2="50" y2="90" stroke="rgba(23,60,57,0.35)" stroke-width="2" stroke-dasharray="4 4"/>` : "") +
+      (showAxis && isSym ? `<line x1="50" y1="10" x2="50" y2="90" stroke="rgba(23,60,57,0.55)" stroke-width="2.4" stroke-dasharray="4 4"/>` : "") +
       `</svg>`;
   }
 
@@ -631,6 +666,8 @@ const MestoAtelier = (() => {
     const initA = AtelierRules.readState(initState.priebeh);
 
     let tab = ["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest";
+    let crestStep = "shape";
+    let picStep = "scene";
     let crestDraft = { ...initA.crest };
     let artSlotId = initA.activeArtId;
     const artDrafts = {};
@@ -741,7 +778,18 @@ const MestoAtelier = (() => {
       sec.append(el("span", labelText, "atelier-stitok"));
       const row = el("div", null, "atelier-cipy");
       for (const it of items) {
-        const b = el("button", isColor ? "" : renderLabel(it), isColor ? "atelier-farba" : "atelier-cip");
+        const b = el("button", isColor ? "" : "", isColor ? "atelier-farba" : "atelier-cip");
+        if (!isColor) {
+          const val = renderLabel(it);
+          if (val && typeof val === "object" && val.html) {
+            const ic = document.createElement("span");
+            ic.className = "atelier-cip-ikona";
+            ic.innerHTML = val.html;
+            b.append(ic, el("span", val.label));
+          } else {
+            b.textContent = String(val ?? "");
+          }
+        }
         b.type = "button";
         b.dataset.atelierPick = it.id;
         b.setAttribute("aria-pressed", String(currentId === it.id));
@@ -863,14 +911,49 @@ const MestoAtelier = (() => {
         }
 
         const ctrlCol = el("div", null, "atelier-ovladanie-stlpec");
-        ctrlCol.append(
-          chipGroup(t.labels.shape, AtelierRules.allowed(AtelierRules.SHAPES, tier), crestDraft.shape, (v) => { crestDraft.shape = v; statusMsg = ""; }, (it) => t.shapes[it.id] || it.id),
-          chipGroup(t.labels.pattern, AtelierRules.allowed(AtelierRules.PATTERNS, tier), crestDraft.pattern, (v) => { crestDraft.pattern = v; statusMsg = ""; }, (it) => t.patterns[it.id] || it.id),
-          chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c1, (v) => { crestDraft.c1 = v; statusMsg = ""; }, null, true),
-          chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c2, (v) => { crestDraft.c2 = v; statusMsg = ""; }, null, true),
-          chipGroup(t.labels.sym, AtelierRules.allowed(AtelierRules.SYMBOLS, tier), crestDraft.sym, (v) => { crestDraft.sym = v; statusMsg = ""; }, (it) => symIconFor(it.id) + " " + (t.symbols[it.id] || it.id)),
-          chipGroup(t.labels.border, AtelierRules.allowed(AtelierRules.BORDERS, tier), crestDraft.border, (v) => { crestDraft.border = v; statusMsg = ""; }, (it) => t.borders[it.id] || it.id)
-        );
+        const cSteps = ["shape", "pattern", "colors", "symbol"];
+        const cBar = el("div", null, "atelier-kroky-bar");
+        cBar.setAttribute("role", "tablist");
+        for (const sid of cSteps) {
+          const sb = el("button", t.crestSteps[sid], "atelier-krok-btn");
+          sb.type = "button";
+          sb.dataset.atelierCrestStep = sid;
+          sb.setAttribute("aria-pressed", String(crestStep === sid));
+          sb.addEventListener("click", () => { crestStep = sid; render(); });
+          cBar.append(sb);
+        }
+        ctrlCol.append(cBar);
+        if (crestStep === "shape") {
+          ctrlCol.append(chipGroup(
+            t.labels.shape, AtelierRules.allowed(AtelierRules.SHAPES, tier), crestDraft.shape,
+            (v) => { crestDraft.shape = v; statusMsg = ""; },
+            (it) => ({ html: AtelierRules.shapeMiniSvg ? AtelierRules.shapeMiniSvg(it.id, 20) : "", label: t.shapes[it.id] || it.id })
+          ));
+        } else if (crestStep === "pattern") {
+          ctrlCol.append(chipGroup(
+            t.labels.pattern, AtelierRules.allowed(AtelierRules.PATTERNS, tier), crestDraft.pattern,
+            (v) => { crestDraft.pattern = v; statusMsg = ""; },
+            (it) => ({ html: AtelierRules.patternMiniSvg ? AtelierRules.patternMiniSvg(it.id, crestDraft.c1, crestDraft.c2, 22) : "", label: t.patterns[it.id] || it.id })
+          ));
+        } else if (crestStep === "colors") {
+          ctrlCol.append(
+            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c1, (v) => { crestDraft.c1 = v; statusMsg = ""; }, null, true),
+            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), crestDraft.c2, (v) => { crestDraft.c2 = v; statusMsg = ""; }, null, true)
+          );
+        } else {
+          ctrlCol.append(
+            chipGroup(t.labels.sym, AtelierRules.allowed(AtelierRules.SYMBOLS, tier), crestDraft.sym, (v) => { crestDraft.sym = v; statusMsg = ""; }, (it) => symIconFor(it.id) + " " + (t.symbols[it.id] || it.id)),
+            chipGroup(t.labels.border, AtelierRules.allowed(AtelierRules.BORDERS, tier), crestDraft.border, (v) => { crestDraft.border = v; statusMsg = ""; }, (it) => t.borders[it.id] || it.id)
+          );
+        }
+        const cNextIdx = (cSteps.indexOf(crestStep) + 1) % cSteps.length;
+        if (crestStep !== "symbol") {
+          const nb = el("button", t.nextStepBtn, "stavba-akcia atelier-dalsi-krok");
+          nb.type = "button";
+          nb.dataset.atelierStepNext = "1";
+          nb.addEventListener("click", () => { crestStep = cSteps[cNextIdx]; render(); });
+          ctrlCol.append(nb);
+        }
         wrap.append(prevCol, ctrlCol);
         body.replaceChildren(wrap);
         return;
@@ -962,15 +1045,46 @@ const MestoAtelier = (() => {
         }
 
         const ctrlCol = el("div", null, "atelier-ovladanie-stlpec");
-        ctrlCol.append(
-          chipGroup(t.labels.sky, AtelierRules.allowed(AtelierRules.SKIES, tier), artDraft.sky, (v) => { artDraft.sky = v; statusMsg = ""; }, (it) => t.skies[it.id] || it.id),
-          chipGroup(t.labels.land, AtelierRules.allowed(AtelierRules.LANDS, tier), artDraft.land, (v) => { artDraft.land = v; statusMsg = ""; }, (it) => t.lands[it.id] || it.id),
-          chipGroup(t.labels.motif, AtelierRules.allowed(AtelierRules.MOTIFS, tier), artDraft.motif, (v) => { artDraft.motif = v; statusMsg = ""; }, (it) => t.motifs[it.id] || it.id),
-          chipGroup(t.labels.extra, AtelierRules.allowed(AtelierRules.EXTRAS, tier), artDraft.extra, (v) => { artDraft.extra = v; statusMsg = ""; }, (it) => t.extras[it.id] || it.id),
-          chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c1, (v) => { artDraft.c1 = v; statusMsg = ""; }, null, true),
-          chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c2, (v) => { artDraft.c2 = v; statusMsg = ""; }, null, true),
-          chipGroup(t.labels.frame, AtelierRules.allowed(AtelierRules.FRAMES, tier), artDraft.frame, (v) => { artDraft.frame = v; statusMsg = ""; }, (it) => t.frames[it.id] || it.id)
-        );
+        const pSteps = ["scene", "motif", "colors", "frame"];
+        const pBar = el("div", null, "atelier-kroky-bar");
+        pBar.setAttribute("role", "tablist");
+        for (const sid of pSteps) {
+          const sb = el("button", t.picSteps[sid], "atelier-krok-btn");
+          sb.type = "button";
+          sb.dataset.atelierPicStep = sid;
+          sb.setAttribute("aria-pressed", String(picStep === sid));
+          sb.addEventListener("click", () => { picStep = sid; render(); });
+          pBar.append(sb);
+        }
+        ctrlCol.append(pBar);
+        if (picStep === "scene") {
+          ctrlCol.append(
+            chipGroup(t.labels.sky, AtelierRules.allowed(AtelierRules.SKIES, tier), artDraft.sky, (v) => { artDraft.sky = v; statusMsg = ""; }, (it) => t.skies[it.id] || it.id),
+            chipGroup(t.labels.land, AtelierRules.allowed(AtelierRules.LANDS, tier), artDraft.land, (v) => { artDraft.land = v; statusMsg = ""; }, (it) => t.lands[it.id] || it.id)
+          );
+        } else if (picStep === "motif") {
+          ctrlCol.append(
+            chipGroup(t.labels.motif, AtelierRules.allowed(AtelierRules.MOTIFS, tier), artDraft.motif, (v) => { artDraft.motif = v; statusMsg = ""; }, (it) => t.motifs[it.id] || it.id),
+            chipGroup(t.labels.extra, AtelierRules.allowed(AtelierRules.EXTRAS, tier), artDraft.extra, (v) => { artDraft.extra = v; statusMsg = ""; }, (it) => t.extras[it.id] || it.id)
+          );
+        } else if (picStep === "colors") {
+          ctrlCol.append(
+            chipGroup(t.labels.c1, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c1, (v) => { artDraft.c1 = v; statusMsg = ""; }, null, true),
+            chipGroup(t.labels.c2, AtelierRules.allowed(AtelierRules.COLORS, tier), artDraft.c2, (v) => { artDraft.c2 = v; statusMsg = ""; }, null, true)
+          );
+        } else {
+          ctrlCol.append(
+            chipGroup(t.labels.frame, AtelierRules.allowed(AtelierRules.FRAMES, tier), artDraft.frame, (v) => { artDraft.frame = v; statusMsg = ""; }, (it) => t.frames[it.id] || it.id)
+          );
+        }
+        const pNextIdx = (pSteps.indexOf(picStep) + 1) % pSteps.length;
+        if (picStep !== "frame") {
+          const nb = el("button", t.nextStepBtn, "stavba-akcia atelier-dalsi-krok");
+          nb.type = "button";
+          nb.dataset.atelierStepNext = "1";
+          nb.addEventListener("click", () => { picStep = pSteps[pNextIdx]; render(); });
+          ctrlCol.append(nb);
+        }
         wrap.append(prevCol, ctrlCol);
         body.replaceChildren(wrap);
         return;
@@ -1020,17 +1134,19 @@ const MestoAtelier = (() => {
         if (ch.type === "mix" || ch.type === "temp") {
           const sw = el("span", null, "atelier-kruh");
           sw.style.background = optVal;
+          const colorName = (t.chalColors && t.chalColors[optVal.toLowerCase()]) || optVal;
           ob.append(sw);
-          ob.setAttribute("aria-label", `${i + 1}`);
+          ob.setAttribute("aria-label", colorName);
         } else if (ch.type === "pattern") {
           const sw = el("span", null, "atelier-kruh");
           sw.style.background = AtelierRules.colorHex(optVal);
           ob.append(sw, el("span", t.colors[optVal] || optVal));
         } else {
           const boxSvg = el("span");
-          boxSvg.innerHTML = symSvgMini(optVal, 56);
+          boxSvg.innerHTML = symSvgMini(optVal, 56, chalPicked !== null);
+          const shapeName = (t.chalShapes && t.chalShapes[optVal]) || optVal;
           ob.append(boxSvg);
-          ob.setAttribute("aria-label", optVal);
+          ob.setAttribute("aria-label", shapeName);
         }
         ob.addEventListener("click", () => {
           if (chalPicked !== null || chalSolved) return;

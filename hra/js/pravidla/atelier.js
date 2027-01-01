@@ -803,6 +803,30 @@ const AtelierRules = (() => {
     ctx.restore();
   }
 
+  function patternMiniSvg(patternId, c1 = "teal", c2 = "gold", size = 22) {
+    const col1 = colorHex(c1, "#1f7a6e");
+    const col2 = colorHex(c2, "#e5a93b");
+    let body = `<rect width="24" height="24" rx="4" fill="${col1}"/>`;
+    if (patternId === "stripe_v") {
+      body = `<rect width="12" height="24" fill="${col1}"/><rect x="12" width="12" height="24" fill="${col2}"/>`;
+    } else if (patternId === "stripe_h") {
+      body = `<rect width="24" height="12" fill="${col1}"/><rect y="12" width="24" height="12" fill="${col2}"/>`;
+    } else if (patternId === "diag") {
+      body = `<rect width="24" height="24" fill="${col1}"/><polygon points="0,24 24,0 24,24" fill="${col2}"/>`;
+    } else if (patternId === "quarters") {
+      body = `<rect width="12" height="12" fill="${col1}"/><rect x="12" width="12" height="12" fill="${col2}"/><rect y="12" width="12" height="12" fill="${col2}"/><rect x="12" y="12" width="12" height="12" fill="${col1}"/>`;
+    } else if (patternId === "chevron") {
+      body = `<rect width="24" height="24" fill="${col1}"/><polygon points="0,16 12,5 24,16 24,23 12,12 0,23" fill="${col2}"/>`;
+    }
+    const cid = "pm_" + String(patternId).replace(/[^a-z0-9_]/gi, "");
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="flex:0 0 auto;border-radius:4px;"><defs><clipPath id="${cid}"><rect width="24" height="24" rx="4"/></clipPath></defs><g clip-path="url(#${cid})">${body}</g><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="3.5" fill="none" stroke="rgba(23,60,57,0.4)" stroke-width="1.2"/></svg>`;
+  }
+
+  function shapeMiniSvg(shapeId, size = 20) {
+    const d = shapePath(shapeId);
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="flex:0 0 auto;"><path d="${d}" fill="#e5a93b" stroke="#173c39" stroke-width="7" stroke-linejoin="round"/></svg>`;
+  }
+
   return Object.freeze({
     MAX_GALLERY,
     GALLERY_SLOTS,
@@ -842,6 +866,8 @@ const AtelierRules = (() => {
     recordChallengeWin,
     crestSvg,
     pictureSvg,
+    patternMiniSvg,
+    shapeMiniSvg,
     drawFlagCanvas,
     drawPictureCanvas,
   });

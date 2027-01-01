@@ -154,6 +154,23 @@ const LabRules = (() => {
     return grade >= 5 || age >= 11 ? "upper" : "lower";
   }
 
+  function ageBand(state) {
+    const n = state?.nastavenia || state || {};
+    const grade = Number(n.rocnik) || 0;
+    const age = Number(n.vek) || 0;
+    if (grade > 0) {
+      if (grade <= 3) return "young";
+      if (grade <= 6) return "mid";
+      return "older";
+    }
+    if (age > 0) {
+      if (age <= 8) return "young";
+      if (age <= 11) return "mid";
+      return "older";
+    }
+    return "mid";
+  }
+
   function legacyScienceCount(priebeh) {
     const p = unwrapPriebeh(priebeh);
     if (!p) return 0;
@@ -691,6 +708,7 @@ const LabRules = (() => {
     isUnlocked,
     housesUntilDome,
     gradeTier,
+    ageBand,
     legacyScienceCount,
     scienceAnswerCount,
     migrateScienceCount,

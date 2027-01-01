@@ -2900,3 +2900,135 @@ dialog.lab-dialog .hudba-chyba-ulozenia[hidden]{display:none;}
   .lab-wire-flow,.lab-bubble,.lab-bulb-halo{animation:none !important;transition:none !important;}
 }
 
+/* Balík 2 · Detské UX: B1 (Lab 4-krokový tok), B2 (Ateliér 4 kroky + mini-SVG), B4 (844×390 & 1280×800), B5 (3 vekové pásma) */
+.lab-steps-strip{
+  display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.24rem;padding-bottom:2px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.lab-steps-strip::-webkit-scrollbar{display:none;}
+.lab-step-pill{
+  flex:0 0 auto;white-space:nowrap;
+  padding:.14rem .46rem;border-radius:999px;
+  font-size:.7rem;font-weight:800;line-height:1.15;
+  background:#e8efe9;border:1px solid #b5cfc5;color:#2f554c;
+}
+.lab-step-pill.aktivny{background:#17594b;border-color:#17594b;color:#fffdf6;}
+.lab-step-pill.hotovy{background:#d8f0e4;border-color:#2b8361;color:#114633;}
+.lab-young-goal{
+  margin:0;padding:.24rem .48rem;border-radius:.62rem;
+  background:#fff6d8;border:1px solid #dec06f;color:#543a06;
+  font-size:.78rem;font-weight:700;line-height:1.22;
+}
+.lab-hyp-pilulky{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+.lab-hyp-pilulky .lab-hyp-chip{flex:0 0 auto;white-space:nowrap;}
+.lab-hyp-otazka .vysvetlenie-hlava{display:flex;align-items:center;gap:.32rem;justify-content:space-between;}
+.lab-hyp-otazka .vysvetlenie-hlava .lab-hyp-prompt{flex:1 1 auto;min-width:0;margin:0;font-size:.86rem;line-height:1.2;}
+.lab-hyp-otazka .vysvetlenie-hlava .tts-btn{flex:0 0 auto;min-width:44px;min-height:44px;}
+.lab-hyp-next{min-height:44px;align-self:flex-start;font-size:.8rem;background:#17594b;color:#fffdf6;border:1.5px solid #12463a;}
+.lab-deep-box{
+  border-radius:.85rem;border:1.5px solid #96b8cf;background:#f0f7fc;
+  padding:.18rem .58rem;
+}
+.lab-deep-box > summary{
+  min-height:44px;display:flex;align-items:center;cursor:pointer;
+  font-size:.84rem;font-weight:800;color:#16425e;list-style-position:inside;
+}
+.lab-deep-box[open] > summary{border-bottom:1px solid #c6dced;margin-bottom:.32rem;padding-bottom:.2rem;}
+.lab-deep-box .kronika-vysvetlenie{margin:.15rem 0 .45rem;font-size:.82rem;line-height:1.36;color:#183a52;}
+@media (max-width:440px){
+  dialog.lab-dialog{padding:.52rem .62rem;}
+  dialog.lab-dialog .kronika-hlava{padding-bottom:.26rem;}
+  dialog.lab-dialog .lab-taby{margin:.24rem 0 .34rem;gap:.24rem;}
+  dialog.lab-dialog .lab-taby .kronika-tab{padding:.26rem .24rem;font-size:.76rem;}
+  dialog.lab-dialog .lab-telo{gap:.44rem;padding:.18rem 0;}
+  dialog.lab-dialog .lab-hyp-box{padding:.44rem .5rem;gap:.3rem;}
+  dialog.lab-dialog .lab-hyp-moznosti{grid-template-columns:repeat(3,minmax(0,1fr));gap:.26rem;}
+  dialog.lab-dialog .lab-hyp-opt{padding:.28rem .24rem;font-size:.72rem;line-height:1.12;word-break:break-word;}
+}
+@media (max-width:349px){
+  dialog.lab-dialog .lab-hyp-moznosti{grid-template-columns:minmax(0,1fr);}
+}
+@media (orientation:landscape) and (max-height:420px){
+  dialog.lab-dialog{max-height:96dvh;padding:.3rem .58rem;}
+  dialog.lab-dialog .kronika-hlava{padding-bottom:.16rem;}
+  dialog.lab-dialog .kronika-hlava h2{font-size:.96rem;}
+  dialog.lab-dialog .lab-taby{grid-template-columns:repeat(4,minmax(0,1fr));margin:.16rem 0 .22rem;gap:.22rem;}
+  dialog.lab-dialog .lab-taby .kronika-tab{padding:.18rem .22rem;font-size:.74rem;}
+  dialog.lab-dialog .lab-telo{gap:.3rem;padding:.1rem 0;}
+  dialog.lab-dialog .lab-sub-taby{gap:.22rem;}
+  dialog.lab-dialog .lab-sub-btn{padding:.18rem .35rem;font-size:.74rem;}
+  dialog.lab-dialog .lab-hyp-box{padding:.32rem .48rem;gap:.22rem;}
+  dialog.lab-dialog .lab-hyp-moznosti{grid-template-columns:repeat(3,minmax(0,1fr));gap:.24rem;}
+  dialog.lab-dialog .lab-hyp-opt{padding:.24rem .3rem;font-size:.74rem;}
+  dialog.lab-dialog .kronika-pata{margin-top:.2rem;padding-top:.2rem;}
+  .lab-svg{max-height:138px;width:auto;}
+}
+
+/* B2 · Ateliér 4-krokový sprievodca + mini-SVG vzory a tvary */
+.atelier-kroky-bar{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.24rem;
+}
+@media (max-width:340px){
+  .atelier-kroky-bar{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.atelier-krok-btn{
+  min-height:44px;padding:.26rem .24rem;border-radius:.68rem;
+  border:1.5px solid #cbb58d;background:#fffaf0;color:#173c39;
+  font-size:.74rem;font-weight:800;line-height:1.12;cursor:pointer;
+}
+.atelier-krok-btn[aria-pressed="true"]{background:#1f6f5b;border-color:#17594b;color:#fffdf6;}
+.atelier-cip{display:inline-flex;align-items:center;gap:.34rem;}
+.atelier-cip-ikona{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:0;}
+.atelier-dalsi-krok{min-height:44px;align-self:flex-start;padding:.34rem .78rem;font-size:.82rem;}
+
+/* B4 · Ateliér na šírku (844×390) — tlačidlo Zavesiť v Dome 06 priamo viditeľné */
+@media (orientation:landscape) and (max-height:420px){
+  dialog.atelier-dialog{max-height:96dvh;padding:.24rem .58rem;}
+  dialog.atelier-dialog .kronika-hlava{padding-bottom:.1rem;}
+  dialog.atelier-dialog .kronika-hlava h2{font-size:.94rem;}
+  dialog.atelier-dialog .hudba-odznaky{margin:.08rem 0 .08rem;gap:.22rem;}
+  dialog.atelier-dialog .hudba-cip{padding:.08rem .38rem;font-size:.68rem;}
+  dialog.atelier-dialog .kronika-taby{margin:.1rem 0 .16rem;gap:.22rem;}
+  dialog.atelier-dialog .atelier-uvod{display:none;}
+  dialog.atelier-dialog .atelier-nahlad-stlpec{gap:.2rem;}
+  dialog.atelier-dialog .atelier-ovladanie-stlpec{gap:.24rem;}
+  dialog.atelier-dialog .atelier-scena{padding:.18rem;}
+  dialog.atelier-dialog .atelier-obraz-obal{padding:.16rem;}
+  dialog.atelier-dialog .atelier-obraz-obal svg{max-height:72px;width:auto;}
+  dialog.atelier-dialog .atelier-akcie{gap:.24rem;}
+  dialog.atelier-dialog .atelier-akcie > button{padding:.22rem .4rem;font-size:.76rem;}
+  dialog.atelier-dialog .kronika-pata{margin-top:.14rem;padding-top:.14rem;}
+}
+
+/* B4 · Domáce hudobné štúdio na 1280×800 a na šírku 844×390 — Prehrať aj Uložiť vždy bez rolovania */
+@media (min-width:720px) and (max-height:840px){
+  dialog.hudba-studio-dialog{max-height:95dvh;padding:.46rem .78rem;}
+  dialog.hudba-studio-dialog .kronika-hlava{padding-bottom:.22rem;}
+  dialog.hudba-studio-dialog .hudba-stav{margin:.16rem 0 .22rem;gap:.24rem;}
+  dialog.hudba-studio-dialog .hudba-studio-layout{gap:.75rem;}
+  dialog.hudba-studio-dialog .hudba-studio-hlavna{gap:.28rem;}
+  dialog.hudba-studio-dialog .hudba-studio-uvod{font-size:.82rem;line-height:1.18;}
+  dialog.hudba-studio-dialog .hudba-mriezka{gap:3px;padding:.28rem .32rem;}
+  dialog.hudba-studio-dialog .hudba-bunka{min-height:44px;height:44px;}
+  dialog.hudba-studio-dialog .hudba-nastavenia-sekcia{padding:.44rem .58rem;gap:.3rem;}
+  dialog.hudba-studio-dialog .hudba-mesto-box{padding:.42rem .56rem;}
+  dialog.hudba-studio-dialog .hudba-studio-pata{margin-top:.22rem;padding-top:.24rem;}
+}
+@media (orientation:landscape) and (max-height:420px){
+  dialog.hudba-studio-dialog{width:min(56rem,calc(100vw - .9rem));max-width:calc(100vw - .9rem);max-height:96dvh;padding:.28rem .58rem;}
+  dialog.hudba-studio-dialog .kronika-hlava{padding-bottom:.14rem;}
+  dialog.hudba-studio-dialog .kronika-hlava h2{font-size:.96rem;}
+  dialog.hudba-studio-dialog .hudba-stav{margin:.12rem 0 .16rem;gap:.22rem;}
+  dialog.hudba-studio-dialog .hudba-studio-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:.55rem;align-items:start;}
+  dialog.hudba-studio-dialog .hudba-studio-hlavna{display:flex;flex-direction:column;gap:.22rem;}
+  dialog.hudba-studio-dialog .hudba-studio-akcie{order:-1;margin:0;gap:.28rem;}
+  dialog.hudba-studio-dialog .hudba-studio-akcie .stavba-akcia{min-height:44px;padding:.22rem .5rem;font-size:.8rem;}
+  dialog.hudba-studio-dialog .hudba-studio-uvod{display:none;}
+  dialog.hudba-studio-dialog .hudba-sloty{padding-bottom:0;}
+  dialog.hudba-studio-dialog .hudba-mriezka{gap:2px;padding:.2rem .22rem;}
+  dialog.hudba-studio-dialog .hudba-bunka{min-height:44px;}
+  dialog.hudba-studio-dialog .hudba-nastavenia-sekcia{padding:.36rem .46rem;gap:.26rem;}
+  dialog.hudba-studio-dialog .hudba-studio-pata{margin-top:.16rem;padding-top:.16rem;}
+}
+
+
