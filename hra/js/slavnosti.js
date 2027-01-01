@@ -590,6 +590,7 @@ const MestoSlavnosti = (() => {
     let activePlayer = null;
     let playing = false;
     let activeTask = null;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
 
     function stopMelody() {
       if (activePlayer) {
@@ -622,6 +623,13 @@ const MestoSlavnosti = (() => {
 
     function stillMatches(cur) {
       if (!cur || !box.open) return false;
+      if (ownerProfileId && typeof MestoZapis !== "undefined") {
+        const curId = MestoZapis.readActiveProfileId();
+        if (curId && curId !== ownerProfileId) {
+          box.close();
+          return false;
+        }
+      }
       const now = MestoPredmety.settings(cur);
       if (kodRozhrania(now) !== code || now.rocnik !== conf.rocnik || cur.priebeh?.prvyDom != null) {
         box.close();
@@ -866,7 +874,7 @@ const MestoSlavnosti = (() => {
             candDone = res.completed;
             applied = true;
             return res.priebeh;
-          }).catch(() => false);
+          }, { ownerProfileId }).catch(() => false);
           if (expiredNow) {
             saved = false;
             saveFailed = false;

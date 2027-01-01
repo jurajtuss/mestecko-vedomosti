@@ -19,6 +19,14 @@
   '../futbal/katalog-hracov.mjs',
  ]);
  let session=null, opening=false;
+ function activeProfileId(){
+  try{
+   const raw=localStorage.getItem('mestecko-vedomosti-profily');
+   if(!raw)return null;
+   const data=JSON.parse(raw);
+   return data&&typeof data==='object'&&typeof data.aktivnyId==='string'&&data.aktivnyId.length>0?data.aktivnyId:null;
+  }catch{return null;}
+ }
  function context(st,minimum){
   if(!st?.priebeh||st.nastavenia?.zvolenyJazyk!==true||!Number.isSafeInteger(st.nastavenia.vek)||st.nastavenia.vek<1)return null;
   const city=MestoStavba.city(st.priebeh),steps=city.steps?.stadion,level=city.levels?.STD??1;
@@ -33,7 +41,8 @@
  function nativeAccess(token,source){
   const s=session;
   if(!RELEASE_ENABLED||VERZIA_ULOZENIA_HRY!==7||!s||s.token!==token||source!==s.frame.contentWindow||!s.wrap.open)return null;
-  return Object.freeze({key:KLUC_ULOZENIA_HRY,active:()=>session===s&&s.wrap.open&&source===s.frame.contentWindow,
+  const ownerOk=()=>!s.ownerProfileId||activeProfileId()===s.ownerProfileId;
+  return Object.freeze({key:KLUC_ULOZENIA_HRY,active:()=>session===s&&s.wrap.open&&source===s.frame.contentWindow&&ownerOk(),
     valid:profile=>platnyHernyStav(profile,7),context:profile=>context(profile,s.minimum),day:profile=>K8Pohar.day(profile)});
  }
  async function open(st, minimum=DEFAULT_STADIUM_STEPS){
@@ -54,7 +63,7 @@
    zIndex:'20',minHeight:'44px',padding:'8px 14px',borderRadius:'12px',border:'2px solid #c9a86a',
    background:'#fffaf0',color:'#17493e',font:'700 15px/1.2 system-ui, sans-serif',cursor:'pointer',boxShadow:'0 4px 14px rgba(0,0,0,.16)'});
   backBtn.onclick=()=>{if(wrap.open)wrap.close();};
-  const s={token,wrap,frame,minimum,fireworks:false};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
+  const s={token,wrap,frame,minimum,fireworks:false,ownerProfileId:activeProfileId()};frame.title=titles[cfg.locale];wrap.setAttribute('aria-label',titles[cfg.locale]);
   Object.assign(wrap.style,{position:'relative',margin:'auto',padding:'0',border:'0',width:'100vw',maxWidth:'none',height:'100dvh',maxHeight:'none',background:'#f7f1e2',overflow:'hidden'});
   Object.assign(frame.style,{width:'100%',height:'100%',border:'0',display:'block'});
   let readyReceived=false, readyTimer=null;
@@ -72,7 +81,12 @@
    if(e.data.type==='close'&&e.data.token===token){if(e.data.fireworks===true)s.fireworks=true;wrap.close();}
   }
   function onStorage(e){
+   if(e.key==='mestecko-vedomosti-profily'){
+    if(s.ownerProfileId&&activeProfileId()!==s.ownerProfileId)wrap.close();
+    return;
+   }
    if(e.key!==null&&e.key!==KLUC_ULOZENIA_HRY)return;
+   if(s.ownerProfileId&&activeProfileId()!==s.ownerProfileId){wrap.close();return;}
    let next;try{const p=JSON.parse(e.newValue);if(platnyHernyStav(p,7))next=context(p,minimum);}catch{}
    if(!next||next.grade!==cfg.grade||next.locale!==cfg.locale||next.available!==cfg.available)wrap.close();
   }

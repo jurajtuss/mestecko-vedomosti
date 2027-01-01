@@ -1225,8 +1225,8 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       if(typeof MestoHlas!=="undefined")MestoHlas.stop();
       clearTimeout(timer);selection=null;lastSchoolKey="";
       if(fromRace){
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-fix-20261231-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
-        if(ok)location.replace("../preteky/index.html?v=audit-fix-20261231-1");
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-8847479-a-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        if(ok)location.replace("../preteky/index.html?v=audit-8847479-a-20270101-1");
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
     if(fromRace)document.getElementById("otazka-spat").textContent=MestoDraha.text(kodRozhrania(read().nastavenia)).back;

@@ -522,6 +522,7 @@ function prepareParent({read,update,restore,install,profiles}) {
   function backupSettings() {
     if(!valid(read()))return authentication();
     refresh=backupSettings;
+    const backupOwnerId=typeof MestoZapis!=="undefined"?MestoZapis.readActiveProfileId():null;
     const heading=tr("Záloha mesta","Town backup");
     const desc=tr(
       "Uložte si kópiu mesta dieťaťa do súboru, aby ste ho mohli preniesť na iné zariadenie alebo neskôr obnoviť. Obnovenie nahradí terajšie mesto na tomto zariadení.",
@@ -627,10 +628,14 @@ function prepareParent({read,update,restore,install,profiles}) {
         if(!restore || saving)return;
         saving=true;confirmBtn.disabled=true;
         try{
-          const ok=await restore(parsed);
+          const out={};
+          const ok=await restore(parsed,{ownerProfileId:backupOwnerId,out});
           if(ok){
             grant={fingerprint:fingerprint(read())};
             overview(tr("Mesto bolo obnovené zo zálohy.","Town restored from backup."));
+          }else if(out.vysledok==="inyProfil"){
+            const pt=typeof MestoProfilyText!=="undefined"?MestoProfilyText.get(lang()):null;
+            notice(pt?.chybaInyProfil || tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));
           }else{
             notice(tr("Zmenu sa nepodarilo uložiť.","The change could not be saved."));
           }

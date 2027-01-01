@@ -99,6 +99,8 @@
     };
   })();
   let stav;
+  let tabProfileId = null;
+  let profilPrepnutyVInomOkne = false;
   let lastOfflinePrvyDom = undefined;
   const precachedUrls = new Set();
   let offlineSyncTimer = null;
@@ -112,6 +114,39 @@
   let startOdoslany = false;
 
   const panel=pripravitOtazkovyDialog(()=>stav,()=>ukazatMiesto("hra"));
+  function skrytVarovanieInyProfil() {
+    const box = prvok("ulozenie-varovanie");
+    if (!box || box.dataset.zdroj !== "profil-ina-karta") return;
+    box.hidden = true;
+    delete box.dataset.zdroj;
+    box.replaceChildren();
+  }
+  function zobrazitVarovanieInyProfil(kod) {
+    const box = prvok("ulozenie-varovanie");
+    if (!box) return;
+    const pt = typeof MestoProfilyText !== "undefined" ? MestoProfilyText.get(kod) : null;
+    const msg = pt?.inaKartaZmena || "Another player was selected in another tab. Writes in this tab are paused.";
+    const btnLbl = pt?.inaKartaNacitat || "Load active player";
+    const text = document.createElement("span");
+    text.textContent = msg;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.profilInaKartaNacitat = "1";
+    btn.textContent = btnLbl;
+    btn.setAttribute("style", "margin-inline-start:.65rem;padding:.25rem .65rem;border-radius:.5rem;border:1px solid #b58932;background:#fffaf0;color:#5d360f;font:600 .9em system-ui,sans-serif;cursor:pointer");
+    btn.onclick = () => location.reload();
+    box.replaceChildren(text, btn);
+    box.dataset.zdroj = "profil-ina-karta";
+    box.hidden = false;
+  }
+  function oznacitInyProfil(activeId = null) {
+    const prvyRaz = !profilPrepnutyVInomOkne;
+    profilPrepnutyVInomOkne = true;
+    if (stav) zobrazitVarovanieInyProfil(kodRozhrania(stav.nastavenia));
+    if (prvyRaz) {
+      document.dispatchEvent(new CustomEvent("mesto:profil-zmeneny", { detail: { expected: tabProfileId, active: activeId } }));
+    }
+  }
   // Called by rendered questions, never by pack construction. Avoid repainting
   // (which would discard a selection) when only the display journal changes.
   // A heartbeat can win the Web Lock while a hidden question is resuming.
@@ -125,6 +160,7 @@
     return JSON.stringify([s.nastavenia,s.cakajuce,s.posledne,progress,factories]);
   }
   MestoHistoria.bind(async (q,token,mode,item)=>{
+    if (profilPrepnutyVInomOkne) return false;
     const seen=p=>MestoHistoria.recorded(p.historiaOtazok,q.idOtazky||q.id,token);
     if(seen(stav.priebeh))return true;
     const initial=stav;
@@ -135,64 +171,103 @@
       if(!MestoHistoria.record(p,q,token,mode))return null;
       if(item)p.otvoreneMini={...p.otvoreneMini,[mode]:item};
       return p;
-    });
+    }, { ocakavanyProfilId: tabProfileId });
+    if (snapshot.vysledok === "inyProfil") {
+      oznacitInyProfil(snapshot.aktivnyProfilId || null);
+      return false;
+    }
     if(snapshot.stav.revizia>=stav.revizia)stav=snapshot.stav;
     return seen(snapshot.stav.priebeh);
   });
-  const ulozitMinihru = async change => {
-    const snapshot = await ulozenie.upravitPriebeh(change);
+  function overitVlastnikaKarty(opts) {
+    if (profilPrepnutyVInomOkne) {
+      const akt = typeof MestoProfily !== "undefined" ? (MestoProfily.active?.()?.id || null) : null;
+      if (opts?.out) Object.assign(opts.out, { vysledok: "inyProfil", stavUlozenia, aktivnyProfilId: akt });
+      oznacitInyProfil(akt);
+      return { ok: false, ownerId: tabProfileId };
+    }
+    if (tabProfileId && opts?.ownerProfileId && opts.ownerProfileId !== tabProfileId) {
+      if (opts?.out) Object.assign(opts.out, { vysledok: "inyProfil", stavUlozenia, aktivnyProfilId: opts.ownerProfileId });
+      oznacitInyProfil(opts.ownerProfileId);
+      return { ok: false, ownerId: tabProfileId };
+    }
+    return { ok: true, ownerId: tabProfileId ?? opts?.ownerProfileId ?? null };
+  }
+  const ulozitMinihru = async (change, opts = {}) => {
+    const check = overitVlastnikaKarty(opts);
+    if (!check.ok) return false;
+    const snapshot = await ulozenie.upravitPriebeh(change, { ocakavanyProfilId: check.ownerId });
+    if (opts?.out) Object.assign(opts.out, { vysledok: snapshot.vysledok, stavUlozenia: snapshot.stavUlozenia, aktivnyProfilId: snapshot.aktivnyProfilId });
+    if (snapshot.vysledok === "inyProfil") {
+      oznacitInyProfil(snapshot.aktivnyProfilId || null);
+      return false;
+    }
     if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
     return snapshot.vysledok === "ulozene" || snapshot.vysledok === "docasne";
+  };
+  const ulozitTrvalo = async (change, opts = {}) => {
+    const check = overitVlastnikaKarty(opts);
+    if (!check.ok) return false;
+    const snapshot = await ulozenie.upravitPriebeh(change, {
+      lenTrvalo: true,
+      znovaOverit: true,
+      ocakavanyProfilId: check.ownerId,
+    });
+    if (opts?.out) Object.assign(opts.out, { vysledok: snapshot.vysledok, stavUlozenia: snapshot.stavUlozenia, aktivnyProfilId: snapshot.aktivnyProfilId });
+    if (snapshot.vysledok === "inyProfil") {
+      oznacitInyProfil(snapshot.aktivnyProfilId || null);
+      return false;
+    }
+    if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
+    return snapshot.vysledok === "ulozene";
   };
   FactoryWorkshop.bind(() => stav, ulozitMinihru);
   PortGame.bind(() => stav, ulozitMinihru);
   if (typeof MestoUlohyObyvatelov !== "undefined") {
-    MestoUlohyObyvatelov.bind(() => stav, ulozitMinihru, () => document.dispatchEvent(new Event("mesto:ulohy")));
+    MestoUlohyObyvatelov.bind(() => stav, ulozitTrvalo, () => document.dispatchEvent(new Event("mesto:ulohy")));
   }
-  const ulozitHudbuTrvalo = async change => {
-    const snapshot = await ulozenie.upravitPriebeh(change, { lenTrvalo: true, znovaOverit: true });
-    if (!stav || snapshot.stav.revizia >= stav.revizia) vykreslit(snapshot);
-    return snapshot.vysledok === "ulozene";
-  };
   if (typeof MestoSlavnosti !== "undefined") {
-    MestoSlavnosti.bind(() => stav, ulozitHudbuTrvalo, () => document.dispatchEvent(new Event("mesto:ulohy")));
+    MestoSlavnosti.bind(() => stav, ulozitTrvalo, () => document.dispatchEvent(new Event("mesto:ulohy")));
   }
   if (typeof MestoKronika !== "undefined") {
     MestoKronika.bind(() => stav);
   }
   if (typeof MestoVyskusajRodica !== "undefined") {
-    MestoVyskusajRodica.bind(() => stav, ulozitHudbuTrvalo);
+    MestoVyskusajRodica.bind(() => stav, ulozitTrvalo);
   }
   if (typeof MestoHudobnaSkola !== "undefined") {
-    MestoHudobnaSkola.bind(() => stav, ulozitHudbuTrvalo, {
+    MestoHudobnaSkola.bind(() => stav, ulozitTrvalo, {
       onEditorChange: (open) => zvuk.setEditorOpen(open),
       syncMusic: () => zvuk.syncTownMusic(stav?.priebeh),
     });
   }
   if (typeof MestoAtelier !== "undefined") {
-    MestoAtelier.bind(() => stav, ulozitHudbuTrvalo, {
+    MestoAtelier.bind(() => stav, ulozitTrvalo, {
       onArtChange: () => { if (stav) vykreslit(); },
     });
   }
   if (typeof MestoLaboratorium !== "undefined") {
-    MestoLaboratorium.bind(() => stav, ulozitHudbuTrvalo);
+    MestoLaboratorium.bind(() => stav, ulozitTrvalo);
   }
   const stavebnyPanel=pripravitStavebnyPanel({
     panel, appearance:(body,p)=>extra.city(body,p), read:()=>stav, write:async (change,durable)=>{
-      const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true}):
-        await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change));
+      const snap=durable?await ulozenie.upravitPriebeh(change,{lenTrvalo:true,znovaOverit:true,ocakavanyProfilId:tabProfileId}):
+        await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change,{ocakavanyProfilId:tabProfileId}));
+      if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return snap;}
       vykreslit(snap);return snap;
     },
     questionChange:async change=>{
       const snap=await povolitDocasnuZmenu(()=>ulozenie.upravitOtazky(change));
+      if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return snap;}
       vykreslit(snap);
       return snap;
     }
   });
   MestoGarazL1.bind?.(async (change,model)=>{
     const snap=model==="roadster"?
-      await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change)):
-      await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
+      await povolitDocasnuZmenu(()=>ulozenie.upravitPriebeh(change,{ocakavanyProfilId:tabProfileId})):
+      await ulozenie.upravitPriebeh(change,{lenTrvalo:true,znovaOverit:true,ocakavanyProfilId:tabProfileId});
+    if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return false;}
     vykreslit(snap);
     return snap.vysledok==="ulozene" || (model==="roadster"&&snap.vysledok==="docasne");
   },()=>{
@@ -203,28 +278,41 @@
   MestoGarazL1.bindExpansion(stavebnyPanel.expandGarage);
   MestoGarazL1.bindPaint(async (kod,rev,model,lot)=>{
     const snap=await ulozenie.potvrditLakGaraze(kod,rev,model,lot);
+    if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return snap.vysledok;}
     vykreslit(snap);
     return snap.vysledok;
   });
   async function changeHome(change){
-    const snap=await ulozenie.upravitPriebeh(change);
+    const snap=await ulozenie.upravitPriebeh(change,{ocakavanyProfilId:tabProfileId});
+    if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return false;}
     vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
   }
   const parentZone=prepareParent({
     read:()=>stav,
     update:async change=>{
-      const snap=await ulozenie.zmenitDom(change);vykreslit(snap);
+      const snap=await ulozenie.zmenitDom(change);
+      if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return false;}
+      vykreslit(snap);
       return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
     },
-    restore:async raw=>{
-      const snap=await ulozenie.obnovitZalohu(raw);
-      if(snap.vysledok==="ulozene" || snap.vysledok==="docasne"){
-        if(snap.vysledok==="ulozene" && typeof MestoProfily!=="undefined"){
-          await MestoProfily.syncActive(snap.stav,{saveSnapshot:true});
+    restore:async (raw, opts = {})=>{
+      const check = overitVlastnikaKarty(opts);
+      if (!check.ok) return false;
+      const ownerId = check.ownerId;
+      const snap=await ulozenie.obnovitZalohu(raw,{lenTrvalo:true,znovaOverit:true,ocakavanyProfilId:ownerId});
+      if(opts?.out)Object.assign(opts.out,{vysledok:snap.vysledok,stavUlozenia:snap.stavUlozenia,aktivnyProfilId:snap.aktivnyProfilId});
+      if(snap.vysledok==="inyProfil"){
+        oznacitInyProfil(snap.aktivnyProfilId||null);
+        return false;
+      }
+      if(snap.vysledok==="ulozene"){
+        if(typeof MestoProfily!=="undefined"){
+          await MestoProfily.syncActive(snap.stav,{saveSnapshot:true,expectedProfileId:ownerId});
         }
         vykreslit(snap);
         return true;
       }
+      vykreslit(snap);
       return false;
     },
     install:pwaInstall,
@@ -253,13 +341,15 @@
   const extra=pripravitMestoPanel({read:()=>stav,write:changeHome,
     renderCatalogue:stavebnyPanel.catalogue,
     writeTown:async change=>{
-      const snap=await ulozenie.upravitPriebeh(change,{lenTrvalo:true});
+      const snap=await ulozenie.upravitPriebeh(change,{lenTrvalo:true,znovaOverit:true,ocakavanyProfilId:tabProfileId});
+      if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return false;}
       vykreslit(snap);
       return snap.vysledok==="ulozene";
     },
     canWriteCar:()=>stavUlozenia==="dostupne",
     writeCar:async claim=>{
       const snap=await ulozenie.potvrditObchodGaraze(claim);
+      if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return snap.vysledok;}
       vykreslit(snap);
       return snap.vysledok;
     }
@@ -315,7 +405,8 @@
     const btn = prvok("otvor-profily");
     if (!btn || typeof MestoProfily === "undefined") return;
     const pt = MestoProfilyText.get(kod);
-    const akt = MestoProfily.active();
+    const idx = MestoProfily.list?.();
+    const akt = (tabProfileId && idx?.profily?.find((p) => p.id === tabProfileId)) || MestoProfily.active();
     const meno = akt?.meno || stav?.priebeh?.mesto?.meno || pt.predvoleneMeno.replace("{n}", "1");
     const av = akt?.avatar || MestoProfily.AVATARY[0];
     const avEl = prvok("profil-avatar");
@@ -421,9 +512,13 @@
             stavEl.hidden = false;
             return;
           }
-          if (res.reloaded) {
+          if (res.reloaded || (tabProfileId && p.id !== tabProfileId)) {
             location.reload();
             return;
+          }
+          if (tabProfileId && p.id === tabProfileId) {
+            profilPrepnutyVInomOkne = false;
+            skrytVarovanieInyProfil();
           }
           miesto = "hra";
           profilySpusteneRucne = false;
@@ -479,8 +574,8 @@
       }
     }
     if (obrazovka === "profily") vykreslitObrazovkuProfilov(kod);
-    if (ulozenyVek !== null && stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") {
-      MestoProfily.syncActive(stav);
+    if (ulozenyVek !== null && stavUlozenia === "dostupne" && !profilPrepnutyVInomOkne && typeof MestoProfily !== "undefined") {
+      MestoProfily.syncActive(stav, { expectedProfileId: tabProfileId });
     }
     if (ulozenyVek !== null && typeof MestoBanky !== "undefined") {
       const bankKey = kod + "/" + (stav.nastavenia.rocnik || MestoUcivo.grade(ulozenyVek));
@@ -513,11 +608,11 @@
       instalaciaNavod.textContent = uvod[instalaciaNavod.dataset.stav] || "";
     }
     const varovanie = prvok("ulozenie-varovanie");
-    if (stavUlozenia !== "dostupne") {
+    if (stavUlozenia !== "dostupne" && varovanie.dataset.zdroj !== "profil-ina-karta") {
       delete varovanie.dataset.zdroj;
       varovanie.textContent = lokalizovat(kod, texty[stavUlozenia] ?? "");
       varovanie.hidden = false;
-    } else if (varovanie.dataset.zdroj !== "minihra-offline" && varovanie.dataset.zdroj !== "mapa-offline") {
+    } else if (varovanie.dataset.zdroj !== "minihra-offline" && varovanie.dataset.zdroj !== "mapa-offline" && varovanie.dataset.zdroj !== "profil-ina-karta") {
       varovanie.textContent = "";
       varovanie.hidden = true;
     }
@@ -649,7 +744,11 @@
     try {
       const prehlad = await povolitDocasnuZmenu(() => ulozenie.nastavit({vek:cislo,...selectedGrade()}, {zachovatUlozenyVek:true}));
       if (prehlad.vysledok === "ulozene" && typeof MestoProfily !== "undefined") {
-        await MestoProfily.registerInitialProfile(prehlad.stav, prvok("meno-hraca")?.value, zvolenyUvodAvatar);
+        const reg = await MestoProfily.registerInitialProfile(prehlad.stav, prvok("meno-hraca")?.value, zvolenyUvodAvatar);
+        if (reg?.ok && reg.id) {
+          tabProfileId = reg.id;
+          ulozenie.nastavitVlastnikaProfilu(tabProfileId);
+        }
       }
       miesto = "hra"; vykreslit(prehlad);
       const zvoleny = selectedGrade();
@@ -668,8 +767,8 @@
 
   prvok("otvor-profily")?.addEventListener("click", async () => {
     if (!stav || stav.nastavenia.vek === null || prepinaProfil) return;
-    if (stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") {
-      await MestoProfily.syncActive(stav, { saveSnapshot: true });
+    if (stavUlozenia === "dostupne" && !profilPrepnutyVInomOkne && typeof MestoProfily !== "undefined") {
+      await MestoProfily.syncActive(stav, { saveSnapshot: true, expectedProfileId: tabProfileId });
     }
     profilySpusteneRucne = true;
     profilyNovyRezim = false;
@@ -829,19 +928,43 @@
     FactoryWorkshop.refreshMap();
     stavebnyPanel.wallet();extra.wallet();
     MestoGarazL1.refreshPaintWallet(priebeh.mince??0,stavUlozenia==="dostupne");
-    if (stavUlozenia === "dostupne" && typeof MestoProfily !== "undefined") MestoProfily.syncActive(stav);
+    if (stavUlozenia === "dostupne" && !profilPrepnutyVInomOkne && typeof MestoProfily !== "undefined") {
+      MestoProfily.syncActive(stav, { expectedProfileId: tabProfileId });
+    }
+  }
+
+  function skontrolovatInyProfilVOknach() {
+    if (!tabProfileId || typeof MestoProfily === "undefined") return false;
+    const aktId = MestoProfily.active?.()?.id || null;
+    if (aktId && aktId !== tabProfileId) {
+      oznacitInyProfil(aktId);
+      return true;
+    }
+    if (profilPrepnutyVInomOkne && aktId === tabProfileId) {
+      profilPrepnutyVInomOkne = false;
+      skrytVarovanieInyProfil();
+      document.dispatchEvent(new CustomEvent("mesto:profil-obnoveny", { detail: { active: aktId } }));
+    }
+    return false;
   }
 
   const priprava = ulozenie.inicializovat();
   window.addEventListener("storage", async (udalost) => {
     if (udalost.key === "mestecko-vedomosti-profily") {
       await priprava;
+      if (skontrolovatInyProfilVOknach()) return;
       if (stav) vykreslit();
       return;
     }
     if (udalost.key === KLUC_ULOZENIA_HRY || udalost.key === null) {
       await priprava;
+      if (skontrolovatInyProfilVOknach()) return;
       const snapshot=await ulozenie.nacitat();
+      if (snapshot.vysledok === "inyProfil") {
+        oznacitInyProfil(snapshot.aktivnyProfilId || null);
+        return;
+      }
+      if (skontrolovatInyProfilVOknach()) return;
       if(stav && snapshot.stav.revizia>=stav.revizia) {
         const relevant=s=>{
           const {prijemBudov,mince,futbal3dV1,historiaOtazok,preteky3dV1,...pokrok}=s.priebeh;
@@ -858,6 +981,8 @@
   const bootProfilov = typeof MestoProfily !== "undefined"
     ? await MestoProfily.bootstrapOnStart(uvodnyPrehlad.stav, uvodnyPrehlad.stavUlozenia)
     : { showPicker: false };
+  tabProfileId = bootProfilov.activeId || (typeof MestoProfily !== "undefined" ? (MestoProfily.active?.()?.id || null) : null);
+  ulozenie.nastavitVlastnikaProfilu(tabProfileId);
   if (bootProfilov.showPicker) {
     miesto = "profily";
     profilySpusteneRucne = false;
@@ -874,7 +999,8 @@
   }
   const incomeTab=vytvoritIdPokusu();
   async function income(event) {
-    if(!stav || stav.nastavenia.vek===null || miesto==="profily" || (event==="tick" && document.hidden))return;
+    if(!stav || stav.nastavenia.vek===null || miesto==="profily" || profilPrepnutyVInomOkne || (event==="tick" && document.hidden))return;
+    if (skontrolovatInyProfilVOknach()) return;
     const snapshot=await ulozenie.upravitPriebeh(current=>{
       const p=current.priebeh;
       const now=Date.now();
@@ -884,7 +1010,11 @@
         if(f?.active)FactoryRules.settle(f,id,FactoryRules.level(p,id),now);
       }
       return p;
-    });
+    }, { ocakavanyProfilId: tabProfileId });
+    if (snapshot.vysledok === "inyProfil") {
+      oznacitInyProfil(snapshot.aktivnyProfilId || null);
+      return;
+    }
     if (!stav || snapshot.stav.revizia>=stav.revizia) {
       stav=snapshot.stav;
       obnovitPenazenky();

@@ -396,11 +396,12 @@ const MestoProfily = (() => {
       });
     },
 
-    async syncActive(stav, { saveSnapshot = false } = {}) {
+    async syncActive(stav, { saveSnapshot = false, expectedProfileId = null } = {}) {
       if (!stav || stav.nastavenia?.vek === null) return false;
       const ulozisko = ziskajUlozisko();
       const idx = nacitajIndex(ulozisko);
       if (!idx) return false;
+      if (expectedProfileId && idx.aktivnyId !== expectedProfileId) return false;
       const akt = idx.profily.find((p) => p.id === idx.aktivnyId);
       if (!akt) return false;
       const trebaZapis = aktualizujMetrikyPolozky(akt, stav);
@@ -409,6 +410,7 @@ const MestoProfily = (() => {
         const u = ziskajUlozisko();
         const cur = nacitajIndex(u);
         if (!cur) return false;
+        if (expectedProfileId && cur.aktivnyId !== expectedProfileId) return false;
         const p = cur.profily.find((x) => x.id === cur.aktivnyId);
         if (!p) return false;
         const live = nacitajAktivnyStav(u) || stav;

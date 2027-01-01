@@ -36,6 +36,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "Nepodarilo sa uložiť ({target}). Úložisko môže byť plné.",
       retryBtn: "Skúsiť uložiť znova",
       cancelRetry: "Zrušiť pokus",
+      profileErr: "V inej karte je aktívny iný hráč — zápis bol zastavený, tvoj rozpracovaný koncept zostal zachovaný.",
       crestTarget: "Mestský erb",
       crestSteps: { shape: "1. Tvar", pattern: "2. Vzor", colors: "3. Farby", symbol: "4. Symbol" },
       picSteps: { scene: "1. Obloha", motif: "2. Motív", colors: "3. Farby", frame: "4. Rámik" },
@@ -117,6 +118,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "Could not save ({target}). Storage may be full.",
       retryBtn: "Try saving again",
       cancelRetry: "Cancel",
+      profileErr: "Another player is active in another tab — saving was stopped, and your draft is still safe.",
       crestTarget: "Town crest",
       crestSteps: { shape: "1. Shape", pattern: "2. Pattern", colors: "3. Colours", symbol: "4. Symbol" },
       picSteps: { scene: "1. Sky", motif: "2. Motif", colors: "3. Colours", frame: "4. Frame" },
@@ -198,6 +200,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "Speichern fehlgeschlagen ({target}). Der Speicher ist vielleicht voll.",
       retryBtn: "Erneut speichern",
       cancelRetry: "Abbrechen",
+      profileErr: "In einem anderen Tab ist ein anderer Spieler aktiv — das Speichern wurde gestoppt, dein Entwurf bleibt erhalten.",
       crestTarget: "Stadtwappen",
       crestSteps: { shape: "1. Form", pattern: "2. Muster", colors: "3. Farben", symbol: "4. Symbol" },
       picSteps: { scene: "1. Himmel", motif: "2. Motiv", colors: "3. Farben", frame: "4. Rahmen" },
@@ -279,6 +282,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "Не удалось сохранить ({target}). Память может быть заполнена.",
       retryBtn: "Повторить",
       cancelRetry: "Отмена",
+      profileErr: "В другой вкладке активен другой игрок — запись остановлена, твой черновик сохранён.",
       crestTarget: "Герб города",
       crestSteps: { shape: "1. Форма", pattern: "2. Узор", colors: "3. Цвета", symbol: "4. Символ" },
       picSteps: { scene: "1. Небо", motif: "2. Образ", colors: "3. Цвета", frame: "4. Рама" },
@@ -360,6 +364,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "未能保存（{target}），存储空间可能已满。",
       retryBtn: "重试保存",
       cancelRetry: "取消",
+      profileErr: "另一个标签页中切换了其他玩家——已停止保存，你的草稿仍然保留。",
       crestTarget: "小镇徽章",
       crestSteps: { shape: "1. 盾形", pattern: "2. 花纹", colors: "3. 颜色", symbol: "4. 图案" },
       picSteps: { scene: "1. 天空", motif: "2. 主角", colors: "3. 颜色", frame: "4. 画框" },
@@ -441,6 +446,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "ほぞんできませんでした（{target}）。容量がいっぱいかもしれません。",
       retryBtn: "もういちど",
       cancelRetry: "やめる",
+      profileErr: "べつのタブでちがうプレイヤーが開かれています。ほぞんをとめましたが、下書きは残っています。",
       crestTarget: "町のエンブレム",
       crestSteps: { shape: "1. かたち", pattern: "2. もよう", colors: "3. いろ", symbol: "4. マーク" },
       picSteps: { scene: "1. そら", motif: "2. しゅやく", colors: "3. いろ", frame: "4. わく" },
@@ -522,6 +528,7 @@ const MestoAtelier = (() => {
       saveErrTarget: "सहेजा नहीं जा सका ({target})। जगह भरी हो सकती है।",
       retryBtn: "फिर से सहेजो",
       cancelRetry: "रद्द करें",
+      profileErr: "किसी दूसरे टैब में दूसरा खिलाड़ी सक्रिय है — सहेजना रोक दिया गया, तुम्हारा ड्राफ़्ट सुरक्षित है।",
       crestTarget: "नगर चिह्न",
       crestSteps: { shape: "1. आकार", pattern: "2. डिज़ाइन", colors: "3. रंग", symbol: "4. प्रतीक" },
       picSteps: { scene: "1. आसमान", motif: "2. चित्र", colors: "3. रंग", frame: "4. फ्रेम" },
@@ -675,10 +682,10 @@ const MestoAtelier = (() => {
       const found = initA.gallery.find((g) => g.id === sid);
       artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
     }
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
+    let lastErrorReason = "";
     let statusMsg = "";
-    let saveError = false;
-    let pendingRetry = null;
-    let pendingTargetLabel = "";
     let saving = false;
 
     let chalIdx = initA.nextChallengeIdx;
@@ -712,54 +719,91 @@ const MestoAtelier = (() => {
 
     box.append(head, chipsBar, tabsBar, body, foot);
 
-    async function persistOrAlert(mutator, onOk, targetLabel = "") {
+    function notifySaved() {
+      document.dispatchEvent(new Event("mesto:atelier"));
+      deps.onArtChange?.();
+    }
+
+    async function persistQueued({ key, label, apply, onOk }) {
       if (saving) return false;
       saving = true;
-      let ok = false;
+      const safeKey = key || "atelier:op";
+      let info = null;
+      let wr;
       try {
-        ok = Boolean(await deps.write(mutator));
-      } catch (_) {
-        ok = false;
+        wr = await MestoZapis.runStrictWrite(
+          deps.write,
+          (st) => {
+            const res = apply(st);
+            if (res === false || res === null) return null;
+            info = res;
+            return st.priebeh;
+          },
+          ownerProfileId
+        );
       } finally {
         saving = false;
       }
-      if (!ok) {
-        saveError = true;
-        pendingTargetLabel = targetLabel;
-        pendingRetry = () => persistOrAlert(mutator, onOk, targetLabel);
+      if (wr.ok) {
+        writeQueue?.remove(safeKey);
+        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
+        onOk?.(info);
+        notifySaved();
+        render();
+        return true;
+      }
+      if (wr.reason === "noop") {
+        writeQueue?.remove(safeKey);
+        if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
         render();
         return false;
       }
-      saveError = false;
-      pendingRetry = null;
-      pendingTargetLabel = "";
-      onOk?.();
-      document.dispatchEvent(new Event("mesto:atelier"));
-      deps.onArtChange?.();
+      writeQueue?.set({
+        key: safeKey,
+        label: label || "",
+        ownerProfileId,
+        apply,
+        onSuccess: (resInfo) => {
+          onOk?.(resInfo);
+          notifySaved();
+        },
+      });
+      lastErrorReason = wr.reason;
       render();
-      return true;
+      return false;
     }
 
     function renderErrBanner() {
-      if (!saveError) return null;
+      if (!writeQueue || writeQueue.size() === 0) return null;
       const b = el("div", null, "hudba-chyba-ulozenia");
       b.dataset.atelierSaveError = "1";
       b.setAttribute("role", "alert");
-      const errText = pendingTargetLabel
-        ? t.saveErrTarget.replace("{target}", pendingTargetLabel)
-        : t.saveErr;
+      const targets = writeQueue.labels().join(", ");
+      const errText = lastErrorReason === "profile_mismatch"
+        ? t.profileErr
+        : (targets ? t.saveErrTarget.replace("{target}", targets) : t.saveErr);
       b.append(el("span", "⚠️ " + errText));
       const r = el("button", t.retryBtn, "stavba-akcia hlavne");
       r.type = "button";
       r.dataset.atelierRetry = "1";
-      r.addEventListener("click", () => { pendingRetry?.(); });
+      r.addEventListener("click", async () => {
+        if (saving || r.disabled) return;
+        saving = true;
+        r.disabled = true;
+        try {
+          const res = await writeQueue.flush(deps.write, { atomic: false });
+          lastErrorReason = res.ok ? "" : res.reason;
+        } finally {
+          saving = false;
+        }
+        render();
+      });
       const c = el("button", t.cancelRetry, "stavba-akcia");
       c.type = "button";
       c.dataset.atelierCancelRetry = "1";
       c.addEventListener("click", () => {
-        saveError = false;
-        pendingRetry = null;
-        pendingTargetLabel = "";
+        writeQueue.clear();
+        lastErrorReason = "";
         render();
       });
       b.append(r, c);
@@ -879,12 +923,13 @@ const MestoAtelier = (() => {
         saveBtn.type = "button";
         saveBtn.dataset.atelierSaveCrest = "1";
         saveBtn.addEventListener("click", () => {
-          const crestSnapshot = Object.freeze({ ...crestDraft });
-          persistOrAlert(
-            (st) => (AtelierRules.saveCrest(st.priebeh, crestSnapshot) ? st.priebeh : null),
-            () => { statusMsg = t.savedCrest; },
-            t.crestTarget
-          );
+          const crestSnapshot = MestoZapis.deepFreeze({ ...crestDraft });
+          persistQueued({
+            key: "crest",
+            label: t.crestTarget,
+            apply: (st) => (AtelierRules.saveCrest(st.priebeh, crestSnapshot) ? st.priebeh : null),
+            onOk: () => { statusMsg = t.savedCrest; },
+          });
         });
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
@@ -993,15 +1038,15 @@ const MestoAtelier = (() => {
         saveBtn.addEventListener("click", () => {
           const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
           const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
-          const snapshot = Object.freeze({ ...artDrafts[artSlotId], id: artSlotId });
-          persistOrAlert(
-            (st) => (AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null),
-            () => {
-              artDrafts[snapshot.id] = { ...snapshot };
+          const snapshot = MestoZapis.deepFreeze({ ...artDrafts[artSlotId], id: artSlotId });
+          persistQueued({
+            key: "art:" + snapshot.id,
+            label: targetLabel,
+            apply: (st) => (AtelierRules.savePicture(st.priebeh, snapshot, true) ? st.priebeh : null),
+            onOk: () => {
               statusMsg = t.savedPic;
             },
-            targetLabel
-          );
+          });
         });
         const randBtn = el("button", t.random, "stavba-akcia");
         randBtn.type = "button";
@@ -1028,11 +1073,12 @@ const MestoAtelier = (() => {
           tdBtn.addEventListener("click", () => {
             const slotIdx = Math.max(0, AtelierRules.GALLERY_SLOTS.indexOf(artSlotId));
             const targetLabel = t.slot.replace("{n}", String(slotIdx + 1));
-            persistOrAlert(
-              (st) => (AtelierRules.setHangInHome(st.priebeh, false) ? st.priebeh : null),
-              () => { statusMsg = t.takenDown; },
-              targetLabel
-            );
+            persistQueued({
+              key: "takedown",
+              label: targetLabel,
+              apply: (st) => (AtelierRules.setHangInHome(st.priebeh, false) ? st.priebeh : null),
+              onOk: () => { statusMsg = t.takenDown; },
+            });
           });
           actRow.append(tdBtn);
         }
@@ -1157,19 +1203,23 @@ const MestoAtelier = (() => {
             const solvedIdx = chalIdx;
             const solvedType = ch.type;
             const solvedId = ch.id;
-            let lvlUp = false;
-            persistOrAlert(
-              (st) => {
+            const correctIdx = ch.correct;
+            persistQueued({
+              key: "chal:" + solvedId,
+              label: t.tabs.challenge,
+              apply: (st) => {
                 const res = AtelierRules.recordChallengeWin(st.priebeh, solvedType, solvedIdx);
-                lvlUp = Boolean(res.leveledUp);
-                return res.saved ? st.priebeh : null;
+                return res.saved ? { leveledUp: Boolean(res.leveledUp) } : null;
               },
-              () => {
-                chalUnlocked = lvlUp;
-                chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[solvedId] || "");
+              onOk: (resInfo) => {
+                const curCh = AtelierRules.CHALLENGES[chalIdx % AtelierRules.CHALLENGES.length];
+                if (curCh && curCh.id === solvedId && chalPicked === correctIdx) {
+                  const lvlUp = Boolean(resInfo?.leveledUp);
+                  chalUnlocked = lvlUp;
+                  chalMsg = (lvlUp ? t.unlocked + " " : "") + t.chal.ok + " " + (t.chal.why[solvedId] || "");
+                }
               },
-              t.tabs.challenge
-            );
+            });
           } else {
             chalMsg = t.chal.no + " " + (t.chal.why[ch.id] || "");
             render();
@@ -1203,9 +1253,18 @@ const MestoAtelier = (() => {
       body.replaceChildren(...nodes);
     }
 
+    const onProfileChanged = () => {
+      if (box.open && writeQueue && writeQueue.size() > 0) {
+        lastErrorReason = "profile_mismatch";
+        render();
+      }
+    };
+    document.addEventListener("mesto:profil-zmeneny", onProfileChanged);
+
     closeX.addEventListener("click", () => box.close());
     backBtn.addEventListener("click", () => box.close());
     box.addEventListener("close", () => {
+      document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
       stopVoice();
       if (activeDialog === box) activeDialog = null;
       box.remove();

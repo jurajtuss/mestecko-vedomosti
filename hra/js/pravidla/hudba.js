@@ -816,6 +816,15 @@ const MusicRules = (() => {
     return cloneSong(song);
   }
 
+  function slotPreview(priebeh, songId) {
+    const state = readState(priebeh);
+    const slotCap = maxSongs(state.level);
+    const idx = SONG_SLOTS.indexOf(songId);
+    if (idx < 0 || idx >= slotCap) return null;
+    const existing = state.songs.find((s) => s.id === songId);
+    return cloneSong(existing || makeStarterSong(songId, state.level));
+  }
+
   function saveSong(priebeh, patch = {}) {
     const state = ensure(priebeh);
     const targetId = typeof patch.id === "string" && SONG_SLOTS.includes(patch.id) ? patch.id : state.activeId;
@@ -829,6 +838,9 @@ const MusicRules = (() => {
       } else {
         song = state.songs.find((s) => s.id === state.activeId) || state.songs[0];
       }
+    }
+    if (patch.activate === true && song && SONG_SLOTS.includes(song.id)) {
+      state.activeId = song.id;
     }
     const prevScale = song.scale;
     const nextScale = patch.scale !== undefined ? sanitizeScale(patch.scale, state.level) : prevScale;
@@ -1393,6 +1405,7 @@ const MusicRules = (() => {
     ensure,
     activeSong,
     selectSong,
+    slotPreview,
     saveSong,
     setUseTown,
     setTownSlot,

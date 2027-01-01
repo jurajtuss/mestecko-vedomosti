@@ -61,6 +61,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "Pre tvoj ročník teraz nie je dostupná otázka.",
       correctOne: "Správna odpoveď",
       correctTwo: "Správne odpovede",
+      saveFailed: "Nepodarilo sa uložiť postup (úložisko môže byť plné). Skús to znova.",
+      retrySaveBtn: "Skúsiť uložiť znova",
+      profileMismatch: "V inej karte je aktívny iný hráč — zápis bol zastavený.",
     },
     en: {
       pekarName: "Baker",
@@ -102,6 +105,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "No question is available for your grade right now.",
       correctOne: "Correct answer",
       correctTwo: "Correct answers",
+      saveFailed: "Could not save progress (storage may be full). Please try again.",
+      retrySaveBtn: "Try saving again",
+      profileMismatch: "Another player is active in another tab — saving was stopped.",
     },
     de: {
       pekarName: "Bäcker",
@@ -143,6 +149,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "Für deine Klassenstufe ist gerade keine Frage verfügbar.",
       correctOne: "Richtige Antwort",
       correctTwo: "Richtige Antworten",
+      saveFailed: "Fortschritt konnte nicht gespeichert werden (Speicher voll?). Bitte erneut versuchen.",
+      retrySaveBtn: "Erneut speichern",
+      profileMismatch: "In einem anderen Tab ist ein anderer Spieler aktiv — Speichern gestoppt.",
     },
     ru: {
       pekarName: "Пекарь",
@@ -184,6 +193,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "Для твоего класса сейчас нет доступного вопроса.",
       correctOne: "Верный ответ",
       correctTwo: "Верные ответы",
+      saveFailed: "Не удалось сохранить прогресс (память может быть заполнена). Попробуй ещё раз.",
+      retrySaveBtn: "Сохранить снова",
+      profileMismatch: "В другой вкладке активен другой игрок — запись остановлена.",
     },
     "zh-Hans": {
       pekarName: "面包师",
@@ -225,6 +237,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "你所在的年级暂时没有可用的题目。",
       correctOne: "正确答案",
       correctTwo: "正确答案",
+      saveFailed: "未能保存进度（存储空间可能已满）。请重试。",
+      retrySaveBtn: "重试保存",
+      profileMismatch: "另一个标签页中切换了其他玩家——已停止保存。",
     },
     ja: {
       pekarName: "パン屋さん",
@@ -266,6 +281,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "今の学年で出せる問題が今はありません。",
       correctOne: "せいかい",
       correctTwo: "せいかい",
+      saveFailed: "ほぞんできませんでした（容量がいっぱいかもしれません）。もういちど試してね。",
+      retrySaveBtn: "もういちどほぞん",
+      profileMismatch: "べつのタブでちがうプレイヤーが開かれています。ほぞんをとめました。",
     },
     hi: {
       pekarName: "बेकर",
@@ -307,6 +325,9 @@ const MestoUlohyObyvatelov = (() => {
       empty: "आपकी कक्षा के लिए अभी कोई प्रश्न उपलब्ध नहीं है।",
       correctOne: "सही उत्तर",
       correctTwo: "सही उत्तर",
+      saveFailed: "प्रगति सहेजी नहीं जा सकी (जगह भरी हो सकती है)। फिर से प्रयास करें।",
+      retrySaveBtn: "फिर से सहेजें",
+      profileMismatch: "किसी दूसरे टैब में दूसरा खिलाड़ी सक्रिय है — सहेजना रोक दिया गया।",
     },
   };
 
@@ -546,6 +567,7 @@ const MestoUlohyObyvatelov = (() => {
     const code = kodRozhrania(conf);
     const t = textFor(code);
     const day = currentDay();
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
 
     const box = el("dialog", null, "predmet-trening obyvatel-uloha");
     box.lang = code;
@@ -587,6 +609,13 @@ const MestoUlohyObyvatelov = (() => {
 
     function stillMatches(cur) {
       if (!cur || !box.open) return false;
+      if (typeof MestoZapis !== "undefined") {
+        const activeId = MestoZapis.readActiveProfileId();
+        if (ownerProfileId && activeId && activeId !== ownerProfileId) {
+          box.close();
+          return false;
+        }
+      }
       const now = MestoPredmety.settings(cur);
       if (kodRozhrania(now) !== code || now.rocnik !== conf.rocnik || cur.priebeh?.prvyDom != null) {
         box.close();
@@ -684,132 +713,203 @@ const MestoUlohyObyvatelov = (() => {
         graded = true;
         stage = "result";
         activeTask = null;
-        if (typeof MestoOdpovede.sound === "function") MestoOdpovede.sound(credit);
-        const odmenaInfo = typeof MestoOdmena !== "undefined"
-          ? MestoOdmena.recordAndPlay({
-            token: "resident/" + token,
-            correct: credit === 1,
-            partial: credit === 0.5,
-            lang: code,
-            soundEnabled: Boolean(window.MestoZvukStav?.()),
-          })
-          : null;
-
         let paid = 0;
         let saved = false;
+        let saveFailed = false;
+        let profileBlocked = false;
         let hitCap = false;
         let newStep = stepOf(nowState.priebeh, role);
         let storyCompleted = false;
+        let rewardPlayed = false;
+        let odmenaInfo = null;
+        const attemptDay = currentDay();
 
-        if (credit > 0) {
+        const persistAttempt = async () => {
+          if (credit <= 0) return;
+          let candPaid = 0;
+          let candHitCap = false;
+          let candStep = newStep;
+          let candCompleted = false;
           let applied = false;
-          const ok = await writeState(st => {
-            const res = applyCompletion(st.priebeh, role, credit, currentDay());
-            if (!res) return null;
-            paid = res.paid;
-            hitCap = Boolean(res.hitCap);
-            newStep = res.step;
-            storyCompleted = res.completed;
-            applied = true;
-            return res.priebeh;
-          });
-          saved = Boolean(ok && applied);
-          if (!saved) { paid = 0; hitCap = false; }
-        }
-        syncStep(newStep);
-
-        const capTail = hitCap ? " " + t.reachedCap : "";
-        let statusLine;
-        if (credit === 0) {
-          statusLine = t.wrongThanks;
-        } else if (!saved) {
-          statusLine = t.doneToday;
-        } else if (storyCompleted) {
-          statusLine = paid > 0 ? t.thanksCoins.replace("{n}", paid) + capTail : t.thanksCap;
-        } else if (credit === 0.5) {
-          statusLine = paid > 0
-            ? t.stepPartial.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY).replace("{n}", paid) + capTail
-            : t.stepDoneCap.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY);
-        } else {
-          statusLine = paid > 0
-            ? t.stepDone.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY).replace("{n}", paid) + capTail
-            : t.stepDoneCap.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY);
-        }
-
-        const prefix = credit === 1 ? "✓ " : q.kind === "chyba" ? "" : (credit === 0.5 ? "½ " : "") +
-          (q.required === 2 ? t.correctTwo : t.correctOne) + " · ";
-        const solText = prefix + MestoOdpovede.solution({ ...q, answers: q.answers.map(display) }, code);
-
-        const banner = el("p", statusLine, "obyvatel-vysledok" + (credit === 1 ? " dobre" : ""));
-        banner.setAttribute("role", "status");
-        const sol = el("p", solText, "obyvatel-riesenie");
-        sol.style.whiteSpace = "pre-line";
-        const whyText = display(q.why);
-        const why = el("p", whyText, "obyvatel-vysvetlenie");
-        const whyNode = whyText && typeof MestoHlas !== "undefined"
-          ? MestoHlas.attachExplanation(why, whyText, q.sourceLang || code, code)
-          : why;
-
-        const parts = [progressStrip(newStep), banner];
-        let focusBtn;
-        if (saved && storyCompleted) {
-          parts.push(el("p", doneFor(role, code), "obyvatel-uvod obyvatel-hotovo"));
-          parts.push(sol, whyNode);
-          const backBtn = el("button", t.back, "stavba-akcia" + (role === "dievca" && typeof MestoHudobnaSkola !== "undefined" ? "" : " hlavne"));
-          backBtn.type = "button";
-          backBtn.addEventListener("click", () => box.close());
-          if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
-            const openMusicBtn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
-            openMusicBtn.type = "button";
-            openMusicBtn.dataset.storyOpenMusic = "dievca";
-            openMusicBtn.addEventListener("click", () => {
-              box.close();
-              MestoHudobnaSkola.open("story");
-            });
-            const doneActions = el("div", null, "obyvatel-volby");
-            doneActions.append(openMusicBtn, backBtn);
-            parts.push(doneActions);
-            focusBtn = openMusicBtn;
+          const wr = await MestoZapis.runStrictWrite(
+            writeState,
+            (st) => {
+              const res = applyCompletion(st.priebeh, role, credit, attemptDay);
+              if (!res) return null;
+              candPaid = res.paid;
+              candHitCap = Boolean(res.hitCap);
+              candStep = res.step;
+              candCompleted = res.completed;
+              applied = true;
+              return res.priebeh;
+            },
+            ownerProfileId
+          );
+          if (wr.ok && applied) {
+            paid = candPaid;
+            hitCap = candHitCap;
+            newStep = candStep;
+            storyCompleted = candCompleted;
+            saved = true;
+            saveFailed = false;
+            profileBlocked = false;
+          } else if (wr.reason === "profile_mismatch") {
+            saved = false;
+            saveFailed = false;
+            profileBlocked = true;
+            paid = 0;
+            hitCap = false;
+          } else if (wr.reason === "noop") {
+            saved = false;
+            saveFailed = false;
+            profileBlocked = false;
+            paid = 0;
+            hitCap = false;
           } else {
+            saved = false;
+            saveFailed = true;
+            profileBlocked = false;
+            paid = 0;
+            hitCap = false;
+          }
+        };
+
+        const renderResult = () => {
+          syncStep(newStep);
+          if (!rewardPlayed && (credit === 0 || saved)) {
+            rewardPlayed = true;
+            if (typeof MestoOdpovede.sound === "function") MestoOdpovede.sound(credit);
+            odmenaInfo = typeof MestoOdmena !== "undefined"
+              ? MestoOdmena.recordAndPlay({
+                token: "resident/" + token,
+                correct: credit === 1,
+                partial: credit === 0.5,
+                lang: code,
+                soundEnabled: Boolean(window.MestoZvukStav?.()),
+              })
+              : null;
+          }
+
+          const capTail = hitCap ? " " + t.reachedCap : "";
+          let statusLine;
+          if (credit === 0) {
+            statusLine = t.wrongThanks;
+          } else if (profileBlocked) {
+            statusLine = t.profileMismatch;
+          } else if (saveFailed) {
+            statusLine = t.saveFailed;
+          } else if (!saved) {
+            statusLine = t.doneToday;
+          } else if (storyCompleted) {
+            statusLine = paid > 0 ? t.thanksCoins.replace("{n}", paid) + capTail : t.thanksCap;
+          } else if (credit === 0.5) {
+            statusLine = paid > 0
+              ? t.stepPartial.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY).replace("{n}", paid) + capTail
+              : t.stepDoneCap.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY);
+          } else {
+            statusLine = paid > 0
+              ? t.stepDone.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY).replace("{n}", paid) + capTail
+              : t.stepDoneCap.replace("{done}", newStep).replace("{total}", STEPS_PER_STORY);
+          }
+
+          const prefix = credit === 1 ? "✓ " : q.kind === "chyba" ? "" : (credit === 0.5 ? "½ " : "") +
+            (q.required === 2 ? t.correctTwo : t.correctOne) + " · ";
+          const solText = prefix + MestoOdpovede.solution({ ...q, answers: q.answers.map(display) }, code);
+
+          const banner = el("p", statusLine, "obyvatel-vysledok" + (credit === 1 && !saveFailed && !profileBlocked ? " dobre" : ""));
+          banner.setAttribute("role", saveFailed || profileBlocked ? "alert" : "status");
+          if (saveFailed) banner.dataset.ulohaSaveFailed = "1";
+          if (profileBlocked) banner.dataset.ulohaProfileBlocked = "1";
+          const sol = el("p", solText, "obyvatel-riesenie");
+          sol.style.whiteSpace = "pre-line";
+          const whyText = display(q.why);
+          const why = el("p", whyText, "obyvatel-vysvetlenie");
+          const whyNode = whyText && typeof MestoHlas !== "undefined"
+            ? MestoHlas.attachExplanation(why, whyText, q.sourceLang || code, code)
+            : why;
+
+          const parts = [progressStrip(newStep), banner];
+          let focusBtn;
+          if (saveFailed || profileBlocked) {
+            parts.push(sol, whyNode);
+            const retryBtn = el("button", t.retrySaveBtn, "stavba-akcia hlavne");
+            retryBtn.type = "button";
+            retryBtn.dataset.ulohaRetrySave = "1";
+            retryBtn.addEventListener("click", async () => {
+              if (retryBtn.disabled) return;
+              retryBtn.disabled = true;
+              await persistAttempt();
+              renderResult();
+            });
+            const laterBtn = el("button", t.later, "stavba-akcia obyvatel-neskor");
+            laterBtn.type = "button";
+            laterBtn.addEventListener("click", () => box.close());
+            const actions = el("div", null, "obyvatel-volby");
+            actions.append(retryBtn, laterBtn);
+            parts.push(actions);
+            focusBtn = retryBtn;
+          } else if (saved && storyCompleted) {
+            parts.push(el("p", doneFor(role, code), "obyvatel-uvod obyvatel-hotovo"));
+            parts.push(sol, whyNode);
+            const backBtn = el("button", t.back, "stavba-akcia" + (role === "dievca" && typeof MestoHudobnaSkola !== "undefined" ? "" : " hlavne"));
+            backBtn.type = "button";
+            backBtn.addEventListener("click", () => box.close());
+            if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
+              const openMusicBtn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
+              openMusicBtn.type = "button";
+              openMusicBtn.dataset.storyOpenMusic = "dievca";
+              openMusicBtn.addEventListener("click", () => {
+                box.close();
+                MestoHudobnaSkola.open("story");
+              });
+              const doneActions = el("div", null, "obyvatel-volby");
+              doneActions.append(openMusicBtn, backBtn);
+              parts.push(doneActions);
+              focusBtn = openMusicBtn;
+            } else {
+              parts.push(backBtn);
+              focusBtn = backBtn;
+            }
+          } else if (saved && !storyCompleted) {
+            const nextNum = newStep + 1;
+            const nextLabel = (nextNum === STEPS_PER_STORY ? t.lastStepBtn : t.nextStepBtn)
+              .replace("{next}", nextNum).replace("{total}", STEPS_PER_STORY);
+            const nextBtn = el("button", nextLabel, "stavba-akcia hlavne");
+            nextBtn.type = "button";
+            nextBtn.dataset.ulohaAkcia = "dalsia";
+            nextBtn.addEventListener("click", startQuestion);
+            const laterBtn = el("button", t.laterSaved, "stavba-akcia obyvatel-neskor");
+            laterBtn.type = "button";
+            laterBtn.dataset.ulohaAkcia = "neskor";
+            laterBtn.addEventListener("click", () => box.close());
+            const actions = el("div", null, "obyvatel-volby");
+            actions.append(nextBtn, laterBtn);
+            parts.push(sol, whyNode, actions);
+            focusBtn = nextBtn;
+          } else {
+            parts.push(sol, whyNode);
+            const backBtn = el("button", t.back, "stavba-akcia hlavne");
+            backBtn.type = "button";
+            backBtn.addEventListener("click", () => box.close());
             parts.push(backBtn);
             focusBtn = backBtn;
           }
-        } else if (saved && !storyCompleted) {
-          const nextNum = newStep + 1;
-          const nextLabel = (nextNum === STEPS_PER_STORY ? t.lastStepBtn : t.nextStepBtn)
-            .replace("{next}", nextNum).replace("{total}", STEPS_PER_STORY);
-          const nextBtn = el("button", nextLabel, "stavba-akcia hlavne");
-          nextBtn.type = "button";
-          nextBtn.dataset.ulohaAkcia = "dalsia";
-          nextBtn.addEventListener("click", startQuestion);
-          const laterBtn = el("button", t.laterSaved, "stavba-akcia obyvatel-neskor");
-          laterBtn.type = "button";
-          laterBtn.dataset.ulohaAkcia = "neskor";
-          laterBtn.addEventListener("click", () => box.close());
-          const actions = el("div", null, "obyvatel-volby");
-          actions.append(nextBtn, laterBtn);
-          parts.push(sol, whyNode, actions);
-          focusBtn = nextBtn;
-        } else {
-          parts.push(sol, whyNode);
-          const backBtn = el("button", t.back, "stavba-akcia hlavne");
-          backBtn.type = "button";
-          backBtn.addEventListener("click", () => box.close());
-          parts.push(backBtn);
-          focusBtn = backBtn;
-        }
 
-        host.replaceChildren(...parts);
-        if (odmenaInfo && typeof MestoOdmena !== "undefined") {
-          MestoOdmena.mount(host, banner, odmenaInfo, {
-            ozdoby: readState()?.priebeh?.ozdoby,
-            lang: code,
-            animate: odmenaInfo.fresh,
-            compact: true,
-          });
-          MestoOdmena.consumeFresh("resident/" + token);
-        }
-        focusBtn.focus({ preventScroll: true });
+          host.replaceChildren(...parts);
+          if (odmenaInfo && typeof MestoOdmena !== "undefined") {
+            MestoOdmena.mount(host, banner, odmenaInfo, {
+              ozdoby: readState()?.priebeh?.ozdoby,
+              lang: code,
+              animate: odmenaInfo.fresh,
+              compact: true,
+            });
+            MestoOdmena.consumeFresh("resident/" + token);
+          }
+          focusBtn.focus({ preventScroll: true });
+        };
+
+        await persistAttempt();
+        renderResult();
       }, code, conf.rocnik);
 
       const ok = await MestoHistoria.observe(

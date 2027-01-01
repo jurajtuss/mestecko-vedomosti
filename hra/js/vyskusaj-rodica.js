@@ -508,6 +508,7 @@ const MestoVyskusajRodica = (() => {
     let awardedNow = false;
     let milestoneSaveFailed = false;
     let savingMilestone = false;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
 
     const stopVoice = () => {
       if (typeof MestoHlas !== "undefined") MestoHlas.stop();
@@ -729,7 +730,7 @@ const MestoVyskusajRodica = (() => {
                 if (!next) return null;
                 wrote = true;
                 return next;
-              }).catch(() => false);
+              }, { ownerProfileId }).catch(() => false);
               savingMilestone = false;
               awardedNow = Boolean(okSave && wrote);
               milestoneSaveFailed = Boolean(wrote && !okSave);

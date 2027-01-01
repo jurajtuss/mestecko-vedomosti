@@ -27,6 +27,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Správna odpoveď! Objav sa ale zatiaľ nepodarilo uložiť — skús uložiť znova.",
       alreadyDiscovered: "Tento objav už máš v Knihe objavov.",
       cancelRetry: "Zrušiť pokus",
+      profileErr: "V inej karte je aktívny iný hráč — zápis bol zastavený, tvoje objavy zostali v tejto karte.",
       steps: ["1. Čo sa stane?", "2. Vyskúšaj", "3. Pozri", "4. Prečo"],
       nextHypBtn: "Ďalší pokus →",
       youngGoalHint: "Tipni si odpoveď, potom klikni na obrázok a pozri sa!",
@@ -190,6 +191,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Right answer! The discovery could not be saved yet — try saving again.",
       alreadyDiscovered: "This discovery is already in your Discovery Book.",
       cancelRetry: "Cancel",
+      profileErr: "Another player is active in another tab — saving was stopped, and your discoveries stayed in this tab.",
       steps: ["1. Predict", "2. Try it", "3. Look", "4. Why"],
       nextHypBtn: "Next experiment →",
       youngGoalHint: "Pick a guess, then tap the picture to test it!",
@@ -353,6 +355,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Richtige Antwort! Die Entdeckung konnte noch nicht gespeichert werden — versuche es erneut.",
       alreadyDiscovered: "Diese Entdeckung steht schon im Entdeckerbuch.",
       cancelRetry: "Abbrechen",
+      profileErr: "In einem anderen Tab ist ein anderer Spieler aktiv — das Speichern wurde gestoppt, deine Entdeckungen bleiben in diesem Tab.",
       steps: ["1. Vermute", "2. Teste", "3. Schau", "4. Warum"],
       nextHypBtn: "Nächster Versuch →",
       youngGoalHint: "Rate erst, dann tippe auf das Bild zum Testen!",
@@ -507,6 +510,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "Верный ответ! Но открытие пока не сохранилось — попробуй сохранить снова.",
       alreadyDiscovered: "Это открытие уже есть в Книге открытий.",
       cancelRetry: "Отмена",
+      profileErr: "В другой вкладке активен другой игрок — запись остановлена, твои открытия сохранены в этой вкладке.",
       steps: ["1. Что будет?", "2. Попробуй", "3. Посмотри", "4. Почему"],
       nextHypBtn: "Следующий опыт →",
       youngGoalHint: "Сначала угадай, а потом проверь на картинке!",
@@ -661,6 +665,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "答对了！但发现暂时没能保存，请重试保存。",
       alreadyDiscovered: "这项发现已经在你的发现之书里啦。",
       cancelRetry: "取消",
+      profileErr: "另一个标签页中切换了其他玩家——已停止保存，你的发现仍保留在此标签页中。",
       steps: ["1. 猜一猜", "2. 试一试", "3. 看结果", "4. 为什么"],
       nextHypBtn: "下一个实验 →",
       youngGoalHint: "先猜答案，再点一点画面来验证吧！",
@@ -815,6 +820,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "せいかい！でも まだ ほぞんできなかったよ。もう一度ほぞんしてね。",
       alreadyDiscovered: "この発見は もう 発見ずかんにあるよ。",
       cancelRetry: "やめる",
+      profileErr: "べつのタブでちがうプレイヤーが開かれています。ほぞんをとめましたが、発見はこのタブに残っています。",
       steps: ["1. よそう", "2. ためす", "3. みる", "4. なぜ"],
       nextHypBtn: "つぎの実験 →",
       youngGoalHint: "こたえをえらんでから、えをさわってためそう！",
@@ -969,6 +975,7 @@ const MestoLaboratorium = (() => {
       hypSaveFail: "सही जवाब! लेकिन खोज अभी सहेजी नहीं जा सकी — फिर से सहेजें।",
       alreadyDiscovered: "यह खोज पहले से तुम्हारी खोज किताब में है।",
       cancelRetry: "रद्द करें",
+      profileErr: "किसी दूसरे टैब में दूसरा खिलाड़ी सक्रिय है — सहेजना रोक दिया गया, तुम्हारी खोजें इसी टैब में सुरक्षित हैं।",
       steps: ["1. अंदाज़ा", "2. प्रयोग", "3. देखो", "4. क्यों"],
       nextHypBtn: "अगला प्रयोग →",
       youngGoalHint: "पहले अंदाज़ा लगाओ, फिर चित्र छूकर जाँचो!",
@@ -1125,11 +1132,23 @@ const MestoLaboratorium = (() => {
   let daySlotId = "noon";
   let selectedHyp = {};
   let hypFeedback = {};
-  let saveError = false;
-  let lastFailedWrite = null;
+  const pendingByProfile = new Map();
+  let lastErrorReason = "";
   let saving = false;
-  let pendingProfileKey = "";
-  let pendingDiscoveryId = "";
+
+  function pendingMapFor(pKey) {
+    let m = pendingByProfile.get(pKey);
+    if (!m) {
+      m = new Map();
+      pendingByProfile.set(pKey, m);
+    }
+    return m;
+  }
+
+  function hasPending(pKey) {
+    const m = pendingByProfile.get(pKey);
+    return Boolean(m && m.size > 0);
+  }
 
   function currentProfileKey() {
     try {
@@ -1188,36 +1207,98 @@ const MestoLaboratorium = (() => {
     return targetEl;
   }
 
-  async function persistStrict(fn, onSuccess, targetDiscoveryId = "") {
+  async function persistDiscovery(pKey, ownerProfileId, targetId, chosenIdx, tabSnap) {
     if (!deps.write || saving) return false;
     saving = true;
+    let milestoneMsg = false;
+    let wr;
     try {
-      const ok = await deps.write(fn);
-      if (ok) {
-        saveError = false;
-        lastFailedWrite = null;
-        pendingDiscoveryId = "";
-        pendingProfileKey = "";
-        if (onSuccess) onSuccess();
-        return true;
-      }
-      saveError = true;
-      pendingDiscoveryId = targetDiscoveryId || "";
-      pendingProfileKey = currentProfileKey();
-      lastFailedWrite = () => persistStrict(fn, onSuccess, targetDiscoveryId);
-      return false;
-    } catch {
-      saveError = true;
-      pendingDiscoveryId = targetDiscoveryId || "";
-      pendingProfileKey = currentProfileKey();
-      lastFailedWrite = () => persistStrict(fn, onSuccess, targetDiscoveryId);
-      return false;
+      wr = await MestoZapis.runStrictWrite(
+        deps.write,
+        (s) => {
+          const res = LabRules.recordDiscovery(s.priebeh, targetId);
+          if (!res.saved) return null;
+          LabRules.setLastTab(s.priebeh, tabSnap);
+          milestoneMsg = Boolean(res.milestoneAdded);
+          return s.priebeh;
+        },
+        ownerProfileId
+      );
     } finally {
       saving = false;
     }
+    if (wr.ok || wr.reason === "noop") {
+      const map = pendingByProfile.get(pKey);
+      if (map) {
+        map.delete(targetId);
+        if (map.size === 0) pendingByProfile.delete(pKey);
+      }
+      if (!hasPending(pKey)) lastErrorReason = "";
+      hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: true, failed: false, milestone: wr.ok && milestoneMsg };
+      return true;
+    }
+    pendingMapFor(pKey).set(targetId, { id: targetId, chosenIdx, tabSnap });
+    lastErrorReason = wr.reason;
+    hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: false, failed: true, milestone: false };
+    return false;
   }
 
-  function renderHypothesisBox(areaIds, code, t, tier, band, rerender) {
+  async function flushPendingDiscoveries(pKey, ownerProfileId) {
+    if (!deps.write || saving) return false;
+    const map = pendingByProfile.get(pKey);
+    if (!map || map.size === 0) return true;
+    const activeId = MestoZapis.readActiveProfileId();
+    if (ownerProfileId && activeId && activeId !== ownerProfileId) {
+      lastErrorReason = "profile_mismatch";
+      return false;
+    }
+    saving = true;
+    const batch = Array.from(map.values());
+    const milestoneIds = new Set();
+    let lastTab = batch[batch.length - 1]?.tabSnap || activeTab;
+    let wr;
+    try {
+      wr = await MestoZapis.runStrictWrite(
+        deps.write,
+        (s) => {
+          milestoneIds.clear();
+          let anySaved = false;
+          for (const item of batch) {
+            const res = LabRules.recordDiscovery(s.priebeh, item.id);
+            if (res.saved) {
+              anySaved = true;
+              if (res.milestoneAdded) milestoneIds.add(item.id);
+            }
+          }
+          if (!anySaved) return null;
+          LabRules.setLastTab(s.priebeh, lastTab);
+          return s.priebeh;
+        },
+        ownerProfileId
+      );
+    } finally {
+      saving = false;
+    }
+    if (wr.ok || wr.reason === "noop") {
+      for (const item of batch) {
+        map.delete(item.id);
+        hypFeedback[item.id] = {
+          chosen: item.chosenIdx,
+          ok: true,
+          saved: true,
+          failed: false,
+          milestone: wr.ok && milestoneIds.has(item.id),
+        };
+      }
+      if (map.size === 0) pendingByProfile.delete(pKey);
+      if (!hasPending(pKey)) lastErrorReason = "";
+      return true;
+    }
+    lastErrorReason = wr.reason;
+    return false;
+  }
+
+  function renderHypothesisBox(areaIds, code, t, tier, band, rerender, pKey, ownerProfileId) {
     const st = deps.read();
     const rs = LabRules.readState(st?.priebeh);
     const wrap = el("section", null, "lab-hyp-box");
@@ -1293,23 +1374,7 @@ const MestoLaboratorium = (() => {
         const targetId = activeId;
         const chosenIdx = idx;
         const tabSnap = activeTab;
-        let milestoneMsg = false;
-        const okWrite = await persistStrict(
-          (s) => {
-            const res = LabRules.recordDiscovery(s.priebeh, targetId);
-            if (!res.saved) return null;
-            LabRules.setLastTab(s.priebeh, tabSnap);
-            milestoneMsg = Boolean(res.milestoneAdded);
-            return s.priebeh;
-          },
-          () => {
-            hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: true, failed: false, milestone: milestoneMsg };
-          },
-          targetId
-        );
-        if (!okWrite) {
-          hypFeedback[targetId] = { chosen: chosenIdx, ok: true, saved: false, failed: true, milestone: false };
-        }
+        await persistDiscovery(pKey, ownerProfileId, targetId, chosenIdx, tabSnap);
         rerender();
       });
       opts.append(btn);
@@ -1379,20 +1444,23 @@ const MestoLaboratorium = (() => {
     activeTab = LabRules.VALID_TABS.includes(initialTab) ? initialTab : saved.tab;
     if (activeTab === "density" && (initialSub === "density" || initialSub === "mixtures")) denSub = initialSub;
     if (activeTab === "observatory" && (initialSub === "planets" || initialSub === "moon" || initialSub === "seasons")) obsSub = initialSub;
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
     const pKey = currentProfileKey();
-    const pendingAlreadySaved = Boolean(pendingDiscoveryId && saved.discoveries.find((d) => d.id === pendingDiscoveryId)?.byLab);
-    if (!saveError || pendingProfileKey !== pKey || pendingAlreadySaved) {
-      saveError = false;
-      lastFailedWrite = null;
-      pendingDiscoveryId = "";
-      pendingProfileKey = "";
-      hypFeedback = {};
-    } else {
-      const kept = pendingDiscoveryId && hypFeedback[pendingDiscoveryId]?.failed
-        ? { [pendingDiscoveryId]: hypFeedback[pendingDiscoveryId] }
-        : {};
-      hypFeedback = kept;
+    const existingPending = pendingByProfile.get(pKey);
+    const nextFb = {};
+    if (existingPending && existingPending.size > 0) {
+      for (const [discId, entry] of Array.from(existingPending.entries())) {
+        const alreadySaved = Boolean(saved.discoveries.find((d) => d.id === discId)?.byLab);
+        if (alreadySaved) {
+          existingPending.delete(discId);
+        } else {
+          nextFb[discId] = { chosen: entry.chosenIdx, ok: true, saved: false, failed: true, milestone: false };
+        }
+      }
+      if (existingPending.size === 0) pendingByProfile.delete(pKey);
     }
+    hypFeedback = nextFb;
+    if (!hasPending(pKey)) lastErrorReason = "";
 
     const dlg = document.createElement("dialog");
     dlg.className = "kronika-dialog lab-dialog";
@@ -1439,37 +1507,50 @@ const MestoLaboratorium = (() => {
     foot.append(backBtn);
 
     dlg.append(head, tabsNav, errBox, body, foot);
+    const onProfileChanged = () => {
+      if (dlg.open && hasPending(pKey)) {
+        lastErrorReason = "profile_mismatch";
+        render();
+      }
+    };
+    document.addEventListener("mesto:profil-zmeneny", onProfileChanged);
     dlg.addEventListener("close", () => {
+      document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
       stopVoice();
       if (activeDialog === dlg) activeDialog = null;
       dlg.remove();
     });
 
     function renderErr() {
-      errBox.hidden = !saveError;
-      if (!saveError) {
+      const showErr = hasPending(pKey);
+      errBox.hidden = !showErr;
+      if (!showErr) {
         errBox.replaceChildren();
         return;
       }
-      const msg = el("span", t.saveErr);
+      const msgText = lastErrorReason === "profile_mismatch" ? t.profileErr : t.saveErr;
+      const msg = el("span", msgText);
       const retry = el("button", t.retryBtn, "stavba-akcia hlavne");
       retry.type = "button";
       retry.dataset.labRetry = "1";
       retry.addEventListener("click", async () => {
-        if (!lastFailedWrite) return;
-        await lastFailedWrite();
+        if (retry.disabled) return;
+        retry.disabled = true;
+        await flushPendingDiscoveries(pKey, ownerProfileId);
         render();
       });
       const cancel = el("button", t.cancelRetry, "stavba-akcia");
       cancel.type = "button";
       cancel.dataset.labCancelRetry = "1";
       cancel.addEventListener("click", () => {
-        const dropId = pendingDiscoveryId;
-        saveError = false;
-        lastFailedWrite = null;
-        pendingDiscoveryId = "";
-        pendingProfileKey = "";
-        if (dropId && hypFeedback[dropId]?.failed) delete hypFeedback[dropId];
+        const map = pendingByProfile.get(pKey);
+        if (map) {
+          for (const dropId of map.keys()) {
+            if (hypFeedback[dropId]?.failed) delete hypFeedback[dropId];
+          }
+          pendingByProfile.delete(pKey);
+        }
+        lastErrorReason = "";
         render();
       });
       errBox.replaceChildren(msg, retry, cancel);
@@ -1539,7 +1620,7 @@ const MestoLaboratorium = (() => {
       ctrl.append(whyBox);
 
       layout.append(stage, ctrl);
-      const nodes = [renderHypothesisBox(["cir_closed", "cir_conductor", "cir_parallel"], code, t, tier, band, render), layout];
+      const nodes = [renderHypothesisBox(["cir_closed", "cir_conductor", "cir_parallel"], code, t, tier, band, render, pKey, ownerProfileId), layout];
       const deep = buildDeepBox("circuit", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1637,7 +1718,7 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      const nodes = [subBar, renderHypothesisBox(["den_ice", "den_salt", "mix_reaction"], code, t, tier, band, render), layout];
+      const nodes = [subBar, renderHypothesisBox(["den_ice", "den_salt", "mix_reaction"], code, t, tier, band, render, pKey, ownerProfileId), layout];
       const deep = buildDeepBox("density", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1749,7 +1830,7 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      const nodes = [subBar, renderHypothesisBox(hypIds, code, t, tier, band, render), layout];
+      const nodes = [subBar, renderHypothesisBox(hypIds, code, t, tier, band, render, pKey, ownerProfileId), layout];
       const deep = buildDeepBox("observatory", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);

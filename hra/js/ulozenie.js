@@ -185,9 +185,26 @@ function vytvoritUlozenieHry({
   let inicializacia;
   let stavUlozenia = "neoverene";
   let idUkazky = 0;
+  let vlastnikProfilu = null;
 
-  function prehlad(vysledok = "nacitane") {
-    return { vysledok, stavUlozenia, stav: skopirovatJson(stav) };
+  function aktivnyProfilZUloziska() {
+    try {
+      const store = ulozisko || ziskatUlozisko();
+      const raw = store?.getItem?.("mestecko-vedomosti-profily");
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      return data && typeof data === "object" && typeof data.aktivnyId === "string" && data.aktivnyId.length > 0
+        ? data.aktivnyId
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function prehlad(vysledok = "nacitane", extra = null) {
+    const out = { vysledok, stavUlozenia, stav: skopirovatJson(stav) };
+    if (extra && typeof extra === "object") Object.assign(out, extra);
+    return out;
   }
 
   function nacitatZapis(kluc) {
@@ -369,7 +386,8 @@ function vytvoritUlozenieHry({
 
     // After changing school year, keep the town and the practice levels.
     // Evidence for the next promotion must come from the new curriculum.
-    if (stav.nastavenia.vek !== null) {
+    // A valid full backup restore brings its own consistent counters and routes.
+    if (stav.nastavenia.vek !== null && vysledok.zachovatStavZalohy !== true) {
       const inyRocnik=MestoPredmety.settings(stav).rocnik!==MestoPredmety.settings(navrh).rocnik;
       const inyJazyk=kodRozhrania(stav.nastavenia)!==kodRozhrania(navrh.nastavenia);
       if(inyRocnik)obnovitPocitadlaRocnika(navrh.priebeh);
@@ -384,14 +402,19 @@ function vytvoritUlozenieHry({
     return prehlad(trvalo ? vysledok.uspech : "docasne");
   }
 
-  async function vykonat(uprava, { lenTrvalo = false, znovaOverit = false } = {}) {
+  async function vykonat(uprava, { lenTrvalo = false, znovaOverit = false, ocakavanyProfilId = undefined } = {}) {
     await pripravitRaz();
+    const cielovyProfil = ocakavanyProfilId !== undefined ? ocakavanyProfilId : vlastnikProfilu;
     let vZamku = false;
     try {
       if (stavUlozenia === "dostupne") {
         return await zamky.request(KLUC_ULOZENIA_HRY, { mode: "exclusive" }, () => {
           vZamku = true;
           if (stavUlozenia !== "dostupne") return prehlad("neulozene");
+          const aktualnyProfil = aktivnyProfilZUloziska();
+          if (cielovyProfil && aktualnyProfil && aktualnyProfil !== cielovyProfil) {
+            return prehlad("inyProfil", { aktivnyProfilId: aktualnyProfil });
+          }
           const ulozeny = nacitatZapis(KLUC_ULOZENIA_HRY);
           if (!ulozeny) return prehlad("neulozene");
           if (ulozeny.zapis === null) {
@@ -405,16 +428,22 @@ function vytvoritUlozenieHry({
       if (lenTrvalo && znovaOverit && stavUlozenia === "odmietnute" && typeof zamky?.request === "function") {
         return await zamky.request(KLUC_ULOZENIA_HRY, { mode: "exclusive" }, () => {
           vZamku = true;
+          const aktualnyProfil = aktivnyProfilZUloziska();
+          if (cielovyProfil && aktualnyProfil && aktualnyProfil !== cielovyProfil) {
+            return prehlad("inyProfil", { aktivnyProfilId: aktualnyProfil });
+          }
           const ulozeny = nacitatZapis(KLUC_ULOZENIA_HRY);
           if (!ulozeny || ulozeny.zapis === null) return prehlad("neulozene");
-          if (!nacitatHernyStav(ulozeny.zapis)) return prehlad("neulozene");
+          if (!nacitatHernyStav(ulozeny.zapis) || !ulozitMigracie()) return prehlad("neulozene");
           const res = uprava ? upravit(uprava, true) : prehlad();
-          if (res.vysledok === "ulozene") {
+          const trvaloZapisane = res.vysledok === "ulozene" || res.vysledok === "garazLakPotvrdeny" ||
+            res.vysledok === "obchodKupene" || res.vysledok === "obchodPredane" || res.vysledok === "obchodVratene";
+          if (trvaloZapisane) {
             stavUlozenia = "dostupne";
             return { ...res, stavUlozenia };
           }
           stavUlozenia = "odmietnute";
-          return prehlad("neulozene");
+          return res.vysledok === "neulozene" ? prehlad("neulozene") : res;
         });
       }
     } catch (chyba) {
@@ -423,6 +452,12 @@ function vytvoritUlozenieHry({
       return prehlad("neulozene");
     }
     if (!uprava) return prehlad();
+    if (cielovyProfil) {
+      const aktualnyProfil = aktivnyProfilZUloziska();
+      if (aktualnyProfil && aktualnyProfil !== cielovyProfil) {
+        return prehlad("inyProfil", { aktivnyProfilId: aktualnyProfil });
+      }
+    }
     return !lenTrvalo && docasnaUkazka ? upravit(uprava, false) : prehlad("neulozene");
   }
 
@@ -437,6 +472,10 @@ function vytvoritUlozenieHry({
   return {
     inicializovat,
     nacitat: () => vykonat(),
+    nastavitVlastnikaProfilu(id) {
+      vlastnikProfilu = typeof id === "string" && id.length > 0 ? id : null;
+    },
+    vlastnikProfilu: () => vlastnikProfilu,
 
     nastavit(zmeny, {zachovatUlozenyVek = false} = {}) {
       const kluce = ["jazyk", "jazykRozhrania", "zvuk", "hudba", "zvolenyJazyk", "vek","rocnik","vlastnyRocnik","fyzikaOd","chemiaOd"];
@@ -468,7 +507,7 @@ function vytvoritUlozenieHry({
     },
 
     // Validate and restore a full v7 backup file atomically under the profile Web Lock.
-    obnovitZalohu(surovy) {
+    obnovitZalohu(surovy, moznosti = {}) {
       return vykonat((navrh) => {
         if (!jeZaznamUlozenia(surovy)) return "neplatny";
         let kopia;
@@ -482,8 +521,8 @@ function vytvoritUlozenieHry({
         navrh.posledne = upraveny.posledne;
         navrh.priebeh = upraveny.priebeh;
         navrh.revizia = Math.max(navrh.revizia, upraveny.revizia);
-        return { uspech: "ulozene" };
-      });
+        return { uspech: "ulozene", zachovatStavZalohy: true };
+      }, { lenTrvalo: true, znovaOverit: true, ...moznosti });
     },
 
     // A question and its reward must change the pending slot and progress together.
@@ -508,7 +547,7 @@ function vytvoritUlozenieHry({
         if(status!=="garazLakPotvrdeny")return status;
         navrh.priebeh=priebeh;
         return {uspech:status};
-      },{lenTrvalo:true});
+      },{lenTrvalo:true,znovaOverit:true});
     },
 
     potvrditObchodGaraze(claim) {
@@ -517,7 +556,7 @@ function vytvoritUlozenieHry({
         if(!priebeh)return status;
         navrh.priebeh=priebeh;
         return {uspech:status};
-      },{lenTrvalo:true});
+      },{lenTrvalo:true,znovaOverit:true});
     },
 
     // Výrobca zadania sa spustí až po zamknutom načítaní prázdneho slotu.

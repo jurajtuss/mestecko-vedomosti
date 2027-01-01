@@ -1,0 +1,234 @@
+"use strict";
+
+/**
+ * Shared pure write-protection helpers (no DOM dependency, v7-compatible):
+ * - readActiveProfileId(storage): safely reads active profile id from profile index.
+ * - deepFreeze(value): deep-clones JSON-safe payloads and freezes them recursively.
+ * - runStrictWrite(writeFn, mutator, ownerProfileId): normalized durable write outcome.
+ * - createRetryQueue({ ownerProfileId }): target-keyed queue preventing silent overwrites
+ *   and blocking cross-profile writes without discarding drafts.
+ */
+const MestoZapis = (() => {
+  const KLUC_INDEXU_PROFILOV = "mestecko-vedomosti-profily";
+
+  function readActiveProfileId(storage) {
+    try {
+      const store = storage !== undefined
+        ? storage
+        : (typeof window !== "undefined" ? window.localStorage : null);
+      if (!store || typeof store.getItem !== "function") return null;
+      const raw = store.getItem(KLUC_INDEXU_PROFILOV);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      return data && typeof data === "object" && typeof data.aktivnyId === "string" && data.aktivnyId.length > 0
+        ? data.aktivnyId
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function freezeRecursive(value) {
+    if (value === null || typeof value !== "object") return value;
+    if (Object.isFrozen(value)) return value;
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) freezeRecursive(value[i]);
+    } else {
+      const keys = Object.keys(value);
+      for (let i = 0; i < keys.length; i++) freezeRecursive(value[keys[i]]);
+    }
+    return Object.freeze(value);
+  }
+
+  function deepFreeze(value) {
+    if (value === null || typeof value !== "object") return value;
+    const cloned = JSON.parse(JSON.stringify(value));
+    return freezeRecursive(cloned);
+  }
+
+  async function runStrictWrite(writeFn, mutator, ownerProfileId = null) {
+    if (typeof writeFn !== "function") {
+      return { ok: false, reason: "invalid", detail: null };
+    }
+    const detail = {};
+    let res;
+    try {
+      res = await writeFn(mutator, { ownerProfileId, out: detail });
+    } catch {
+      return { ok: false, reason: "quota", detail };
+    }
+    const code = typeof detail.vysledok === "string" ? detail.vysledok : "";
+    if (code === "ulozene") return { ok: true, reason: "ok", detail };
+    if (code === "inyProfil") return { ok: false, reason: "profile_mismatch", detail };
+    if (code === "bezZmeny") return { ok: false, reason: "noop", detail };
+    if (code === "neplatny") return { ok: false, reason: "invalid", detail };
+    if (code === "neulozene" || code === "docasne") return { ok: false, reason: "quota", detail };
+    // Backward compatibility with simple boolean mocks in unit tests.
+    if (res === true) return { ok: true, reason: "ok", detail };
+    return { ok: false, reason: "quota", detail };
+  }
+
+  function createRetryQueue({ ownerProfileId = null } = {}) {
+    const items = new Map();
+
+    function matchesOwner(activeId = readActiveProfileId()) {
+      return !(ownerProfileId && activeId && activeId !== ownerProfileId);
+    }
+
+    function set(entry) {
+      if (!entry || typeof entry.key !== "string" || !entry.key) return;
+      items.set(entry.key, {
+        key: entry.key,
+        label: typeof entry.label === "string" ? entry.label : entry.key,
+        ownerProfileId: entry.ownerProfileId !== undefined ? entry.ownerProfileId : ownerProfileId,
+        meta: entry.meta ?? null,
+        apply: entry.apply,
+        onSuccess: entry.onSuccess,
+      });
+    }
+
+    function remove(key) {
+      return items.delete(key);
+    }
+
+    function clear() {
+      items.clear();
+    }
+
+    function has(key) {
+      return items.has(key);
+    }
+
+    function size() {
+      return items.size;
+    }
+
+    function entries() {
+      return Array.from(items.values());
+    }
+
+    function labels() {
+      const out = [];
+      for (const entry of items.values()) {
+        if (entry.label && !out.includes(entry.label)) out.push(entry.label);
+      }
+      return out;
+    }
+
+    async function flush(writeFn, { atomic = false, storage } = {}) {
+      if (items.size === 0) {
+        return { ok: true, reason: "ok", savedKeys: [], remaining: 0 };
+      }
+      if (!matchesOwner(readActiveProfileId(storage))) {
+        return { ok: false, reason: "profile_mismatch", savedKeys: [], remaining: items.size };
+      }
+
+      const snapshot = entries();
+      if (atomic) {
+        const appliedKeys = [];
+        const perEntryInfo = new Map();
+        const wr = await runStrictWrite(
+          writeFn,
+          (st) => {
+            appliedKeys.length = 0;
+            perEntryInfo.clear();
+            let anyApplied = false;
+            for (const entry of snapshot) {
+              if (typeof entry.apply !== "function") continue;
+              const info = entry.apply(st);
+              if (info !== false && info !== null) {
+                anyApplied = true;
+                appliedKeys.push(entry.key);
+                perEntryInfo.set(entry.key, info);
+              }
+            }
+            return anyApplied ? st.priebeh : null;
+          },
+          ownerProfileId
+        );
+        if (!wr.ok) {
+          if (wr.reason === "noop") {
+            for (const entry of snapshot) items.delete(entry.key);
+            return { ok: true, reason: "ok", savedKeys: [], remaining: items.size };
+          }
+          return { ok: false, reason: wr.reason, savedKeys: [], remaining: items.size };
+        }
+        const savedKeys = [];
+        for (const entry of snapshot) {
+          items.delete(entry.key);
+          savedKeys.push(entry.key);
+          try {
+            entry.onSuccess?.(perEntryInfo.get(entry.key));
+          } catch {
+            // Keep remaining callbacks firing cleanly.
+          }
+        }
+        return { ok: true, reason: "ok", savedKeys, remaining: items.size };
+      }
+
+      const savedKeys = [];
+      let lastReason = "ok";
+      for (const entry of snapshot) {
+        if (!matchesOwner(readActiveProfileId(storage))) {
+          lastReason = "profile_mismatch";
+          break;
+        }
+        let info = null;
+        const wr = await runStrictWrite(
+          writeFn,
+          (st) => {
+            if (typeof entry.apply !== "function") return null;
+            const res = entry.apply(st);
+            if (res === false || res === null) return null;
+            info = res;
+            return st.priebeh;
+          },
+          entry.ownerProfileId !== undefined ? entry.ownerProfileId : ownerProfileId
+        );
+        if (wr.ok || wr.reason === "noop") {
+          items.delete(entry.key);
+          if (wr.ok) {
+            savedKeys.push(entry.key);
+            try {
+              entry.onSuccess?.(info);
+            } catch {
+              // Keep draining remaining queued entries.
+            }
+          }
+        } else {
+          lastReason = wr.reason;
+          break;
+        }
+      }
+      return {
+        ok: items.size === 0,
+        reason: items.size === 0 ? "ok" : lastReason,
+        savedKeys,
+        remaining: items.size,
+      };
+    }
+
+    return Object.freeze({
+      owner: () => ownerProfileId,
+      matchesOwner,
+      set,
+      remove,
+      clear,
+      has,
+      size,
+      entries,
+      labels,
+      flush,
+    });
+  }
+
+  return Object.freeze({
+    KLUC_INDEXU_PROFILOV,
+    readActiveProfileId,
+    deepFreeze,
+    runStrictWrite,
+    createRetryQueue,
+  });
+})();
+
+if (typeof globalThis !== "undefined") globalThis.MestoZapis = MestoZapis;

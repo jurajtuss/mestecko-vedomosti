@@ -39,6 +39,9 @@ const MestoProfilyText = (() => {
       ulozene: "Profil bol upravený.",
       zmazane: "Profil „{meno}“ bol zmazaný.",
       zadajMeno: "Zadajte meno hráča.",
+      inaKartaZmena: "V inej karte bol prepnutý hráč. Zápisy v tejto karte sú pozastavené, aby sa neprepísali cudzie dáta.",
+      inaKartaNacitat: "Načítať aktuálneho hráča",
+      chybaInyProfil: "V inej karte je aktívny iný hráč — zápis bol zastavený, tvoj rozpracovaný koncept zostal zachovaný.",
     },
     en: {
       nadpis: "Who is playing today?",
@@ -77,6 +80,9 @@ const MestoProfilyText = (() => {
       ulozene: "Profile updated.",
       zmazane: "Profile “{meno}” was deleted.",
       zadajMeno: "Enter a player name.",
+      inaKartaZmena: "Another player was selected in another tab. Writes in this tab are paused to protect their data.",
+      inaKartaNacitat: "Load active player",
+      chybaInyProfil: "Another player is active in another tab — saving was stopped and your draft is kept safe.",
     },
     de: {
       nadpis: "Wer spielt heute?",
@@ -115,6 +121,9 @@ const MestoProfilyText = (() => {
       ulozene: "Profil wurde aktualisiert.",
       zmazane: "Profil „{meno}“ wurde gelöscht.",
       zadajMeno: "Bitte einen Namen eingeben.",
+      inaKartaZmena: "In einem anderen Tab wurde der Spieler gewechselt. Änderungen hier sind pausiert, um fremde Daten zu schützen.",
+      inaKartaNacitat: "Aktiven Spieler laden",
+      chybaInyProfil: "In einem anderen Tab ist ein anderer Spieler aktiv — Speichern wurde gestoppt, dein Entwurf bleibt erhalten.",
     },
     ru: {
       nadpis: "Кто сегодня играет?",
@@ -153,6 +162,9 @@ const MestoProfilyText = (() => {
       ulozene: "Профиль обновлён.",
       zmazane: "Профиль «{meno}» удалён.",
       zadajMeno: "Введите имя игрока.",
+      inaKartaZmena: "В другой вкладке выбран другой игрок. Сохранение здесь приостановлено, чтобы защитить чужие данные.",
+      inaKartaNacitat: "Загрузить активного игрока",
+      chybaInyProfil: "В другой вкладке активен другой игрок — сохранение остановлено, твой черновик сохранён.",
     },
     "zh-Hans": {
       nadpis: "今天谁来玩？",
@@ -191,6 +203,9 @@ const MestoProfilyText = (() => {
       ulozene: "档案已更新。",
       zmazane: "已删除档案“{meno}”。",
       zadajMeno: "请输入玩家名字。",
+      inaKartaZmena: "另一个标签页已切换玩家。此标签页已暂停保存，以保护其他玩家的数据。",
+      inaKartaNacitat: "加载当前玩家",
+      chybaInyProfil: "另一个标签页正在使用其他玩家 — 已停止保存，你的草稿已安全保留。",
     },
     ja: {
       nadpis: "きょうは だれが あそぶ？",
@@ -229,6 +244,9 @@ const MestoProfilyText = (() => {
       ulozene: "プロフィールを更新しました。",
       zmazane: "プロフィール「{meno}」を削除しました。",
       zadajMeno: "プレイヤー名を入力してください。",
+      inaKartaZmena: "別のタブでプレイヤーが切りかえられました。ほかの人のデータを守るため、このタブでの保存を止めています。",
+      inaKartaNacitat: "今のプレイヤーを読みこむ",
+      chybaInyProfil: "別のタブでちがうプレイヤーが選ばれています。保存を止め、作りかけの内容は残しました。",
     },
     hi: {
       nadpis: "आज कौन खेल रहा है?",
@@ -267,6 +285,9 @@ const MestoProfilyText = (() => {
       ulozene: "प्रोफ़ाइल सहेजी गई।",
       zmazane: "प्रोफ़ाइल “{meno}” हटा दी गई।",
       zadajMeno: "कृपया खिलाड़ी का नाम लिखें।",
+      inaKartaZmena: "दूसरी टैब में दूसरा खिलाड़ी चुना गया है। दूसरों का डेटा सुरक्षित रखने के लिए इस टैब में सहेजना रोका गया है।",
+      inaKartaNacitat: "सक्रिय खिलाड़ी लोड करें",
+      chybaInyProfil: "दूसरी टैब में कोई और खिलाड़ी सक्रिय है — सहेजना रोक दिया गया और आपका ड्राफ़्ट सुरक्षित है।",
     },
   };
 

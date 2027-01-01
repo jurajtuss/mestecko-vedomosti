@@ -14,11 +14,11 @@ const K5Garage=(()=>{
       try{
         const res=await K5Save.pick(id,lot);
         if(!res.ok){msg.textContent=t("retrySelect");return;}
-        if(typeof MestoMinihraOffline!=="undefined" && !(await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-fix-20261231-1",MestoMinihraOffline.PRETEKY_ASSETS,K5Save.uiLocale()))){
+        if(typeof MestoMinihraOffline!=="undefined" && !(await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-8847479-a-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,K5Save.uiLocale()))){
           msg.textContent=MestoMinihraOffline.message(K5Save.uiLocale());
           return;
         }
-        location.assign("../preteky/index.html?v=audit-fix-20261231-1");
+        location.assign("../preteky/index.html?v=audit-8847479-a-20270101-1");
       }catch(_){msg.textContent=t("retrySelect");}
       finally{action.removeAttribute("aria-busy");action.disabled=false;}
     };

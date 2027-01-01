@@ -3,6 +3,16 @@ const K5Save=(()=>{
   const PROFILE=KLUC_ULOZENIA_HRY,PICK=PROFILE+"-vyber",RACE=K8Pohar.key;
   const get=k=>{try {if(k===RACE)return K8Pohar.record(raw())?.round??null;const s=localStorage.getItem(k);return s===null?null:JSON.parse(s);}catch(_){return null;}};
   const save=(k,v)=>{localStorage.setItem(k,JSON.stringify(v));return v;};
+  const activeProfileId=()=>{
+    try{
+      const s=localStorage.getItem("mestecko-vedomosti-profily");
+      if(!s)return null;
+      const d=JSON.parse(s);
+      return d&&typeof d==="object"&&typeof d.aktivnyId==="string"&&d.aktivnyId.length>0?d.aktivnyId:null;
+    }catch(_){return null;}
+  };
+  const ownerProfileId=activeProfileId();
+  const profileMatches=()=>{const cur=activeProfileId();return !(ownerProfileId&&cur&&cur!==ownerProfileId);};
   const platform=()=>globalThis.isSecureContext===true&&typeof navigator.locks?.request==="function"&&typeof globalThis.crypto?.randomUUID==="function";
   function raw(){
     const s=get(PROFILE);
@@ -42,6 +52,7 @@ const K5Save=(()=>{
   async function pick(id,lot){
     if(!platform())return {reason:"storage"};
     return navigator.locks.request(PROFILE,{mode:"exclusive"},()=>{
+      if(!profileMatches())return {reason:"profile-changed"};
       const s=raw();
       if(!s||!MestoGarazObchodAuta.canWork(s,id,lot))return {reason:"sold"};
       return {ok:true,selection:save(PICK,{id,lot})};
@@ -55,10 +66,12 @@ const K5Save=(()=>{
   function atomic(fn){
     if(!platform())return Promise.resolve({reason:"storage"});
     return navigator.locks.request(PROFILE,{mode:"exclusive"},()=>{
+      if(!profileMatches())return {reason:"profile-changed"};
       const s=raw();if(!s)return {reason:"missing"};
       const cup=K8Pohar.record(s);if(!cup)return {reason:"storage"};
       const d=K8Pohar.day(s),locked=K8Pohar.locked(cup,d);
       return fn(cup.round,(next,win=false)=>{
+        if(!profileMatches())throw Error("Profile changed");
         const proposed=K8Pohar.transaction(s,cup,next,win,d);
         if(!proposed||!platnyHernyStav(proposed))throw Error("Invalid cup transaction");
         // Finish, daily lock receipt and the frozen level’s prize are ONE durable write.
