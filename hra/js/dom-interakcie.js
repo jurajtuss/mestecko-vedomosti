@@ -1056,7 +1056,11 @@ const MestoDomInterakcie = (() => {
               const originNote = info.origin && info.origin !== current && !(current === "en" && info.origin === "uk")
                 ? ` (${info.flag} ${info.countryName})`
                 : "";
-              const row = el("p", `${info.icon} ${info.name}${originNote} · ${MestoSviatky.formatDate(item.date, code)}`, "sviatok-globus-riadok");
+              const row = el("div", null, "sviatok-globus-riadok");
+              row.append(
+                el("strong", `${info.icon} ${info.name}${originNote} · ${MestoSviatky.formatDate(item.date, code)}`),
+                el("small", info.summary, "sviatok-globus-popis")
+              );
               listBox.append(row);
             }
             card.append(listBox);

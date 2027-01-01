@@ -1183,7 +1183,8 @@ const MestoKronika = (() => {
         ["knowledge", t.tabKnowledge, counts.cards, "📚"],
       ] : [];
       if (hasHolidays) {
-        defs.push(["holidays", hText.tabHolidays, MestoSviatky.HOLIDAYS.length, "🌍"]);
+        const tabYear = Number(String(MestoSviatky.todayDate() || "2026").slice(0, 4)) || 2026;
+        defs.push(["holidays", hText.tabHolidays, MestoSviatky.allForYear(tabYear).length, "🌍"]);
       }
       tabNav.replaceChildren();
       for (const [id, label, count, ico] of defs) {
@@ -1519,6 +1520,8 @@ const MestoKronika = (() => {
         const year = Number(String(todayIso || "2026").slice(0, 4)) || 2026;
         const todayList = MestoSviatky.holidaysOn(todayIso);
         const todayIds = new Set(todayList.map((h) => h.id));
+        const activeFest = typeof MestoSviatky.activeFestival === "function" ? MestoSviatky.activeFestival(todayIso) : null;
+        const activeD1Id = !todayList.length && activeFest && activeFest.dayOffset === 1 ? activeFest.id : null;
         const nodes = [el("p", hText.intro, "kronika-uvod")];
 
         const makeHolidayCard = (item, extraCls = "", badgeText = "") => {
@@ -1527,6 +1530,7 @@ const MestoKronika = (() => {
           const card = el("article", null, "kronika-karta sviatok-karta" + (extraCls ? " " + extraCls : ""));
           card.dataset.sviatokId = item.id;
           if (extraCls === "sviatok-dnes") card.dataset.sviatokDnes = "1";
+          if (activeD1Id && item.id === activeD1Id && extraCls === "sviatok-dnes") card.dataset.sviatokAktivny = "1";
           if (extraCls === "sviatok-najblizsi") card.dataset.sviatokNajblizsi = "1";
 
           const meta = el("div", null, "kronika-karta-meta sviatok-znacky");
@@ -1556,6 +1560,9 @@ const MestoKronika = (() => {
             const spot = makeHolidayCard(item, "sviatok-dnes", hText.todayBadge);
             if (spot) nodes.push(spot);
           }
+        } else if (activeD1Id && activeFest) {
+          const spot = makeHolidayCard(activeFest, "sviatok-dnes", hText.beachOpenBadge || hText.todayBadge);
+          if (spot) nodes.push(spot);
         } else {
           const nextItem = MestoSviatky.upcoming(todayIso, 1)[0];
           if (nextItem) {
@@ -1594,7 +1601,10 @@ const MestoKronika = (() => {
           : MestoSviatky.forCountry(holidayCountry, year);
         const list = el("div", null, "kronika-karty");
         for (const item of shown) {
-          const card = makeHolidayCard(item, "", todayIds.has(item.id) ? hText.todayBadge : "");
+          const rowBadge = todayIds.has(item.id)
+            ? hText.todayBadge
+            : (activeD1Id && item.id === activeD1Id ? (hText.beachOpenBadge || hText.todayBadge) : "");
+          const card = makeHolidayCard(item, "", rowBadge);
           if (card) list.append(card);
         }
         if (holidayCountry === "all" && !holidaysExpanded) {

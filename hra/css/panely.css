@@ -2260,9 +2260,18 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 }
 .sviatok-globus-riadok{
   margin:0;
-  font-size:.85rem;
+  display:flex;
+  flex-direction:column;
+  gap:.12rem;
+  font-size:.84rem;
   line-height:1.28;
   color:#1e4440;
+  overflow-wrap:break-word;
+}
+.sviatok-globus-popis{
+  font-size:.78rem;
+  line-height:1.26;
+  color:#485d59;
   overflow-wrap:break-word;
 }
 

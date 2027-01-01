@@ -34,7 +34,7 @@ def visit(browser, url, size, winter, errors):
     p.on('console', lambda m: errors['js'].append(m.text) if m.type == 'error' else None)
     p.on('response', lambda r: errors['http'].append([r.status, r.url]) if r.status >= 400 else None)
     p.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
-    p.clock.set_fixed_time('2026-12-21T20:00:00Z' if winter else '2026-07-14T10:00:00Z')
+    p.clock.set_fixed_time('2026-12-15T20:00:00Z' if winter else '2026-07-14T10:00:00Z')
     p.add_init_script("""if(window===top){
       const key='mestecko-vedomosti-stav';
       if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(""" + json.dumps(save) + """));

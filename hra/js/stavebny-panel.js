@@ -783,7 +783,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       const st=MestoSviatky.uiText(code);
       const todayIso=MestoSviatky.todayDate();
       const todayList=MestoSviatky.holidaysOn(todayIso);
-      const nextItem=todayList.length?todayList[0]:MestoSviatky.upcoming(todayIso,1)[0];
+      const activeFest=typeof MestoSviatky.activeFestival==="function"?MestoSviatky.activeFestival(todayIso):null;
+      const isBeachD1=!todayList.length&&Boolean(activeFest&&activeFest.dayOffset===1);
+      const nextItem=todayList.length?todayList[0]:(isBeachD1?activeFest:MestoSviatky.upcoming(todayIso,1)[0]);
       const info=nextItem?MestoSviatky.describe(nextItem.id,code):null;
       if(info){
         const svCard=node("section",undefined,"pokrok-kronika-karta");
@@ -793,7 +795,9 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         const sBody=node("div");
         const sub=todayList.length
           ?st.progressToday.replace("{flag}",info.flag).replace("{name}",info.name)
-          :st.progressUpcoming.replace("{flag}",info.flag).replace("{name}",info.name).replace("{date}",MestoSviatky.formatDate(nextItem.date,code));
+          :(isBeachD1&&st.progressActive
+            ?st.progressActive.replace("{flag}",info.flag).replace("{name}",info.name)
+            :st.progressUpcoming.replace("{flag}",info.flag).replace("{name}",info.name).replace("{date}",MestoSviatky.formatDate(nextItem.date,code)));
         sBody.append(node("strong",st.title),node("small",sub));
         sInfo.append(sIcon,sBody);
         const sBtn=action(st.openBtn,()=>{

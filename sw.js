@@ -7,18 +7,18 @@
  *   when online while still launching cleanly offline.
  * - Cache-First with background fill for heavy static media (.webp/.png/.jpg/.mp3/.wav/.json).
  */
-const CACHE_NAME = "mestecko-pwa-v50";
+const CACHE_NAME = "mestecko-pwa-v51";
 const SHELL_URLS = [
   "./hra/index.html",
   "./hra/manifest.webmanifest",
   "./hra/assets/ikona-192.png",
   "./hra/js/banky-loader.js?v=vlna-a-20261230-1",
   "./hra/js/pravidla/zapis-ochrana.js?v=audit-p1-ux-20270101-1",
-  "./hra/js/pravidla/sviatky-sveta.js?v=detske-ux-20261231-1",
-  "./hra/js/kronika.js?v=audit-p1-ux-20270101-1",
+  "./hra/js/pravidla/sviatky-sveta.js?v=sviatky-49-20270101-1",
+  "./hra/js/kronika.js?v=sviatky-49-20270101-1",
   "./hra/js/vyskusaj-rodica.js?v=audit-p1-ux-20270101-1",
   "./hra/js/slavnosti.js?v=audit-p1-ux-20270101-1",
-  "./hra/js/dom-interakcie.js?v=audit-p1-ux-20270101-1",
+  "./hra/js/dom-interakcie.js?v=sviatky-49-20270101-1",
   "./hra/js/pravidla/hudba.js?v=audit-p0-hudba-futbal-20270101-1",
   "./hra/js/umelecka-skola.js?v=audit-p1-ux-20270101-1",
   "./hra/js/pravidla/atelier.js?v=audit-p1-ux-20270101-1",
