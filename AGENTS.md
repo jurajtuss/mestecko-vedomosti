@@ -39,7 +39,7 @@ Projekt: `jurajtuss/mestecko-vedomosti` · Živá hra: https://jurajtuss.github.
 | `tests/` | Playwright a Node testy (`ostrov-2k.py` = výkon/RAM, `_pomocnik.py` = zdieľané pomocné funkcie, `kontrakt-ochrana-dat.py` = spoločný kontrakt ochrany dát) |
 | `tools/qa/skontroluj-balik.py` | Statická QA brána (**9 kontrol** vrátane `MestoZapis` + **plán testov podľa dopadu**) |
 | `tools/qa/over-nasadenie.py` | Overenie živého nasadenia: HTTP `200` + SHA-256 a HTTP `404` na zmazané |
-| `tools/qa/spusti-node-testy.py` | Rýchle aktívne Node testy (`~25 s`, `--jobs 4`); `--banky` pre ťažké testy nad celou bankou otázok |
+| `tools/qa/spusti-node-testy.py` | Rýchle aktívne Node testy (`~24 s`, `--jobs 4`); `--banky` (6 `vlna1-*` + 3 `CELL=` rezy `vlna4-vyber`), `--vyber` (63 buniek paralelne) |
 | `.githooks/pre-commit` | Mechanická stena proti commitu na `main` a zlyhanému `skontroluj-balik.py` |
 | `.agents/PASCE_A_STAV.md` | Aktuálny stav a overené slepé uličky mimo chatu (čítaj po kompaktovaní) |
 | `1lLvwJajw1UwjNs-gVHYRbuVXAgLYJdXf` | Projektový priečinok na Google Disku |

@@ -34,8 +34,8 @@ Skript zároveň vypíše **`Plán testov podľa dopadu`** (zložky `categories`
 ```bash
 python3 tools/qa/spusti-node-testy.py
 ```
-- Predvolene spúšťa **32** rýchlych aktívnych testov (`--jobs 4` pre čisté Node testy — **nikdy** pre Playwright; `--jobs 1` sekvenčne), bez 5 historických `HISTORIC_SKIP` a bez **7** ťažkých bankových testov `HEAVY_BANK_TESTS` (`vlna1-a1.mjs`, `vlna1-a2.mjs`, `vlna1-b.mjs`, `vlna1-cykly.mjs`, `vlna1-prechody.mjs`, `vlna1-sport.mjs`, `vlna4-vyber.mjs`). Predvolený limit je `120 s` na test.
-- Príznak **`--banky`** (limit `420 s`) spúšťaj **iba vtedy**, keď sa zmenili `hra/data/`, `hra/garaz-kos/` alebo `hra/js/pravidla/spolocny-kos.js` — predtým vždy obnov kôš `node tools/qa/obnov-garaz-kos.mjs --write` (2× pre idempotenciu) a `node tests/vlna4-legacy.mjs --write`.
+- Predvolene spúšťa **33** rýchlych aktívnych testov (`--jobs 4` pre čisté Node testy — **nikdy** pre Playwright; `--jobs 1` sekvenčne), bez 5 historických `HISTORIC_SKIP`, bez **6** ťažkých bankových testov `HEAVY_BANK_TESTS` (`vlna1-a1.mjs`, `vlna1-a2.mjs`, `vlna1-b.mjs`, `vlna1-cykly.mjs`, `vlna1-prechody.mjs`, `vlna1-sport.mjs`) a bez vyčerpávajúceho `tests/vlna4-vyber.mjs` (`EXHAUSTIVE_TESTS`). Predvolený limit je `120 s` na úlohu.
+- Príznak **`--banky`** (limit `420 s`) spúšťaj **iba vtedy**, keď sa zmenili `hra/data/`, `hra/garaz-kos/` alebo `hra/js/pravidla/spolocny-kos.js` — zahrnie 6 `vlna1-*` testov a **3 reprezentatívne `CELL=` rezy** `vlna4-vyber.mjs` (`sk/2`, `en/6`, `de/4`); predtým vždy obnov kôš `node tools/qa/obnov-garaz-kos.mjs --write` (2× pre idempotenciu) a `node tests/vlna4-legacy.mjs --write`. Všetkých **63 buniek** `vlna4-vyber.mjs` paralelne po `CELL=` spúšťa prepínač **`--vyber`** (limit `120 s` na bunku).
 
 ## Vrstva 2 · Sekvenčný Playwright presne podľa matice dopadu
 Playwright prehliadače (Chromium, WebKit) spúšťaj **vždy sekvenčne**, nikdy paralelne. Používaj výpis `skontroluj-balik.py`:
@@ -43,7 +43,7 @@ Playwright prehliadače (Chromium, WebKit) spúšťaj **vždy sekvenčne**, nikd
 | Zmena (`git diff`) | Povinný Playwright | Čo zámerne preskočiť |
 | --- | --- | --- |
 | Len dokumenty / skilly / QA skripty | Iba prípadné upravené/nové testovacie skripty | `ostrov-2k.py`, `vylepsenia-pwa-zaloha.py`, `--banky` *(aj predvolený Node runner)* |
-| `sw.js` **len** zvýšenie `CACHE_NAME` | Podľa ostatných zmenených súborov *(samokontrola 8 bodov, ak ide o jedinú zmenu)* | `vylepsenia-pwa-zaloha.py` (číta `CACHE_NAME` dynamicky zo `sw.js`, 0 ručných úprav) |
+| `sw.js` **len** zvýšenie `CACHE_NAME` a/alebo `?v=` v `SHELL_URLS` | Podľa ostatných zmenených súborov *(samokontrola 8 bodov, ak ide o jedinú zmenu)* | `vylepsenia-pwa-zaloha.py` (číta `CACHE_NAME` dynamicky zo `sw.js`, 0 ručných úprav) |
 | Úložisko (`ulozenie.js`, `profily.js`, `zapis-ochrana.js`, `rodic.js`, `ui.js`, `futbal-most.js`, `preteky/ulozenie-k5.js`) alebo zmena logiky `sw.js` | `vylepsenia-pwa-zaloha.py` + `profily-hracov.py` + `kontrakt-ochrana-dat.py` (CR → WK) | Duplicitné staršie testy mimo dopadu |
 | Ťažká mapa / render / zvuk / TTS / `assets2k/` / `hra/css/` (`ostrov.js`, `katalog.js`, `zive-mesto.js`, `scena.js`, `zvuk.js`, `tts.js`, `ostrov-zvuky.js`, `ostrov-pocasie.js`, `ostrov-prostredie.js`, `sport-zvuk.js`, `minihry-sfx.js`) | `BROWSERS=chromium python3 tests/ostrov-2k.py && BROWSERS=webkit python3 tests/ostrov-2k.py` (+ `tests/orezy.py` pri `assets2k/parcels/` a cielený test pre `zvuky`/`pocasie`/`prostredie`) | Ostatné moduly |
 | Ľahký hotfix logiky mapy (`obyvatelia.js`, `chodza.js`, `ostrov-auta.js`, `zvieratka.js`, ostatné `ostrov-*.js` okrem `ostrov-ulohy.js`) | Cielený test (`hotfix-auta-obyvatelia-overenie.py`, `z01-chodci.py`, `z02-zvieratka.py`) + `BROWSERS=chromium python3 tests/ostrov-2k.py` (WebKit len pri zmene CSS/layoutu/zvuku/renderu) | Nepotrebné duplicitné merania Z08 |

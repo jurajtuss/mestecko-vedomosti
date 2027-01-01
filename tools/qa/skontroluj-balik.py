@@ -495,6 +495,16 @@ def check_write_safety(repo: Path, files: List[str]) -> List[str]:
     return issues
 
 
+def _normalize_sw_cache_and_shell_v(txt: str) -> str:
+    norm = SW_CACHE_RE.sub('const CACHE_NAME = "<CACHE>";', txt)
+
+    def _strip_shell_v(m: re.Match[str]) -> str:
+        body = re.sub(r'(\?v=)[^"\']+', r"\1<V>", m.group(1))
+        return f"const SHELL_URLS = [{body}];"
+
+    return SW_SHELL_RE.sub(_strip_shell_v, norm, count=1)
+
+
 def sw_only_cache_bump(repo: Path, base_ref: str, base_ok: bool, files: List[str]) -> bool:
     if "sw.js" not in files or not base_ok:
         return False
@@ -510,9 +520,7 @@ def sw_only_cache_bump(repo: Path, base_ref: str, base_ok: bool, files: List[str
     cv = re.match(r"^(.*-v)(\d+)$", cm.group(1))
     if bv and cv and bv.group(1) == cv.group(1) and int(cv.group(2)) <= int(bv.group(2)):
         return False
-    b_norm = SW_CACHE_RE.sub('const CACHE_NAME = "<CACHE>";', b_txt)
-    c_norm = SW_CACHE_RE.sub('const CACHE_NAME = "<CACHE>";', c_txt)
-    return b_norm == c_norm
+    return _normalize_sw_cache_and_shell_v(b_txt) == _normalize_sw_cache_and_shell_v(c_txt)
 
 
 def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]) -> Dict[str, object]:
@@ -562,7 +570,7 @@ def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]
         add_pw("python3 tests/profily-hracov.py")
         add_pw("python3 tests/kontrakt-ochrana-dat.py chromium && python3 tests/kontrakt-ochrana-dat.py webkit")
     elif sw_bump_only:
-        skips.append("tests/vylepsenia-pwa-zaloha.py (sw.js má len zvýšenie CACHE_NAME bez zmeny logiky/úložiska)")
+        skips.append("tests/vylepsenia-pwa-zaloha.py (sw.js má len zvýšenie CACHE_NAME / ?v= v SHELL_URLS bez zmeny logiky/úložiska)")
     else:
         skips.append(
             "tests/vylepsenia-pwa-zaloha.py (bez zmeny sw.js logiky, ulozenie.js, profily.js, zapis-ochrana.js, rodic.js, ui.js, futbal-most.js ani preteky/ulozenie-k5.js)"
