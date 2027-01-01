@@ -288,8 +288,11 @@
     vykreslit(snap);
     return snap.vysledok;
   });
-  async function changeHome(change){
-    const snap=await ulozenie.upravitPriebeh(change,{ocakavanyProfilId:tabProfileId});
+  async function changeHome(change, opts = {}){
+    const check=overitVlastnikaKarty(opts);
+    if(!check.ok)return false;
+    const snap=await ulozenie.upravitPriebeh(change,{ocakavanyProfilId:check.ownerId});
+    if(opts?.out)Object.assign(opts.out,{vysledok:snap.vysledok,stavUlozenia:snap.stavUlozenia,aktivnyProfilId:snap.aktivnyProfilId});
     if(snap.vysledok==="inyProfil"){oznacitInyProfil(snap.aktivnyProfilId||null);return false;}
     vykreslit(snap);return snap.vysledok==="ulozene" || snap.vysledok==="docasne";
   }
@@ -338,7 +341,7 @@
       }
     }
   });
-  const houseApi=prepareHouse({read:()=>stav,write:changeHome,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
+  const houseApi=prepareHouse({read:()=>stav,write:changeHome,writeStrict:ulozitTrvalo,goHome:()=>{if(prvok("stavba-panel").open)prvok("stavba-panel").close();ukazatMiesto("dom");}});
   document.addEventListener("mesto:otvor-izbu",ev=>{
     if(!stav || !ev?.detail)return;
     houseApi?.openRoom?.(ev.detail);
@@ -734,7 +737,12 @@
   volbaJazyka.addEventListener("change", async () => {
     if (!stav || stav.nastavenia.vek === null) return;
     const kod = volbaJazyka.value;
-    vykreslit(await nastavit(nastavenieJazyka(kod)));
+    const prehlad = await nastavit(nastavenieJazyka(kod));
+    if (prehlad.vysledok === "inyProfil") {
+      oznacitInyProfil(prehlad.aktivnyProfilId || null);
+      return;
+    }
+    vykreslit(prehlad);
     MestoPocet.jazyk(kod);
   });
   const selectedGrade=MestoUcivo.bindGrade(vek,prvok("rocnik"));
@@ -888,6 +896,7 @@
     else if (udalost.isTrusted) skusitZvuk();
     const prehlad = await nastavit({ zvuk: menenyZvuk });
     menenyZvuk = null;
+    if (prehlad.vysledok === "inyProfil") { oznacitInyProfil(prehlad.aktivnyProfilId || null); return; }
     vykreslit(prehlad);
   });
 
@@ -898,6 +907,7 @@
     else zvuk.syncMusic();
     const prehlad = await nastavit({ hudba: menenaHudba });
     menenaHudba = null;
+    if (prehlad.vysledok === "inyProfil") { oznacitInyProfil(prehlad.aktivnyProfilId || null); return; }
     vykreslit(prehlad);
   });
 
@@ -995,7 +1005,7 @@
   if (tabProfileId && typeof MestoProfily !== "undefined" && typeof MestoProfily.markSessionPicked === "function") {
     try {
       const curSid = window.sessionStorage?.getItem("mestecko-profil-vybrany");
-      if (curSid && curSid !== tabProfileId) MestoProfily.markSessionPicked(tabProfileId);
+      if ((!curSid && !bootProfilov.showPicker) || (curSid && curSid !== tabProfileId)) MestoProfily.markSessionPicked(tabProfileId);
     } catch {}
   }
   if (bootProfilov.showPicker) {
@@ -1076,6 +1086,13 @@
     addUrl("../assets2k/sviatky/plaz_jar.webp?v=vlna-d1b-20261231-1");
     addUrl("../assets2k/sviatky/plaz_tradicia.webp?v=vlna-d1b-20261231-1");
     addUrl("../assets2k/sviatky/plaz_zima.webp?v=vlna-d1b-20261231-1");
+    addUrl("../assets2k/ikony/dok/dok_minihry.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/hudba.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/atelier.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/kronika.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/veda.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/sviatky.webp?v=ikony-jednotne-20270101-1");
+    addUrl("../assets2k/ikony/obchod/ucitel.webp?v=ikony-jednotne-20270101-1");
     try {
       if (typeof MestoCas !== "undefined" && typeof MestoCas.here === "function") {
         const sea = MestoCas.here()?.season;

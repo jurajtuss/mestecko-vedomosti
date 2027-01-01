@@ -751,6 +751,8 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   font-weight:700;
   color:#362510;
   white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
   text-align:center;
 }
 @media (max-width:420px) and (orientation:portrait){
@@ -798,6 +800,10 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
     font-size:.74rem;
     padding:.14rem .3rem;
     gap:.16rem;
+  }
+  #island-subjects .pata-ikona.fw-picture{
+    width:22px;
+    height:15px;
   }
   #island-subjects .pata-pocet{
     min-width:1.05rem;
@@ -1291,7 +1297,8 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
 .pokrok-kronika-text>div{display:grid;gap:2px;min-width:0;}
 .pokrok-kronika-text strong{color:#17493e;font-size:.98rem;line-height:1.2;overflow-wrap:break-word;}
 .pokrok-kronika-text small{color:#4a635e;font-size:.82rem;line-height:1.25;overflow-wrap:break-word;}
-.pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn{
+.modul-hlava-ikona{width:45px;height:30px;flex:none;display:inline-block;}
+.pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn,.pokrok-atelier-btn,.pokrok-lab-btn{
   min-height:44px;
   padding:.5rem .9rem;
   border-radius:.75rem;
@@ -1581,7 +1588,7 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   .kronika-dialog{padding:.68rem;width:min(96vw,38rem);}
   .kronika-tab{flex:1 1 100%;justify-content:flex-start;padding:.45rem .65rem;}
   .kronika-suhrn{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn{width:100%;}
+  .pokrok-kronika-btn,.pokrok-hudba-btn,.pokrok-sviatky-btn,.pokrok-rodic-btn,.pokrok-atelier-btn,.pokrok-lab-btn{width:100%;}
 }
 @media (orientation:landscape) and (max-height:420px){
   .kronika-dialog{padding:.55rem .75rem;max-height:94dvh;}

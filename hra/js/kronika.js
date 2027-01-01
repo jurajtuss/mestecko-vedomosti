@@ -130,7 +130,7 @@ const MestoKronika = (() => {
         "story:pekar": ["Pekárov príbeh", "Pomohol si pekárovi pripraviť slávnostné pečivo."],
         "story:kapitan": ["Kapitánova plavba", "Pomohol si kapitánovi nachystať loď na cestu."],
         "story:babka": ["Babkina záhrada", "Pomohol si babke nazbierať voňavé bylinky."],
-        "story:dievca": ["Stratené tóny", "Pomohol si dievčaťu nájsť noty pre zvonicu."],
+        "story:dievca": ["Stratené tóny", "Pomohol si dievčaťu nájsť noty pre Hudobnú školu."],
         "teacher:first": ["Malý učiteľ", "Prvýkrát si vyskúšal rodiča alebo súrodenca zo svojich kartičiek."],
         "art:crest": ["Mestský umelec", "Vytvoril si vlastný mestský erb a vyvesil vlajku mesta."],
         "lab:first": ["Mladý vedec", "Zaznamenal si svoj prvý objav vo Vedeckom laboratóriu (dom 09)."],
@@ -226,7 +226,7 @@ const MestoKronika = (() => {
         "story:pekar": ["Baker's story", "You helped the baker finish festive bread."],
         "story:kapitan": ["Captain's voyage", "You helped the captain prepare the ship."],
         "story:babka": ["Grandma's garden", "You helped Grandma gather fragrant herbs."],
-        "story:dievca": ["Lost notes", "You helped the girl find notes for the bell tower."],
+        "story:dievca": ["Lost notes", "You helped the girl find notes for the Music School."],
         "teacher:first": ["Little Teacher", "You quizzed a parent or sibling using your own cards for the first time."],
         "art:crest": ["Town Artist", "You designed your own town crest and raised the town flag."],
         "lab:first": ["Young Scientist", "You recorded your first discovery in the Science Lab (house 09)."],
@@ -322,7 +322,7 @@ const MestoKronika = (() => {
         "story:pekar": ["Geschichte des Bäckers", "Du hast dem Bäcker beim Festgebäck geholfen."],
         "story:kapitan": ["Reise des Kapitäns", "Du hast das Schiff für die Fahrt vorbereitet."],
         "story:babka": ["Omas Kräutergarten", "Du hast Oma bei den duftenden Kräutern geholfen."],
-        "story:dievca": ["Verlorene Töne", "Du hast die Noten für den Glockenturm gefunden."],
+        "story:dievca": ["Verlorene Töne", "Du hast die Noten für die Musikschule gefunden."],
         "teacher:first": ["Kleine Lehrkraft", "Du hast zum ersten Mal Eltern oder Geschwister mit deinen Karten geprüft."],
         "art:crest": ["Stadtkünstler", "Du hast dein eigenes Stadtwappen entworfen und gehisst."],
         "lab:first": ["Junger Forscher", "Du hast deine erste Entdeckung im Forschungslabor (Haus 09) gemacht."],
@@ -418,7 +418,7 @@ const MestoKronika = (() => {
         "story:pekar": ["История пекаря", "Ты помог пекарю приготовить праздничную выпечку."],
         "story:kapitan": ["Плавание капитана", "Ты помог капитану подготовить корабль."],
         "story:babka": ["Сад бабушки", "Ты помог бабушке собрать душистые травы."],
-        "story:dievca": ["Потерянные ноты", "Ты нашёл ноты для колокольни."],
+        "story:dievca": ["Потерянные ноты", "Ты нашёл ноты для музыкальной школы."],
         "teacher:first": ["Юный учитель", "Ты впервые проверил родителей или брата/сестру по своим карточкам."],
         "art:crest": ["Художник города", "Ты создал герб города и поднял его флаг."],
         "lab:first": ["Юный учёный", "Ты записал своё первое открытие в Научной лаборатории (дом 09)."],
@@ -514,7 +514,7 @@ const MestoKronika = (() => {
         "story:pekar": ["面包师的故事", "你帮面包师做好了节日面包。"],
         "story:kapitan": ["船长的航行", "你帮船长准备好了远航货船。"],
         "story:babka": ["奶奶的香草园", "你帮奶奶收集了清香的草药。"],
-        "story:dievca": ["遗失的音符", "你帮女孩找回了钟楼的音符。"],
+        "story:dievca": ["遗失的音符", "你帮女孩找回了音乐学校的音符。"],
         "teacher:first": ["小老师", "你第一次用自己的卡片考了家人或朋友。"],
         "art:crest": ["小镇画家", "你设计了专属的小镇徽章并升起了旗帜。"],
         "lab:first": ["小小科学家", "你在科学实验室（09号楼）记录了第一个发现。"],
@@ -610,7 +610,7 @@ const MestoKronika = (() => {
         "story:pekar": ["パンやさんのお話", "お祝いのパンづくりを手つだいました。"],
         "story:kapitan": ["せんちょうの航海", "ふねの準備を手つだいました。"],
         "story:babka": ["おばあちゃんの庭", "ハーブあつめを手つだいました。"],
-        "story:dievca": ["きえた音符", "かねのとうの音符をみつけました。"],
+        "story:dievca": ["きえた音符", "音楽学校の音符をみつけました。"],
         "teacher:first": ["ちいさな先生", "はじめて自分のカードでおうちの人にクイズを出しました。"],
         "art:crest": ["町の芸術家", "じぶんのエンブレムを作って旗をかかげました。"],
         "lab:first": ["わかい科学者", "かがく研究室（09番の家）で初めての発見を記録しました。"],
@@ -706,7 +706,7 @@ const MestoKronika = (() => {
         "story:pekar": ["नानबाई की कहानी", "तुमने उत्सव की रोटी बनाने में मदद की।"],
         "story:kapitan": ["कप्तान की यात्रा", "तुमने जहाज़ को यात्रा के लिए तैयार किया।"],
         "story:babka": ["दादी का बगीचा", "तुमने खुशबूदार जड़ी-बूटियाँ जुटाने में मदद की।"],
-        "story:dievca": ["खोए सुर", "तुमने घंटाघर के लिए सुर ढूँढ़ लिए।"],
+        "story:dievca": ["खोए सुर", "तुमने संगीत विद्यालय के लिए सुर ढूँढ़ लिए।"],
         "teacher:first": ["नन्हा शिक्षक", "तुमने पहली बार अपने कार्ड से परिवार का क्विज़ लिया।"],
         "art:crest": ["नगर कलाकार", "तुमने अपना नगर चिह्न बनाया और झंडा फहराया।"],
         "lab:first": ["नन्हा वैज्ञानिक", "तुमने विज्ञान प्रयोगशाला (घर 09) में अपनी पहली खोज दर्ज की।"],
@@ -1118,7 +1118,10 @@ const MestoKronika = (() => {
     box.setAttribute("aria-label", unlocked ? t.title : hText.title);
 
     const head = el("header", null, "obyvatel-hlava kronika-hlava");
-    const icon = el("span", unlocked ? "📖" : "🌍", "obyvatel-znak");
+    const icon = (typeof FactoryWorkshop !== "undefined" && typeof FactoryWorkshop.picture === "function")
+      ? FactoryWorkshop.picture(unlocked ? "kronika" : "sviatky")
+      : el("span", unlocked ? "📖" : "🌍", "obyvatel-znak");
+    if (icon.classList.contains("fw-picture")) icon.classList.add("modul-hlava-ikona");
     icon.setAttribute("aria-hidden", "true");
     const heading = el("h2", unlocked ? t.title : hText.title);
     const closeX = el("button", "×", "zavri");

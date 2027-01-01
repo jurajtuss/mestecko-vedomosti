@@ -1084,7 +1084,7 @@ const MestoLaboratorium = (() => {
       deepTitle: "गहरी तुलना (12–14 वर्ष)",
       deepNotes: { circuit: "श्रेणी क्रम में वोल्टेज दोनों बल्बों में बँट जाता है। समानांतर क्रम में हर शाखा को पूरा वोल्टेज मिलता है।", density: "घनत्व (g/cm³): कॉर्क 0.24 · तेल 0.88 · बर्फ़ 0.92 · साफ़ पानी 1.00 · अंडा 1.06 · नमकीन पानी 1.18 · लोहा 7.87।", observatory: "सूर्य हमेशा चाँद का आधा भाग चमकाता है। पृथ्वी के 23.5° झुकाव से दिन की लंबाई (गर्मी ~16 घं, सर्दी ~8 घं) बदलती है।" },
       hypNo: "कोई बात नहीं — नीचे प्रयोग करके देखो क्या होता है।",
-      firstMilestone: "इतिहास में नई उपलब्धि: नन्हा वैज्ञानिक!",
+      firstMilestone: "नगर कथा में नई उपलब्धि: नन्हा वैज्ञानिक!",
       cirSwitch: "स्विच",
       cirOn: "चालू",
       cirOff: "बंद",
@@ -1247,7 +1247,8 @@ const MestoLaboratorium = (() => {
   let mixState = { id: "sugar", mixed: false };
   let babkaHerb = "lavender";
   let storyFocus = null;
-  let planetId = "earth";
+  const NAV_PLANETS = Object.freeze(["venus", "mars", "jupiter", "saturn"]);
+  let planetId = "venus";
   let moonIdx = 4;
   let seasonId = "summer";
   let daySlotId = "noon";
@@ -1673,18 +1674,25 @@ const MestoLaboratorium = (() => {
     const t = textFor(code);
     const saved = LabRules.readState(init.priebeh);
     activeTab = LabRules.VALID_TABS.includes(initialTab) ? initialTab : saved.tab;
-    if (activeTab === "density" && (initialSub === "density" || initialSub === "mixtures")) denSub = initialSub;
-    if (activeTab === "observatory" && (initialSub === "planets" || initialSub === "moon" || initialSub === "seasons")) obsSub = initialSub;
+    denSub = (activeTab === "density" && (initialSub === "density" || initialSub === "mixtures")) ? initialSub : "density";
+    obsSub = (activeTab === "observatory" && (initialSub === "planets" || initialSub === "moon" || initialSub === "seasons")) ? initialSub : "planets";
+    bookFilter = "all";
     storyFocus = (initialStoryFocus === "babka" || initialStoryFocus === "kapitan") ? initialStoryFocus : null;
     const storyStatusMsg = { babka: "", kapitan: "" };
+    cirState = { closed: true, mode: "single", material: "copper" };
+    denState = { liquid: "fresh", object: "egg" };
+    seasonId = "summer";
+    daySlotId = "noon";
+    selectedHyp = {};
+    triedHyp = {};
     babkaHerb = saved.grandmaNote?.herb || "lavender";
-    if (storyFocus === "babka" && saved.grandmaNote?.mix) {
-      mixState = { id: saved.grandmaNote.mix, mixed: true };
-    }
-    if (storyFocus === "kapitan" && saved.captainLog) {
-      moonIdx = saved.captainLog.moonIdx;
-      planetId = saved.captainLog.planetId;
-    }
+    mixState = saved.grandmaNote?.mix
+      ? { id: saved.grandmaNote.mix, mixed: true }
+      : { id: "sugar", mixed: false };
+    moonIdx = saved.captainLog ? saved.captainLog.moonIdx : 4;
+    planetId = (saved.captainLog && NAV_PLANETS.includes(saved.captainLog.planetId))
+      ? saved.captainLog.planetId
+      : "venus";
     const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
     const pKey = ownerProfileId || currentProfileKey();
     const existingPending = pendingByProfile.get(pKey);
@@ -1712,13 +1720,18 @@ const MestoLaboratorium = (() => {
     dlg.setAttribute("aria-labelledby", "lab-nadpis");
 
     const head = el("header", null, "kronika-hlava");
-    const h2 = el("h2", `🔬 ${t.title}`);
+    const icon = (typeof FactoryWorkshop !== "undefined" && typeof FactoryWorkshop.picture === "function")
+      ? FactoryWorkshop.picture("veda")
+      : el("span", "🔬", "obyvatel-znak");
+    if (icon.classList.contains("fw-picture")) icon.classList.add("modul-hlava-ikona");
+    icon.setAttribute("aria-hidden", "true");
+    const h2 = el("h2", t.title);
     h2.id = "lab-nadpis";
     const closeBtn = el("button", "×", "zavri");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", t.close);
     closeBtn.addEventListener("click", () => dlg.close());
-    head.append(h2, closeBtn);
+    head.append(icon, h2, closeBtn);
 
     const tabsNav = el("div", null, "kronika-taby lab-taby");
     tabsNav.setAttribute("role", "tablist");
@@ -2037,11 +2050,12 @@ const MestoLaboratorium = (() => {
           render();
         });
         actRow.append(saveBtn);
-        if (LabRules.readGrandmaNote(state.priebeh) && typeof MestoKronika !== "undefined") {
+        if (LabRules.readGrandmaNote(state.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(state)) {
           const krBtn = el("button", t.storyKronikaBtn, "stavba-akcia kronika-kviz-btn");
           krBtn.type = "button";
           krBtn.dataset.babkaKronika = "1";
           krBtn.addEventListener("click", () => {
+            if (!MestoKronika.isUnlocked?.(deps.read())) return;
             dlg.close();
             MestoKronika.open("timeline");
           });
@@ -2172,23 +2186,49 @@ const MestoLaboratorium = (() => {
       layout.append(stage, ctrl);
       let kapitanCard = null;
       if ((obsSub === "moon" || obsSub === "planets") && LabRules.hasKapitanStoryDone(state.priebeh)) {
+        const savedKapPlanet = LabRules.readState(state.priebeh).captainLog?.planetId;
+        const kapPlanet = NAV_PLANETS.includes(planetId)
+          ? planetId
+          : (NAV_PLANETS.includes(savedKapPlanet) ? savedKapPlanet : "venus");
         kapitanCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
         kapitanCard.dataset.kapitanStoryCard = "1";
         kapitanCard.append(el("h3", "⚓ " + t.kapitanTitle));
         kapitanCard.append(attachTts(el("p", t.kapitanIntro, "kronika-vysvetlenie"), t.kapitanIntro, code));
         const moonLbl = t.moonPhases[moonIdx] || String(moonIdx);
-        const planetLbl = t.planets[planetId]?.[0] || planetId;
+        const planetLbl = t.planets[kapPlanet]?.[0] || kapPlanet;
         const sum = el("p", t.kapitanSummary.replace("{moon}", moonLbl).replace("{planet}", planetLbl), "kronika-poznamka");
-        sum.dataset.kapitanSummary = `${moonIdx}:${planetId}`;
+        sum.dataset.kapitanSummary = `${moonIdx}:${kapPlanet}`;
         kapitanCard.append(sum);
         if (obsSub === "moon") {
+          const moonRow = el("div", null, "lab-cip-riadok");
+          const mPrev = el("button", "◀", "kronika-filter lab-cip");
+          mPrev.type = "button";
+          mPrev.dataset.kapitanMoonPrev = "1";
+          mPrev.setAttribute("aria-label", `${t.moonLabel || "Moon"} −`);
+          mPrev.addEventListener("click", () => {
+            moonIdx = (moonIdx + 7) % 8;
+            storyStatusMsg.kapitan = "";
+            render();
+          });
+          const mCurr = el("span", moonLbl, "kronika-poznamka");
+          const mNext = el("button", "▶", "kronika-filter lab-cip");
+          mNext.type = "button";
+          mNext.dataset.kapitanMoonNext = "1";
+          mNext.setAttribute("aria-label", `${t.moonLabel || "Moon"} +`);
+          mNext.addEventListener("click", () => {
+            moonIdx = (moonIdx + 1) % 8;
+            storyStatusMsg.kapitan = "";
+            render();
+          });
+          moonRow.append(mPrev, mCurr, mNext);
+          kapitanCard.append(moonRow);
           kapitanCard.append(el("span", t.kapitanPlanetLabel, "lab-sekcia-label"));
           const kpRow = el("div", null, "lab-cip-riadok");
-          for (const pid of ["venus", "mars", "jupiter", "saturn"]) {
+          for (const pid of NAV_PLANETS) {
             const kb = el("button", t.planets[pid]?.[0] || pid, "kronika-filter lab-cip");
             kb.type = "button";
             kb.dataset.kapitanPlanet = pid;
-            kb.setAttribute("aria-pressed", String(planetId === pid));
+            kb.setAttribute("aria-pressed", String(kapPlanet === pid));
             kb.addEventListener("click", () => {
               if (planetId !== pid) {
                 planetId = pid;
@@ -2206,7 +2246,7 @@ const MestoLaboratorium = (() => {
         saveBtn.dataset.kapitanSave = "1";
         saveBtn.addEventListener("click", async () => {
           if (saving) return;
-          const snap = MestoZapis.deepFreeze({ moonIdx, planetId });
+          const snap = MestoZapis.deepFreeze({ moonIdx, planetId: kapPlanet });
           await persistStoryNote(pKey, ownerProfileId, {
             key: "story:kapitan",
             label: t.kapitanTarget,
@@ -2217,11 +2257,12 @@ const MestoLaboratorium = (() => {
           render();
         });
         actRow.append(saveBtn);
-        if (LabRules.readCaptainLog(state.priebeh) && typeof MestoKronika !== "undefined") {
+        if (LabRules.readCaptainLog(state.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(state)) {
           const krBtn = el("button", t.storyKronikaBtn, "stavba-akcia kronika-kviz-btn");
           krBtn.type = "button";
           krBtn.dataset.kapitanKronika = "1";
           krBtn.addEventListener("click", () => {
+            if (!MestoKronika.isUnlocked?.(deps.read())) return;
             dlg.close();
             MestoKronika.open("timeline");
           });
@@ -2249,7 +2290,7 @@ const MestoLaboratorium = (() => {
       const summary = el("div", null, "lab-book-suhrn");
       summary.append(el("p", t.bookIntro, "kronika-uvod"));
       summary.append(el("strong", t.bookStat.replace("{u}", String(rs.unlockedCount)).replace("{s}", String(rs.scienceTotal))));
-      const bar = el("div", null, "pokrok-pruh");
+      const bar = el("div", null, "pokrok-pas");
       const fill = el("span");
       fill.style.width = `${Math.round((rs.unlockedCount / rs.totalCount) * 100)}%`;
       bar.append(fill);

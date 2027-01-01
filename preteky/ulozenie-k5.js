@@ -44,6 +44,7 @@ const K5Save=(()=>{
     return platnyHernyStav(s)?s:null;
   }
   function access(selected=get(PICK),frozen=null,s=raw(),d=null){
+    if(!profileMatches())return {reason:"profile-changed"};
     if(!s)return {reason:"missing"};
     if(!K8Pohar.canEnter(s))return {reason:"track-locked"};
     const cup=K8Pohar.record(s);
@@ -119,5 +120,5 @@ const K5Save=(()=>{
    const n=raw()?.nastavenia, code=n?.jazykRozhrania??n?.jazyk;
    return typeof K7Text!=="undefined"&&K7Text.known(code)?code:jazykZariadenia();
   }
-  return {PROFILE,PICK,RACE,get,raw,platform,pick,access,atomic,buyTrack,cupStatus,uiLocale};
+  return {PROFILE,PICK,RACE,get,raw,platform,profileMatches,pick,access,atomic,buyTrack,cupStatus,uiLocale};
 })();

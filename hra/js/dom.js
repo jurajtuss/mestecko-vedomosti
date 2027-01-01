@@ -29,7 +29,7 @@ const K16UI = (() => {
   }
   return {element,button,panel};
 })();
-function prepareHouse({read,write,goHome}) {
+function prepareHouse({read,write,writeStrict,goHome}) {
   const $ = id => document.getElementById(id);
   const {element,button,panel} = K16UI;
   const tr = (sk,en) => hernyText(read().nastavenia,sk,en);
@@ -59,7 +59,7 @@ function prepareHouse({read,write,goHome}) {
   if (typeof MestoDomInterakcie !== "undefined") {
     MestoDomInterakcie.bind({
       read,
-      write,
+      write: writeStrict || write,
       goTown: () => document.querySelector('#interier [data-akcia="mesto"]')?.click(),
     });
   }
@@ -435,7 +435,7 @@ function prepareHouse({read,write,goHome}) {
         layers.splice(index,1);
         layers.splice(layers.findIndex(l=>l.o===pet.domov)+1,0,petLayer);
       }
-      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length);
+      canvas.dataset.domBadges=String(layers.filter(l=>Boolean(l.badgeIcon)).length + (homeArtRect ? 1 : 0));
       animate();
     } catch {if(version===sceneVersion){key="";caption.textContent=tr("Izbu sa nepodarilo načítať.","The room could not be loaded.");}}
   }

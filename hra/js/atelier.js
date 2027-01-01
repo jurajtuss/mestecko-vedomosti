@@ -562,7 +562,7 @@ const MestoAtelier = (() => {
       picIntro: "एक सुंदर चित्र बनाओ और घर 06 की बैठक की दीवार पर सजाओ।",
       chalIntro: "रंग या आकार पहचानो — कोई दंड नहीं! सही जवाब से नए डिज़ाइन खुलेंगे।",
       saveCrest: "💾 चिह्न व झंडा सहेजो",
-      savedCrest: "चिह्न सहेजा गया! झंडा अब नगर और इतिहास में दिख रहा है।",
+      savedCrest: "चिह्न सहेजा गया! झंडा अब नगर और नगर कथा में दिख रहा है।",
       savePic: "🖼️ घर 06 में लगाओ",
       savedPic: "तुम्हारा चित्र बैठक की दीवार पर लग गया!",
       takeDown: "हटाओ",
@@ -678,9 +678,20 @@ const MestoAtelier = (() => {
     const t = textFor(code);
     if (typeof AtelierRules === "undefined") return "";
     const st = AtelierRules.readState(state?.priebeh);
+    const rawGallery = Array.isArray(state?.priebeh?.atelier?.gallery) ? state.priebeh.atelier.gallery : [];
+    const seenIds = new Set();
+    let unnamedCount = 0;
+    for (const item of rawGallery) {
+      const unpacked = typeof AtelierRules.unpackArt === "function" ? AtelierRules.unpackArt(item) : item;
+      const gid = typeof unpacked === "string" ? unpacked.split("|")[0] : unpacked?.id;
+      if (gid && typeof gid === "string") seenIds.add(gid);
+      else if (item) unnamedCount += 1;
+    }
+    const maxGallery = Number(AtelierRules.MAX_GALLERY) || 3;
+    const savedArtCount = Math.min(maxGallery, seenIds.size + unnamedCount);
     return t.bannerSub
       .replace("{crest}", st.crestSaved ? t.crestReady : t.crestNone)
-      .replace("{n}", String(st.gallery.length))
+      .replace("{n}", String(savedArtCount))
       .replace("{t}", String(st.tier));
   }
 
@@ -760,7 +771,10 @@ const MestoAtelier = (() => {
     box.setAttribute("aria-label", t.title);
 
     const head = el("header", null, "kronika-hlava");
-    const icon = el("span", "🎨", "obyvatel-znak");
+    const icon = (typeof FactoryWorkshop !== "undefined" && typeof FactoryWorkshop.picture === "function")
+      ? FactoryWorkshop.picture("atelier")
+      : el("span", "🎨", "obyvatel-znak");
+    if (icon.classList.contains("fw-picture")) icon.classList.add("modul-hlava-ikona");
     icon.setAttribute("aria-hidden", "true");
     const h2 = el("h2", t.title);
     const closeX = el("button", "×", "zavri");
@@ -1015,11 +1029,12 @@ const MestoAtelier = (() => {
           render();
         });
         actRow.append(saveBtn, randBtn);
-        if (aState.bakerSign && typeof MestoKronika !== "undefined") {
+        if (aState.bakerSign && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(deps.read())) {
           const krBtn = el("button", t.bakerKronikaBtn, "stavba-akcia");
           krBtn.type = "button";
           krBtn.dataset.atelierBakerKronika = "1";
           krBtn.addEventListener("click", () => {
+            if (!MestoKronika.isUnlocked?.(deps.read())) return;
             box.close();
             MestoKronika.open("timeline");
           });

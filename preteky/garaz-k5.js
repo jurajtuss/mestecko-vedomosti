@@ -15,20 +15,25 @@ const K5Garage=(()=>{
         const res=await K5Save.pick(id,lot);
         if(!res.ok){
           if(res.reason==="profile-changed"){
+            msg.textContent=t("profile-changed");
+            host.closest("dialog")?.close();
             document.dispatchEvent(new Event("mesto:skontroluj-profil"));
+            return;
           }
           msg.textContent=t("retrySelect");
           return;
         }
-        if(typeof MestoMinihraOffline!=="undefined" && !(await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,K5Save.uiLocale()))){
+        if(typeof MestoMinihraOffline!=="undefined" && !(await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p1-ux-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,K5Save.uiLocale()))){
           msg.textContent=MestoMinihraOffline.message(K5Save.uiLocale());
           return;
         }
         if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.isTabProfileActive==="function"&&!MestoZapis.isTabProfileActive()){
+          msg.textContent=t("profile-changed");
+          host.closest("dialog")?.close();
           document.dispatchEvent(new Event("mesto:skontroluj-profil"));
           return;
         }
-        location.assign("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1");
+        location.assign("../preteky/index.html?v=audit-p1-ux-20270101-1");
       }catch(_){msg.textContent=t("retrySelect");}
       finally{action.removeAttribute("aria-busy");action.disabled=false;}
     };

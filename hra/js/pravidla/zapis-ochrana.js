@@ -263,6 +263,34 @@ const MestoZapis = (() => {
     });
   }
 
+  const ERROR_MESSAGES = Object.freeze({
+    profile_mismatch: Object.freeze({
+      sk: "V inej karte je aktívny iný hráč — zápis bol zastavený.",
+      en: "Another player is active in another tab — saving was paused.",
+      de: "In einem anderen Tab ist ein anderer Spieler aktiv — Speichern wurde angehalten.",
+      ru: "В другой вкладке активен другой игрок — сохранение остановлено.",
+      "zh-Hans": "另一个标签页正在使用其他玩家档案——已暂停保存。",
+      ja: "べつのタブでちがうプレイヤーがひらいているよ——ほぞんをとめました。",
+      hi: "दूसरे टैब में कोई और खिलाड़ी सक्रिय है — सहेजना रोक दिया गया।",
+    }),
+    quota: Object.freeze({
+      sk: "Uloženie sa teraz nepodarilo — v prehliadači chýba voľné miesto.",
+      en: "Saving failed right now — browser storage is full.",
+      de: "Speichern hat gerade nicht geklappt — der Browserspeicher ist voll.",
+      ru: "Сейчас не удалось сохранить — в браузере нет свободного места.",
+      "zh-Hans": "暂时无法保存——浏览器存储空间已满。",
+      ja: "いまはほぞんできなかったよ——ブラウザの空きようりょうが足りないみたい。",
+      hi: "अभी सहेजा नहीं जा सका — ब्राउज़र में खाली जगह नहीं बची।",
+    }),
+  });
+
+  function errorMessage(reason, lang = "sk") {
+    if (reason === "ok" || reason === "noop") return "";
+    const bucket = reason === "profile_mismatch" ? ERROR_MESSAGES.profile_mismatch : ERROR_MESSAGES.quota;
+    const key = typeof lang === "string" && Object.prototype.hasOwnProperty.call(bucket, lang) ? lang : "en";
+    return bucket[key];
+  }
+
   return Object.freeze({
     KLUC_INDEXU_PROFILOV,
     KLUC_RELACIE_PROFILU,
@@ -273,6 +301,7 @@ const MestoZapis = (() => {
     deepFreeze,
     runStrictWrite,
     createRetryQueue,
+    errorMessage,
   });
 })();
 

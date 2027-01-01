@@ -519,13 +519,13 @@ const MestoSlavnosti = (() => {
     };
   }
 
-  function drawQuestion(state) {
+  function drawQuestion(state, stepOffset = 0) {
     if (typeof MestoMix === "undefined" || typeof MestoPredmety === "undefined") return null;
     const conf = MestoPredmety.settings(state);
     const offered = MestoMix.subjects(conf);
     if (!offered.length) return null;
     const daySeed = [...currentDay()].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-    const start = daySeed % offered.length;
+    const start = (daySeed + Math.max(0, Math.floor(Number(stepOffset) || 0))) % offered.length;
     const ordered = offered.slice(start).concat(offered.slice(0, start));
     for (const subj of ordered) {
       const item = MestoMix.training(state, subj);
@@ -567,6 +567,7 @@ const MestoSlavnosti = (() => {
     box.className = "predmet-trening plaz-slavnost";
     box.dataset.slavnostId = fest.id;
     box.dataset.beachSet = fest.beachSet || "tradicia";
+    box.lang = code;
     box.setAttribute("aria-label", `${info.name} · ${t.dialogTitle}`);
 
     const head = el("header", null, "obyvatel-hlava slavnost-hlavicka");
@@ -781,7 +782,7 @@ const MestoSlavnosti = (() => {
         latest = readState();
         if (!stillMatches(latest)) return;
       }
-      const item = drawQuestion(latest);
+      const item = drawQuestion(latest, curStep);
       if (!item) {
         const backBtn = el("button", t.back, "stavba-akcia hlavne slavnost-btn");
         backBtn.type = "button";
@@ -827,20 +828,11 @@ const MestoSlavnosti = (() => {
         stopAll();
         graded = true;
         activeTask = null;
-        if (typeof MestoOdpovede.sound === "function") MestoOdpovede.sound(credit);
-        const odmenaInfo = typeof MestoOdmena !== "undefined"
-          ? MestoOdmena.recordAndPlay({
-            token: "festival/" + token,
-            correct: credit === 1,
-            partial: credit === 0.5,
-            lang: code,
-            soundEnabled: Boolean(window.MestoZvukStav?.()),
-          })
-          : null;
 
         let paid = 0;
         let saved = false;
         let saveFailed = false;
+        let profileSwitched = false;
         let expiredNow = false;
         let hitCap = false;
         let newStep = stepOf(nowState.priebeh, fest);
@@ -848,10 +840,11 @@ const MestoSlavnosti = (() => {
 
         async function persistAttempt() {
           const nowDay = currentDay();
-          if (!sameFestivalWindow(fest, currentFestival(nowDay))) {
+          if (!withinFestivalSpan(fest.date, nowDay)) {
             expiredNow = true;
             saved = false;
             saveFailed = false;
+            profileSwitched = false;
             newStep = stepOf(readState()?.priebeh, fest);
             return false;
           }
@@ -860,9 +853,9 @@ const MestoSlavnosti = (() => {
           let candHitCap = false;
           let candStep = stepOf(readState()?.priebeh, fest);
           let candDone = false;
-          const ok = await writeState((st) => {
+          const mutator = (st) => {
             const innerDay = currentDay();
-            if (!sameFestivalWindow(fest, currentFestival(innerDay))) {
+            if (!withinFestivalSpan(fest.date, innerDay)) {
               expiredNow = true;
               return null;
             }
@@ -874,16 +867,25 @@ const MestoSlavnosti = (() => {
             candDone = res.completed;
             applied = true;
             return res.priebeh;
-          }, { ownerProfileId }).catch(() => false);
+          };
+          let wr;
+          if (typeof MestoZapis !== "undefined" && typeof MestoZapis.runStrictWrite === "function") {
+            wr = await MestoZapis.runStrictWrite(writeState, mutator, ownerProfileId);
+          } else {
+            const ok = await writeState(mutator, { ownerProfileId }).catch(() => false);
+            wr = ok && applied ? { ok: true, reason: "" } : { ok: false, reason: applied ? "storage_full" : "noop" };
+          }
           if (expiredNow) {
             saved = false;
             saveFailed = false;
+            profileSwitched = false;
             newStep = stepOf(readState()?.priebeh, fest);
             return false;
           }
-          if (ok && applied) {
+          if (wr.ok && applied) {
             saved = true;
             saveFailed = false;
+            profileSwitched = false;
             paid = candPaid;
             hitCap = candHitCap;
             newStep = candStep;
@@ -895,12 +897,42 @@ const MestoSlavnosti = (() => {
           hitCap = false;
           doneNow = false;
           newStep = stepOf(readState()?.priebeh, fest);
-          saveFailed = applied;
+          profileSwitched = wr.reason === "profile_mismatch";
+          saveFailed = !profileSwitched && wr.reason !== "noop";
           return false;
         }
 
+        let rewardShown = false;
+        let odmenaInfo = null;
+        function playAndMountReward(bannerEl) {
+          if (rewardShown || !(credit === 0 || saved)) return;
+          rewardShown = true;
+          if (typeof MestoOdpovede.sound === "function") MestoOdpovede.sound(credit);
+          odmenaInfo = typeof MestoOdmena !== "undefined"
+            ? MestoOdmena.recordAndPlay({
+              token: "festival/" + token,
+              correct: credit === 1,
+              partial: credit === 0.5,
+              lang: code,
+              soundEnabled: Boolean(window.MestoZvukStav?.()),
+            })
+            : null;
+          if (odmenaInfo && bannerEl && typeof MestoOdmena !== "undefined") {
+            MestoOdmena.mount(body, bannerEl, odmenaInfo, {
+              ozdoby: readState()?.priebeh?.ozdoby,
+              lang: code,
+              animate: odmenaInfo.fresh,
+              compact: true,
+            });
+            MestoOdmena.consumeFresh("festival/" + token);
+          }
+        }
+        function failedOrSkipped() {
+          return saveFailed || profileSwitched || expiredNow || (credit > 0 && !saved);
+        }
+
         if (credit > 0) {
-          if (!sameFestivalWindow(fest, currentFestival(currentDay()))) {
+          if (!withinFestivalSpan(fest.date, currentDay())) {
             expiredNow = true;
           } else if (writeState) {
             await persistAttempt();
@@ -910,15 +942,20 @@ const MestoSlavnosti = (() => {
 
         function renderResult() {
           const capTail = hitCap ? " " + t.reachedCap : "";
+          const latestStep = stepOf(readState()?.priebeh, fest);
           let statusLine;
           if (expiredNow) {
             statusLine = t.festivalEnded;
+          } else if (profileSwitched) {
+            statusLine = (typeof MestoZapis !== "undefined" && MestoZapis.errorMessage)
+              ? MestoZapis.errorMessage("profile_mismatch", code)
+              : t.saveFailed;
           } else if (credit === 0) {
             statusLine = t.wrongSafe;
           } else if (saveFailed) {
             statusLine = t.saveFailed;
           } else if (!saved) {
-            statusLine = t.challengeDone;
+            statusLine = latestStep >= STEPS_PER_FESTIVAL ? t.challengeDone : t.saveFailed;
           } else if (doneNow) {
             statusLine = paid > 0 ? t.doneCoins.replace("{n}", String(paid)) + capTail : t.doneCap;
           } else if (credit === 0.5) {
@@ -935,25 +972,31 @@ const MestoSlavnosti = (() => {
             (q.required === 2 ? t.correctTwo : t.correctOne) + " · ";
           const solText = prefix + MestoOdpovede.solution({ ...q, answers: q.answers.map(display) }, code);
           const sol = el("p", solText, "obyvatel-riesenie");
+          sol.style.whiteSpace = "pre-line";
           const whyRaw = el("p", display(q.why), "obyvatel-vysvetlenie");
           const whyNode = typeof MestoHlas !== "undefined" && MestoHlas.attachExplanation
             ? MestoHlas.attachExplanation(whyRaw, display(q.why), q.sourceLang || code, code)
             : whyRaw;
 
-          const bannerCls = "obyvatel-vysledok" + (expiredNow || saveFailed ? " hudba-chyba-ulozenia" : (credit === 1 && saved ? " dobre" : ""));
+          const failedBanner = expiredNow || profileSwitched || saveFailed || (credit > 0 && !saved && latestStep < STEPS_PER_FESTIVAL);
+          const bannerCls = "obyvatel-vysledok" + (failedBanner ? " hudba-chyba-ulozenia" : (credit === 1 && saved ? " dobre" : ""));
           const banner = el("p", statusLine, bannerCls);
           if (saveFailed) banner.dataset.slavnostSaveFailed = "1";
+          if (profileSwitched) banner.dataset.slavnostProfileSwitched = "1";
           if (expiredNow) banner.dataset.slavnostExpired = "1";
           const nodes = [progressStrip(newStep), banner, sol, whyNode];
           let focusBtn;
-          if (expiredNow) {
+          if (expiredNow || profileSwitched) {
             const backBtn = el("button", t.back, "stavba-akcia hlavne slavnost-btn");
             backBtn.type = "button";
             backBtn.dataset.slavnostDoneBack = "1";
-            backBtn.addEventListener("click", () => box.close());
+            backBtn.addEventListener("click", () => {
+              box.close();
+              if (profileSwitched) document.dispatchEvent(new Event("mesto:skontroluj-profil"));
+            });
             nodes.push(backBtn);
             focusBtn = backBtn;
-          } else if (saveFailed) {
+          } else if (writeState && (saveFailed || (credit > 0 && !saved && latestStep < STEPS_PER_FESTIVAL))) {
             let retrying = false;
             const retryBtn = el("button", t.retrySaveBtn, "stavba-akcia hlavne slavnost-btn");
             retryBtn.type = "button";
@@ -962,9 +1005,16 @@ const MestoSlavnosti = (() => {
               if (retrying) return;
               retrying = true;
               retryBtn.disabled = true;
-              await persistAttempt();
+              if (!withinFestivalSpan(fest.date, currentDay())) {
+                expiredNow = true;
+                saveFailed = false;
+              } else {
+                await persistAttempt();
+              }
               syncStep(newStep);
-              renderResult();
+              const nextRes = renderResult();
+              if (!failedOrSkipped()) playAndMountReward(nextRes.banner);
+              if (box.open) nextRes.focusBtn.focus({ preventScroll: true });
               retrying = false;
             });
             const lBtn = el("button", t.later, "stavba-akcia obyvatel-neskor slavnost-btn");
@@ -1003,15 +1053,7 @@ const MestoSlavnosti = (() => {
         }
 
         const { banner, focusBtn } = renderResult();
-        if (!saveFailed && !expiredNow && odmenaInfo && typeof MestoOdmena !== "undefined") {
-          MestoOdmena.mount(body, banner, odmenaInfo, {
-            ozdoby: readState()?.priebeh?.ozdoby,
-            lang: code,
-            animate: odmenaInfo.fresh,
-            compact: true,
-          });
-          MestoOdmena.consumeFresh("festival/" + token);
-        }
+        if (!failedOrSkipped()) playAndMountReward(banner);
         focusBtn.focus({ preventScroll: true });
       }, code, conf.rocnik);
 

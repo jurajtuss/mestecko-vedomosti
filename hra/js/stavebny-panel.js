@@ -1235,13 +1235,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           document.dispatchEvent(new Event("mesto:skontroluj-profil"));
           return;
         }
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p1-ux-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
         if(ok){
           if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.isTabProfileActive==="function"&&!MestoZapis.isTabProfileActive()){
             document.dispatchEvent(new Event("mesto:skontroluj-profil"));
             return;
           }
-          location.replace("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1");
+          location.replace("../preteky/index.html?v=audit-p1-ux-20270101-1");
         }
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
@@ -1311,7 +1311,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   const miniExtraLabels={
     hudba:{sk:"Hudba",en:"Music",de:"Musik",ru:"Музыка","zh-Hans":"音乐",ja:"音楽",hi:"संगीत"},
     atelier:{sk:"Ateliér",en:"Art",de:"Atelier",ru:"Ателье","zh-Hans":"画室",ja:"アトリエ",hi:"कला"},
-    kronika:{sk:"Kronika",en:"Book",de:"Chronik",ru:"Хроника","zh-Hans":"编年史",ja:"年代記",hi:"इतिहास"},
+    kronika:{sk:"Kronika",en:"Book",de:"Chronik",ru:"Хроника","zh-Hans":"编年史",ja:"年代記",hi:"नगर कथा"},
     veda:{sk:"Veda",en:"Lab",de:"Labor",ru:"Наука","zh-Hans":"科学",ja:"科学",hi:"विज्ञान"},
   };
   let stripTab="stavby";
@@ -1514,7 +1514,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       for(const id of games){
         const extra=Boolean(miniExtraLabels[id]);
         const factory=!extra && FactoryRules.ids.includes(id);
-        const name=id==="hudba"?MestoHudobnaSkola.textFor(code).title
+        const name=id==="hudba"?(MestoHudobnaSkola.mapTitle?.(code)||MestoHudobnaSkola.textFor(code).titleTower||MestoHudobnaSkola.textFor(code).titleEarly||(miniExtraLabels.hudba[code]||miniExtraLabels.hudba.en))
           :id==="atelier"?MestoAtelier.textFor(code).title
           :id==="kronika"?MestoKronika.textFor(code).title
           :id==="veda"?MestoLaboratorium.textFor(code).title

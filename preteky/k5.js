@@ -60,6 +60,7 @@
    busy=true;gateTrack();$("start").disabled=true;
    try{
     const result=await K5Save.buyTrack(offer).catch(()=>({reason:"storage"}));
+    if(result.reason==="profile-changed"){noGo("profile-changed");return;}
     trackStatus=result.ok?words.success(offer.level+1):result.reason==="storage"?t("storage"):words.error;
     // A double tap on a completed tier must not buy the next one.
     trackCooldown=true;
@@ -77,7 +78,7 @@
   if(gfx){gfx.dispose();gfx=null;gfxKey="";}motion=null;
   shown("race-layout",false);shown("notice",true);
   fill("notice-copy",t(reason)||t("invalid"));
-  shown("clear",reason!=="day-locked"&&K5Race.canClear(K5Save.get(K5Save.RACE)));
+  shown("clear",!["day-locked","profile-changed"].includes(reason)&&K5Race.canClear(K5Save.get(K5Save.RACE)));
   trackCard(["day-locked","no-pick","bad-pick","sold"].includes(reason)?"notice":null);
   $("notice-title").focus({preventScroll:true});
   document.body.dataset.k5State="blocked";document.body.dataset.k5Reason=reason;
@@ -342,7 +343,12 @@
  $("start").onclick=()=>act("new");$("nitro-now").onclick=()=>act("drive",true);$("nitro-save").onclick=()=>act("drive",false);
  $("drive").onclick=()=>act("drive",false);$("next").onclick=()=>act("next");$("again").onclick=()=>act("end");
  $("clear").onclick=()=>{if(confirm(t("quit")))act("end");};
- window.addEventListener("storage",e=>{if([K5Save.RACE,K5Save.PICK,K5Save.PROFILE].includes(e.key))refresh();});
+ window.addEventListener("storage",e=>{
+  if(e.key==="mestecko-vedomosti-profily"||[K5Save.RACE,K5Save.PICK,K5Save.PROFILE].includes(e.key)){
+   if(!K5Save.profileMatches())noGo("profile-changed");
+   else if(e.key!=="mestecko-vedomosti-profily")refresh();
+  }
+ });
  let checkpoint=null;
  setInterval(()=>{
   const d=K5Save.cupStatus().day;

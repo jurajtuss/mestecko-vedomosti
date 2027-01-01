@@ -102,7 +102,7 @@ const MestoVyskusajRodica = (() => {
       backBtn: "Back to town",
       close: "Close",
       subjects: Object.freeze({
-        matematika: "Maths", slovencina: "Slovak", anglictina: "English words",
+        matematika: "Maths", slovencina: "English", anglictina: "English words",
         prirodoveda: "Science", fyzika: "Physics", chemia: "Chemistry", logika: "Logic",
       }),
     }),
@@ -480,10 +480,15 @@ const MestoVyskusajRodica = (() => {
     const t = textFor(code);
 
     const box = el("dialog", null, "predmet-trening skuska-rodica");
+    box.lang = code;
     box.setAttribute("aria-label", t.title);
 
     const head = el("header", null, "obyvatel-hlava rodic-kviz-hlava");
-    const badge = el("span", "🎓", "obyvatel-znak rodic-kviz-znak");
+    const badge = (typeof FactoryWorkshop !== "undefined" && typeof FactoryWorkshop.picture === "function")
+      ? FactoryWorkshop.picture("ucitel")
+      : el("span", "🎓", "obyvatel-znak rodic-kviz-znak");
+    if (badge.classList.contains("fw-picture")) badge.classList.add("modul-hlava-ikona");
+    else badge.classList.add("rodic-kviz-znak");
     badge.setAttribute("aria-hidden", "true");
     const titleEl = el("h2", t.title);
     const stepBadge = el("span", `0/${QUIZ_SIZE}`, "obyvatel-krok");
@@ -508,6 +513,8 @@ const MestoVyskusajRodica = (() => {
     let awardedNow = false;
     let milestoneSaveFailed = false;
     let savingMilestone = false;
+    let milestoneErrorReason = "";
+    let retryFirstMilestone = null;
     const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
 
     const stopVoice = () => {
@@ -722,18 +729,32 @@ const MestoVyskusajRodica = (() => {
             const already = cur?.priebeh?.kronika?.ucitelPrvy === true ||
               Boolean(cur?.priebeh?.kronika?.milniky?.some((e) => e && e.k === MILESTONE_KEY));
             milestoneSaveFailed = false;
-            if (!already && writeState) {
+            milestoneErrorReason = "";
+            retryFirstMilestone = async () => {
+              if (!writeState) return false;
               savingMilestone = true;
               let wrote = false;
-              const okSave = await writeState((st) => {
+              const mutator = (st) => {
                 const next = applyFirstMilestone(st.priebeh, currentDay());
                 if (!next) return null;
                 wrote = true;
                 return next;
-              }, { ownerProfileId }).catch(() => false);
+              };
+              let wr;
+              if (typeof MestoZapis !== "undefined" && typeof MestoZapis.runStrictWrite === "function") {
+                wr = await MestoZapis.runStrictWrite(writeState, mutator, ownerProfileId);
+              } else {
+                const okSave = await writeState(mutator, { ownerProfileId }).catch(() => false);
+                wr = okSave && wrote ? { ok: true, reason: "" } : { ok: false, reason: wrote ? "storage_full" : "noop" };
+              }
               savingMilestone = false;
-              awardedNow = Boolean(okSave && wrote);
-              milestoneSaveFailed = Boolean(wrote && !okSave);
+              awardedNow = Boolean(wr.ok && wrote);
+              milestoneErrorReason = wr.ok ? "" : wr.reason;
+              milestoneSaveFailed = !wr.ok && wr.reason !== "noop";
+              return awardedNow;
+            };
+            if (!already && writeState) {
+              await retryFirstMilestone();
             }
             stage = "summary";
             render();
@@ -774,9 +795,30 @@ const MestoVyskusajRodica = (() => {
         mb.dataset.rodicKvizMilnik = "1";
         nodes.push(mb);
       } else if (milestoneSaveFailed) {
-        const errEl = el("p", t.saveMilestoneFailed, "hudba-chyba-ulozenia");
+        const errReason = milestoneErrorReason || "storage_full";
+        const errText = errReason === "profile_mismatch" && typeof MestoZapis !== "undefined" && MestoZapis.errorMessage
+          ? MestoZapis.errorMessage("profile_mismatch", code)
+          : t.saveMilestoneFailed;
+        const errEl = el("p", errText, "hudba-chyba-ulozenia");
         errEl.dataset.rodicSaveFailed = "1";
+        if (errReason === "profile_mismatch") errEl.dataset.rodicProfileSwitched = "1";
         nodes.push(errEl);
+        if (errReason !== "profile_mismatch" && typeof retryFirstMilestone === "function") {
+          const retryLabels = {
+            sk: "Skúsiť uložiť znova", en: "Try saving again", de: "Erneut speichern",
+            ru: "Сохранить ещё раз", "zh-Hans": "重试保存", ja: "もういちど保存する", hi: "फिर से सहेजें",
+          };
+          const rBtn = el("button", retryLabels[code] || retryLabels.en, "stavba-akcia hlavne rodic-kviz-btn");
+          rBtn.type = "button";
+          rBtn.dataset.rodicRetrySave = "1";
+          rBtn.addEventListener("click", async () => {
+            if (savingMilestone) return;
+            rBtn.disabled = true;
+            await retryFirstMilestone();
+            if (box.open) render();
+          });
+          nodes.push(rBtn);
+        }
       }
 
       const list = el("ol", null, "rodic-kviz-prehlad");
@@ -803,6 +845,8 @@ const MestoVyskusajRodica = (() => {
         revealed = false;
         awardedNow = false;
         milestoneSaveFailed = false;
+        milestoneErrorReason = "";
+        retryFirstMilestone = null;
         stage = "select";
         render();
       });

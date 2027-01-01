@@ -1053,7 +1053,9 @@ const MestoDomInterakcie = (() => {
             for (const item of items) {
               const info = MestoSviatky.describe(item.id, code);
               if (!info) continue;
-              const originNote = info.origin && info.origin !== current ? ` (${info.flag} ${info.countryName})` : "";
+              const originNote = info.origin && info.origin !== current && !(current === "en" && info.origin === "uk")
+                ? ` (${info.flag} ${info.countryName})`
+                : "";
               const row = el("p", `${info.icon} ${info.name}${originNote} · ${MestoSviatky.formatDate(item.date, code)}`, "sviatok-globus-riadok");
               listBox.append(row);
             }
@@ -1112,6 +1114,10 @@ const MestoDomInterakcie = (() => {
               MestoLaboratorium.open("observatory", "moon", "kapitan");
             });
             globeNodes.push(addLogBtn);
+          } else if (!labOpen && LabRules.hasKapitanStoryDone(gState?.priebeh)) {
+            const teaser = el("p", t.scopeLabTeaser, "kronika-poznamka");
+            teaser.dataset.kapitanLabTeaser = "1";
+            globeNodes.push(teaser);
           }
         }
         globeNodes.push(nextBtn);
@@ -1170,9 +1176,11 @@ const MestoDomInterakcie = (() => {
     let rIdx = 0;
     const renderRecipe = () => {
       stopVoice();
+      const curState = deps.read();
+      const hasGrandmaNote = typeof LabRules !== "undefined" && Boolean(LabRules.readGrandmaNote(curState?.priebeh));
       const pills = el("div", null, "dom-pilulky");
       t.recipes.forEach(([rTitle], i) => {
-        const b = el("button", rTitle, "kronika-filter");
+        const b = el("button", i === 1 && hasGrandmaNote ? `${rTitle} 🌿` : rTitle, "kronika-filter");
         b.type = "button";
         b.dataset.recept = String(i);
         b.setAttribute("aria-pressed", String(i === rIdx));
@@ -1188,7 +1196,6 @@ const MestoDomInterakcie = (() => {
         ? MestoHlas.attachExplanation(stepsEl, `${ing}. ${steps}`, code, code)
         : stepsEl);
       const nodes = [el("p", t.recipesIntro, "kronika-uvod"), pills, card];
-      const curState = deps.read();
       if (rIdx === 0 && typeof AtelierRules !== "undefined" && typeof MestoAtelier !== "undefined") {
         const sign = AtelierRules.readBakerSign(curState?.priebeh);
         const canAt = MestoAtelier.hasEarlyAccess(curState);
@@ -1262,9 +1269,13 @@ const MestoDomInterakcie = (() => {
             MestoLaboratorium.open("density", "mixtures", "babka");
           });
           nodes.push(addLabBtn);
+        } else if (!labOpen && LabRules.hasBabkaStoryDone(curState?.priebeh)) {
+          const teaser = el("p", t.scopeLabTeaser, "kronika-poznamka");
+          teaser.dataset.babkaLabTeaser = "1";
+          nodes.push(teaser);
         }
       }
-      if (typeof MestoUlohyObyvatelov !== "undefined" && MestoUlohyObyvatelov.isAvailable?.(curState, "pekar")) {
+      if (typeof MestoUlohyObyvatelov !== "undefined" && MestoUlohyObyvatelov.isAvailable?.("pekar", curState)) {
         const bakerBtn = el("button", "🥖 " + t.helpBaker, "stavba-akcia kronika-kviz-btn");
         bakerBtn.type = "button";
         bakerBtn.addEventListener("click", () => {
@@ -1298,6 +1309,16 @@ const MestoDomInterakcie = (() => {
       t
     );
     let feedback = "";
+    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readTabProfileId() : null;
+    const runPetWrite = async (mutator) => {
+      if (typeof MestoZapis !== "undefined" && typeof MestoZapis.runStrictWrite === "function") {
+        return MestoZapis.runStrictWrite(deps.write, mutator, ownerProfileId);
+      }
+      const ok = await deps.write(mutator).catch(() => false);
+      if (ok) return { ok: true, reason: "ok" };
+      const mismatch = typeof MestoZapis !== "undefined" && typeof MestoZapis.isTabProfileActive === "function" && !MestoZapis.isTabProfileActive();
+      return { ok: false, reason: mismatch ? "profile_mismatch" : "quota" };
+    };
 
     const renderPet = () => {
       const st = deps.read();
@@ -1334,7 +1355,16 @@ const MestoDomInterakcie = (() => {
       form.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const raw = input.value;
-        await deps.write((s) => HouseRules.setPetName(s.priebeh, petId, raw));
+        const wr = await runPetWrite((s) => HouseRules.setPetName(s.priebeh, petId, raw));
+        if (!wr.ok) {
+          if (wr.reason !== "noop") {
+            feedback = (typeof MestoZapis !== "undefined" && MestoZapis.errorMessage)
+              ? MestoZapis.errorMessage(wr.reason, code)
+              : "";
+          }
+          renderPet();
+          return;
+        }
         feedback = HouseRules.petName(deps.read().priebeh, petId) ? t.petNameSaved : t.petNameCleared;
         renderPet();
       });
@@ -1348,8 +1378,16 @@ const MestoDomInterakcie = (() => {
       treatBtn.dataset.giveTreat = petId;
       treatBtn.disabled = treats < 1;
       treatBtn.addEventListener("click", async () => {
-        const ok = await deps.write((s) => HouseRules.giveTreat(s.priebeh, petId));
-        if (!ok) return;
+        const wr = await runPetWrite((s) => HouseRules.giveTreat(s.priebeh, petId));
+        if (!wr.ok) {
+          if (wr.reason !== "noop") {
+            feedback = (typeof MestoZapis !== "undefined" && MestoZapis.errorMessage)
+              ? MestoZapis.errorMessage(wr.reason, code)
+              : "";
+          }
+          renderPet();
+          return;
+        }
         playPetSfx(petId);
         onReact?.();
         feedback = t.petTreatReactions[petId] || "";
@@ -1412,7 +1450,16 @@ const MestoDomInterakcie = (() => {
         walkBtn.dataset.walkToggle = petId;
         walkBtn.setAttribute("aria-pressed", String(walking));
         walkBtn.addEventListener("click", async () => {
-          await deps.write((s) => HouseRules.setWalkPet(s.priebeh, walking ? null : petId));
+          const wr = await runPetWrite((s) => HouseRules.setWalkPet(s.priebeh, walking ? null : petId));
+          if (!wr.ok) {
+            if (wr.reason !== "noop") {
+              feedback = (typeof MestoZapis !== "undefined" && MestoZapis.errorMessage)
+                ? MestoZapis.errorMessage(wr.reason, code)
+                : "";
+            }
+            renderPet();
+            return;
+          }
           feedback = HouseRules.walkPet(deps.read().priebeh) === petId ? t.petWalkActive : "";
           renderPet();
         });

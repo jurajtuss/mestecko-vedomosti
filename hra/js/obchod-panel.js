@@ -40,6 +40,14 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
     }
     return stadiumLoading;
   }
+  function checkInactiveProfile(){
+    if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.isTabProfileActive==="function"&&!MestoZapis.isTabProfileActive()){
+      if(dialog.open)dialog.close();
+      document.dispatchEvent(new Event("mesto:skontroluj-profil"));
+      return true;
+    }
+    return false;
+  }
   async function commitStadium(kind,player){
     if(saving)return;
     const sw=stadiumText();
@@ -60,7 +68,10 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
         }
         return null;
       });
-      if(!saved)stadiumStatus=sw.saveError;
+      if(!saved){
+        if(checkInactiveProfile())return;
+        stadiumStatus=sw.saveError;
+      }
     }catch(error){
       console.error(error);stadiumStatus=sw.saveError;
     }finally{
@@ -75,7 +86,11 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
   function coin(n){return pocetMinci(n,kodRozhrania(read().nastavenia));}
   async function save(fn,after){
     if(saving)return;saving=true;wallet();
-    try{if(await write(fn))after?.();}finally{saving=false;wallet();}
+    try{
+      const ok=await write(fn);
+      if(ok)after?.();
+      else checkInactiveProfile();
+    }finally{saving=false;wallet();}
   }
   function close(){dialog.close();}
   function setHelpOpen(open){
@@ -106,6 +121,7 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       carMarketHost.hidden=!access.visible;
       if(access.visible)carMarket.set({lang,shop:access,coins:p.mince??0,
         writeable:canWriteCar(),getStage:id=>MestoGarazUpravy.view(st,id).stupen});
+      updateCarsHint(p);
     }
   }
   function canvas(cls=""){
@@ -138,13 +154,39 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       }
     }
   }
+  const STREET_CARS_HINT={
+    sk:"Na preteky máš autá hneď. V uliciach mestečka začnú jazdiť, keď postavíš všetkých 30 domov ({n}/30).",
+    en:"Your cars are ready for races right away. They start driving on town streets once all 30 houses are built ({n}/30).",
+    de:"Deine Autos sind sofort für Rennen bereit. Auf den Straßen der Stadt fahren sie, sobald alle 30 Häuser stehen ({n}/30).",
+    ru:"Машины сразу готовы к гонкам. По улицам городка они поедут, когда будут построены все 30 домов ({n}/30).",
+    "zh-Hans":"赛车可立即用于比赛；建好全部 30 座房屋后，汽车就会在小岛街道上行驶（{n}/30）。",
+    ja:"車はすぐにレースで使えるよ。30けんの家がすべて建つと、町の道路を走り始めるよ（{n}/30）。",
+    hi:"गाड़ियाँ रेस के लिए तुरंत तैयार हैं। सभी 30 घर बन जाने पर वे नगर की सड़कों पर चलने लगेंगी ({n}/30)।",
+  };
+  function builtResidentialCount(p){
+    const arr=Array.isArray(p?.postaveneDomy)?p.postaveneDomy:[];
+    let c=0;for(let i=1;i<=30;i++){if(arr.includes(String(i).padStart(2,"0")))c++;}
+    return c;
+  }
+  function updateCarsHint(p){
+    const hint=dialog.querySelector("[data-cars-streets-hint]");if(!hint)return;
+    const count=builtResidentialCount(p);
+    hint.hidden=count>=30;
+    if(count<30){
+      const lang=kodRozhrania(read().nastavenia);
+      hint.textContent=(STREET_CARS_HINT[lang]||STREET_CARS_HINT.en).replace("{n}",String(count));
+    }
+  }
   function cars(host){
     const lang=kodRozhrania(read().nastavenia),auto=MestoSpojenyObchodText(lang);
     if(!carMarketHost){
       carMarketHost=el("div",undefined,"market-garage-cars");
       carMarket=MestoGarazShopUI.mount(carMarketHost,{onClaim:writeCar});
     }
-    host.append(el("h3",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),carMarketHost);
+    const hint=el("p",undefined,"kronika-poznamka");
+    hint.dataset.carsStreetsHint="1";
+    host.append(el("h3",auto[1],"market-cars-title"),el("p",auto[2],"market-garage-build"),hint,carMarketHost);
+    updateCarsHint(read().priebeh);
   }
   function stadiumStore(host,p){
     const sw=stadiumText(),lang=kodRozhrania(read().nastavenia);
@@ -350,6 +392,8 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
       });
       if(saved){
         if(field==="meno")nameDraft=undefined;else colorDraft=undefined;
+      }else if(checkInactiveProfile()){
+        return;
       }
       townFeedback=saved?"saved":"notSaved";
     }catch(error){
@@ -502,13 +546,13 @@ function pripravitMestoPanel({read,write,writeTown,writeCar,canWriteCar,renderCa
           document.dispatchEvent(new Event("mesto:skontroluj-profil"));
           return;
         }
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-p1-ux-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
         if(ok){
           if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.isTabProfileActive==="function"&&!MestoZapis.isTabProfileActive()){
             document.dispatchEvent(new Event("mesto:skontroluj-profil"));
             return;
           }
-          location.assign("../preteky/index.html?v=audit-p0-hudba-futbal-20270101-1");
+          location.assign("../preteky/index.html?v=audit-p1-ux-20270101-1");
         }
       }finally{launchingRace=false;}
     }

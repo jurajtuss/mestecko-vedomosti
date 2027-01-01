@@ -116,7 +116,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "Aspoň 4 tóny: {n}/4",
       bakeryRuleDistinct: "Aspoň 2 rôzne výšky: {d}/2",
       bakeryPlay: "Prehrať zvučku",
-      bakerySubmit: "Zazvoniť pre pekáreň",
+      bakerySubmit: "Zahrať pre pekáreň",
       bakeryDone: "Pekár sa teší! Tvoja zvučka dnes privítala prvé teplé pečivo.",
       bakeryNeedMore: "Dokonči v Sprievodcovi (alebo doma na pianíne) melódiu so 4+ tónmi a 2+ výškami.",
       parrotOwn: "Papagáj zaspieval tvoju vlastnú melódiu!",
@@ -217,7 +217,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "At least 4 notes: {n}/4",
       bakeryRuleDistinct: "At least 2 pitches: {d}/2",
       bakeryPlay: "Play jingle",
-      bakerySubmit: "Ring for the bakery",
+      bakerySubmit: "Play for the bakery",
       bakeryDone: "The baker loves it! Your chime welcomed the fresh morning loaves.",
       bakeryNeedMore: "Finish a guided melody (or compose at home on the piano) with 4+ notes and 2+ pitches.",
       parrotOwn: "The parrot sang your custom melody!",
@@ -318,7 +318,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "Mindestens 4 Töne: {n}/4",
       bakeryRuleDistinct: "Mindestens 2 Tonhöhen: {d}/2",
       bakeryPlay: "Signal anhören",
-      bakerySubmit: "Für die Bäckerei läuten",
+      bakerySubmit: "Für die Bäckerei spielen",
       bakeryDone: "Der Bäcker freut sich! Dein Klang begrüßte das frische Brot.",
       bakeryNeedMore: "Schließe ein Muster (oder ein eigenes Lied am Klavier) mit 4+ Tönen und 2+ Höhen ab.",
       parrotOwn: "Der Papagei hat deine eigene Melodie gesungen!",
@@ -419,7 +419,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "Не менее 4 нот: {n}/4",
       bakeryRuleDistinct: "Не менее 2 разных высот: {d}/2",
       bakeryPlay: "Послушать звон",
-      bakerySubmit: "Позвонить для пекарни",
+      bakerySubmit: "Сыграть для пекарни",
       bakeryDone: "Пекарь счастлив! Твой звон встретил свежую выпечку.",
       bakeryNeedMore: "Собери мелодию с подсказкой (или дома на пианино): от 4 нот и 2 высот.",
       parrotOwn: "Попугай спел твою собственную мелодию!",
@@ -520,7 +520,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "至少 4 个音符：{n}/4",
       bakeryRuleDistinct: "至少 2 种音高：{d}/2",
       bakeryPlay: "试听铃声",
-      bakerySubmit: "为面包店响铃",
+      bakerySubmit: "为面包店演奏",
       bakeryDone: "面包师开心极了！你的铃声迎来了第一炉热面包。",
       bakeryNeedMore: "在引导创作（或回家用钢琴）准备至少 4 个音符和 2 种音高。",
       parrotOwn: "鹦鹉唱出了你自己写的旋律！",
@@ -621,7 +621,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "4 ついじょうの音：{n}/4",
       bakeryRuleDistinct: "2 しゅるいいじょうの高さ：{d}/2",
       bakeryPlay: "ベルをきく",
-      bakerySubmit: "パンやさんのために鳴らす",
+      bakerySubmit: "パンやさんのために奏でる",
       bakeryDone: "パンやさんがよろこんだよ！やきたてパンにあういい音だね。",
       bakeryNeedMore: "ガイド（またはおうちのピアノ）で 4 ついじょうの音と 2 しゅるいの高さを入れよう。",
       parrotOwn: "オウムがじぶんのメロディをうたったよ！",
@@ -722,7 +722,7 @@ const MestoHudobnaSkola = (() => {
       bakeryRuleNotes: "कम से कम 4 सुर: {n}/4",
       bakeryRuleDistinct: "कम से कम 2 अलग सुर: {d}/2",
       bakeryPlay: "धुन सुनो",
-      bakerySubmit: "बेकरी के लिए बजाओ",
+      bakerySubmit: "बेकरी के लिए धुन बजाओ",
       bakeryDone: "बेकर बहुत खुश हुआ! तुम्हारी धुन ने ताज़ी ब्रेड का स्वागत किया।",
       bakeryNeedMore: "गाइड में (या घर के पियानो पर) कम से कम 4 सुर और 2 अलग ऊँचाई बनाओ।",
       parrotOwn: "तोते ने तुम्हारी अपनी धुन गाई!",
@@ -814,7 +814,7 @@ const MestoHudobnaSkola = (() => {
       squareLocked: "The Square Jingle unlocks at music level L3 (6 tasks and 3 different moods).",
       squareRuleNotes: "At least 8 notes and 3 pitches ({n}/8, {d}/3) — or 4 pitches with 16 beats, scale or rhythm.",
       squarePlay: "Play square jingle",
-      squareSubmit: "Ring for the square",
+      squareSubmit: "Play for the square",
       squareDone: "The whole square is cheering! Your festive jingle echoed across the island.",
       squareNeedMore: "Add a few more notes or switch to 16 beats, major/minor or a rhythm.",
       rhythmStrong: "Strong beat",
@@ -860,7 +860,7 @@ const MestoHudobnaSkola = (() => {
       squareLocked: "Die Marktplatz-Melodie öffnet sich auf Musikstufe L3 (6 Übungen und 3 Stimmungen).",
       squareRuleNotes: "Mindestens 8 Töne und 3 Höhen ({n}/8, {d}/3) — oder 4 Höhen mit 16 Schlägen, Tonleiter oder Rhythmus.",
       squarePlay: "Platz-Melodie abspielen",
-      squareSubmit: "Für den Platz läuten",
+      squareSubmit: "Für den Platz spielen",
       squareDone: "Der ganze Platz jubelt! Deine Melodie klang über die ganze Insel.",
       squareNeedMore: "Füge noch ein paar Töne hinzu oder wähle 16 Schläge, Dur/Moll oder einen Rhythmus.",
       rhythmStrong: "Starker Schlag",
@@ -906,7 +906,7 @@ const MestoHudobnaSkola = (() => {
       squareLocked: "Заказ для площади откроется на уровне L3 (6 заданий и 3 настроения).",
       squareRuleNotes: "Не менее 8 нот и 3 высот ({n}/8, {d}/3) — или 4 высоты с 16 долями, гаммой или ритмом.",
       squarePlay: "Прослушать звон площади",
-      squareSubmit: "Позвонить для площади",
+      squareSubmit: "Сыграть для площади",
       squareDone: "Вся площадь радуется! Твоя праздничная мелодия прозвучала над островом.",
       squareNeedMore: "Добавь ещё пару нот или выбери 16 долей, мажор/минор или ритм.",
       rhythmStrong: "Сильная доля",
@@ -952,7 +952,7 @@ const MestoHudobnaSkola = (() => {
       squareLocked: "广场铃声任务在音乐等级 L3（完成 6 个练习和 3 种心情）后解锁。",
       squareRuleNotes: "至少 8 个音符和 3 种音高（{n}/8，{d}/3）——或 4 种音高并搭配 16 拍、音阶或节奏。",
       squarePlay: "试听广场铃声",
-      squareSubmit: "为广场敲响铃声",
+      squareSubmit: "为广场演奏",
       squareDone: "整个广场都在欢呼！你的节日铃声回荡在岛屿上。",
       squareNeedMore: "再多加几个音符，或切换到 16 拍、大小调或节奏吧。",
       rhythmStrong: "强拍",
@@ -1502,7 +1502,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "Viac možností · 4 časti a variácie",
       claimHomePianoBtn: "Prevziať Pianíno do Domu 06",
       claimHomePianoDone: "Pianíno pribudlo do obývačky Domu 06!",
-      storyCardTitle: "Stratené tóny pre zvonicu (Dievča)",
+      storyCardTitle: "Stratené tóny pre Hudobnú školu (Dievča)",
       storyCardIntro: "Dievča našlo prvé 3 tóny ({notes}). Pridaj na doby 4–8 vlastný záver a ulož ho do Kroniky — tvoje piesne v meste ostanú nedotknuté.",
       storyFoundLabel: "Nájdené tóny:",
       storyEndingHint: "Ťukni na políčka v stĺpcoch 4–8 pre vlastný záver.",
@@ -1519,7 +1519,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "More options · 4 parts & variations",
       claimHomePianoBtn: "Claim Piano for House 06",
       claimHomePianoDone: "The Piano has been added to House 06!",
-      storyCardTitle: "Lost notes for the bell tower (Girl)",
+      storyCardTitle: "Lost notes for the Music School (Girl)",
       storyCardIntro: "The girl found the first 3 notes ({notes}). Add your own ending on beats 4–8 and save it to the Chronicle — your town songs stay untouched.",
       storyFoundLabel: "Found notes:",
       storyEndingHint: "Tap cells in beats 4–8 to compose your ending.",
@@ -1536,7 +1536,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "Mehr Optionen · 4 Teile & Variationen",
       claimHomePianoBtn: "Klavier für Haus 06 abholen",
       claimHomePianoDone: "Das Klavier steht jetzt in Haus 06!",
-      storyCardTitle: "Verlorene Töne für den Turm (Mädchen)",
+      storyCardTitle: "Verlorene Töne für die Musikschule (Mädchen)",
       storyCardIntro: "Das Mädchen fand die ersten 3 Töne ({notes}). Ergänze dein eigenes Ende auf Schlag 4–8 und speichere es in der Chronik.",
       storyFoundLabel: "Gefundene Töne:",
       storyEndingHint: "Tippe Felder in Schlag 4–8 für dein Ende an.",
@@ -1553,7 +1553,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "Ещё настройки · 4 части и вариации",
       claimHomePianoBtn: "Забрать пианино в дом 06",
       claimHomePianoDone: "Пианино появилось в гостиной дома 06!",
-      storyCardTitle: "Потерянные ноты колокольни (Девочка)",
+      storyCardTitle: "Потерянные ноты для музыкальной школы (Девочка)",
       storyCardIntro: "Девочка нашла первые 3 ноты ({notes}). Добавь свой финал на долях 4–8 и сохрани его в Хронику — песни города не изменятся.",
       storyFoundLabel: "Найденные ноты:",
       storyEndingHint: "Нажми на клетки в столбцах 4–8 для финала.",
@@ -1570,7 +1570,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "更多选项 · 4 段与变奏",
       claimHomePianoBtn: "领取小屋 06 钢琴",
       claimHomePianoDone: "钢琴已放入小屋 06 客厅！",
-      storyCardTitle: "钟楼遗失的音符（小女孩）",
+      storyCardTitle: "音乐学校遗失的音符（小女孩）",
       storyCardIntro: "小女孩找到了前 3 个音符（{notes}）。在第 4–8 拍加上你的结尾并保存到编年史，不会改动小镇乐曲。",
       storyFoundLabel: "找到的音符：",
       storyEndingHint: "点击第 4–8 拍格子写下结尾。",
@@ -1587,7 +1587,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "くわしい設定 · 4パートとへんそう",
       claimHomePianoBtn: "いえ 06 のピアノをうけとる",
       claimHomePianoDone: "いえ 06 のリビングにピアノがおかれたよ！",
-      storyCardTitle: "かねのとうのなくした音符（女の子）",
+      storyCardTitle: "音楽学校のなくした音符（女の子）",
       storyCardIntro: "女の子がみつけた3つの音（{notes}）につづけて、4〜8はくめにじぶんのしめを作って年代記に保存しよう。",
       storyFoundLabel: "みつけた音：",
       storyEndingHint: "4〜8れつめのマスをタップしてしめを作ろう。",
@@ -1604,7 +1604,7 @@ const MestoHudobnaSkola = (() => {
       guideMoreSummary: "और विकल्प · 4 हिस्से और बदलाव",
       claimHomePianoBtn: "घर 06 के लिए पियानो लो",
       claimHomePianoDone: "पियानो घर 06 के बैठक में आ गया है!",
-      storyCardTitle: "घंटाघर के खोए सुर (लड़की)",
+      storyCardTitle: "संगीत विद्यालय के खोए सुर (लड़की)",
       storyCardIntro: "लड़की ने पहले 3 सुर ({notes}) ढूँढ़ लिए। 4–8 ताल में अपना अंत जोड़ो और इतिहास में सहेजो — शहर की धुनें सुरक्षित रहेंगी।",
       storyFoundLabel: "मिले सुर:",
       storyEndingHint: "अपना अंत बनाने के लिए 4–8 कॉलम दबाओ।",
@@ -2637,6 +2637,7 @@ const MestoHudobnaSkola = (() => {
       if (wr.reason === "noop") {
         writeQueue?.remove(safeKey);
         dropStaleForSlot(slotId);
+        clearSuperseded(supersedesKeys, supersedesPrefixes);
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
         if (box.open) render();
         return false;
@@ -3293,6 +3294,22 @@ const MestoHudobnaSkola = (() => {
           slotId: targetSlot,
           apply: (st) => MusicRules.copyToSlot(st.priebeh, targetSlot, guidedSnap),
           onSuccess: () => {
+            const savedCopy = MusicRules.slotPreview(currentState().priebeh, targetSlot);
+            if (savedCopy) {
+              freeDrafts[targetSlot] = {
+                id: targetSlot,
+                steps: savedCopy.steps.slice(),
+                bpm: savedCopy.bpm,
+                instrument: savedCopy.instrument,
+                scale: savedCopy.scale,
+                rhythm: savedCopy.rhythm,
+                chords: Array.isArray(savedCopy.chords) ? savedCopy.chords.slice() : ["none"],
+                length: savedCopy.steps.length,
+              };
+              if (!isStudio || targetSlot === freeSongId) {
+                loadFreeSong(freeDrafts[targetSlot]);
+              }
+            }
             guidedCopyPicker = false;
             guidedCopyMsg = t.saveCopySaved.replace("{s}", slotLabel(targetSlot));
             deps.syncMusic?.();
@@ -3447,7 +3464,7 @@ const MestoHudobnaSkola = (() => {
               renderStatus();
               render();
             },
-            { key: "town:use", label: t.townMusicTarget }
+            { key: "town:use", label: t.townMusicTarget, supersedesPrefixes: ["town:"] }
           );
         });
         const restoreBtn = el("button", "🎵 " + t.restoreTownBtn, "stavba-akcia kronika-kviz-btn");
@@ -3463,7 +3480,7 @@ const MestoHudobnaSkola = (() => {
               renderStatus();
               render();
             },
-            { key: "town:restore", label: t.townMusicTarget }
+            { key: "town:restore", label: t.townMusicTarget, supersedesPrefixes: ["town:"] }
           );
         });
         stBtns.append(useSaved, restoreBtn);
@@ -3537,6 +3554,11 @@ const MestoHudobnaSkola = (() => {
       const ms = MusicRules.readState(s.priebeh);
       const tower = hasBellTower(s);
       const maxSlot = MusicRules.maxSongs(ms.level);
+      const curSlotIdx = MusicRules.SONG_SLOTS.indexOf(freeSongId);
+      if (curSlotIdx < 0 || curSlotIdx >= maxSlot) {
+        const fallbackDraft = freeDrafts.s1 || MusicRules.slotPreview(s.priebeh, "s1") || ms.songs[0];
+        if (fallbackDraft) loadFreeSong(fallbackDraft);
+      }
       const unlockedInsts = MusicRules.unlockedInstruments(ms.level);
       const allowedLens = MusicRules.unlockedLengths(ms.level);
       const barCount = Math.max(1, Math.floor(freeDraft.length / MusicRules.PAGE_STEPS));
@@ -4186,10 +4208,10 @@ const MestoHudobnaSkola = (() => {
         nextBtn.addEventListener("click", () => {
           challengeSeed++;
           challenge = MusicRules.makeChallenge(challengeSeed, MusicRules.readState(currentState().priebeh).level);
+          if (challengeSolved) writeQueue?.remove("challenge:" + (challengeSeed - 1));
           challengeFeedback = null;
           challengeSolved = false;
           challengeBusy = false;
-          if (challengeSolved) writeQueue?.remove("challenge:" + (challengeSeed - 1));
           if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
           levelUpNotice = 0;
           render();
@@ -4292,11 +4314,12 @@ const MestoHudobnaSkola = (() => {
           });
         });
         stBtns.append(stPlay, stSave);
-        if (MusicRules.readStoryMelody(s.priebeh) && typeof MestoKronika !== "undefined") {
+        if (MusicRules.readStoryMelody(s.priebeh) && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(s)) {
           const stKr = el("button", "📖 " + t.storyOpenKronikaBtn, "stavba-akcia kronika-kviz-btn");
           stKr.type = "button";
           stKr.dataset.storyOpenKronika = "1";
           stKr.addEventListener("click", () => {
+            if (!MestoKronika.isUnlocked?.(currentState())) return;
             box.close();
             MestoKronika.open("timeline");
           });

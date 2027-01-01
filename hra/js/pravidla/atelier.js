@@ -569,11 +569,13 @@ const AtelierRules = (() => {
     return `<rect width="100" height="100" fill="${h1}"/>`;
   }
 
+  let svgUid = 0;
+
   function crestSvg(rawCrest, size = 120) {
     const c = normalizeCrest(rawCrest, 3);
     const br = BORDERS.find((b) => b.id === c.border) || BORDERS[0];
     const p = shapePath(c.shape);
-    const clipId = `erb_${c.shape}_${c.pattern}_${c.c1}_${c.c2}`;
+    const clipId = `erb_${c.shape}_${c.pattern}_${c.c1}_${c.c2}_${++svgUid}`;
     const symFill = (c.c1 === "ivory" || c.c2 === "ivory") ? "#173c39" : "#fff9ec";
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" class="atelier-erb-svg">` +
       `<defs><clipPath id="${clipId}"><path d="${p}"/></clipPath></defs>` +
@@ -968,7 +970,7 @@ const AtelierRules = (() => {
     const p = shapePath(s.shape);
     const h1 = colorHex(s.c1, "#e5a93b");
     const h2 = colorHex(s.c2, "#dc6954");
-    const clipId = `bsign_${s.shape}_${s.c1}_${s.c2}_${s.motif}`;
+    const clipId = `bsign_${s.shape}_${s.c1}_${s.c2}_${s.motif}_${++svgUid}`;
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" class="atelier-erb-svg atelier-pekar-svg">` +
       `<defs><clipPath id="${clipId}"><path d="${p}"/></clipPath></defs>` +
       `<g clip-path="url(#${clipId})">` +
