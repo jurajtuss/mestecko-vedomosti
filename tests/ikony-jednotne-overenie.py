@@ -168,6 +168,9 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
 
         # 2. Môj pokrok 6 shortcut cards with painted B1 medallions (exact 3:2 box, no 39x39 stretch)
         p.locator('#otvor-pokrok').click()
+        p.wait_for_selector('[data-pokrok-skratky="1"], [data-pokrok-rozbal="1"]')
+        if p.locator('[data-pokrok-rozbal="1"]:not([open]) > summary').count():
+            p.locator('[data-pokrok-rozbal="1"] > summary').click()
         p.wait_for_selector('[data-pokrok-skratky="1"]')
         p.wait_for_timeout(180)
         pk_info = p.evaluate("""() => {
@@ -295,6 +298,9 @@ def run_engine(browser, name: str, base: str, preview_path: str | None = None):
     try:
         p2.wait_for_selector('#otvor-pokrok')
         p2.locator('#otvor-pokrok').click()
+        p2.wait_for_selector('[data-pokrok-skratky="1"], [data-pokrok-rozbal="1"]')
+        if p2.locator('[data-pokrok-rozbal="1"]:not([open]) > summary').count():
+            p2.locator('[data-pokrok-rozbal="1"] > summary').click()
         p2.wait_for_selector('[data-pokrok-skratky="1"]')
         p2.wait_for_timeout(150)
         col_info = p2.evaluate("""() => {

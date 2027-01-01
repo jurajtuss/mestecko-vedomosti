@@ -234,6 +234,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Najbližší: {flag} {name} ({date})",
       globeHolidaysTitle: "Sviatky tejto krajiny",
       globeHolidaysBtn: "Otvoriť kalendár sviatkov",
+      goToBeachBtn: "🏖️ Poď na pláž",
       beachNote: "Počas každého sviatku (deň vopred, deň sviatku aj deň po) vyrastú na voľnej pláži pod hlavnými schodami dočasné maľované stánky a po sviatku zas zmiznú.",
       countries: Object.freeze({
         sk: "Slovensko", en: "Británia a USA", de: "Nemecko", ru: "Rusko",
@@ -264,6 +265,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Next: {flag} {name} ({date})",
       globeHolidaysTitle: "Holidays in this country",
       globeHolidaysBtn: "Open holiday calendar",
+      goToBeachBtn: "🏖️ Go to the beach",
       beachNote: "For every holiday (the day before, the holiday itself, and the day after), temporary painted stalls appear on the open beach under the main stairs and disappear afterward.",
       countries: Object.freeze({
         sk: "Slovakia", en: "UK & USA", de: "Germany", ru: "Russia",
@@ -294,6 +296,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Bald: {flag} {name} ({date})",
       globeHolidaysTitle: "Feste dieses Landes",
       globeHolidaysBtn: "Festkalender öffnen",
+      goToBeachBtn: "🏖️ Ab zum Strand",
       beachNote: "Bei jedem Fest (am Vortag, am Festtag und am Tag danach) entstehen am freien Strand unter der Haupttreppe temporäre bemalte Stände und verschwinden danach wieder.",
       countries: Object.freeze({
         sk: "Slowakei", en: "UK & USA", de: "Deutschland", ru: "Russland",
@@ -324,6 +327,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "Скоро: {flag} {name} ({date})",
       globeHolidaysTitle: "Праздники этой страны",
       globeHolidaysBtn: "Открыть календарь праздников",
+      goToBeachBtn: "🏖️ Пойдём на пляж",
       beachNote: "Во время каждого праздника (за день до него, в сам праздник и на следующий день) на свободном пляже под главной лестницей появляются временные расписные палатки, а потом исчезают.",
       countries: Object.freeze({
         sk: "Словакия", en: "Британия и США", de: "Германия", ru: "Россия",
@@ -354,6 +358,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "下个：{flag} {name}（{date}）",
       globeHolidaysTitle: "这个国家的节日",
       globeHolidaysBtn: "打开节日日历",
+      goToBeachBtn: "🏖️ 去海滩看看",
       beachNote: "每个节日（前一天、当天和后一天），主楼梯下方的海滩会临时搭起手绘节日小摊，节后自动收起。",
       countries: Object.freeze({
         sk: "斯洛伐克", en: "英美国家", de: "德国", ru: "俄罗斯",
@@ -384,6 +389,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "つぎ：{flag} {name}（{date}）",
       globeHolidaysTitle: "この国の祝日・まつり",
       globeHolidaysBtn: "祝日カレンダーをひらく",
+      goToBeachBtn: "🏖️ ビーチへ行こう",
       beachNote: "祝日やまつりの前後3日間（前日・当日・翌日）、大階段の下の砂浜にかわいい屋台が登場し、終わるときれいに消えます。",
       countries: Object.freeze({
         sk: "スロバキア", en: "イギリス・アメリカ", de: "ドイツ", ru: "ロシア",
@@ -414,6 +420,7 @@ const MestoSviatky = (() => {
       progressUpcoming: "अगला: {flag} {name} ({date})",
       globeHolidaysTitle: "इस देश के त्योहार",
       globeHolidaysBtn: "त्योहार कैलेंडर खोलें",
+      goToBeachBtn: "🏖️ समुद्र तट पर चलो",
       beachNote: "हर त्योहार के दौरान (एक दिन पहले, त्योहार के दिन और अगले दिन) मुख्य सीढ़ियों के नीचे खुले तट पर अस्थायी सजे हुए स्टॉल लगते हैं और फिर गायब हो जाते हैं।",
       countries: Object.freeze({
         sk: "स्लोवाकिया", en: "ब्रिटेन और अमेरिका", de: "जर्मनी", ru: "रूस",

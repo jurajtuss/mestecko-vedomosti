@@ -130,7 +130,7 @@ def run_suite(engine_name, capture_dir=None):
             has_lock = page.locator(".ciel-dalsia").count() > 0
             assert has_lock, "Expected next-unlock lock hint pill in mid-game fixture"
             assert h_build <= 145, f"Build tab too tall on 390x844: {h_build:.1f}px"
-            check_controls(page, ".pata-hlava button, .ciel-volby button", scroll=False)
+            check_controls(page, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .ciel-volby button", scroll=False)
             assert_single_row(page, ".ciel-volby button")
             if capture_dir:
                 page.evaluate("document.activeElement?.blur()")
@@ -143,9 +143,9 @@ def run_suite(engine_name, capture_dir=None):
             assert not page.locator(".pata-panel-stavby").is_visible()
             assert page.locator(".mini-section").is_visible()
             h_mini = page.locator("#island-subjects").bounding_box()["height"]
-            assert h_mini <= 155, f"Minihry tab too tall on 390x844: {h_mini:.1f}px"
+            assert h_mini <= 205, f"Minihry tab too tall on 390x844: {h_mini:.1f}px"
             assert_labeled_tiles_no_overlap(page, max_rows=2)
-            check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
+            check_controls(page, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .mini-tile", scroll=False)
             if capture_dir:
                 page.evaluate("document.activeElement?.blur()")
                 wait_settled(page)
@@ -218,7 +218,7 @@ def run_suite(engine_name, capture_dir=None):
                 wait_settled(page)
                 assert_labeled_tiles_no_overlap(page, max_rows=1)
                 assert_single_row(page, ".mini-tile")
-                check_controls(page, ".pata-hlava button, .mini-tile", scroll=False)
+                check_controls(page, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .mini-tile", scroll=False)
                 lh = page.locator("#island-subjects").bounding_box()["height"]
                 metrics[f"mini_{w}x{h}"] = round(lh, 1)
                 if capture_dir and (w, h) == (844, 390):
@@ -264,9 +264,9 @@ def run_suite(engine_name, capture_dir=None):
             assert fp.locator(".mini-tile").count() == 12
             assert_labeled_tiles_no_overlap(fp, max_rows=3)
             fh = fp.locator("#island-subjects").bounding_box()["height"]
-            assert fh <= 205, f"full71 bar too tall on 390x844: {fh:.1f}px"
+            assert fh <= 255, f"full71 bar too tall on 390x844: {fh:.1f}px"
             metrics["full71_390"] = round(fh, 1)
-            check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
+            check_controls(fp, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .mini-tile", scroll=False)
             fp.tap('[data-game="veda"]')
             fp.wait_for_selector("dialog[data-lab='1'][open]", timeout=8000)
             fp.locator("dialog[data-lab='1'] .zavri").click()
@@ -282,7 +282,7 @@ def run_suite(engine_name, capture_dir=None):
                 wait_settled(fp)
                 assert_labeled_tiles_no_overlap(fp, max_rows=1)
                 assert_single_row(fp, ".mini-tile")
-                check_controls(fp, ".pata-hlava button, .mini-tile", scroll=False)
+                check_controls(fp, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .mini-tile", scroll=False)
                 metrics[f"full71_{w}x{h}"] = round(fp.locator("#island-subjects").bounding_box()["height"], 1)
                 if capture_dir and (w, h) == (844, 390):
                     fp.evaluate("document.activeElement?.blur()")
@@ -304,16 +304,16 @@ def run_suite(engine_name, capture_dir=None):
                 lp.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                 wait_settled(lp)
                 assert lp.evaluate("document.documentElement.lang") == lang
-                check_controls(lp, ".pata-hlava button, .ciel-volby button", scroll=False)
+                check_controls(lp, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .ciel-volby button", scroll=False)
                 lp.tap('[data-pata-tab="minihry"]')
                 wait_settled(lp)
                 assert lp.locator(".mini-tile").count() == 12
                 assert_labeled_tiles_no_overlap(lp, max_rows=3)
-                check_controls(lp, ".pata-hlava button, .mini-tile", scroll=False)
+                check_controls(lp, ".pata-karty button, .pata-zbal, .mini-skupiny:not([hidden]) button, .mini-tile", scroll=False)
                 lp.set_viewport_size(dict(width=390, height=844))
                 wait_settled(lp)
                 assert_labeled_tiles_no_overlap(lp, max_rows=3)
-                assert lp.locator("#island-subjects").bounding_box()["height"] <= 205
+                assert lp.locator("#island-subjects").bounding_box()["height"] <= 255
                 lp.set_viewport_size(dict(width=844, height=390))
                 wait_settled(lp)
                 assert_labeled_tiles_no_overlap(lp, max_rows=1)

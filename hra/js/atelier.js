@@ -93,8 +93,10 @@ const MestoAtelier = (() => {
       bakerIntro: "Vďaka za pomoc pekárovi! Vytvor pre pekáreň slávnostnú vývesku — mestský erb a vlajka zostanú bez zmeny.",
       bakerTarget: "Pekárova výveska",
       saveBaker: "🥖 Uložiť vývesku pekára",
-      savedBaker: "Výveska pekára je uložená! Uvidíš ju v Knihe receptov aj v Kronike.",
+      savedBaker: "Výveska pekára je uložená! Už visí nad pekárňou a uvidíš ju aj v Knihe receptov a Kronike.",
+      savedBakerNoBakery: "Výveska pekára je uložená! Uvidíš ju v Knihe receptov aj v Kronike.",
       bakerKronikaBtn: "📖 Pozrieť v Kronike",
+      bakerMapBtn: "🥖 Pozrieť nad pekárňou",
       bakerMotifLabel: "Pekársky motív",
       bakerMotifs: { bread: "Chlieb", pretzel: "Praclík", croissant: "Maslový rožok", wheat: "Klas", cake: "Koláčik" },
     },
@@ -183,8 +185,10 @@ const MestoAtelier = (() => {
       bakerIntro: "Thanks for helping the baker! Craft a festive bakery sign — your town flag stays unchanged.",
       bakerTarget: "Baker's sign",
       saveBaker: "🥖 Save baker's sign",
-      savedBaker: "Baker's sign saved! You can now see it in the Cookbook and the Chronicle.",
+      savedBaker: "Baker's sign saved! It now hangs above the bakery and appears in your Cookbook and Chronicle.",
+      savedBakerNoBakery: "Baker's sign saved! You can now see it in the Cookbook and the Chronicle.",
       bakerKronikaBtn: "📖 Open Chronicle",
+      bakerMapBtn: "🥖 See above the bakery",
       bakerMotifLabel: "Bakery motif",
       bakerMotifs: { bread: "Bread", pretzel: "Pretzel", croissant: "Croissant", wheat: "Wheat", cake: "Cupcake" },
     },
@@ -273,8 +277,10 @@ const MestoAtelier = (() => {
       bakerIntro: "Danke für deine Hilfe beim Bäcker! Gestalte ein Fest-Schild für die Bäckerei — die Stadtflagge bleibt gleich.",
       bakerTarget: "Bäckerschild",
       saveBaker: "🥖 Bäckerschild speichern",
-      savedBaker: "Bäckerschild gespeichert! Es erscheint jetzt im Kochbuch und in der Chronik.",
+      savedBaker: "Bäckerschild gespeichert! Es hängt jetzt über der Bäckerei und erscheint im Kochbuch und in der Chronik.",
+      savedBakerNoBakery: "Bäckerschild gespeichert! Es erscheint jetzt im Kochbuch und in der Chronik.",
       bakerKronikaBtn: "📖 Zur Chronik",
+      bakerMapBtn: "🥖 Über der Bäckerei ansehen",
       bakerMotifLabel: "Backmotiv",
       bakerMotifs: { bread: "Brot", pretzel: "Brezel", croissant: "Hörnchen", wheat: "Ähre", cake: "Küchlein" },
     },
@@ -363,8 +369,10 @@ const MestoAtelier = (() => {
       bakerIntro: "Спасибо за помощь пекарю! Создай праздничную вывеску для пекарни — флаг города не изменится.",
       bakerTarget: "Вывеска пекаря",
       saveBaker: "🥖 Сохранить вывеску",
-      savedBaker: "Вывеска сохранена! Теперь она есть в Книге рецептов и в Хронике.",
+      savedBaker: "Вывеска сохранена! Она уже висит над пекарней и есть в Книге рецептов и в Хронике.",
+      savedBakerNoBakery: "Вывеска сохранена! Теперь она есть в Книге рецептов и в Хронике.",
       bakerKronikaBtn: "📖 Открыть Хронику",
+      bakerMapBtn: "🥖 Посмотреть над пекарней",
       bakerMotifLabel: "Знак пекарни",
       bakerMotifs: { bread: "Хлеб", pretzel: "Крендель", croissant: "Круассан", wheat: "Колос", cake: "Кекс" },
     },
@@ -453,8 +461,10 @@ const MestoAtelier = (() => {
       bakerIntro: "谢谢帮了面包师！为他的面包店做一块庆典招牌吧——不会改变小镇的旗帜。",
       bakerTarget: "面包师招牌",
       saveBaker: "🥖 保存面包师招牌",
-      savedBaker: "招牌已保存！已展示在食谱书和编年史中。",
+      savedBaker: "招牌已保存！现已挂在面包店上方，并展示在食谱书和编年史中。",
+      savedBakerNoBakery: "招牌已保存！已展示在食谱书和编年史中。",
       bakerKronikaBtn: "📖 查看编年史",
+      bakerMapBtn: "🥖 去面包店上方看看",
       bakerMotifLabel: "烘焙图案",
       bakerMotifs: { bread: "面包", pretzel: "椒盐卷饼", croissant: "可颂", wheat: "麦穗", cake: "纸杯蛋糕" },
     },
@@ -543,8 +553,10 @@ const MestoAtelier = (() => {
       bakerIntro: "パン屋さんのお手伝いありがとう！お祝いの看板を作ろう。町の旗は変わりません。",
       bakerTarget: "パン屋の看板",
       saveBaker: "🥖 看板をほぞん",
-      savedBaker: "ほぞんできたよ！レシピ帳と年代記にのったよ。",
+      savedBaker: "ほぞんできたよ！パン屋の上にかかって、レシピ帳と年代記にものったよ。",
+      savedBakerNoBakery: "ほぞんできたよ！レシピ帳と年代記にものったよ。",
       bakerKronikaBtn: "📖 年代記をみる",
+      bakerMapBtn: "🥖 パン屋の上で見る",
       bakerMotifLabel: "パンのマーク",
       bakerMotifs: { bread: "パン", pretzel: "プレッツェル", croissant: "クロワッサン", wheat: "麦のほ", cake: "カップケーキ" },
     },
@@ -633,8 +645,10 @@ const MestoAtelier = (() => {
       bakerIntro: "नानबाई की मदद के लिए शुक्रिया! उसकी दुकान के लिए एक उत्सव चिह्न बनाओ — यह नगर के झंडे को नहीं बदलेगा।",
       bakerTarget: "नानबाई का चिह्न",
       saveBaker: "🥖 नानबाई का चिह्न सहेजो",
-      savedBaker: "नानबाई का चिह्न सहेजा गया! अब यह व्यंजन पुस्तक और नगर कथा में दिख रहा है।",
+      savedBaker: "नानबाई का चिह्न सहेजा गया! अब यह बेकरी के ऊपर टंगा है और व्यंजन पुस्तक व नगर कथा में दिख रहा है।",
+      savedBakerNoBakery: "नानबाई का चिह्न सहेजा गया! अब यह व्यंजन पुस्तक और नगर कथा में दिख रहा है।",
       bakerKronikaBtn: "📖 नगर कथा में देखो",
+      bakerMapBtn: "🥖 बेकरी के ऊपर देखो",
       bakerMotifLabel: "रोटी-बेकरी का प्रतीक",
       bakerMotifs: { bread: "रोटी", pretzel: "ब्रेज़ेल", croissant: "क्रोइसैन", wheat: "गेहूँ", cake: "कपकेक" },
     },
@@ -1195,6 +1209,10 @@ const MestoAtelier = (() => {
       }
     }
 
+    function bakerSavedMessage(st) {
+      const hasBakery = AtelierRules.hasBakeryBuilt(st?.priebeh);
+      return hasBakery ? t.savedBaker : (t.savedBakerNoBakery || t.savedBaker);
+    }
     async function saveBakerAction(overrideBase = undefined) {
       const signSnap = MestoZapis.deepFreeze({ ...bakerDraft });
       const snapCanon = canonicalBaker(signSnap);
@@ -1223,7 +1241,7 @@ const MestoAtelier = (() => {
           } else {
             sess.bakerDirty = false;
             delete sess.staleNotices["story:pekar"];
-            sess.activeHooks?.setStatusMsg(t.savedBaker);
+            sess.activeHooks?.setStatusMsg(bakerSavedMessage(deps.read()));
           }
         },
       });
@@ -1509,7 +1527,7 @@ const MestoAtelier = (() => {
               } else {
                 sess.bakerDirty = false;
                 delete sess.staleNotices["story:pekar"];
-                sess.activeHooks?.setStatusMsg(t.savedBaker);
+                sess.activeHooks?.setStatusMsg(bakerSavedMessage(deps.read()));
               }
             },
           });
@@ -1730,6 +1748,17 @@ const MestoAtelier = (() => {
           render();
         });
         actRow.append(saveBtn, randBtn);
+        if (aState.bakerSign && AtelierRules.hasBakeryBuilt(cur.priebeh)) {
+          const mapBtn = el("button", t.bakerMapBtn, "stavba-akcia");
+          mapBtn.type = "button";
+          mapBtn.dataset.atelierBakerMap = "1";
+          mapBtn.addEventListener("click", () => {
+            box.close();
+            window.aktivnyOstrov?.focusObject?.("07", 2.2);
+            document.dispatchEvent(new CustomEvent("mesto:pekar-podakovanie"));
+          });
+          actRow.append(mapBtn);
+        }
         if (aState.bakerSign && typeof MestoKronika !== "undefined" && MestoKronika.isUnlocked?.(deps.read())) {
           const krBtn = el("button", t.bakerKronikaBtn, "stavba-akcia");
           krBtn.type = "button";
@@ -2204,6 +2233,9 @@ const MestoAtelier = (() => {
     hasArtHouse,
     mapTitle,
     progressBannerText,
+    activeBakerSign() {
+      return typeof AtelierRules !== "undefined" ? AtelierRules.readBakerSign(deps.read()?.priebeh) : null;
+    },
     textFor,
   });
 })();

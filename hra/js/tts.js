@@ -202,11 +202,36 @@ const MestoHlas = (() => {
     }
   }
 
-  function makeBtn(label, caption, cls, onClick) {
+  const SHORT = Object.freeze({
+    sk: Object.freeze({ q: "Otázka", opts: "Možnosti", en: "EN", why: "Vypočuť" }),
+    en: Object.freeze({ q: "Question", opts: "Choices", en: "EN", why: "Listen" }),
+    de: Object.freeze({ q: "Frage", opts: "Antworten", en: "EN", why: "Anhören" }),
+    ru: Object.freeze({ q: "Вопрос", opts: "Варианты", en: "EN", why: "Слушать" }),
+    "zh-Hans": Object.freeze({ q: "题目", opts: "选项", en: "EN", why: "朗读" }),
+    ja: Object.freeze({ q: "もんだい", opts: "せんたくし", en: "EN", why: "きく" }),
+    hi: Object.freeze({ q: "सवाल", opts: "विकल्प", en: "EN", why: "सुनो" }),
+  });
+
+  function shortLabelsFor(code) {
+    return SHORT[code] || SHORT.en;
+  }
+
+  function makeBtn(label, icon, shortText, cls, role, onClick) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "tts-btn" + (cls ? " " + cls : "");
-    b.textContent = caption;
+    const ico = document.createElement("span");
+    ico.className = "tts-ikona";
+    ico.setAttribute("aria-hidden", "true");
+    ico.textContent = icon;
+    b.append(ico);
+    if (shortText) {
+      const cap = document.createElement("span");
+      cap.className = "tts-popis";
+      cap.textContent = shortText;
+      b.append(cap);
+    }
+    if (role) b.dataset.ttsRole = role;
     b.setAttribute("aria-pressed", "false");
     b.setAttribute("aria-label", label);
     b.title = label;
@@ -223,20 +248,24 @@ const MestoHlas = (() => {
     const ui = uiCode || langCode || "en";
     const speechLang = langCode || ui;
     const [listenLabel, , enLabel, choicesLabel, whyLabel] = labelsFor(ui);
+    const short = shortLabelsFor(ui);
+    const optsText = formatOptions(options);
+    const hasOpts = Boolean(optsText);
+    const enExpr = (text && String(text).trim() && speechLang !== "en") ? extractEnglish(text, subject) : null;
+    const showLabel = hasOpts || Boolean(enExpr);
     const btns = [];
     if (text && String(text).trim()) {
-      btns.push(makeBtn(listenLabel, "🔊", "", (b) => speak(text, speechLang, b, ui)));
-      const enExpr = speechLang !== "en" ? extractEnglish(text, subject) : null;
+      const qCls = showLabel ? "tts-otazka tts-popis-btn" : "tts-otazka";
+      btns.push(makeBtn(listenLabel, "🔊", showLabel ? short.q : "", qCls, "question", (b) => speak(text, speechLang, b, ui)));
       if (enExpr) {
-        btns.push(makeBtn(enLabel + ": " + enExpr, "🇬🇧 🔊", "tts-en", (b) => speak(enExpr, "en", b, ui)));
+        btns.push(makeBtn(enLabel + ": " + enExpr, "🇬🇧", short.en, "tts-en tts-popis-btn", "en", (b) => speak(enExpr, "en", b, ui)));
       }
     }
-    const optsText = formatOptions(options);
     if (optsText) {
-      btns.push(makeBtn(choicesLabel, "💬 🔊", "tts-volby", (b) => speak(optsText, speechLang, b, ui)));
+      btns.push(makeBtn(choicesLabel, "💬", short.opts, "tts-volby tts-popis-btn", "choices", (b) => speak(optsText, speechLang, b, ui)));
     }
     if (why && String(why).trim()) {
-      btns.push(makeBtn(whyLabel, "🔊", "tts-why", (b) => speak(why, speechLang, b, ui)));
+      btns.push(makeBtn(whyLabel, "🔊", "", "tts-why", "why", (b) => speak(why, speechLang, b, ui)));
     }
     return btns;
   }
@@ -248,7 +277,7 @@ const MestoHlas = (() => {
     const row = document.createElement("div");
     row.className = "otazka-hlava";
     const group = document.createElement("div");
-    group.className = "tts-skupina";
+    group.className = "tts-skupina" + (btns.some((b) => b.classList.contains("tts-popis-btn")) ? " tts-s-popisom" : "");
     group.append(...btns);
     row.append(group, promptEl);
     return row;
@@ -260,11 +289,11 @@ const MestoHlas = (() => {
     const [, , , , whyLabel] = labelsFor(ui);
     const row = document.createElement("div");
     row.className = "vysvetlenie-hlava";
-    const btn = makeBtn(whyLabel, "🔊", "tts-why", (b) => speak(text, langCode || ui, b, ui));
+    const btn = makeBtn(whyLabel, "🔊", "", "tts-why", "why", (b) => speak(text, langCode || ui, b, ui));
     row.append(btn, el);
     return row;
   }
 
-  return Object.freeze({ supported, cleanText, extractEnglish, speak, stop, attach, attachExplanation, makeButtons });
+  return Object.freeze({ supported, cleanText, extractEnglish, shortLabelsFor, speak, stop, attach, attachExplanation, makeButtons });
 })();
 if (typeof globalThis !== "undefined") globalThis.MestoHlas = MestoHlas;

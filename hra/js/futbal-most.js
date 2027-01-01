@@ -59,7 +59,7 @@
   if(!cfg||typeof wrap.showModal!=='function'||typeof globalThis.crypto?.randomUUID!=='function')return false;
   if(typeof MestoMinihraOffline!=='undefined'){
    opening=true;let ok=false;
-   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=vlna-c-20261230-1',REQUIRED_ASSETS,cfg.locale);}finally{opening=false;}
+   try{ok=await MestoMinihraOffline.ensure('../futbal/index.html?v=audit-v52-balik2-20270101-1',REQUIRED_ASSETS,cfg.locale);}finally{opening=false;}
    if(!ok)return false;
   }
   if(tabOwner&&activeProfileId()!==tabOwner){
@@ -109,7 +109,7 @@
   frame.addEventListener('error',failOffline);
   frame.addEventListener('load',()=>{if(!readyReceived&&wrap.open){clearReadyTimer();readyTimer=setTimeout(failOffline,3500);}});
   wrap.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);window.addEventListener('storage',onStorage);
-  frame.src=new URL('../futbal/index.html?v=vlna-c-20261230-1',location.href);wrap.append(frame,backBtn);document.body.append(wrap);
+  frame.src=new URL('../futbal/index.html?v=audit-v52-balik2-20270101-1',location.href);wrap.append(frame,backBtn);document.body.append(wrap);
   try{wrap.showModal();session=s;readyTimer=setTimeout(failOffline,8000);}catch{dispose();return false;}return true;
  }
  window.MestoFutbalVstup=Object.freeze({open,nativeAccess});

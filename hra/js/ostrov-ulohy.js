@@ -67,6 +67,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 Vytvoriť pekárovu vývesku v Ateliéri",
       pekarEditAtelier: "🎨 Upraviť pekárovu vývesku",
       pekarSavedNote: "Tvoja pekárova výveska: {motif}",
+      pekarSignThanks: "Pekár ti ďakuje! Tvoja výveska ({motif}) už krásne visí nad vchodom pekárne.",
+      pekarSeeMap: "🥖 Pozrieť nad pekárňou",
       babkaOpenLab: "🧪 Spraviť babkin bylinkový pokus",
       babkaEditLab: "🧪 Upraviť babkin pokus",
       babkaSavedNote: "Babkin pokus: {herb} · {mix}",
@@ -122,6 +124,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 Craft the baker's sign in Art Studio",
       pekarEditAtelier: "🎨 Edit the baker's sign",
       pekarSavedNote: "Your baker's sign: {motif}",
+      pekarSignThanks: "The baker thanks you! Your sign ({motif}) hangs proudly above the bakery door.",
+      pekarSeeMap: "🥖 See above the bakery",
       babkaOpenLab: "🧪 Try Grandma's herb experiment",
       babkaEditLab: "🧪 Edit Grandma's experiment",
       babkaSavedNote: "Grandma's experiment: {herb} · {mix}",
@@ -177,6 +181,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 Bäckerschild im Malatelier gestalten",
       pekarEditAtelier: "🎨 Bäckerschild bearbeiten",
       pekarSavedNote: "Dein Bäckerschild: {motif}",
+      pekarSignThanks: "Der Bäcker dankt dir! Dein Schild ({motif}) hängt schön über der Bäckereitür.",
+      pekarSeeMap: "🥖 Über der Bäckerei ansehen",
       babkaOpenLab: "🧪 Omas Kräuterversuch starten",
       babkaEditLab: "🧪 Omas Versuch bearbeiten",
       babkaSavedNote: "Omas Versuch: {herb} · {mix}",
@@ -232,6 +238,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 Сделать вывеску пекаря в мастерской",
       pekarEditAtelier: "🎨 Изменить вывеску пекаря",
       pekarSavedNote: "Твоя вывеска пекаря: {motif}",
+      pekarSignThanks: "Пекарь благодарит тебя! Твоя вывеска ({motif}) красиво висит над входом пекарни.",
+      pekarSeeMap: "🥖 Посмотреть над пекарней",
       babkaOpenLab: "🧪 Провести травяной опыт бабушки",
       babkaEditLab: "🧪 Изменить опыт бабушки",
       babkaSavedNote: "Опыт бабушки: {herb} · {mix}",
@@ -287,6 +295,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 去美术工坊制作面包师招牌",
       pekarEditAtelier: "🎨 修改面包师招牌",
       pekarSavedNote: "你的面包师招牌：{motif}",
+      pekarSignThanks: "面包师谢谢你！你的招牌（{motif}）已经漂亮地挂在面包店门上方。",
+      pekarSeeMap: "🥖 去面包店上方看看",
       babkaOpenLab: "🧪 去做奶奶的香草实验",
       babkaEditLab: "🧪 修改奶奶的实验",
       babkaSavedNote: "奶奶的实验：{herb} · {mix}",
@@ -342,6 +352,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 アート工房でパン屋の看板を作る",
       pekarEditAtelier: "🎨 パン屋の看板をかえる",
       pekarSavedNote: "きみのパン屋の看板：{motif}",
+      pekarSignThanks: "パン屋さんがありがとうって言っているよ！きみの看板（{motif}）が入り口の上にかかっているよ。",
+      pekarSeeMap: "🥖 パン屋の上で見る",
       babkaOpenLab: "🧪 おばあちゃんのハーブ実験をする",
       babkaEditLab: "🧪 おばあちゃんの実験をかえる",
       babkaSavedNote: "おばあちゃんの実験：{herb} · {mix}",
@@ -397,6 +409,8 @@ const MestoUlohyObyvatelov = (() => {
       pekarOpenAtelier: "🎨 कला स्टूडियो में नानबाई का चिह्न बनाएँ",
       pekarEditAtelier: "🎨 नानबाई का चिह्न बदलें",
       pekarSavedNote: "तुम्हारा नानबाई चिह्न: {motif}",
+      pekarSignThanks: "नानबाई तुम्हें धन्यवाद देता है! तुम्हारा चिह्न ({motif}) बेकरी के दरवाज़े के ऊपर सुंदर टंगा है।",
+      pekarSeeMap: "🥖 बेकरी के ऊपर देखो",
       babkaOpenLab: "🧪 दादी का जड़ी-बूटी प्रयोग करें",
       babkaEditLab: "🧪 दादी का प्रयोग बदलें",
       babkaSavedNote: "दादी का प्रयोग: {herb} · {mix}",
@@ -1113,7 +1127,9 @@ const MestoUlohyObyvatelov = (() => {
         const ic = el("span", null);
         ic.innerHTML = AtelierRules.bakerSignSvg(sign, 52);
         ic.style.flex = "0 0 auto";
-        card.append(ic, el("p", t.pekarSavedNote.replace("{motif}", motifLabel), "obyvatel-uvod"));
+        const signBuilt = AtelierRules.hasBakeryBuilt(p);
+        const signMsg = (signBuilt && t.pekarSignThanks ? t.pekarSignThanks : t.pekarSavedNote).replace("{motif}", motifLabel);
+        card.append(ic, el("p", signMsg, "obyvatel-uvod"));
         return card;
       }
       if (role === "babka" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
@@ -1139,7 +1155,7 @@ const MestoUlohyObyvatelov = (() => {
 
     function completedTodayBridge(curState) {
       const p = curState?.priebeh;
-      const out = { card: offerSouvenirCard(curState), ctaBtn: null, teaser: null };
+      const out = { card: offerSouvenirCard(curState), ctaBtn: null, extraBtn: null, teaser: null };
       if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
         const btn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
         btn.type = "button";
@@ -1153,6 +1169,17 @@ const MestoUlohyObyvatelov = (() => {
         btn.dataset.storyOpenAtelier = "pekar";
         btn.addEventListener("click", () => { box.close(); MestoAtelier.open("baker"); });
         out.ctaBtn = btn;
+        if (hasSign && AtelierRules.hasBakeryBuilt(p)) {
+          const mapBtn = el("button", t.pekarSeeMap, "stavba-akcia");
+          mapBtn.type = "button";
+          mapBtn.dataset.storyBakerMap = "1";
+          mapBtn.addEventListener("click", () => {
+            box.close();
+            window.aktivnyOstrov?.focusObject?.("07", 2.2);
+            document.dispatchEvent(new CustomEvent("mesto:pekar-podakovanie"));
+          });
+          out.extraBtn = mapBtn;
+        }
       } else if (role === "babka" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
         if (MestoLaboratorium.isUnlocked(curState)) {
           const hasNote = Boolean(LabRules.readGrandmaNote(p));
@@ -1195,7 +1222,9 @@ const MestoUlohyObyvatelov = (() => {
       if (b.teaser) nodes.push(b.teaser);
       if (b.ctaBtn) {
         const actions = el("div", null, "obyvatel-volby");
-        actions.append(b.ctaBtn, backBtn);
+        actions.append(b.ctaBtn);
+        if (b.extraBtn) actions.append(b.extraBtn);
+        actions.append(backBtn);
         nodes.push(actions);
       } else {
         nodes.push(backBtn);

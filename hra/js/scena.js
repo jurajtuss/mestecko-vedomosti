@@ -98,6 +98,11 @@
         MestoLaboratorium.open();
         return;
       }
+      if(id==="07"&&detail.level>0&&typeof MestoAtelier!=="undefined"&&typeof MestoAtelier.activeBakerSign==="function"&&MestoAtelier.activeBakerSign()){
+        showBakerThankYou(detail.level);
+        return;
+      }
+      delete label.dataset.pekarPodakovanie;
       const title=titleFor(id,name);
       if(Object.hasOwn(VYROBA_TOVARNI,id)){
         const stage=current.mesto?.vzhlad?.stages[id];
@@ -151,6 +156,32 @@
     });
     return refreshPicker;
   }
+  const bakerThanksText={
+    sk:"{title} · 🥖 Tvoja výveska ({motif}) už visí nad vchodom! Pekár ti ďakuje.",
+    en:"{title} · 🥖 Your sign ({motif}) hangs above the door! The baker thanks you.",
+    de:"{title} · 🥖 Dein Schild ({motif}) hängt über der Tür! Der Bäcker dankt dir.",
+    ru:"{title} · 🥖 Твоя вывеска ({motif}) уже висит над входом! Пекарь благодарит тебя.",
+    "zh-Hans":"{title} · 🥖 你的招牌（{motif}）已挂在门上方！面包师谢谢你。",
+    ja:"{title} · 🥖 きみの看板（{motif}）が入り口の上にかかっているよ！パン屋さんがありがとうって言っているよ。",
+    hi:"{title} · 🥖 तुम्हारा चिह्न ({motif}) दरवाज़े के ऊपर टंगा है! नानबाई तुम्हें धन्यवाद देता है।",
+  };
+  function showBakerThankYou(level) {
+    const label=document.getElementById("ostrov-popis");
+    if(!label)return;
+    const sign=typeof MestoAtelier!=="undefined"&&typeof MestoAtelier.activeBakerSign==="function"?MestoAtelier.activeBakerSign():null;
+    if(!sign)return;
+    const lv=Number.isInteger(level)&&level>0?level:(Number(current.mesto?.urovneObjektov?.["07"])||0);
+    if(lv<=0)return;
+    const lang=kod();
+    const motifLabel=MestoAtelier.textFor?.(lang)?.bakerMotifs?.[sign.motif]||sign.motif;
+    const baseName=preklad(window.MESTO_DATA?.objects?.["07"]?.name || "Pekáreň");
+    const title=baseName+" · L"+lv;
+    const tpl=bakerThanksText[lang]||bakerThanksText.en;
+    label.textContent=tpl.replace("{title}",title).replace("{motif}",motifLabel);
+    label.dataset.pekarPodakovanie="1";
+    label.hidden=false;
+  }
+  document.addEventListener("mesto:pekar-podakovanie",()=>{if(current.obrazovka==="hra")showBakerThankYou();});
   function renderTown(fromClock=false) {
     // Registration can carry legacy profile defaults. Only show the original terrain here.
     const preview=current.obrazovka==="jazyk" || current.obrazovka==="vek";
@@ -163,11 +194,16 @@
     for(const id of ["P1","P2","P3"])if(city.parky?.[id])parks[id]=level(city.parky[id]);
     const sky=MestoCas.here();
     const activeTheme=MestoCas.theme(city.vzhlad?.items,sky.season) || "";
-    const appearance=city.vzhlad && {...city.vzhlad,phase:sky.phase,season:activeTheme || "leto",winter:sky.season==="zima",walkPet:current.walkPet || null,townCrest:preview ? null : (current.townCrest || null),staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
+    const bakerSign=preview ? null : (typeof MestoAtelier!=="undefined" && typeof MestoAtelier.activeBakerSign==="function" ? MestoAtelier.activeBakerSign() : null);
+    const appearance=city.vzhlad && {...city.vzhlad,phase:sky.phase,season:activeTheme || "leto",winter:sky.season==="zima",walkPet:current.walkPet || null,townCrest:preview ? null : (current.townCrest || null),bakerSign,staveniska:current.staveniska || [],factoryActive:FactoryWorkshop.activeIds(),items:MestoCas.appearance(city.vzhlad.items,sky.season)};
     const light=sky.night===0?"den":sky.night===1?"noc":"prechod";
     ostrov.dataset.svetlo=sky.phase;
     ostrov.dataset.tema=activeTheme;
-    if(!fromClock)document.getElementById("ostrov-popis").hidden=true;
+    if(!fromClock){
+      const lbl=document.getElementById("ostrov-popis");
+      lbl.hidden=true;
+      delete lbl.dataset.pekarPodakovanie;
+    }
     window.aktivnyOstrov.compose(levels,light,parks,city.rozvoj,appearance,sky.night).then(()=>{
       const message=document.getElementById("ulozenie-varovanie");
       if(message && message.dataset.zdroj==="mapa-offline"){

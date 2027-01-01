@@ -903,14 +903,19 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
   background:linear-gradient(0deg, rgba(17,50,56,.18), transparent);
 }
 
-/* Hlasové čítanie otázok a anglickej výslovnosti (D05) — obtekanie textu bez úzkeho stĺpca */
+/* Hlasové čítanie otázok a anglickej výslovnosti (D05) — dotykové plochy >= 44×44 px a jasné odlíšenie */
 .otazka-hlava{display:flow-root;margin:0 0 .35rem;}
-.otazka-hlava>.tts-skupina{float:right;display:inline-flex;gap:4px;align-items:center;margin:0 0 .2rem .45rem;}
+.otazka-hlava>.tts-skupina{float:right;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 .2rem .5rem;}
 .otazka-hlava>h3{display:block;margin:0;}
-.tts-skupina{display:inline-flex;gap:4px;flex:0 0 auto;align-items:center;}
-.tts-btn{min-width:38px;min-height:38px;padding:4px 7px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:.92rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;}
+.tts-skupina{display:inline-flex;flex-wrap:wrap;gap:6px;flex:0 0 auto;align-items:center;}
+.tts-btn{min-width:44px;min-height:44px;padding:6px 10px;border-radius:999px;border:1px solid rgba(23,73,62,.24);background:#fffaf0;color:#17493e;font-size:.82rem;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+.tts-btn .tts-ikona{font-size:1rem;line-height:1;flex:none;}
+.tts-btn .tts-popis{font-size:.78rem;line-height:1.05;white-space:nowrap;}
 .tts-btn[aria-pressed="true"]{background:#17493e;color:#fff8e8;border-color:#17493e;}
 .tts-btn.tts-en{font-size:.8rem;font-weight:700;}
+@media (max-width:559px){
+  .otazka-hlava>.tts-skupina.tts-s-popisom{float:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0 0 .32rem;}
+}
 
 /* Vlna D · Rodič 2.0, denná séria, rodinná nástenka, majstrovské trofeje a prestávka (D07+D08) */
 .rodic-slabe{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf0;border:1px solid rgba(23,73,62,.16);}
@@ -945,8 +950,8 @@ body[data-prvy-dom=""]:not(.math-open) #island-subjects[data-zbalene="1"]:not(:e
 .vysvetlenie-hlava{display:flow-root;margin-top:4px;}
 .vysvetlenie-hlava>.tts-why{float:right;margin:0 0 2px 6px;}
 .vysvetlenie-hlava>p,.vysvetlenie-hlava>span{display:block;margin:0;}
-.tts-btn.tts-volby{font-size:.78rem;font-weight:700;}
-.tts-btn.tts-why{min-width:34px;min-height:34px;padding:4px 7px;font-size:.88rem;flex:0 0 auto;}
+.tts-btn.tts-volby{font-size:.8rem;font-weight:700;}
+.tts-btn.tts-why{min-width:44px;min-height:44px;padding:6px 9px;font-size:.92rem;flex:0 0 auto;}
 .dom-trofeje{position:absolute;top:10px;right:10px;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:rgba(255,248,225,.92);border:1.5px solid #d49f2a;box-shadow:0 4px 14px rgba(17,50,56,.22);}
 .dom-trofeje[hidden]{display:none !important;}
 .dom-trofej-odznak{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1.5px solid #d49f2a;background:linear-gradient(180deg,#fff9df,#f7dc84);font-size:1.3rem;line-height:1;box-shadow:0 2px 5px rgba(102,68,0,.22);cursor:pointer;}
@@ -1302,13 +1307,20 @@ body[data-prvy-dom="stavba"] #uvitanie-zacat,
   min-height:44px;
   padding:.5rem .9rem;
   border-radius:.75rem;
-  background:#1f6f5b;
-  color:#fff;
-  border:1.5px solid #17594b;
+  background:#fff8e8;
+  color:#17493e;
+  border:1.5px solid #c5a36d;
   font-weight:700;
   font-size:.9rem;
   cursor:pointer;
   flex:0 1 auto;
+}
+.pokrok-kronika-btn:hover:not(:disabled),.pokrok-hudba-btn:hover:not(:disabled),.pokrok-sviatky-btn:hover:not(:disabled),.pokrok-rodic-btn:hover:not(:disabled),.pokrok-atelier-btn:hover:not(:disabled),.pokrok-lab-btn:hover:not(:disabled){
+  background:#f4e8cd;
+}
+.pokrok-kronika-btn:disabled,.pokrok-hudba-btn:disabled,.pokrok-sviatky-btn:disabled,.pokrok-rodic-btn:disabled,.pokrok-atelier-btn:disabled,.pokrok-lab-btn:disabled{
+  opacity:.62;
+  cursor:not-allowed;
 }
 .kronika-dialog{
   width:min(560px,95vw);
@@ -3137,3 +3149,234 @@ dialog.lab-dialog .zapis-konflikt-box{display:block;}
   .zapis-stary-oznam .stavba-akcia{width:100%;flex:none;}
   .rodic-kviz-moznosti{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+/* Audit v52 · Balík 2: B2-1 (Pokračovať + zbaliteľné skratky), B2-3 (Minihry skupiny), B2-4 (Poď na pláž) */
+.pokrok-pokracovat-karta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  margin:.55rem 0;
+  padding:.68rem .78rem;
+  border-radius:16px;
+  background:linear-gradient(135deg,#fffaf0 0%,#eef7f2 100%);
+  border:1.5px solid #1f6f5b;
+  box-shadow:0 4px 12px rgba(23,73,62,.1);
+}
+.pokrok-pokracovat-text{
+  display:flex;
+  align-items:center;
+  gap:.62rem;
+  min-width:0;
+  flex:1 1 11.5rem;
+}
+.pokrok-pokracovat-ikona{
+  width:48px;
+  height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  border-radius:11px;
+  background-color:#fff2cf;
+  border:1.5px solid #d49a3a;
+  font-size:1.35rem;
+  line-height:1;
+}
+.pokrok-pokracovat-ikona.pokrok-pokracovat-platno{
+  width:54px;
+  height:36px;
+  background-color:transparent;
+  border:0;
+  padding:0;
+  overflow:visible;
+}
+.pokrok-pokracovat-ikona.pokrok-pokracovat-platno canvas{
+  width:54px;
+  height:36px;
+  object-fit:contain;
+  display:block;
+}
+.pokrok-pokracovat-ikona.fw-picture{
+  width:48px;
+  height:32px;
+  flex:none;
+  border:0;
+  background-color:transparent;
+  box-shadow:none;
+  border-radius:0;
+}
+.pokrok-pokracovat-meta{
+  display:grid;
+  gap:2px;
+  min-width:0;
+}
+.pokrok-pokracovat-meta strong{
+  color:#14483e;
+  font-size:1rem;
+  line-height:1.18;
+  overflow-wrap:break-word;
+}
+.pokrok-pokracovat-pod{
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  color:#3c5752;
+  font-size:.82rem;
+  font-weight:700;
+  line-height:1.25;
+}
+.pokrok-pokracovat-odmena{
+  padding:2px 8px;
+  border-radius:999px;
+  background:rgba(242,196,90,.3);
+  color:#5c3f00;
+  font-size:.78rem;
+  font-weight:800;
+  white-space:nowrap;
+}
+.pokrok-pokracovat-btn{
+  min-height:44px;
+  padding:.58rem 1.12rem;
+  border-radius:.8rem;
+  background:#1f6f5b;
+  color:#fff;
+  border:1.5px solid #14483e;
+  font-weight:800;
+  font-size:.92rem;
+  cursor:pointer;
+  flex:0 1 auto;
+}
+.pokrok-pokracovat-btn:hover:not(:disabled){background:#17594b;}
+.pokrok-skratky-rozbal{
+  margin:.45rem 0;
+  border-radius:14px;
+  border:1.5px solid #d7c39c;
+  background:#fffaf0;
+  padding:0 .48rem;
+}
+.pokrok-skratky-rozbal[open]{padding-bottom:.48rem;}
+.pokrok-skratky-sum{
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  padding:.35rem .32rem;
+  cursor:pointer;
+  font-weight:700;
+  font-size:.88rem;
+  color:#17493e;
+  list-style:none;
+}
+.pokrok-skratky-sum::-webkit-details-marker{display:none;}
+.pokrok-skratky-sum::after{
+  content:"▾";
+  font-size:1rem;
+  line-height:1;
+  color:#5c4316;
+  transition:transform .16s ease;
+  flex:none;
+}
+.pokrok-skratky-rozbal[open] .pokrok-skratky-sum::after{transform:rotate(180deg);}
+.pokrok-skratky-rozbal[open] .pokrok-skratky-sum{
+  border-bottom:1px solid #eadcc0;
+  margin-bottom:.38rem;
+}
+.pokrok-skratky-mriezka .pokrok-atelier-btn{
+  width:100%;
+  min-height:44px;
+  padding:.38rem .48rem;
+  font-size:.78rem;
+  line-height:1.15;
+  text-align:center;
+}
+@media (max-width:440px){
+  .pokrok-pokracovat-btn{width:100%;}
+}
+
+/* B2-3 · Minihry zoskupené podľa zámeru (Hrať · Tvoriť · Objavovať) */
+#island-subjects .pata-hlava{
+  flex-wrap:wrap;
+}
+#island-subjects .pata-tab{flex:1 1 auto;}
+#island-subjects .mini-skupiny{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  flex:1 0 100%;
+  order:3;
+  margin:2px 0 0;
+  width:100%;
+  min-width:0;
+}
+#island-subjects .mini-skupina-btn{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:44px;
+  padding:4px 8px;
+  border-radius:999px;
+  border:1px solid #d1ba93;
+  background:#faf2df;
+  color:#244a42;
+  font-size:.74rem;
+  font-weight:700;
+  line-height:1.1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  cursor:pointer;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#island-subjects .mini-skupina-btn[aria-pressed="true"]{
+  background:#1f6f5b;
+  color:#fffef5;
+  border-color:#14483e;
+}
+#island-subjects .mini-skupina-txt{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#island-subjects .mini-skupina-bodka{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  flex:none;
+}
+#island-subjects .mini-bodka-play{background-color:#c86d28;}
+#island-subjects .mini-bodka-create{background-color:#8c4a7e;}
+#island-subjects .mini-bodka-discover{background-color:#1f6f5b;}
+#island-subjects .mini-skupina-btn[aria-pressed="true"] .mini-skupina-bodka{
+  border:1px solid rgba(255,254,245,.85);
+}
+#island-subjects .mini-tile[data-mini-group="play"]{box-shadow:inset 0 3px 0 #c86d28;}
+#island-subjects .mini-tile[data-mini-group="create"]{box-shadow:inset 0 3px 0 #8c4a7e;}
+#island-subjects .mini-tile[data-mini-group="discover"]{box-shadow:inset 0 3px 0 #1f6f5b;}
+@media (max-width:360px) and (orientation:portrait){
+  #island-subjects .mini-skupina-btn{font-size:.66rem;padding:4px 5px;gap:3px;}
+  #island-subjects .mini-skupina-bodka{width:6px;height:6px;}
+}
+@media (min-width:660px){
+  #island-subjects .pata-hlava{flex-wrap:nowrap;}
+  #island-subjects .pata-karty{flex:0 1 auto;}
+  #island-subjects .pata-tab{flex:0 1 auto;padding:.16rem .62rem;}
+  #island-subjects .mini-skupiny{flex:0 1 auto;width:auto;margin:0;order:0;margin-left:auto;}
+  #island-subjects .mini-skupina-btn{flex:0 1 auto;padding:4px 10px;min-height:44px;}
+}
+
+/* B2-4 · Tlačidlo Poď na pláž v Kronike */
+.sviatok-plaz-btn{
+  margin-top:.55rem;
+  width:100%;
+  min-height:44px;
+}
+

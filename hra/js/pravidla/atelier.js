@@ -186,6 +186,19 @@ const AtelierRules = (() => {
     return false;
   }
 
+  function hasBakeryBuilt(priebeh) {
+    if (!priebeh || typeof priebeh !== "object") return false;
+    if (Number.isInteger(priebeh.prvyDom) && priebeh.prvyDom < 10) return false;
+    if (typeof MestoStavba !== "undefined" && typeof MestoStavba.view === "function") {
+      return (Number(MestoStavba.view(priebeh)?.urovneObjektov?.["07"]) || 0) > 0;
+    }
+    if ((Number(priebeh.vystavba?.steps?.domy) || 0) >= 6) return true;
+    if ((Number(priebeh.vystavba?.levels?.["07"]) || 0) > 0) return true;
+    if (Array.isArray(priebeh.postaveneDomy) && priebeh.postaveneDomy.includes("07")) return true;
+    if ((Number(priebeh.mesto?.urovneObjektov?.["07"]) || 0) > 0) return true;
+    return false;
+  }
+
   function builtHouseCount(priebeh) {
     if (!priebeh || typeof priebeh !== "object") return 0;
     const fromArr = Array.isArray(priebeh.postaveneDomy) ? priebeh.postaveneDomy.length : 0;
@@ -737,6 +750,236 @@ const AtelierRules = (() => {
     ctx.restore();
   }
 
+  function traceBakerShape(ctx, shape, bx, by, bw, bh) {
+    const cx = bx + bw / 2;
+    const cy = by + bh / 2;
+    ctx.beginPath();
+    if (shape === "round") {
+      ctx.arc(cx, cy, Math.min(bw, bh) * 0.48, 0, Math.PI * 2);
+    } else if (shape === "banner") {
+      ctx.moveTo(bx + bw * 0.08, by + bh * 0.04);
+      ctx.lineTo(bx + bw * 0.92, by + bh * 0.04);
+      ctx.lineTo(bx + bw * 0.92, by + bh * 0.72);
+      ctx.lineTo(cx, by + bh * 0.96);
+      ctx.lineTo(bx + bw * 0.08, by + bh * 0.72);
+      ctx.closePath();
+    } else {
+      // shield
+      ctx.moveTo(cx, by + bh * 0.04);
+      ctx.lineTo(bx + bw * 0.92, by + bh * 0.14);
+      ctx.lineTo(bx + bw * 0.88, by + bh * 0.56);
+      ctx.quadraticCurveTo(bx + bw * 0.8, by + bh * 0.86, cx, by + bh * 0.96);
+      ctx.quadraticCurveTo(bx + bw * 0.2, by + bh * 0.86, bx + bw * 0.12, by + bh * 0.56);
+      ctx.lineTo(bx + bw * 0.08, by + bh * 0.14);
+      ctx.closePath();
+    }
+  }
+
+  function drawBakerMotifCanvas(ctx, motifId, cx, cy, r) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const s = r / 12;
+    ctx.scale(s, s);
+    if (motifId === "pretzel") {
+      ctx.strokeStyle = "#8f511c";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-7.2, -1.5);
+      ctx.bezierCurveTo(-9, -8.5, -1.6, -9, 0, -2.5);
+      ctx.bezierCurveTo(1.6, -9, 9, -8.5, 7.2, -1.5);
+      ctx.bezierCurveTo(5.5, 4.2, -3.4, 7.5, -7.2, -1.5);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#6e390e";
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 4.5);
+      ctx.lineTo(5.5, -2.2);
+      ctx.moveTo(5.5, 4.5);
+      ctx.lineTo(-5.5, -2.2);
+      ctx.stroke();
+      ctx.fillStyle = "#fff8e8";
+      for (const [dx, dy] of [[-3.3, -4], [3.3, -4], [0, 2.2]]) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (motifId === "croissant") {
+      ctx.fillStyle = "#d98b34";
+      ctx.strokeStyle = "#7f4615";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(-8.8, 3);
+      ctx.quadraticCurveTo(-8.2, -6.5, 0, -7);
+      ctx.quadraticCurveTo(8.2, -6.5, 8.8, 3);
+      ctx.quadraticCurveTo(6.2, 1.4, 4.2, 4.8);
+      ctx.quadraticCurveTo(0, 2, -4.2, 4.8);
+      ctx.quadraticCurveTo(-6.2, 1.4, -8.8, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#9c581c";
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-3.2, -5.6); ctx.lineTo(-3.6, 3.2);
+      ctx.moveTo(0, -6.8); ctx.lineTo(0, 2.6);
+      ctx.moveTo(3.2, -5.6); ctx.lineTo(3.6, 3.2);
+      ctx.stroke();
+    } else if (motifId === "wheat") {
+      ctx.strokeStyle = "#7f5112";
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 8.5);
+      ctx.lineTo(0, -7.2);
+      ctx.stroke();
+      ctx.fillStyle = "#e8b84b";
+      for (const [gx, gy, ang] of [
+        [-3.4, 3, -0.62], [3.4, 3, 0.62],
+        [-3.1, -1.8, -0.56], [3.1, -1.8, 0.56],
+        [0, -6.2, 0],
+      ]) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 2.1, 3.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (motifId === "cake") {
+      ctx.fillStyle = "#c97d42";
+      ctx.strokeStyle = "#73421c";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-5.8, 1); ctx.lineTo(5.8, 1); ctx.lineTo(4.2, 8); ctx.lineTo(-4.2, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f28fa3";
+      ctx.strokeStyle = "#9e4358";
+      ctx.beginPath();
+      ctx.moveTo(-6.8, 1.2);
+      ctx.quadraticCurveTo(-6.4, -4.5, 0, -5.4);
+      ctx.quadraticCurveTo(6.4, -4.5, 6.8, 1.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#d94444";
+      ctx.strokeStyle = "#7c1d1d";
+      ctx.beginPath();
+      ctx.arc(0, -6.2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // bread loaf
+      ctx.fillStyle = "#d88f3b";
+      ctx.strokeStyle = "#7f4818";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-8.4, 3.2);
+      ctx.quadraticCurveTo(-8.2, -6.2, 0, -6.2);
+      ctx.quadraticCurveTo(8.2, -6.2, 8.4, 3.2);
+      ctx.quadraticCurveTo(8.2, 7.2, 0, 7.2);
+      ctx.quadraticCurveTo(-8.2, 7.2, -8.4, 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#f8d89c";
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-4.4, -4.2); ctx.lineTo(-2.8, -0.5);
+      ctx.moveTo(-0.4, -4.8); ctx.lineTo(1.1, -0.5);
+      ctx.moveTo(3.5, -4.2); ctx.lineTo(4.9, -0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBakerSignCanvas(ctx, rawSign, x, y, w, h) {
+    const s = normalizeBakerSign(rawSign);
+    const h1 = colorHex(s.c1, "#e5a93b");
+    const h2 = colorHex(s.c2, "#dc6954");
+    const bx = x + 5;
+    const by = y + 7;
+    const bw = Math.max(14, w - 7);
+    const bh = Math.max(16, h - 9);
+    const cx = bx + bw / 2;
+    const cy = by + bh * 0.48;
+    ctx.save();
+    // Wrought-iron wall mount bracket on left facade edge
+    ctx.strokeStyle = "rgba(18,28,28,0.34)";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + 2.8, y + 3.2);
+    ctx.lineTo(x + w - 2.2, y + 4.4);
+    ctx.stroke();
+
+    ctx.fillStyle = "#3c352f";
+    ctx.fillRect(x + 1, y + 1.5, 3, Math.max(11, h * 0.42));
+    ctx.strokeStyle = "#4d433b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 2.5, y + 4);
+    ctx.lineTo(x + w - 2, y + 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 2.5, y + Math.max(10, h * 0.34));
+    ctx.quadraticCurveTo(x + 6, y + 6, x + Math.max(10, w * 0.36), y + 4);
+    ctx.stroke();
+
+    // Two tiny golden hanging rings
+    ctx.strokeStyle = "#d9a23b";
+    ctx.lineWidth = 1.4;
+    for (const rx of [bx + bw * 0.28, bx + bw * 0.72]) {
+      ctx.beginPath();
+      ctx.moveTo(rx, y + 4);
+      ctx.lineTo(rx, by + 2.5);
+      ctx.stroke();
+    }
+
+    // Soft drop shadow behind hanging signboard
+    ctx.save();
+    ctx.translate(1.2, 1.8);
+    traceBakerShape(ctx, s.shape, bx, by, bw, bh);
+    ctx.fillStyle = "rgba(18,28,28,0.3)";
+    ctx.fill();
+    ctx.restore();
+
+    // Painted signboard clipped to chosen shape
+    ctx.save();
+    traceBakerShape(ctx, s.shape, bx, by, bw, bh);
+    ctx.clip();
+    ctx.fillStyle = h1;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = h2;
+    ctx.fillRect(bx, by + bh * 0.62, bw, bh * 0.42);
+    const cr = Math.min(bw, bh) * 0.29;
+    ctx.fillStyle = "#fff8e7";
+    ctx.strokeStyle = h2;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Golden carved frame border + inner cream highlight
+    traceBakerShape(ctx, s.shape, bx, by, bw, bh);
+    ctx.strokeStyle = "#b97f21";
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    drawBakerMotifCanvas(ctx, s.motif, cx, cy, Math.min(bw, bh) * 0.22);
+    ctx.restore();
+  }
+
   function drawPictureCanvas(ctx, rawArt, x, y, w, h, isEmpty = false) {
     ctx.save();
     ctx.translate(x, y);
@@ -1012,6 +1255,7 @@ const AtelierRules = (() => {
     colorHex,
     hasEarlyAccess,
     hasArtHouse,
+    hasBakeryBuilt,
     hasBakerStoryDone,
     unlockTier,
     nextUnlockInfo,
@@ -1040,6 +1284,7 @@ const AtelierRules = (() => {
     bakerMotifSvg,
     bakerSignSvg,
     drawFlagCanvas,
+    drawBakerSignCanvas,
     drawPictureCanvas,
   });
 })();

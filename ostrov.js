@@ -149,6 +149,7 @@
   const sitePictures = new Map();
   const taskBadgeIcons = new Map();
   let townFlagCache = { key: "", canvas: null };
+  let bakerSignCache = { key: "", canvas: null };
   const EMPTY_ARR = Object.freeze([]);
   const taskBadgeLoading = new Set();
   const taskBadgeRetryAt = new Map();
@@ -1728,6 +1729,9 @@
       if (townFlagCache.canvas) {
         add("townFlagStrip", townFlagCache.canvas.width, townFlagCache.canvas.height);
       }
+      if (bakerSignCache.canvas) {
+        add("bakerSign", bakerSignCache.canvas.width, bakerSignCache.canvas.height);
+      }
       // 8. Active atlases in MestoKresba (ozdoby, chodec-*, frameCache, tile cache)
       const km = typeof MestoKresba !== "undefined" && MestoKresba.bitmapMetrics ? MestoKresba.bitmapMetrics() : { bytes: 0, list: [] };
       total += km.bytes;
@@ -2275,6 +2279,47 @@
       return active._flagSites;
     }
 
+    const BAKER_SIGN_ANCHORS = Object.freeze({
+      1: [1594, 616],
+      2: [1622, 616],
+      3: [1618, 612],
+      4: [1622, 638],
+      5: [1622, 638],
+    });
+
+    function bakerSignSite() {
+      if (screen !== "hra" || !active?.options?.bakerSign || typeof AtelierRules === "undefined" || document.body.dataset.prvyDom) return null;
+      if (active._bakerSignSite !== undefined) return active._bakerSignSite;
+      const lv = Number(active.levels?.["07"]) || 0;
+      if (lv <= 0) {
+        active._bakerSignSite = null;
+        return null;
+      }
+      const [bx, by] = BAKER_SIGN_ANCHORS[lv] || BAKER_SIGN_ANCHORS[1];
+      active._bakerSignSite = { id: "07", level: lv, x: bx, y: by, w: 30, h: 34 };
+      return active._bakerSignSite;
+    }
+
+    function getBakerSignCanvas(sign, night) {
+      const s = AtelierRules.normalizeBakerSign(sign);
+      const key = [s.shape, s.c1, s.c2, s.motif, night ? "n" : "d"].join(":");
+      if (bakerSignCache.key === key && bakerSignCache.canvas) return bakerSignCache.canvas;
+      const c = bakerSignCache.canvas || document.createElement("canvas");
+      const bw = 30, bh = 34;
+      c.width = bw * 2;
+      c.height = bh * 2;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      g.save();
+      g.scale(2, 2);
+      if (night) g.filter = "brightness(0.84)";
+      AtelierRules.drawBakerSignCanvas(g, s, 0, 0, bw, bh);
+      g.filter = "none";
+      g.restore();
+      bakerSignCache = { key, canvas: c };
+      return c;
+    }
+
     function getTownFlagStrip(crest, night) {
       const key = [crest.shape, crest.pattern, crest.c1, crest.c2, crest.sym, crest.border, night ? "n" : "d"].join(":");
       if (townFlagCache.key === key && townFlagCache.canvas) return townFlagCache.canvas;
@@ -2433,14 +2478,21 @@
       const festBadge = festivalBadge(cw, ch, s, cx, cy);
       if (festBadge) drawFestivalBadge(festBadge, dpr);
       const flags = townFlagSites();
-      if (flags.length) {
-        const strip = getTownFlagStrip(active.options.townCrest, Boolean(active.night));
-        const frameIdx = motion.matches ? 0 : (Math.floor(clock * 4.5) % 4);
+      const bSign = bakerSignSite();
+      if (flags.length || bSign) {
         ctx.save();
         ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - cx * s), dpr * (ch / 2 - cy * s));
-        for (let fi = 0; fi < flags.length; fi++) {
-          const fl = flags[fi];
-          ctx.drawImage(strip, frameIdx * 32, 0, 32, 46, fl.x - 6, fl.y - 44, 32, 46);
+        if (flags.length) {
+          const strip = getTownFlagStrip(active.options.townCrest, Boolean(active.night));
+          const frameIdx = motion.matches ? 0 : (Math.floor(clock * 4.5) % 4);
+          for (let fi = 0; fi < flags.length; fi++) {
+            const fl = flags[fi];
+            ctx.drawImage(strip, frameIdx * 32, 0, 32, 46, fl.x - 6, fl.y - 44, 32, 46);
+          }
+        }
+        if (bSign) {
+          const signImg = getBakerSignCanvas(active.options.bakerSign, Boolean(active.night));
+          ctx.drawImage(signImg, 0, 0, signImg.width, signImg.height, bSign.x, bSign.y, bSign.w, bSign.h);
         }
         ctx.restore();
       }
@@ -3329,6 +3381,25 @@
       }
     }
 
+    function focusPoint(wx, wy, minZoom = 1.8) {
+      automaticView = false;
+      zoom = clamp(Math.max(zoom, minZoom), 1, 5);
+      x = wx;
+      y = wy;
+      clampView();
+      if (baking) schedulePaint();
+      else paint();
+    }
+
+    function focusObject(id, minZoom = 2.0) {
+      const target = id === "07" && (Number(active?.levels?.["07"]) || 0) > 0
+        ? [1605, 655]
+        : (objectTargets().get(id) || objects[id]?.anchor || null);
+      if (!target) return false;
+      focusPoint(target[0], target[1], minZoom);
+      return true;
+    }
+
     function isEnterable(id) {
       if (!id || id === "slavnost" || id.startsWith("stavba/") || id.startsWith("ozdoba/")) return false;
       if (id === "06" || id === "GAR" || id === "TR" || id === "STD" || id === "pristav") return true;
@@ -3580,11 +3651,12 @@
         })(),
         landmarkBadges: [],
         townFlags: townFlagSites().map(f => ({ id: f.id, x: f.x, y: f.y })),
+        bakerSign: bakerSignSite(),
       };
     }
 
     return {
-      compose, pick, world, reset, paint, focusSite,
+      compose, pick, world, reset, paint, focusSite, focusPoint, focusObject,
       selectableObjects: () => [
         ...Array.from(objectTargets().keys(), id => ({ id, name: objectName(id) })),
         ...Array.from(residentTaskTargets().keys(), id => ({ id, name: id })),

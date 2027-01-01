@@ -1570,7 +1570,7 @@ const MestoKronika = (() => {
         const activeD1Id = !todayList.length && activeFest && activeFest.dayOffset === 1 ? activeFest.id : null;
         const nodes = [el("p", hText.intro, "kronika-uvod")];
 
-        const makeHolidayCard = (item, extraCls = "", badgeText = "") => {
+        const makeHolidayCard = (item, extraCls = "", badgeText = "", showBeachCta = false) => {
           const info = MestoSviatky.describe(item.id, code);
           if (!info) return null;
           const card = el("article", null, "kronika-karta sviatok-karta" + (extraCls ? " " + extraCls : ""));
@@ -1598,16 +1598,28 @@ const MestoKronika = (() => {
           greetEl.append(el("strong", hText.greetingLabel + ": "), document.createTextNode(info.greeting));
 
           card.append(meta, titleEl, sumNode, factEl, greetEl);
+          if (showBeachCta && p.prvyDom == null && typeof MestoSlavnosti !== "undefined" && hText.goToBeachBtn) {
+            const beachBtn = el("button", hText.goToBeachBtn, "stavba-akcia hlavne sviatok-plaz-btn");
+            beachBtn.type = "button";
+            beachBtn.dataset.sviatokNaPlaz = "1";
+            beachBtn.addEventListener("click", () => {
+              stopVoice();
+              box.close();
+              window.aktivnyOstrov?.focusPoint?.(1280, 1182, 1.5);
+              if (MestoSlavnosti.currentFestival?.()) MestoSlavnosti.open();
+            });
+            card.append(beachBtn);
+          }
           return card;
         };
 
         if (todayList.length > 0) {
           for (const item of todayList) {
-            const spot = makeHolidayCard(item, "sviatok-dnes", hText.todayBadge);
+            const spot = makeHolidayCard(item, "sviatok-dnes", hText.todayBadge, Boolean(activeFest && item.id === activeFest.id));
             if (spot) nodes.push(spot);
           }
         } else if (activeD1Id && activeFest) {
-          const spot = makeHolidayCard(activeFest, "sviatok-dnes", hText.beachOpenBadge || hText.todayBadge);
+          const spot = makeHolidayCard(activeFest, "sviatok-dnes", hText.beachOpenBadge || hText.todayBadge, true);
           if (spot) nodes.push(spot);
         } else {
           const nextItem = MestoSviatky.upcoming(todayIso, 1)[0];
@@ -1615,7 +1627,7 @@ const MestoKronika = (() => {
             const distText = nextItem.daysUntil === 1
               ? hText.tomorrowBadge
               : hText.inDays.replace("{n}", String(nextItem.daysUntil));
-            const spot = makeHolidayCard(nextItem, "sviatok-najblizsi", `${hText.upcomingBadge} · ${distText}`);
+            const spot = makeHolidayCard(nextItem, "sviatok-najblizsi", `${hText.upcomingBadge} · ${distText}`, Boolean(activeFest && nextItem.id === activeFest.id));
             if (spot) nodes.push(spot);
           }
         }

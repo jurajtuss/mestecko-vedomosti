@@ -3,7 +3,7 @@
 function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
   const dialog=document.getElementById("stavba-panel"), body=document.getElementById("stavba-obsah");
   const help=document.getElementById("stavba-pomoc"), info=document.getElementById("stavba-info");
-  let tab="pokrok", progressTab="badges", openBadgeId=null, selection=null, saving=false, timer, lastSchoolKey="";
+  let tab="pokrok", progressTab="badges", openBadgeId=null, shortcutsExpanded=false, selection=null, saving=false, timer, lastSchoolKey="";
   let knownUnlocked=null, knownChapters=null, badgeQueue=[], toast=null;
   function node(tag,text,cls) {
     const el=document.createElement(tag);
@@ -733,12 +733,173 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     }
     body.append(hero);
 
+    const pokrokUxText={
+      sk:{continueKicker:"Rozrobená činnosť",nextKicker:"Ďalší krok",continueBtn:"Pokračovať",rewardPerRight:"+{n} za odpoveď",moreShortcuts:"Ďalšie skratky a aktivity ({n})",storyKind:"Príbeh obyvateľa",festivalKind:"Slávnosť na pláži"},
+      en:{continueKicker:"Up next",nextKicker:"Next step",continueBtn:"Continue",rewardPerRight:"+{n} per answer",moreShortcuts:"More shortcuts & activities ({n})",storyKind:"Town story",festivalKind:"Beach festival"},
+      de:{continueKicker:"Weiter geht’s",nextKicker:"Nächster Schritt",continueBtn:"Weiter",rewardPerRight:"+{n} pro Antwort",moreShortcuts:"Weitere Aktivitäten ({n})",storyKind:"Bewohner-Geschichte",festivalKind:"Strandfest"},
+      ru:{continueKicker:"Продолжить дело",nextKicker:"Следующий шаг",continueBtn:"Продолжить",rewardPerRight:"+{n} за ответ",moreShortcuts:"Другие разделы ({n})",storyKind:"История жителя",festivalKind:"Праздник на пляже"},
+      "zh-Hans":{continueKicker:"继续进行",nextKicker:"下一步",continueBtn:"继续",rewardPerRight:"每题 +{n}",moreShortcuts:"更多快捷入口（{n}）",storyKind:"居民故事",festivalKind:"海滩节庆"},
+      ja:{continueKicker:"つづきから",nextKicker:"つぎのステップ",continueBtn:"つづける",rewardPerRight:"1問 +{n}",moreShortcuts:"ほかのアクティビティ（{n}）",storyKind:"住民のおはなし",festivalKind:"ビーチのまつり"},
+      hi:{continueKicker:"आगे बढ़ो",nextKicker:"अगला कदम",continueBtn:"जारी रखो",rewardPerRight:"हर उत्तर +{n}",moreShortcuts:"और शॉर्टकट व गतिविधियाँ ({n})",storyKind:"निवासी की कहानी",festivalKind:"तट का उत्सव"},
+    };
+    const ux=pokrokUxText[code]||pokrokUxText.en;
     const progressMedallion=(key)=>{
       const ic=FactoryWorkshop.picture(key);
       ic.classList.add("pokrok-kronika-ikona");
       ic.setAttribute("aria-hidden","true");
       return ic;
     };
+    const roleEmoji={pekar:"🥖",kapitan:"⚓",babka:"🌿",dievca:"🎵"};
+    const pickPrimaryContinue=()=>{
+      const p=state.priebeh;
+      const dr=pravidlaOdmenMatematiky();
+      const dd=p.denneOdmeny;
+      const today=miestnyDatum();
+      const atCoinCap=Boolean(dd && dd.datum>=today && dd.mince>=dr.stropMinci);
+      const atStepCap=Boolean(dd && dd.datum>=today && dd.kroky>=dr.stropKrokov);
+      if(p.prvyDom==null && typeof MestoUlohyObyvatelov!=="undefined"){
+        const avail=MestoUlohyObyvatelov.availableRoles?.(state)||[];
+        const startedRole=avail.find(r=>!MestoUlohyObyvatelov.hasCompletedToday(p,r,today) && MestoUlohyObyvatelov.stepOf(p,r,today)>0);
+        if(startedRole){
+          const done=MestoUlohyObyvatelov.stepOf(p,startedRole,today);
+          const ic=node("span",roleEmoji[startedRole]||"⭐","pokrok-pokracovat-ikona");
+          ic.setAttribute("aria-hidden","true");
+          return {
+            kind:"story",
+            kicker:ux.storyKind,
+            title:MestoUlohyObyvatelov.titleFor(startedRole,code),
+            detail:done+"/"+(MestoUlohyObyvatelov.STEPS_PER_STORY||3),
+            rewardText:atCoinCap?"":"+"+money(MestoUlohyObyvatelov.FULL_REWARD),
+            iconEl:ic,
+            onOpen:()=>{if(dialog.open)dialog.close();MestoUlohyObyvatelov.open(startedRole);},
+          };
+        }
+      }
+      const goals=MestoStavba.ciele(state);
+      if(goals.length>0){
+        const started=[...goals].filter(g=>g.postup>0).sort((a,b)=>(b.postup/Math.max(1,b.prah))-(a.postup/Math.max(1,a.prah)));
+        const g=started[0]||goals[0];
+        const gKey=g.kluc || g.id;
+        const gTitle=g.podvozok?hernyText(conf,...CASTI_AUTA[0]):nazovStavby(g.id,conf);
+        let gDetail=g.postup+"/"+g.prah;
+        if(g.prestavba){
+          gDetail=g.prestavba.facility
+            ?"L"+g.prestavba.from+" → L"+g.prestavba.to+" · "+g.faza+"/"+g.celkom+" · "+g.postup+"/"+g.prah
+            :"L"+g.prestavba.from+" → L"+g.prestavba.to+" · "+g.postup+"/"+g.prah;
+        }else if(g.parcela){
+          gDetail=g.faza+"/"+g.celkom+" · "+g.postup+"/"+g.prah;
+        }
+        const ic=node("span",undefined,"pokrok-pokracovat-ikona pokrok-pokracovat-platno");
+        ic.append(goalPreview(g.id));
+        ic.setAttribute("aria-hidden","true");
+        return {
+          kind:"goal",
+          kicker:g.postup>0?ux.continueKicker:ux.nextKicker,
+          title:gTitle,
+          detail:gDetail,
+          rewardText:(atCoinCap||atStepCap)?"":ux.rewardPerRight.replace("{n}",money(dr.odmena)),
+          iconEl:ic,
+          onOpen:()=>{if(dialog.open)dialog.close();openGoal(gKey);},
+        };
+      }
+      if(p.prvyDom==null && typeof MestoUlohyObyvatelov!=="undefined"){
+        const avail=MestoUlohyObyvatelov.availableRoles?.(state)||[];
+        const nextRole=avail.find(r=>!MestoUlohyObyvatelov.hasCompletedToday(p,r,today));
+        if(nextRole){
+          const ic=node("span",roleEmoji[nextRole]||"⭐","pokrok-pokracovat-ikona");
+          ic.setAttribute("aria-hidden","true");
+          return {
+            kind:"story",
+            kicker:ux.storyKind,
+            title:MestoUlohyObyvatelov.titleFor(nextRole,code),
+            detail:"0/"+(MestoUlohyObyvatelov.STEPS_PER_STORY||3),
+            rewardText:atCoinCap?"":"+"+money(MestoUlohyObyvatelov.FULL_REWARD),
+            iconEl:ic,
+            onOpen:()=>{if(dialog.open)dialog.close();MestoUlohyObyvatelov.open(nextRole);},
+          };
+        }
+      }
+      if(p.prvyDom==null && typeof MestoSlavnosti!=="undefined"){
+        const fest=MestoSlavnosti.currentFestival?.();
+        if(fest && !MestoSlavnosti.isDone?.(p,fest)){
+          const festInfo=typeof MestoSviatky!=="undefined"?MestoSviatky.describe(fest.id,code):null;
+          const ic=node("span",festInfo?.icon||"🏖️","pokrok-pokracovat-ikona");
+          ic.setAttribute("aria-hidden","true");
+          return {
+            kind:"festival",
+            kicker:ux.festivalKind,
+            title:festInfo?.name||MestoSlavnosti.mapTitle(code),
+            detail:(MestoSlavnosti.stepOf?.(p,fest)||0)+"/"+(MestoSlavnosti.STEPS_PER_FESTIVAL||3),
+            rewardText:atCoinCap?"":"+"+money(MestoSlavnosti.FULL_REWARD||15),
+            iconEl:ic,
+            onOpen:()=>{if(dialog.open)dialog.close();MestoSlavnosti.open();},
+          };
+        }
+      }
+      if(typeof MestoAtelier!=="undefined" && MestoAtelier.hasEarlyAccess(state)){
+        const aState=typeof AtelierRules!=="undefined"?AtelierRules.readState(p):null;
+        const needsArt=!aState || aState.tier<3 || !AtelierRules.hasSavedCrest(p);
+        if(needsArt){
+          return {
+            kind:"atelier",
+            kicker:ux.nextKicker,
+            title:MestoAtelier.textFor(code).title,
+            detail:MestoAtelier.progressBannerText(state,code),
+            rewardText:"",
+            iconEl:progressMedallion("atelier"),
+            onOpen:()=>{if(dialog.open)dialog.close();MestoAtelier.open();},
+          };
+        }
+      }
+      if(typeof MestoHudobnaSkola!=="undefined" && MestoHudobnaSkola.hasEarlyAccess(state) && (Number(p.hudba?.level)||1)<5){
+        const ht=MestoHudobnaSkola.textFor(code);
+        return {
+          kind:"hudba",
+          kicker:ux.nextKicker,
+          title:MestoHudobnaSkola.hasBellTower(state)?ht.titleTower:ht.titleEarly,
+          detail:MestoHudobnaSkola.progressBannerText(state,code),
+          rewardText:"",
+          iconEl:progressMedallion("hudba"),
+          onOpen:()=>{if(dialog.open)dialog.close();MestoHudobnaSkola.open();},
+        };
+      }
+      if(typeof MestoKronika!=="undefined" && MestoKronika.isUnlocked(state)){
+        const kt=MestoKronika.textFor(code);
+        return {
+          kind:"kronika",
+          kicker:ux.nextKicker,
+          title:kt.title,
+          detail:MestoKronika.progressBannerText(state,code),
+          rewardText:"",
+          iconEl:progressMedallion("kronika"),
+          onOpen:()=>{if(dialog.open)dialog.close();MestoKronika.open();},
+        };
+      }
+      return null;
+    };
+
+    const primary=pickPrimaryContinue();
+    if(primary){
+      const contCard=node("section",undefined,"pokrok-pokracovat-karta");
+      contCard.dataset.pokrokPokracovat="1";
+      contCard.dataset.pokrokTyp=primary.kind;
+      const contInfo=node("div",undefined,"pokrok-pokracovat-text");
+      const contMeta=node("div",undefined,"pokrok-pokracovat-meta");
+      contMeta.append(node("small",primary.kicker,"pokrok-stitek"),node("strong",primary.title));
+      const detailLine=node("p",undefined,"pokrok-pokracovat-pod");
+      detailLine.append(node("span",primary.detail));
+      if(primary.rewardText){
+        detailLine.append(node("span",primary.rewardText,"pokrok-pokracovat-odmena"));
+      }
+      contMeta.append(detailLine);
+      contInfo.append(primary.iconEl,contMeta);
+      const contBtn=action(ux.continueBtn,primary.onOpen);
+      contBtn.classList.add("hlavne","pokrok-pokracovat-btn");
+      contBtn.dataset.pokrokPokracovatBtn="1";
+      contCard.append(contInfo,contBtn);
+      body.append(contCard);
+    }
+
     const shortcutsGrid=node("div",undefined,"pokrok-skratky-mriezka");
     shortcutsGrid.dataset.pokrokSkratky="1";
 
@@ -826,7 +987,6 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
         MestoVyskusajRodica.open();
       });
       rBtn.classList.add("pokrok-rodic-btn");
-      if(ready)rBtn.classList.add("hlavne");
       rBtn.disabled=!ready;
       rBtn.dataset.openRodicKviz="1";
       rCard.append(rInfo,rBtn);
@@ -877,7 +1037,19 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       shortcutsGrid.append(lCard);
     }
 
-    if(shortcutsGrid.childNodes.length)body.append(shortcutsGrid);
+    if(shortcutsGrid.childNodes.length){
+      if(primary){
+        const det=node("details",undefined,"pokrok-skratky-rozbal");
+        det.dataset.pokrokRozbal="1";
+        det.open=shortcutsExpanded;
+        const sum=node("summary",ux.moreShortcuts.replace("{n}",String(shortcutsGrid.childNodes.length)),"pokrok-skratky-sum");
+        det.addEventListener("toggle",()=>{if(det.isConnected && dialog.open)shortcutsExpanded=det.open;});
+        det.append(sum,shortcutsGrid);
+        body.append(det);
+      }else{
+        body.append(shortcutsGrid);
+      }
+    }
 
     if(typeof MestoProfily!=="undefined"&&MestoProfily.list){
       const idx=MestoProfily.list();
@@ -1239,13 +1411,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           document.dispatchEvent(new Event("mesto:skontroluj-profil"));
           return;
         }
-        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-v52-balik1-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
+        const ok=typeof MestoMinihraOffline==="undefined" || await MestoMinihraOffline.ensure("../preteky/index.html?v=audit-v52-balik2-20270101-1",MestoMinihraOffline.PRETEKY_ASSETS,kodRozhrania(read().nastavenia));
         if(ok){
           if(typeof MestoZapis!=="undefined"&&typeof MestoZapis.isTabProfileActive==="function"&&!MestoZapis.isTabProfileActive()){
             document.dispatchEvent(new Event("mesto:skontroluj-profil"));
             return;
           }
-          location.replace("../preteky/index.html?v=audit-v52-balik1-20270101-1");
+          location.replace("../preteky/index.html?v=audit-v52-balik2-20270101-1");
         }
       }
     },garage?K7Text.t("garage",{},kodRozhrania(read().nastavenia)):null);
@@ -1318,8 +1490,32 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     kronika:{sk:"Kronika",en:"Book",de:"Chronik",ru:"Хроника","zh-Hans":"编年史",ja:"年代記",hi:"नगर कथा"},
     veda:{sk:"Veda",en:"Lab",de:"Labor",ru:"Наука","zh-Hans":"科学",ja:"科学",hi:"विज्ञान"},
   };
+  const MINI_GAME_GROUPS=Object.freeze({
+    play:Object.freeze(["GAR","TR","STD","F1","F2","F3","F4","pristav"]),
+    create:Object.freeze(["hudba","atelier"]),
+    discover:Object.freeze(["kronika","veda"]),
+  });
+  const miniGroupLabels=Object.freeze({
+    all:Object.freeze({sk:"Všetko",en:"All",de:"Alle",ru:"Все","zh-Hans":"全部",ja:"すべて",hi:"सभी"}),
+    play:Object.freeze({sk:"Hrať",en:"Play",de:"Spielen",ru:"Играть","zh-Hans":"游玩",ja:"あそぶ",hi:"खेलो"}),
+    create:Object.freeze({sk:"Tvoriť",en:"Create",de:"Gestalten",ru:"Творить","zh-Hans":"创作",ja:"つくる",hi:"बनाओ"}),
+    discover:Object.freeze({sk:"Objaviť",en:"Explore",de:"Entdecken",ru:"Узнать","zh-Hans":"探索",ja:"しらべる",hi:"खोजो"}),
+  });
+  const miniGroupOf=(id)=>{
+    if(MINI_GAME_GROUPS.create.includes(id))return "create";
+    if(MINI_GAME_GROUPS.discover.includes(id))return "discover";
+    return "play";
+  };
+  if(typeof globalThis!=="undefined"){
+    globalThis.MestoMinihrySkupiny=Object.freeze({
+      groups:MINI_GAME_GROUPS,
+      labels:miniGroupLabels,
+      groupOf:miniGroupOf,
+    });
+  }
   let stripTab="stavby";
   let stripCollapsed=false;
+  let miniGroup="all";
   function goalStrip(strip,state) {
     const conf=state.nastavenia,code=kodRozhrania(conf), goals=MestoStavba.ciele(state);
     const words=pokracovanieStavby[code];
@@ -1359,7 +1555,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     const title=stavanie?vyberStavby[code][0]:miniLabel;
     strip.setAttribute("aria-label",title);
 
-    let buildPanel=null, miniPanel=null;
+    let buildPanel=null, miniPanel=null, groupBar=null;
     const tabButtons=[];
     const header=node("div",undefined,"pata-hlava");
     const collapseBtn=action("",()=>{
@@ -1381,6 +1577,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       collapseBtn.setAttribute("aria-label",stripCollapsed?pt.show:pt.hide);
       if(buildPanel)buildPanel.hidden=stripCollapsed || stripTab!=="stavby";
       if(miniPanel)miniPanel.hidden=stripCollapsed || stripTab!=="minihry";
+      if(groupBar)groupBar.hidden=stripCollapsed || stripTab!=="minihry";
     };
 
     if(stavanie && maHry){
@@ -1515,6 +1712,49 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
       miniPanel=node("section",undefined,"mini-section");
       miniPanel.dataset.pataPanel="minihry";
       const list=node("div",undefined,"mini-tiles");
+      const groupCounts={play:0,create:0,discover:0};
+      for(const id of games){
+        groupCounts[miniGroupOf(id)]++;
+      }
+      const presentGroups=["play","create","discover"].filter(g=>groupCounts[g]>0);
+      if(miniGroup!=="all" && !presentGroups.includes(miniGroup))miniGroup="all";
+      const tileEls=[];
+      const groupBtns=[];
+      const applyMiniGroup=()=>{
+        list.dataset.activeGroup=miniGroup;
+        for(const b of groupBtns){
+          b.setAttribute("aria-pressed",String(b.dataset.miniSkupina===miniGroup));
+        }
+        for(const tEl of tileEls){
+          tEl.hidden=miniGroup!=="all" && tEl.dataset.miniGroup!==miniGroup;
+        }
+      };
+      if(presentGroups.length>=2){
+        groupBar=node("div",undefined,"mini-skupiny");
+        groupBar.setAttribute("role","group");
+        groupBar.dataset.miniSkupiny="1";
+        for(const g of ["all",...presentGroups]){
+          const lbl=(miniGroupLabels[g]&&(miniGroupLabels[g][code]||miniGroupLabels[g].en))||g;
+          const cnt=g==="all"?games.length:groupCounts[g];
+          const b=action("",()=>{
+            miniGroup=g;
+            applyMiniGroup();
+          });
+          b.className="mini-skupina-btn";
+          b.dataset.miniSkupina=g;
+          b.setAttribute("aria-label",lbl+" ("+cnt+")");
+          b.title=lbl+" ("+cnt+")";
+          if(g!=="all"){
+            const dot=node("span",undefined,"mini-skupina-bodka mini-bodka-"+g);
+            dot.setAttribute("aria-hidden","true");
+            b.append(dot);
+          }
+          b.append(node("span",lbl,"mini-skupina-txt"));
+          groupBtns.push(b);
+          groupBar.append(b);
+        }
+        header.insertBefore(groupBar,collapseBtn);
+      }
       for(const id of games){
         const extra=Boolean(miniExtraLabels[id]);
         const factory=!extra && FactoryRules.ids.includes(id);
@@ -1540,10 +1780,13 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
           :FactoryText.get(code,"tile"+(id==="pristav"?"Pristav":id));
         const tileLabel=node("span",labelText,"mini-label");
         tileLabel.setAttribute("aria-hidden","true");
-        tile.className="mini-tile";tile.dataset.game=id;
+        tile.className="mini-tile";tile.dataset.game=id;tile.dataset.miniGroup=miniGroupOf(id);
         tile.setAttribute("aria-label",name);tile.title=name;
-        tile.append(FactoryWorkshop.picture(id),tileLabel);list.append(tile);
+        tile.append(FactoryWorkshop.picture(id),tileLabel);
+        tileEls.push(tile);
+        list.append(tile);
       }
+      applyMiniGroup();
       miniPanel.append(list);
       strip.append(miniPanel);
     }
@@ -1681,6 +1924,7 @@ function pripravitStavebnyPanel({read,write,questionChange,panel,appearance}) {
     document.getElementById("stavba-mince").textContent=money(state.priebeh.mince || 0);
   }
   function show(which){
+    if(which==="pokrok" && !dialog.open)shortcutsExpanded=false;
     tab=which;openDialog();render();
   }
   document.getElementById("otvor-pokrok").onclick=()=>show("pokrok");
