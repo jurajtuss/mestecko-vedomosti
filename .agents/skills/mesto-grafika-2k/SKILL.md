@@ -17,7 +17,7 @@ Použi pri výrobe alebo oprave obrázkov a atlasov pre `assets2k/` a generátor
 - **Okraje a dotyky:** sprity a parcely nesmú byť odrezané na okraji dlaždice (`tests/orezy.py` kontroluje `border = 0/0/0/0`).
 - **Synchronizácia do hry:**
   - pri zmene `assets2k/parcels/` obnov 1-bit masku `hits` a `parcelRevisions` v `katalog.js`,
-  - pri zmene atlasu (`*.webp` + `*.json`) zvýš `?v=` priamo v loaderi `hra/js/zive-mesto.js` (a ak sa zmenil aj JS súbor, tak aj v `hra/index.html`).
+  - pri zmene atlasu (`*.webp` + `*.json`) zvýš `?v=` priamo v loaderi `hra/js/zive-mesto.js` (a ak sa zmenil aj JS súbor, tak aj v `hra/index.html`) **a** zvýš `CACHE_NAME` v `sw.js`.
 - **Pamäť:** po dekompresii musí celkové Z08 sledované RGBA zostať `< 95,0 MiB`.
 
 ## Recepty pre Nano Banana 3 (`gemini-nano-banana-3`, `v1beta`)
@@ -46,4 +46,4 @@ Vyžaduje `google-genai >= 3.8.0`, klienta `genai.Client(http_options={"api_vers
 1. Vizuálne skontroluj PNG cez `view_file` (1 : 1 na svetlom aj tmavom podklade).
 2. Voliteľne spusti automatický skener chýb:
    `python3 tools/qa/vizualna-kontrola.py <sprite.png> --profil sprite`
-3. Pri parcelách/budovách over `python3 tests/orezy.py`, pri atlasoch príslušný test (`etapa2-auta.py`, `etapa3-obyvatelia.py` a pod.) + `python3 tests/ostrov-2k.py`.
+3. Prehliadačové overenie deleguj na **`mesto-qa-gate`**: zmeny v `assets2k/` a `katalog.js` v matici `skontroluj-balik.py` automaticky vypíšu `tests/orezy.py` (pri `assets2k/parcels/`) a sekvenčný `BROWSERS=chromium` → `BROWSERS=webkit` beh `tests/ostrov-2k.py`; pri úprave konkrétneho atlasu áut/obyvateľov/zvieratiek doplň aj príslušný test (`z03-auta.py`, `z01-chodci.py`, `z02-zvieratka.py`).

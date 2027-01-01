@@ -4,14 +4,15 @@
 Bez externých závislostí (len štandardná knižnica Python + git + node --check).
 Overuje oproti základnej vetve (--base main):
 1. Chránené cesty (`game/`, `hra/css/styl.css` bez --povolit-chranene) a priečinok `-`.
-2. Aktualizované cache-bustery `?v=` v `hra/index.html`, `hra/js/zive-mesto.js`,
-   `hra/js/futbal-most.js`, `futbal/index.html` a synchronizáciu `katalog.js` pre parcely.
+2. Balast v zozname zmien (`__pycache__/`, `*.pyc`/`*.pyo`, zatúlané `--*` priečinky).
+3. Aktualizované cache-bustery `?v=` v loaderoch zo zoznamu `LOADERS` (21 súborov) a synchronizáciu `katalog.js` pre parcely.
    (Zmazané súbory sa z `?v=` kontroly automaticky vynechávajú.)
-3. Zvýšenie `CACHE_NAME` v `sw.js` pri zmene herných súborov (obchádza iba `--bez-sw`).
-4. Žiadny balast v zozname zmien (`__pycache__/`, `*.pyc`/`*.pyo`, zatúlané `--*` priečinky).
+4. Číselné zvýšenie `CACHE_NAME` v `sw.js` pri zmene herných súborov (obchádza iba `--bez-sw`).
 5. Existenciu každej URL z `SHELL_URLS` v `sw.js` na disku (`SW SHELL_URLS`).
 6. Ochranu pred opätovným zavlečením mŕtvych pre-2K odkazov do herného kódu.
 7. Syntax JS/MJS/CJS súborov cez `node --check`.
+8. Validáciu otázok (`skontroluj-otazky.py`) pri zmene `hra/data/` alebo `hra/garaz-kos/`.
+9. Zápisovú ochranu (`MestoZapis` volanie, zákaz priameho `localStorage.setItem` do kľúčov hry) + návrh testov podľa dopadu (`testPlan`).
 """
 from __future__ import annotations
 
@@ -352,10 +353,18 @@ def check_sw_cache(
     cm = SW_CACHE_RE.search(c_txt)
     if not cm:
         issues.append("V `sw.js` chýba definícia `const CACHE_NAME = \"...\";`.")
-    elif bm and cm.group(1) == bm.group(1):
-        issues.append(
-            f"Zmenené herné súbory, ale `CACHE_NAME` v `sw.js` nebolo zvýšené (stále `{cm.group(1)}`)."
-        )
+    elif bm:
+        b_name, c_name = bm.group(1), cm.group(1)
+        bv = re.match(r"^(.*-v)(\d+)$", b_name)
+        cv = re.match(r"^(.*-v)(\d+)$", c_name)
+        if c_name == b_name:
+            issues.append(
+                f"Zmenené herné súbory, ale `CACHE_NAME` v `sw.js` nebolo zvýšené (stále `{c_name}`)."
+            )
+        elif bv and cv and bv.group(1) == cv.group(1) and int(cv.group(2)) <= int(bv.group(2)):
+            issues.append(
+                f"`CACHE_NAME` v `sw.js` bolo znížené namiesto zvýšenia (`{b_name}` → `{c_name}`)."
+            )
     return issues, warnings
 
 
@@ -369,7 +378,7 @@ def check_sw_shell_urls(repo: Path) -> List[str]:
         issues.append("V `sw.js` chýba definícia `SHELL_URLS`.")
         return issues
     for raw in re.findall(r"""["']([^"']+)["']""", m.group(1)):
-        clean = urlsplit(raw).path.lstrip("./")
+        clean = urlsplit(raw).path.removeprefix("./").lstrip("/")
         if not clean or not (repo / clean).is_file():
             issues.append(f"Neexistujúca URL v `sw.js` `SHELL_URLS`: `{raw}` (`{clean}`).")
     return issues
@@ -437,9 +446,229 @@ def check_questions(repo: Path, files: List[str]) -> Tuple[List[str], List[str]]
     return issues, payload.get("warnings", [])
 
 
+WRITE_WHITELIST: Set[str] = {
+    "hra/js/ulozenie.js",
+    "hra/js/profily.js",
+    "hra/js/pravidla/zapis-ochrana.js",
+    "hra/js/garaz-l1.js",
+    "hra/js/motivacia.js",
+    "hra/js/sport-riesenia.mjs",
+    "preteky/ulozenie-k5.js",
+    "futbal/vstup.mjs",
+}
+
+GUARDED_MODULES: Set[str] = {
+    "hra/js/atelier.js",
+    "hra/js/laboratorium.js",
+    "hra/js/umelecka-skola.js",
+    "hra/js/ostrov-ulohy.js",
+    "hra/js/slavnosti.js",
+    "hra/js/vyskusaj-rodica.js",
+}
+
+DIRECT_SAVE_RE = re.compile(
+    r"""\blocalStorage\.setItem\s*\(\s*(?:KLUC_ULOZENIA_HRY(?=\s*,)|["'`]mestecko-vedomosti-(?:stav|profily|profil-[^"'`]+)["'`])"""
+)
+MESTO_ZAPIS_CALL_RE = re.compile(
+    r"""\bMestoZapis\.(?:readActiveProfileId|runStrictWrite|createRetryQueue|deepFreeze)\s*\("""
+)
+
+
+def check_write_safety(repo: Path, files: List[str]) -> List[str]:
+    issues: List[str] = []
+    for f in files:
+        if not is_runtime_file(f) or not f.endswith((".js", ".mjs", ".cjs")):
+            continue
+        if not (repo / f).is_file():
+            continue
+        txt = read_worktree_file(repo, f)
+        if txt is None:
+            continue
+        if f not in WRITE_WHITELIST and DIRECT_SAVE_RE.search(txt):
+            issues.append(
+                f"Priamy zápis do uloženia hry mimo `ulozenie.js` / `MestoZapis` v `{f}`."
+            )
+        if f in GUARDED_MODULES and not MESTO_ZAPIS_CALL_RE.search(txt):
+            issues.append(
+                f"Modul `{f}` musí aktívne volať `MestoZapis.*(...)` pre prísny zápis a ochranu profilov."
+            )
+    return issues
+
+
+def sw_only_cache_bump(repo: Path, base_ref: str, base_ok: bool, files: List[str]) -> bool:
+    if "sw.js" not in files or not base_ok:
+        return False
+    b_txt = read_git_file(repo, base_ref, "sw.js")
+    c_txt = read_worktree_file(repo, "sw.js")
+    if b_txt is None or c_txt is None:
+        return False
+    bm = SW_CACHE_RE.search(b_txt)
+    cm = SW_CACHE_RE.search(c_txt)
+    if not bm or not cm or bm.group(1) == cm.group(1):
+        return False
+    bv = re.match(r"^(.*-v)(\d+)$", bm.group(1))
+    cv = re.match(r"^(.*-v)(\d+)$", cm.group(1))
+    if bv and cv and bv.group(1) == cv.group(1) and int(cv.group(2)) <= int(bv.group(2)):
+        return False
+    b_norm = SW_CACHE_RE.sub('const CACHE_NAME = "<CACHE>";', b_txt)
+    c_norm = SW_CACHE_RE.sub('const CACHE_NAME = "<CACHE>";', c_txt)
+    return b_norm == c_norm
+
+
+def compute_test_plan(repo: Path, base_ref: str, base_ok: bool, files: List[str]) -> Dict[str, object]:
+    categories: List[str] = []
+    pw_tests: List[str] = []
+    skips: List[str] = []
+
+    def add_cat(name: str) -> None:
+        if name not in categories:
+            categories.append(name)
+
+    def add_pw(cmd: str) -> None:
+        if cmd not in pw_tests:
+            pw_tests.append(cmd)
+
+    runtime_files = [f for f in files if is_runtime_file(f) or f == "sw.js"]
+    non_sw_runtime = [f for f in files if is_runtime_file(f)]
+    sw_bump_only = sw_only_cache_bump(repo, base_ref, base_ok, files)
+
+    touches_banks = any(
+        f.startswith(("hra/data/", "hra/garaz-kos/")) or f == "hra/js/pravidla/spolocny-kos.js"
+        for f in files
+    )
+    if touches_banks:
+        add_cat("banky")
+        node_cmd = "python3 tools/qa/spusti-node-testy.py --banky"
+    elif runtime_files and not (sw_bump_only and not non_sw_runtime):
+        node_cmd = "python3 tools/qa/spusti-node-testy.py"
+        skips.append("ťažké bankové Node testy (--banky len pri zmene hra/data/, hra/garaz-kos/ alebo spolocny-kos.js)")
+    else:
+        node_cmd = "(žiadny — len úprava dokumentácie/skillov/QA alebo bump CACHE_NAME)"
+        skips.append("ťažké bankové Node testy (--banky len pri zmene hra/data/, hra/garaz-kos/ alebo spolocny-kos.js)")
+
+    storage_files = {
+        "hra/js/ulozenie.js",
+        "hra/js/profily.js",
+        "hra/js/pravidla/zapis-ochrana.js",
+        "hra/js/rodic.js",
+        "hra/js/ui.js",
+        "hra/js/futbal-most.js",
+        "preteky/ulozenie-k5.js",
+    }
+    touches_storage = any(f in storage_files for f in files) or ("sw.js" in files and not sw_bump_only)
+    if touches_storage:
+        add_cat("ulozenie")
+        add_pw("python3 tests/vylepsenia-pwa-zaloha.py")
+        add_pw("python3 tests/profily-hracov.py")
+        add_pw("python3 tests/kontrakt-ochrana-dat.py chromium && python3 tests/kontrakt-ochrana-dat.py webkit")
+    elif sw_bump_only:
+        skips.append("tests/vylepsenia-pwa-zaloha.py (sw.js má len zvýšenie CACHE_NAME bez zmeny logiky/úložiska)")
+    else:
+        skips.append(
+            "tests/vylepsenia-pwa-zaloha.py (bez zmeny sw.js logiky, ulozenie.js, profily.js, zapis-ochrana.js, rodic.js, ui.js, futbal-most.js ani preteky/ulozenie-k5.js)"
+        )
+
+    heavy_map_files = {
+        "ostrov.js",
+        "katalog.js",
+        "hra/js/zive-mesto.js",
+        "hra/js/scena.js",
+        "hra/js/zvuk.js",
+        "hra/js/tts.js",
+        "hra/js/ostrov-zvuky.js",
+        "hra/js/ostrov-pocasie.js",
+        "hra/js/ostrov-prostredie.js",
+        "hra/js/sport-zvuk.js",
+        "hra/js/minihry-sfx.js",
+    }
+    touches_heavy_map = any(
+        f in heavy_map_files or f.startswith(("assets2k/", "hra/css/"))
+        for f in files
+    )
+    light_map_files = {
+        "hra/js/obyvatelia.js",
+        "hra/js/chodza.js",
+        "hra/js/zvieratka.js",
+    }
+    touches_light_map = any(
+        f in light_map_files
+        or (f.startswith("hra/js/ostrov-") and f != "hra/js/ostrov-ulohy.js" and f not in heavy_map_files)
+        for f in files
+    )
+    if touches_heavy_map or touches_light_map:
+        add_cat("mapa")
+    if touches_heavy_map:
+        add_pw("BROWSERS=chromium python3 tests/ostrov-2k.py && BROWSERS=webkit python3 tests/ostrov-2k.py")
+        if any(f.startswith("assets2k/parcels/") for f in files):
+            add_pw("python3 tests/orezy.py")
+    elif touches_light_map:
+        add_pw("BROWSERS=chromium python3 tests/ostrov-2k.py")
+    else:
+        skips.append("tests/ostrov-2k.py (žiadna zmena mapy/renderu/zvuku/TTS/atlasov/CSS)")
+
+    module_map = (
+        (("hra/js/atelier.js", "hra/js/pravidla/atelier.js"), ("tests/vlna-e-atelier.py", True)),
+        (("hra/js/laboratorium.js", "hra/js/pravidla/laboratorium.js"), ("tests/vlna-e-laboratorium.py", True)),
+        (("hra/js/umelecka-skola.js", "hra/js/pravidla/hudba.js"), ("tests/vlna-c-overenie.py", True)),
+        (("hra/js/kronika.js",), ("tests/vlna-b2-overenie.py", False)),
+        (("hra/js/slavnosti.js", "hra/js/pravidla/sviatky-sveta.js"), ("tests/vlna-d1b-slavnosti.py", False)),
+        (("hra/js/vyskusaj-rodica.js",), ("tests/vlna-d2-vyskusaj-rodica.py", False)),
+        (("hra/js/ostrov-ulohy.js",), ("tests/h07-ulohy.py", True)),
+        (("hra/js/stavebny-panel.js",), ("tests/spodna-lista.py", False)),
+        (("hra/js/obchod-panel.js",), ("tests/obchod-leto.py", False)),
+        (("hra/js/obyvatelia.js", "hra/js/ostrov-auta.js"), ("tests/hotfix-auta-obyvatelia-overenie.py", False)),
+        (("hra/js/chodza.js",), ("tests/z01-chodci.py", False)),
+        (("hra/js/zvieratka.js",), ("tests/z02-zvieratka.py", False)),
+        (("hra/js/ostrov-zvuky.js",), ("tests/z07-zvuky.py", False)),
+        (("hra/js/ostrov-pocasie.js",), ("tests/etapa-b-pocasie.py", False)),
+        (("hra/js/ostrov-prostredie.js",), ("tests/etapa-a-prostredie.py", False)),
+        (("hra/js/dom-interakcie.js",), ("tests/vlna-b3-overenie.py", False)),
+    )
+    need_contract = False
+    for triggers, (script, with_contract) in module_map:
+        if any(f in triggers for f in files):
+            add_cat("moduly")
+            add_pw(f"python3 {script}")
+            if with_contract:
+                need_contract = True
+    prefix_map = (
+        ("futbal/", "tests/futbal-dotyk.py"),
+        ("preteky/", "tests/garaz-preteky.py"),
+        ("hra/pristav/", "tests/pristav-dotyk.py"),
+        ("hra/tovarne/", "tests/tovarne-dotyk.py"),
+    )
+    for pref, script in prefix_map:
+        if any(f.startswith(pref) for f in files):
+            add_cat("moduly")
+            add_pw(f"python3 {script}")
+    if need_contract and not touches_storage:
+        add_pw("python3 tests/kontrakt-ochrana-dat.py chromium && python3 tests/kontrakt-ochrana-dat.py webkit")
+
+    webkit_needed = (
+        touches_storage
+        or touches_heavy_map
+        or any("webkit" in c or "vylepsenia-pwa-zaloha.py" in c or "profily-hracov.py" in c for c in pw_tests)
+    )
+    if non_sw_runtime or (runtime_files and not sw_bump_only):
+        red_team = "nezávislý research subagent nad git diff + 8-bodový checklist"
+    elif sw_bump_only:
+        red_team = "samokontrola 8 bodov (iba zvýšenie CACHE_NAME v sw.js)"
+    else:
+        red_team = "kontrola rozporov pravidiel/skriptov"
+
+    return {
+        "categories": categories,
+        "node": node_cmd,
+        "playwright": pw_tests,
+        "webkitNeeded": webkit_needed,
+        "skip": skips,
+        "redTeam": red_team,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Rýchla QA kontrola balíka (chránené cesty, `?v=`, `sw.js`, balast, pre-2K odkazy, JS syntax, otázky)."
+        description="Rýchla QA kontrola balíka (9 kontrol + návrh testov podľa dopadu)."
     )
     parser.add_argument("--base", default="main", help="Základná git vetva/commit (predvolene: main).")
     parser.add_argument(
@@ -467,8 +696,20 @@ def main() -> int:
     leg_issues = check_legacy_refs(repo, files)
     js_issues, js_warns = check_js_syntax(repo, files)
     q_issues, q_warns = check_questions(repo, files)
+    ws_issues = check_write_safety(repo, files)
+    test_plan = compute_test_plan(repo, args.base, base_ok, files)
 
-    all_issues = prot_issues + junk_issues + cb_issues + sw_issues + sw_shell_issues + leg_issues + js_issues + q_issues
+    all_issues = (
+        prot_issues
+        + junk_issues
+        + cb_issues
+        + sw_issues
+        + sw_shell_issues
+        + leg_issues
+        + js_issues
+        + q_issues
+        + ws_issues
+    )
     all_warns = cb_warns + sw_warns + js_warns + q_warns
     passed = not all_issues
 
@@ -487,7 +728,9 @@ def main() -> int:
             "legacyRefs": "PASS" if not leg_issues else "FAIL",
             "jsSyntax": "PASS" if not js_issues else "FAIL",
             "questions": "PASS" if not q_issues else "FAIL",
+            "writeSafety": "PASS" if not ws_issues else "FAIL",
         },
+        "testPlan": test_plan,
         "issues": all_issues,
         "warnings": all_warns,
     }
@@ -504,11 +747,23 @@ def main() -> int:
         print(f"Legacy odkazy  : {report['checks']['legacyRefs']}")
         print(f"JS syntax      : {report['checks']['jsSyntax']}")
         print(f"Kontrola otázok: {report['checks']['questions']}")
+        print(f"Zápisová ochr. : {report['checks']['writeSafety']}")
         print(f"Dotknuté súbory ({len(files)}):")
         for f in files:
             print(f"  - {f}")
         if not files:
             print("  (žiadne zmeny oproti základu)")
+        cats = ", ".join(test_plan["categories"]) if test_plan["categories"] else "žiadny runtime dopad"
+        print(f"Plán testov podľa dopadu [{cats} | WebKit: {'áno' if test_plan['webkitNeeded'] else 'nie'}]:")
+        print(f"  - Node      : {test_plan['node']}")
+        if test_plan["playwright"]:
+            for cmd in test_plan["playwright"]:
+                print(f"  - Playwright: {cmd}")
+        else:
+            print("  - Playwright: (žiadny automatický — spusti len upravené testovacie skripty, ak existujú)")
+        for sk in test_plan["skip"]:
+            print(f"  - Preskočiť : {sk}")
+        print(f"  - Red-Team  : {test_plan['redTeam']}")
         for w in all_warns:
             print(f"[WARN] {w}")
         for i in all_issues:

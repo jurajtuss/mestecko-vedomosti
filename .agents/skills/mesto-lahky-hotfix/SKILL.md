@@ -3,8 +3,8 @@ name: mesto-lahky-hotfix
 description: >-
   Use this skill for small fixes, coordinate or scale tweaks, minor UI adjustments,
   or targeted edits to existing 2K graphics in Mestečko vedomostí. Combines related
-  fixes into one branch, runs lean sequential verification, and prepares one compact
-  PNG preview for approval.
+  fixes into one branch, delegates verification to mesto-qa-gate, and prepares one
+  compact PNG preview for approval.
 ---
 
 # Mestečko vedomostí · Ľahký hotfix
@@ -21,19 +21,18 @@ Použi tento postup pri drobných opravách bez novej veľkej mechaniky a bez zm
    - Najprv vyhľadaj presné miesto cez `rg -n` a zobraz iba dotknutý rozsah riadkov.
 3. **Minimálna oprava + cache-bustery:**
    - Zachovaj chránené cesty (`game/`, `hra/css/styl.css` bez výslovného pokynu nemeniť; nepribaľovať priečinok `-`).
-   - Pri zmene JS/CSS/assetu zvýš `?v=` v `hra/index.html` (alebo v loaderoch `hra/js/zive-mesto.js` / `hra/js/futbal-most.js`).
-   - Pri úprave existujúceho testu nevytváraj nový 500-riadkový skript — doplň krátku kontrolu do existujúceho testu.
-4. **Rýchla statická kontrola:**
-   - Spusti `python3 tools/qa/skontroluj-balik.py`.
-   - Oprav každý FAIL skôr, než spustíš prehliadač.
-5. **Sekvenčné testy (nikdy paralelne):**
-   - Spusti **1× cielený Chromium test** pre opravenú oblasť (napr. `BROWSERS=chromium python3 tests/etapa-a-prostredie.py`).
-   - Následne spusti **1× hlavný strážny test** `python3 tests/ostrov-2k.py`.
-   - WebKit spusti iba vtedy, keď opravuješ CSS/layout, zvuk alebo vykresľovanie citlivé na Safari/WebKit.
-6. **Kompaktný náhľad:**
+   - Pri zmene herného JS/CSS/assetu zvýš `?v=` v `hra/index.html` (alebo v príslušných loaderoch) **aj** `CACHE_NAME` v `sw.js`.
+   - Pri úprave alebo doplnení testu používaj zdieľaný modul **`tests/_pomocnik.py`** namiesto klonovania nového veľkého skriptu.
+4. **Overenie prísne podľa `mesto-qa-gate`:**
+   - Načítaj a dodrž **`mesto-qa-gate`** (jediný zdroj pravdy pre testy a limity):
+     - **Vrstva 0:** `python3 tools/qa/skontroluj-balik.py --base main` (9 kontrol + matica dopadu).
+     - **Vrstva 1:** `python3 tools/qa/spusti-node-testy.py` (`~25 s`; `--banky` len pri zmene bánk).
+     - **Vrstva 2:** spusti **len** sekvenčné Playwright testy, ktoré odporučí matica dopadu (bez zbytočných duplicitných behov).
+     - **Vrstva 3:** nezávislá Red-Team kontrola nad `git diff` (pri triviálnej 1-riadkovej nehernej/dokumentačnej úprave stačí 8-bodová samokontrola).
+5. **Kompaktný náhľad:**
    - Priprav **1 prehľadný PNG náhľad** (ukážka opravených miest). GIF (max. 8–10 snímok) vytvor len vtedy, keď sa mení pohyb alebo animácia.
    - Voliteľne skontroluj PNG cez `python3 tools/qa/vizualna-kontrola.py <nahlad.png> --profil scena`.
-7. **Lokálny commit a schvaľovacia brána:**
+6. **Lokálny commit a schvaľovacia brána:**
    - Stageuj iba explicitné cesty súborov (`git add <subor1> <subor2> ...`).
    - Urob commit na lokálnej vetve, **nezlučuj do `main` a nepushuj**.
-   - V správe pre Juraja uveď odkaz na náhľad, jasne poznamenaj, že FPS sú z **emulovaného prehliadača** (nie z fyzického telefónu), a čakaj na výslovné **„Schvaľujem“**.
+   - V správe pre Juraja uveď odkaz na náhľad, pri testoch prehliadača výslovne poznamenaj, že FPS/RAM sú z **emulovaného prehliadača** (nie z fyzického telefónu), a čakaj na výslovné **„Schvaľujem“**.

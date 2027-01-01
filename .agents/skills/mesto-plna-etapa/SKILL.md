@@ -3,8 +3,9 @@ name: mesto-plna-etapa
 description: >-
   Use this skill when building a new 2K atlas, major gameplay feature, save-format
   or profile change, or multi-file architectural upgrade in Mestečko vedomostí.
-  Requires SPEC approval before coding, sequential Chromium and WebKit verification,
-  PNG plus short GIF preview, and a single-line Drive checklist entry after release.
+  Requires SPEC approval before coding, MestoZapis compliance, verification via
+  mesto-qa-gate, PNG plus short GIF preview, and a single-line Drive checklist
+  entry after release.
 ---
 
 # Mestečko vedomostí · Plná etapa
@@ -20,21 +21,22 @@ Použi tento postup pri väčších zmenách, nových atlasoch, zmenách mechani
 2. **Vetva a implementácia po krokoch:**
    - Vytvor novú vetvu z aktuálneho `main` (`git checkout -b feat/<nazov-etapy>`).
    - Nedotýkaj sa `game/`, `hra/css/styl.css` (bez pokynu) ani priečinka `-`.
-   - Po dokončení každého modulu priebežne aktualizuj `?v=` cache-bustery (prípadne `hits`/`parcelRevisions` v `katalog.js`).
-3. **Statická QA brána:**
-   - Spusti `python3 tools/qa/skontroluj-balik.py` (chránené cesty, `-`, `?v=`, `node --check`).
-4. **Plné sekvenčné overenie (nikdy paralelne):**
-   - Spúšťaj **vždy jeden prehliadač po druhom** (Chromium, potom WebKit), aby merania RAM/FPS neboli skreslené.
-   - Over relevantné regresné testy v oboch jadrách a hlavný strážny test `python3 tests/ostrov-2k.py`.
-   - Skontroluj stropy: Z08 bitmapová RAM **`< 95,0 MiB`**, emulované **`FPS >= 30,0`** *(vždy uviesť, že ide o emuláciu, nie fyzický telefón)*, `rmDiff = 0`, `errors = 0`, uloženie `v7` bez poškodenia.
-5. **Vizuálny náhľad pre Juraja:**
+   - Každý nový interaktívny/tvorivý modul ukladajúci dáta musí používať **`MestoZapis`** (`hra/js/pravidla/zapis-ochrana.js`) a zaregistrovať sa do **`GUARDED_MODULES`** v `tools/qa/skontroluj-balik.py` aj do **`tests/kontrakt-ochrana-dat.py`**.
+   - Priebežne aktualizuj `?v=` cache-bustery (prípadne `hits`/`parcelRevisions` v `katalog.js`) a `CACHE_NAME` v `sw.js`.
+3. **Overenie prísne podľa `mesto-qa-gate`:**
+   - Načítaj a dodrž **`mesto-qa-gate`** (jediný zdroj pravdy pre testy a Red-Team audit):
+     - **Vrstva 0:** `python3 tools/qa/skontroluj-balik.py --base main` (9 kontrol + matica dopadu).
+     - **Vrstva 1:** `python3 tools/qa/spusti-node-testy.py` (`~25 s`; `--banky` len pri zmene bánk).
+     - **Vrstva 2:** sekvenčné Playwright testy presne podľa matice dopadu (vrátane `tests/kontrakt-ochrana-dat.py` pri zmene ukladania/modulov; `tests/ostrov-2k.py` v Chromium → WebKit iba vtedy, keď to žiada matica dopadu).
+     - **Vrstva 3:** povinný nezávislý `research` Red-Team audit nad `git diff main` proti 8-bodovému zoznamu z `mesto-qa-gate`.
+4. **Vizuálny náhľad pre Juraja:**
    - Priprav prehľadný **PNG náhľad** (ideálne PRED vs. PO pri úprave existujúcej scény) a pri animácii aj **8–10-snímkový GIF**.
    - Voliteľne spusti `python3 tools/qa/vizualna-kontrola.py <nahlad.png> --profil scena`.
-6. **Schvaľovacia brána:**
+5. **Schvaľovacia brána:**
    - Ulož zmeny na lokálnej vetve explicitným `git add` a commitni.
-   - Odovzdaj stručný artefakt s výsledkami a **čakaj na výslovné „Schvaľujem“** pred zlúčením do `main` a nasadením.
-7. **Nasadenie a zápis po schválení:**
+   - Odovzdaj stručný artefakt s výsledkami (vždy s poznámkou **emulovaný prehliadač, nie fyzický telefón** pri FPS/RAM) a **čakaj na výslovné „Schvaľujem“** pred zlúčením do `main` a nasadením.
+6. **Nasadenie a zápis po schválení:**
    - Fast-forward merge do `main`, `git push origin main`, počkaj na úspešný GitHub Pages run.
-   - Over HTTP `200` a presnú **SHA-256 paritu** všetkých zmenených živých súborov proti lokálnym.
+   - Over HTTP `200` a presnú **SHA-256 paritu** cez `python3 tools/qa/over-nasadenie.py --commit HEAD`.
    - Do checklistu na Google Disku (`1ZS187NBJo11qgXfooeikUDp7bRAtTQH0`) pridaj presne **1 stručný riadok za etapu** príkazom:
      `gdrive mutate update 1ZS187NBJo11qgXfooeikUDp7bRAtTQH0 <lokalna_cesta>` (bez `--file`).

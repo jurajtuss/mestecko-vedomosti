@@ -10,13 +10,16 @@
    - All 7 languages localized cleanly.
 3. PWA (manifest.webmanifest, PNG icons, root sw.js Service Worker + real offline reload in Chromium).
 """
-import functools, json, os, re, runpy, tempfile, threading
+import functools, json, os, re, runpy, sys, tempfile, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 o2k = runpy.run_path(str(ROOT / 'tests/ostrov-2k.py'))
+sys.path.insert(0, str(ROOT / 'tests'))
+from _pomocnik import read_sw_cache_pair
+SW_CACHE_NAME, SW_PREV_CACHE_NAME = read_sw_cache_pair(ROOT)
 
 READY = """window.aktivnyOstrov?.snapshot()?.width === 2720 &&
   !document.querySelector('#ostrov canvas[aria-busy]') &&
@@ -224,7 +227,6 @@ def run_browser(browser, name, base):
         fp.on('requestfailed', lambda req: fp_failed_local.append(req.url) if req.url.startswith(base) else None)
         fp.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
 
-        # Seed legacy mestecko-pwa-v16 cache to verify upgrade cleanup on activate
         fp.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
         fp.wait_for_function("typeof novyHernyStav === 'function' && 'serviceWorker' in navigator", timeout=20000)
         fp.wait_for_selector('#uvod-jazyky button', timeout=15000)
@@ -315,11 +317,11 @@ def run_browser(browser, name, base):
             fp.wait_for_function("!document.querySelector('#otazkovy-dialog[open]')", timeout=10000)
 
         # Wait for first-visit SW precache ack (NO online reload!)
-        pre_offline = fp.evaluate("""async () => {
+        pre_offline = fp.evaluate("""async (cacheName) => {
           const reg = await navigator.serviceWorker.ready;
           const ack = await window.__mestoSyncOfflineCache();
           const cacheNames = await caches.keys();
-          const cache = await caches.open('mestecko-pwa-v45');
+          const cache = await caches.open(cacheName);
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return {
@@ -331,9 +333,9 @@ def run_browser(browser, name, base):
             coins: st.priebeh.mince,
             prvyDom: st.priebeh.prvyDom ?? null,
           };
-        }""")
+        }""", SW_CACHE_NAME)
         assert pre_offline['hasActive'] and pre_offline['cacheCount'] >= 40, pre_offline
-        assert 'mestecko-pwa-v45' in pre_offline['cacheNames'], pre_offline
+        assert SW_CACHE_NAME in pre_offline['cacheNames'], pre_offline
         assert pre_offline['ack'] and pre_offline['ack'].get('failed', 0) == 0, pre_offline
 
         # Separate HTTP cache vs localStorage vs Cache Storage: clear ONLY HTTP browser cache!
@@ -400,7 +402,7 @@ def run_browser(browser, name, base):
         mp.on('pageerror', lambda e: mg_errs.append(f'pageerror: {e}'))
         mp.on('console', lambda m: mg_errs.append(f'console: {m.text}') if m.type == 'error' else None)
         mp.on('requestfailed', lambda req: mg_failed.append(req.url) if req.url.startswith(base) else None)
-        full_save = runpy.run_path(str(ROOT / 'tests/ostrov-2k.py'))['make_save']('full')
+        full_save = o2k['make_save']('full')
         full_save['priebeh']['mince'] = 99000
         full_save['priebeh']['vystavba']['steps'].update({'trening': 10, 'stadion': 10})
         full_save['priebeh']['vystavba'].setdefault('levels', {}).update({'STD': 1, 'TR': 1})
@@ -410,19 +412,19 @@ def run_browser(browser, name, base):
         mp.wait_for_function(READY, timeout=20000)
         mp.evaluate("async () => { await navigator.serviceWorker.ready; await window.__mestoSyncOfflineCache(); }")
         # Verify 7-language minihraOffline key and uncached Preteky/Futbal
-        pre_mg = mp.evaluate("""async () => {
+        pre_mg = mp.evaluate("""async (cacheName) => {
           const langs = Object.entries(MestoJazyky).every(([k, v]) =>
             typeof v.minihraOffline === 'string' && v.minihraOffline.length > 10 &&
             (k === 'en' || v.minihraOffline !== MestoJazyky.en.minihraOffline)
           );
-          const c = await caches.open('mestecko-pwa-v45');
+          const c = await caches.open(cacheName);
           const paths = (await c.keys()).map(k => new URL(k.url).pathname);
           return {
             langs,
             hasPreteky: paths.some(x => x.includes('/preteky/index.html')),
             hasFutbal: paths.some(x => x.includes('/futbal/index.html')),
           };
-        }""")
+        }""", SW_CACHE_NAME)
         assert pre_mg['langs'], 'Missing localized minihraOffline in 7 languages'
         assert not pre_mg['hasPreteky'] and not pre_mg['hasFutbal'], pre_mg
 
@@ -493,22 +495,22 @@ def run_browser(browser, name, base):
         mg_ctx.close()
         print('  [chromium] Krok 3b PASS: P1-OFFLINE TR/STD taps stay in town, 503 direct nav recovers, online opens both (99000/30 intact)', flush=True)
 
-        # Verify genuine cache upgrade cleanup from older version (mestecko-pwa-v44 -> mestecko-pwa-v45) on activate
+        # Verify genuine cache upgrade cleanup from older version (SW_PREV_CACHE_NAME -> SW_CACHE_NAME) on activate
         up_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
         up = up_ctx.new_page()
         up.route('https://**/*', lambda r: r.fulfill(body='', content_type='application/javascript'))
         up.goto(f'{base}/hra/manifest.webmanifest', wait_until='domcontentloaded')
-        up.evaluate("""async () => {
-          const old = await caches.open('mestecko-pwa-v44');
+        up.evaluate("""async (prevName) => {
+          const old = await caches.open(prevName);
           await old.put('/__legacy-sentinel__', new Response('old'));
-        }""")
+        }""", SW_PREV_CACHE_NAME)
         up.goto(f'{base}/hra/index.html', wait_until='domcontentloaded')
         up.wait_for_function("navigator.serviceWorker?.controller != null", timeout=20000)
-        upgrade_check = up.evaluate("""async () => {
+        upgrade_check = up.evaluate("""async ([prevName, curName]) => {
           await navigator.serviceWorker.ready;
           const names = await caches.keys();
-          return { names, hasOld: names.includes('mestecko-pwa-v44'), current: names.includes('mestecko-pwa-v45') };
-        }""")
+          return { names, hasOld: names.includes(prevName), current: names.includes(curName) };
+        }""", [SW_PREV_CACHE_NAME, SW_CACHE_NAME])
         up_ctx.close()
         assert upgrade_check['current'] and not upgrade_check['hasOld'], upgrade_check
 
@@ -573,13 +575,13 @@ def run_browser(browser, name, base):
         }""")
         # Wait for natural automatic SW sync (NO manual __mestoSyncOfflineCache call!)
         ap.wait_for_timeout(7000)
-        auto_cache_info = ap.evaluate("""async () => {
+        auto_cache_info = ap.evaluate("""async (cacheName) => {
           const reg = await navigator.serviceWorker.ready;
-          const cache = await caches.open('mestecko-pwa-v45');
+          const cache = await caches.open(cacheName);
           const keys = await cache.keys();
           const st = JSON.parse(localStorage.getItem(KLUC_ULOZENIA_HRY));
           return { active: Boolean(reg.active), count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')), pd: st.priebeh.prvyDom ?? null };
-        }""")
+        }""", SW_CACHE_NAME)
         assert auto_cache_info['active'] and auto_cache_info['hasLeto'] and auto_cache_info['count'] >= 40, auto_cache_info
         acdp = auto_ctx.new_cdp_session(ap)
         acdp.send('Network.clearBrowserCache')
@@ -613,11 +615,11 @@ def run_browser(browser, name, base):
         rp.locator('#vek-form button[type="submit"]').click()
         rp.wait_for_function(READY, timeout=20000)
         rp.wait_for_timeout(5000)
-        rt_has = rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v45');
+        rt_has = rp.evaluate("""async (cacheName) => {
+          const cache = await caches.open(cacheName);
           const keys = await cache.keys();
           return { count: keys.length, hasLeto: keys.some(k => k.url.includes('V0_start_leto.webp')) };
-        }""")
+        }""", SW_CACHE_NAME)
         assert rt_has['hasLeto'], rt_has
         rcdp = rt_ctx.new_cdp_session(rp)
         rcdp.send('Network.clearBrowserCache')
@@ -627,12 +629,12 @@ def run_browser(browser, name, base):
         assert rp.evaluate("aktivnyOstrov.snapshot().width") == 2720
 
         # Now evict ONLY V0_start_leto.webp from Cache Storage to prove localized fallback message (never "Failed to fetch")
-        rp.evaluate("""async () => {
-          const cache = await caches.open('mestecko-pwa-v45');
+        rp.evaluate("""async (cacheName) => {
+          const cache = await caches.open(cacheName);
           for (const k of await cache.keys()) {
             if (k.url.includes('V0_start_leto.webp')) await cache.delete(k);
           }
-        }""")
+        }""", SW_CACHE_NAME)
         rcdp.send('Network.clearBrowserCache')
         rp.reload(wait_until='domcontentloaded')
         rp.wait_for_selector('#ulozenie-varovanie:not([hidden])', timeout=15000)
@@ -650,9 +652,9 @@ def run_browser(browser, name, base):
         non_probe_errs = fp_errs[:fp_errs_before] + offline_real + fp_errs[fp_errs_after_probe:]
         assert not non_probe_errs, non_probe_errs
         fresh_ctx.close()
-        print(f'  [{name}] Krok 3 PASS: manual={pre_offline["cacheCount"]}, autoNoSync={auto_cache_info["count"]}, emptyRT={rt_has["count"]}, v17->v18 cleanup OK, mapaOffline 7-lang OK, minigames={mg_scope}, offlineNoise={len(offline_noise)}', flush=True)
+        print(f'  [{name}] Krok 3 PASS: manual={pre_offline["cacheCount"]}, autoNoSync={auto_cache_info["count"]}, emptyRT={rt_has["count"]}, {SW_PREV_CACHE_NAME}->{SW_CACHE_NAME} cleanup OK, mapaOffline 7-lang OK, minigames={mg_scope}, offlineNoise={len(offline_noise)}', flush=True)
     else:
-        print(f'  [{name}] Krok 3 PASS: PWA v18 (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
+        print(f'  [{name}] Krok 3 PASS: PWA {SW_CACHE_NAME} (.glb/.bin/PRECACHE) + lazy dom.js verified (HTTP 200)', flush=True)
 
     # 3b. Install button ONLY in Nápoveda (#napoveda) & Pre rodičov (#rodic-dialog) — nowhere on HUD/map
     outside_install = p.evaluate("""() => {
@@ -723,7 +725,7 @@ def main():
     base = f'http://127.0.0.1:{server.server_port}'
     try:
         with sync_playwright() as pw:
-            for name in ('chromium', 'webkit'):
+            for name in tuple(b.strip() for b in os.getenv('BROWSERS', 'chromium,webkit').split(',') if b.strip()):
                 kw = {'executable_path': os.environ['CHROMIUM_PATH']} if name == 'chromium' and os.getenv('CHROMIUM_PATH') else {}
                 browser = getattr(pw, name).launch(**kw)
                 run_browser(browser, name, base)
