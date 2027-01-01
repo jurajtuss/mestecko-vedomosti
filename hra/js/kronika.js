@@ -62,6 +62,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Upraviť",
       storyAddEndingBtn: "🎵 Pridať vlastný záver",
       storyMelodyNote: "Melódia príbehu:",
+      storyBakerSignNote: "Pekárova výveska: {motif}",
+      storyBakerAddBtn: "🥖 Vytvoriť pekárovu vývesku",
+      storyBabkaNote: "Babkin pokus: {herb} · {mix}",
+      storyBabkaAddBtn: "🌿 Pridať bylinkový pokus",
+      storyKapitanNote: "Kapitánov záznam: {moon} · {planet}",
+      storyKapitanAddBtn: "⚓ Zapísať nočný kurz",
+      storyLabLocked: "Postav dom 09 (Veža s kupolou) a vyskúšaj to.",
       festMilestoneDesc: "Oslávil si plážovú slávnosť a zvládol slávnostnú výzvu.",
       conqueredIntro: "Ťažké otázky, ktoré si najskôr pomýlil a potom sám správne pokoril.",
       conqueredFixesNote: "Spolu opravených ťažkých otázok: {n}. Nové opravy sa sem ukladajú aj s vysvetlením.",
@@ -151,6 +158,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Edit",
       storyAddEndingBtn: "🎵 Add your ending",
       storyMelodyNote: "Story melody:",
+      storyBakerSignNote: "Baker's sign: {motif}",
+      storyBakerAddBtn: "🥖 Craft baker's sign",
+      storyBabkaNote: "Grandma's note: {herb} · {mix}",
+      storyBabkaAddBtn: "🌿 Add herb experiment",
+      storyKapitanNote: "Captain's log: {moon} · {planet}",
+      storyKapitanAddBtn: "⚓ Plot night course",
+      storyLabLocked: "Build house 09 (Domed Tower) to try this.",
       festMilestoneDesc: "You celebrated the beach festival and completed the festive challenge.",
       conqueredIntro: "Tricky questions you missed once and later solved on your own.",
       conqueredFixesNote: "Total tricky questions fixed: {n}. New fixes appear here with explanations.",
@@ -240,6 +254,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Bearbeiten",
       storyAddEndingBtn: "🎵 Eigenes Ende ergänzen",
       storyMelodyNote: "Geschichtenmelodie:",
+      storyBakerSignNote: "Bäckerschild: {motif}",
+      storyBakerAddBtn: "🥖 Bäckerschild gestalten",
+      storyBabkaNote: "Omas Versuch: {herb} · {mix}",
+      storyBabkaAddBtn: "🌿 Kräuterversuch hinzufügen",
+      storyKapitanNote: "Kurs des Kapitäns: {moon} · {planet}",
+      storyKapitanAddBtn: "⚓ Nachtkurs eintragen",
+      storyLabLocked: "Baue Haus 09 (Kuppelturm), um das auszuprobieren.",
       festMilestoneDesc: "Du hast das Strandfest gefeiert und die Fest-Herausforderung geschafft.",
       conqueredIntro: "Knifflige Fragen, die du zuerst verfehlt und später selbst gelöst hast.",
       conqueredFixesNote: "Insgesamt gemeisterte Fragen: {n}. Neue Erfolge werden hier mit Erklärung gespeichert.",
@@ -329,6 +350,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ Изменить",
       storyAddEndingBtn: "🎵 Добавить свой финал",
       storyMelodyNote: "Мелодия истории:",
+      storyBakerSignNote: "Вывеска пекаря: {motif}",
+      storyBakerAddBtn: "🥖 Сделать вывеску пекаря",
+      storyBabkaNote: "Опыт бабушки: {herb} · {mix}",
+      storyBabkaAddBtn: "🌿 Добавить травяной опыт",
+      storyKapitanNote: "Курс капитана: {moon} · {planet}",
+      storyKapitanAddBtn: "⚓ Записать ночной курс",
+      storyLabLocked: "Построй дом 09 (Башню с куполом), чтобы попробовать.",
       festMilestoneDesc: "Ты отметил праздник на пляже и прошёл праздничный квиз.",
       conqueredIntro: "Трудные вопросы, в которых ты сначала ошибся, а потом сам справился.",
       conqueredFixesNote: "Всего исправлено трудных вопросов: {n}. Новые победы сохраняются здесь с объяснением.",
@@ -418,6 +446,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ 修改",
       storyAddEndingBtn: "🎵 添加结尾旋律",
       storyMelodyNote: "故事旋律：",
+      storyBakerSignNote: "面包师招牌：{motif}",
+      storyBakerAddBtn: "🥖 制作面包师招牌",
+      storyBabkaNote: "奶奶的实验：{herb} · {mix}",
+      storyBabkaAddBtn: "🌿 添加香草实验",
+      storyKapitanNote: "船长记录：{moon} · {planet}",
+      storyKapitanAddBtn: "⚓ 记录夜间航线",
+      storyLabLocked: "建好 09 号楼（圆顶塔）后即可体验。",
       festMilestoneDesc: "你参加了海滩庆典并完成了节日小挑战。",
       conqueredIntro: "这些难题你曾经答错，后来又靠自己成功答对了。",
       conqueredFixesNote: "累计订正难题：{n}。新的订正会连同解析一起保存在这里。",
@@ -507,6 +542,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ かえる",
       storyAddEndingBtn: "🎵 じぶんのしめを足す",
       storyMelodyNote: "ものがたりのメロディ：",
+      storyBakerSignNote: "パン屋の看板：{motif}",
+      storyBakerAddBtn: "🥖 パン屋の看板を作る",
+      storyBabkaNote: "おばあちゃんの実験：{herb} · {mix}",
+      storyBabkaAddBtn: "🌿 ハーブ実験をのこす",
+      storyKapitanNote: "船長の記録：{moon} · {planet}",
+      storyKapitanAddBtn: "⚓ 夜の航路をのこす",
+      storyLabLocked: "試すには09番の家（ドームの塔）を建ててね。",
       festMilestoneDesc: "砂浜のおまつりを楽しんでチャレンジを達成しました。",
       conqueredIntro: "いちどまちがえても、あとでじぶんの力でとけた問題です。",
       conqueredFixesNote: "これまでになおした問題: {n}。新しいきろくはかいせつ付きでのります。",
@@ -596,6 +638,13 @@ const MestoKronika = (() => {
       storyEditBtn: "✏ बदलें",
       storyAddEndingBtn: "🎵 अपना अंत जोड़ें",
       storyMelodyNote: "कहानी की धुन:",
+      storyBakerSignNote: "नानबाई का चिह्न: {motif}",
+      storyBakerAddBtn: "🥖 नानबाई का चिह्न बनाएँ",
+      storyBabkaNote: "दादी का प्रयोग: {herb} · {mix}",
+      storyBabkaAddBtn: "🌿 जड़ी-बूटी प्रयोग जोड़ें",
+      storyKapitanNote: "कप्तान का लॉग: {moon} · {planet}",
+      storyKapitanAddBtn: "⚓ रात्रि मार्ग दर्ज करें",
+      storyLabLocked: "इसे आज़माने के लिए घर 09 (गुंबद वाली मीनार) बनाएँ।",
       festMilestoneDesc: "तुमने तट उत्सव मनाया और उत्सव चुनौती पूरी की।",
       conqueredIntro: "वे कठिन प्रश्न जो पहले गलत हुए थे और बाद में तुमने खुद सही हल कर लिए।",
       conqueredFixesNote: "कुल सुधारे गए कठिन प्रश्न: {n}। नए सुधार अब व्याख्या के साथ यहाँ दिखेंगे।",
@@ -802,7 +851,11 @@ const MestoKronika = (() => {
       : {};
     const milniky = Array.isArray(cur.milniky)
       ? cur.milniky.filter((e) => e && typeof e.k === "string" && e.k)
-      : [];
+      : (cur.milniky && typeof cur.milniky === "object"
+        ? Object.entries(cur.milniky)
+            .filter(([k, v]) => typeof k === "string" && k && Boolean(v))
+            .map(([k, v]) => ({ k, d: validDay(v) }))
+        : []);
     const pokorene = Array.isArray(cur.pokorene)
       ? cur.pokorene.filter((e) => e && typeof e.id === "string" && typeof e.q === "string")
       : [];
@@ -888,10 +941,18 @@ const MestoKronika = (() => {
     const s = cityState(p);
     const steps = s.steps || {};
     const dated = new Map();
-    const rawList = Array.isArray(p.kronika?.milniky) ? p.kronika.milniky : [];
-    for (const entry of rawList) {
-      if (entry && typeof entry.k === "string" && entry.k && !dated.has(entry.k)) {
-        dated.set(entry.k, validDay(entry.d));
+    const rawMil = p.kronika?.milniky;
+    if (Array.isArray(rawMil)) {
+      for (const entry of rawMil) {
+        if (entry && typeof entry.k === "string" && entry.k && !dated.has(entry.k)) {
+          dated.set(entry.k, validDay(entry.d));
+        }
+      }
+    } else if (rawMil && typeof rawMil === "object") {
+      for (const [k, v] of Object.entries(rawMil)) {
+        if (typeof k === "string" && k && Boolean(v) && !dated.has(k)) {
+          dated.set(k, validDay(v));
+        }
       }
     }
 
@@ -935,10 +996,10 @@ const MestoKronika = (() => {
       const lv = Math.min(5, Math.floor(Number(s.levels?.[fid]) || 1));
       for (let i = 2; i <= lv; i++) push("upg:" + fid + ":" + i);
     }
-    const hotove = p.ulohyObyvatelov?.hotove;
-    if (hotove && typeof hotove === "object") {
+    const uObyv = p.ulohyObyvatelov;
+    if (uObyv && typeof uObyv === "object") {
       for (const role of STORY_KEYS) {
-        if ((Number(hotove[role]) || 0) > 0) push("story:" + role);
+        if ((Number(uObyv.hotove?.[role]) || 0) > 0 || uObyv[role] === true) push("story:" + role);
       }
     }
     for (const k of dated.keys()) push(k);
@@ -1313,6 +1374,114 @@ const MestoKronika = (() => {
                 actRow.append(addBtn);
               }
               if (actRow.childNodes.length) txt.append(actRow);
+            } else if (item.key === "story:pekar") {
+              const sign = typeof AtelierRules !== "undefined" ? AtelierRules.readBakerSign(p) : null;
+              const canAt = typeof MestoAtelier !== "undefined" && MestoAtelier.hasEarlyAccess(cur);
+              if (sign) {
+                const motifLbl = typeof MestoAtelier !== "undefined" ? (MestoAtelier.textFor(code)?.bakerMotifs?.[sign.motif] || sign.motif) : sign.motif;
+                const strip = el("div", null, "kronika-melodia-akcie");
+                strip.dataset.kronikaBakerSign = "1";
+                strip.style.alignItems = "center";
+                const ic = el("span", null);
+                ic.innerHTML = AtelierRules.bakerSignSvg(sign, 54);
+                ic.style.flex = "0 0 auto";
+                const lbl = el("span", t.storyBakerSignNote.replace("{motif}", motifLbl), "kronika-poznamka");
+                strip.append(ic, lbl);
+                if (canAt) {
+                  const editBtn = el("button", t.storyEditBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                  editBtn.type = "button";
+                  editBtn.dataset.kronikaEditBaker = "1";
+                  editBtn.addEventListener("click", () => {
+                    box.close();
+                    MestoAtelier.open("baker");
+                  });
+                  strip.append(editBtn);
+                }
+                txt.append(strip);
+              } else if (canAt) {
+                const actRow = el("div", null, "kronika-melodia-akcie");
+                const addBtn = el("button", t.storyBakerAddBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                addBtn.type = "button";
+                addBtn.dataset.kronikaEditBaker = "1";
+                addBtn.addEventListener("click", () => {
+                  box.close();
+                  MestoAtelier.open("baker");
+                });
+                actRow.append(addBtn);
+                txt.append(actRow);
+              }
+            } else if (item.key === "story:babka") {
+              const gNote = typeof LabRules !== "undefined" ? LabRules.readGrandmaNote(p) : null;
+              const labOpen = typeof MestoLaboratorium !== "undefined" && MestoLaboratorium.isUnlocked(cur);
+              if (gNote) {
+                const lt = typeof MestoLaboratorium !== "undefined" ? MestoLaboratorium.textFor(code) : null;
+                const herbLbl = lt?.herbs?.[gNote.herb] || gNote.herb;
+                const mixLbl = lt?.mixes?.[gNote.mix] || gNote.mix;
+                const row = el("div", null, "kronika-melodia-akcie");
+                row.dataset.kronikaBabkaNote = "1";
+                row.style.alignItems = "center";
+                row.append(el("span", "🌿 " + t.storyBabkaNote.replace("{herb}", herbLbl).replace("{mix}", mixLbl), "kronika-poznamka"));
+                if (labOpen) {
+                  const editBtn = el("button", t.storyEditBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                  editBtn.type = "button";
+                  editBtn.dataset.kronikaEditBabka = "1";
+                  editBtn.addEventListener("click", () => {
+                    box.close();
+                    MestoLaboratorium.open("density", "mixtures", "babka");
+                  });
+                  row.append(editBtn);
+                }
+                txt.append(row);
+              } else if (labOpen) {
+                const actRow = el("div", null, "kronika-melodia-akcie");
+                const addBtn = el("button", t.storyBabkaAddBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                addBtn.type = "button";
+                addBtn.dataset.kronikaEditBabka = "1";
+                addBtn.addEventListener("click", () => {
+                  box.close();
+                  MestoLaboratorium.open("density", "mixtures", "babka");
+                });
+                actRow.append(addBtn);
+                txt.append(actRow);
+              } else {
+                txt.append(el("p", t.storyLabLocked, "kronika-poznamka"));
+              }
+            } else if (item.key === "story:kapitan") {
+              const capLog = typeof LabRules !== "undefined" ? LabRules.readCaptainLog(p) : null;
+              const labOpen = typeof MestoLaboratorium !== "undefined" && MestoLaboratorium.isUnlocked(cur);
+              if (capLog) {
+                const lt = typeof MestoLaboratorium !== "undefined" ? MestoLaboratorium.textFor(code) : null;
+                const moonLbl = lt?.moonPhases?.[capLog.moonIdx] || String(capLog.moonIdx);
+                const planetLbl = lt?.planets?.[capLog.planetId]?.[0] || capLog.planetId;
+                const row = el("div", null, "kronika-melodia-akcie");
+                row.dataset.kronikaKapitanLog = "1";
+                row.style.alignItems = "center";
+                row.append(el("span", "⚓ " + t.storyKapitanNote.replace("{moon}", moonLbl).replace("{planet}", planetLbl), "kronika-poznamka"));
+                if (labOpen) {
+                  const editBtn = el("button", t.storyEditBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                  editBtn.type = "button";
+                  editBtn.dataset.kronikaEditKapitan = "1";
+                  editBtn.addEventListener("click", () => {
+                    box.close();
+                    MestoLaboratorium.open("observatory", "moon", "kapitan");
+                  });
+                  row.append(editBtn);
+                }
+                txt.append(row);
+              } else if (labOpen) {
+                const actRow = el("div", null, "kronika-melodia-akcie");
+                const addBtn = el("button", t.storyKapitanAddBtn, "stavba-akcia kronika-kviz-btn kronika-melodia-btn");
+                addBtn.type = "button";
+                addBtn.dataset.kronikaEditKapitan = "1";
+                addBtn.addEventListener("click", () => {
+                  box.close();
+                  MestoLaboratorium.open("observatory", "moon", "kapitan");
+                });
+                actRow.append(addBtn);
+                txt.append(actRow);
+              } else {
+                txt.append(el("p", t.storyLabLocked, "kronika-poznamka"));
+              }
             }
             li.append(ic, txt);
             list.append(li);

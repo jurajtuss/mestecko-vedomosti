@@ -103,7 +103,9 @@ def check_hudba(browser, base, name):
 
 def check_atelier(browser, base, name):
     errors: list[str] = []
-    ctx, p = pm.open_scene(browser, base, {pm.KEY: make_save()}, errors=errors)
+    sv = make_save()
+    sv["priebeh"]["ulohyObyvatelov"] = {"datum": "2026-07-13", "hotove": {"pekar": 1}}
+    ctx, p = pm.open_scene(browser, base, {pm.KEY: sv}, errors=errors)
     try:
         assert p.evaluate("() => MestoAtelier.open('picture')") is True
         p.locator("[data-atelier-slot='a1']").click()
@@ -122,6 +124,18 @@ def check_atelier(browser, base, name):
         a2 = next((g for g in gal if g["id"] == "a2"), None)
         assert a1["sky"] == "sunny", f"[{name}] atelier: a1={a1}"
         assert a2 is None or a2["sky"] != "sunny", f"[{name}] atelier retry overwrote a2: {gal}"
+        # Balík 3: story:pekar frozen-snapshot quota retry
+        p.locator("[data-atelier-tab='baker']").click()
+        p.locator("[data-atelier-pick='wheat']").click()
+        pm.set_quota_fail(p, True)
+        p.locator("[data-atelier-save-baker='1']").click()
+        p.wait_for_selector("[data-atelier-save-error='1']")
+        p.locator("[data-atelier-pick='cake']").click()
+        pm.set_quota_fail(p, False)
+        p.locator("[data-atelier-retry='1']").click()
+        p.wait_for_function("!document.querySelector('[data-atelier-save-error=\"1\"]')")
+        bs = p.evaluate("() => AtelierRules.readBakerSign(readV7().priebeh)")
+        assert bs and bs["motif"] == "wheat", f"[{name}] atelier baker retry lost snapshot: {bs}"
         assert not errors, errors
         print(f"  [{name}] contract atelier PASS", flush=True)
     finally:
@@ -130,7 +144,9 @@ def check_atelier(browser, base, name):
 
 def check_lab(browser, base, name):
     errors: list[str] = []
-    ctx, p = pm.open_scene(browser, base, {pm.KEY: make_save()}, errors=errors)
+    sv = make_save()
+    sv["priebeh"]["ulohyObyvatelov"] = {"datum": "2026-07-13", "hotove": {"babka": 1, "kapitan": 1}}
+    ctx, p = pm.open_scene(browser, base, {pm.KEY: sv}, errors=errors)
     try:
         assert p.evaluate("() => MestoLaboratorium.open('circuit')") is True
         pm.set_quota_fail(p, True)
@@ -146,9 +162,24 @@ def check_lab(browser, base, name):
         p.wait_for_timeout(120)
         fb = p.locator("dialog[data-lab='1']").inner_text().lower()
         assert "presne tak" not in fb, f"[{name}] lab praised wrong answer after right!"
+        # Balík 3: story:babka frozen-snapshot quota retry
+        p.locator("[data-lab-tab='density']").click()
+        p.locator("[data-lab-den-sub='mixtures']").click()
+        p.locator("[data-babka-herb='rosemary']").click()
+        p.locator("[data-lab-mixture='oil_water']").click()
+        pm.set_quota_fail(p, True)
+        p.locator("[data-babka-save='1']").click()
+        p.wait_for_selector("[data-lab-save-error='1']")
+        p.locator("[data-babka-herb='chamomile']").click()
+        pm.set_quota_fail(p, False)
+        p.locator("[data-lab-retry='1']").click()
+        p.wait_for_function("document.querySelector('[data-lab-save-error=\"0\"]') !== null")
+        gn = p.evaluate("() => LabRules.readGrandmaNote(readV7().priebeh)")
+        assert gn == {"herb": "rosemary", "mix": "oil_water"}, f"[{name}] lab babka retry lost snapshot: {gn}"
         p.reload(wait_until="domcontentloaded")
         p.wait_for_function(pm.READY)
         assert p.evaluate("() => LabRules.readState(readV7().priebeh).discoveries.some(d => d.id === 'cir_closed' && d.byLab)")
+        assert p.evaluate("() => LabRules.readGrandmaNote(readV7().priebeh)") == {"herb": "rosemary", "mix": "oil_water"}
         assert not errors, errors
         print(f"  [{name}] contract lab PASS", flush=True)
     finally:

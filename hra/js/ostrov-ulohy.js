@@ -64,6 +64,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "Nepodarilo sa uložiť postup (úložisko môže byť plné). Skús to znova.",
       retrySaveBtn: "Skúsiť uložiť znova",
       profileMismatch: "V inej karte je aktívny iný hráč — zápis bol zastavený.",
+      pekarOpenAtelier: "🎨 Vytvoriť pekárovu vývesku v Ateliéri",
+      pekarEditAtelier: "🎨 Upraviť pekárovu vývesku",
+      pekarSavedNote: "Tvoja pekárova výveska: {motif}",
+      babkaOpenLab: "🧪 Spraviť babkin bylinkový pokus",
+      babkaEditLab: "🧪 Upraviť babkin pokus",
+      babkaSavedNote: "Babkin pokus: {herb} · {mix}",
+      babkaLabTeaser: "Keď postavíš Vežu s kupolou (dom 09), v laboratóriu si môžeš spraviť babkin bylinkový pokus.",
+      kapitanOpenLab: "🔭 Zapísať nočný kurz v Observatóriu",
+      kapitanEditLab: "🔭 Upraviť kapitánov záznam",
+      kapitanSavedNote: "Kapitánov záznam: {moon} · {planet}",
+      kapitanLabTeaser: "Keď postavíš Vežu s kupolou (dom 09), v Observatóriu si môžeš zapísať kapitánov nočný kurz.",
     },
     en: {
       pekarName: "Baker",
@@ -108,6 +119,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "Could not save progress (storage may be full). Please try again.",
       retrySaveBtn: "Try saving again",
       profileMismatch: "Another player is active in another tab — saving was stopped.",
+      pekarOpenAtelier: "🎨 Craft the baker's sign in Art Studio",
+      pekarEditAtelier: "🎨 Edit the baker's sign",
+      pekarSavedNote: "Your baker's sign: {motif}",
+      babkaOpenLab: "🧪 Try Grandma's herb experiment",
+      babkaEditLab: "🧪 Edit Grandma's experiment",
+      babkaSavedNote: "Grandma's experiment: {herb} · {mix}",
+      babkaLabTeaser: "Once you build the Domed Tower (house 09), you can run Grandma's herb experiment in the Lab.",
+      kapitanOpenLab: "🔭 Plot a night course in the Observatory",
+      kapitanEditLab: "🔭 Edit the captain's log",
+      kapitanSavedNote: "Captain's log: {moon} · {planet}",
+      kapitanLabTeaser: "Once you build the Domed Tower (house 09), you can log the captain's night course in the Observatory.",
     },
     de: {
       pekarName: "Bäcker",
@@ -152,6 +174,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "Fortschritt konnte nicht gespeichert werden (Speicher voll?). Bitte erneut versuchen.",
       retrySaveBtn: "Erneut speichern",
       profileMismatch: "In einem anderen Tab ist ein anderer Spieler aktiv — Speichern gestoppt.",
+      pekarOpenAtelier: "🎨 Bäckerschild im Malatelier gestalten",
+      pekarEditAtelier: "🎨 Bäckerschild bearbeiten",
+      pekarSavedNote: "Dein Bäckerschild: {motif}",
+      babkaOpenLab: "🧪 Omas Kräuterversuch starten",
+      babkaEditLab: "🧪 Omas Versuch bearbeiten",
+      babkaSavedNote: "Omas Versuch: {herb} · {mix}",
+      babkaLabTeaser: "Sobald du den Kuppelturm (Haus 09) baust, kannst du Omas Kräuterversuch im Labor machen.",
+      kapitanOpenLab: "🔭 Nachtkurs in der Sternwarte wählen",
+      kapitanEditLab: "🔭 Logbuch des Kapitäns ändern",
+      kapitanSavedNote: "Kurs des Kapitäns: {moon} · {planet}",
+      kapitanLabTeaser: "Sobald du den Kuppelturm (Haus 09) baust, kannst du den Nachtkurs in der Sternwarte eintragen.",
     },
     ru: {
       pekarName: "Пекарь",
@@ -196,6 +229,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "Не удалось сохранить прогресс (память может быть заполнена). Попробуй ещё раз.",
       retrySaveBtn: "Сохранить снова",
       profileMismatch: "В другой вкладке активен другой игрок — запись остановлена.",
+      pekarOpenAtelier: "🎨 Сделать вывеску пекаря в мастерской",
+      pekarEditAtelier: "🎨 Изменить вывеску пекаря",
+      pekarSavedNote: "Твоя вывеска пекаря: {motif}",
+      babkaOpenLab: "🧪 Провести травяной опыт бабушки",
+      babkaEditLab: "🧪 Изменить опыт бабушки",
+      babkaSavedNote: "Опыт бабушки: {herb} · {mix}",
+      babkaLabTeaser: "Когда построишь Башню с куполом (дом 09), сможешь провести травяной опыт бабушки в лаборатории.",
+      kapitanOpenLab: "🔭 Проложить ночной курс в обсерватории",
+      kapitanEditLab: "🔭 Изменить судовой журнал",
+      kapitanSavedNote: "Курс капитана: {moon} · {planet}",
+      kapitanLabTeaser: "Когда построишь Башню с куполом (дом 09), сможешь записать ночной курс капитана в обсерватории.",
     },
     "zh-Hans": {
       pekarName: "面包师",
@@ -240,6 +284,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "未能保存进度（存储空间可能已满）。请重试。",
       retrySaveBtn: "重试保存",
       profileMismatch: "另一个标签页中切换了其他玩家——已停止保存。",
+      pekarOpenAtelier: "🎨 去美术工坊制作面包师招牌",
+      pekarEditAtelier: "🎨 修改面包师招牌",
+      pekarSavedNote: "你的面包师招牌：{motif}",
+      babkaOpenLab: "🧪 去做奶奶的香草实验",
+      babkaEditLab: "🧪 修改奶奶的实验",
+      babkaSavedNote: "奶奶的实验：{herb} · {mix}",
+      babkaLabTeaser: "建成圆顶塔（09号楼）后，就能在科学实验室完成奶奶的香草实验。",
+      kapitanOpenLab: "🔭 去天文台记录夜间航线",
+      kapitanEditLab: "🔭 修改船长记录",
+      kapitanSavedNote: "船长记录：{moon} · {planet}",
+      kapitanLabTeaser: "建成圆顶塔（09号楼）后，就能在天文台记录船长的夜间航线。",
     },
     ja: {
       pekarName: "パン屋さん",
@@ -284,6 +339,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "ほぞんできませんでした（容量がいっぱいかもしれません）。もういちど試してね。",
       retrySaveBtn: "もういちどほぞん",
       profileMismatch: "べつのタブでちがうプレイヤーが開かれています。ほぞんをとめました。",
+      pekarOpenAtelier: "🎨 アート工房でパン屋の看板を作る",
+      pekarEditAtelier: "🎨 パン屋の看板をかえる",
+      pekarSavedNote: "きみのパン屋の看板：{motif}",
+      babkaOpenLab: "🧪 おばあちゃんのハーブ実験をする",
+      babkaEditLab: "🧪 おばあちゃんの実験をかえる",
+      babkaSavedNote: "おばあちゃんの実験：{herb} · {mix}",
+      babkaLabTeaser: "ドームの塔（09番の家）を建てると、かがく研究室でおばあちゃんのハーブ実験ができるよ。",
+      kapitanOpenLab: "🔭 天文台で夜の航路をえらぶ",
+      kapitanEditLab: "🔭 船長の記録をかえる",
+      kapitanSavedNote: "船長の記録：{moon} · {planet}",
+      kapitanLabTeaser: "ドームの塔（09番の家）を建てると、天文台で船長の夜の航路を記録できるよ。",
     },
     hi: {
       pekarName: "बेकर",
@@ -328,6 +394,17 @@ const MestoUlohyObyvatelov = (() => {
       saveFailed: "प्रगति सहेजी नहीं जा सकी (जगह भरी हो सकती है)। फिर से प्रयास करें।",
       retrySaveBtn: "फिर से सहेजें",
       profileMismatch: "किसी दूसरे टैब में दूसरा खिलाड़ी सक्रिय है — सहेजना रोक दिया गया।",
+      pekarOpenAtelier: "🎨 कला स्टूडियो में नानबाई का चिह्न बनाएँ",
+      pekarEditAtelier: "🎨 नानबाई का चिह्न बदलें",
+      pekarSavedNote: "तुम्हारा नानबाई चिह्न: {motif}",
+      babkaOpenLab: "🧪 दादी का जड़ी-बूटी प्रयोग करें",
+      babkaEditLab: "🧪 दादी का प्रयोग बदलें",
+      babkaSavedNote: "दादी का प्रयोग: {herb} · {mix}",
+      babkaLabTeaser: "जब तुम गुंबद वाली मीनार (घर 09) बना लोगे, तो प्रयोगशाला में दादी का जड़ी-बूटी प्रयोग कर सकोगे।",
+      kapitanOpenLab: "🔭 वेधशाला में रात्रि मार्ग चुनें",
+      kapitanEditLab: "🔭 कप्तान का लॉग बदलें",
+      kapitanSavedNote: "कप्तान का लॉग: {moon} · {planet}",
+      kapitanLabTeaser: "जब तुम गुंबद वाली मीनार (घर 09) बना लोगे, तो वेधशाला में कप्तान का रात्रि मार्ग दर्ज कर सकोगे।",
     },
   };
 
@@ -830,6 +907,104 @@ const MestoUlohyObyvatelov = (() => {
 
           const parts = [progressStrip(newStep), banner];
           let focusBtn;
+          function buildStoryBridge(curState) {
+            const out = { card: null, ctaBtn: null, teaser: null };
+            const p = curState?.priebeh;
+            if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
+              const btn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
+              btn.type = "button";
+              btn.dataset.storyOpenMusic = "dievca";
+              btn.addEventListener("click", () => {
+                box.close();
+                MestoHudobnaSkola.open("story");
+              });
+              out.ctaBtn = btn;
+              return out;
+            }
+            if (role === "pekar" && typeof AtelierRules !== "undefined" && typeof MestoAtelier !== "undefined" && MestoAtelier.hasEarlyAccess(curState)) {
+              const sign = AtelierRules.readBakerSign(p);
+              if (sign) {
+                const atText = MestoAtelier.textFor(code);
+                const motifLabel = atText?.bakerMotifs?.[sign.motif] || sign.motif;
+                const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+                card.dataset.storySouvenir = "pekar";
+                card.style.display = "flex";
+                card.style.alignItems = "center";
+                card.style.gap = "0.65rem";
+                const ic = el("span", null);
+                ic.innerHTML = AtelierRules.bakerSignSvg(sign, 56);
+                ic.style.flex = "0 0 auto";
+                card.append(ic, el("p", t.pekarSavedNote.replace("{motif}", motifLabel), "obyvatel-uvod"));
+                out.card = card;
+              }
+              const btn = el("button", sign ? t.pekarEditAtelier : t.pekarOpenAtelier, "stavba-akcia hlavne");
+              btn.type = "button";
+              btn.dataset.storyOpenAtelier = "pekar";
+              btn.addEventListener("click", () => {
+                box.close();
+                MestoAtelier.open("baker");
+              });
+              out.ctaBtn = btn;
+              return out;
+            }
+            if (role === "babka" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+              if (MestoLaboratorium.isUnlocked(curState)) {
+                const note = LabRules.readGrandmaNote(p);
+                if (note) {
+                  const lt = MestoLaboratorium.textFor(code);
+                  const herbLabel = lt?.herbs?.[note.herb] || note.herb;
+                  const mixLabel = lt?.mixes?.[note.mix] || note.mix;
+                  const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+                  card.dataset.storySouvenir = "babka";
+                  card.append(el("p", "🌿 " + t.babkaSavedNote.replace("{herb}", herbLabel).replace("{mix}", mixLabel), "obyvatel-uvod"));
+                  out.card = card;
+                }
+                const btn = el("button", note ? t.babkaEditLab : t.babkaOpenLab, "stavba-akcia hlavne");
+                btn.type = "button";
+                btn.dataset.storyOpenLab = "babka";
+                btn.addEventListener("click", () => {
+                  box.close();
+                  MestoLaboratorium.open("density", "mixtures", "babka");
+                });
+                out.ctaBtn = btn;
+              } else {
+                const tip = el("p", t.babkaLabTeaser, "obyvatel-poznamka");
+                tip.dataset.storyLabTeaser = "babka";
+                out.teaser = tip;
+              }
+              return out;
+            }
+            if (role === "kapitan" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+              if (MestoLaboratorium.isUnlocked(curState)) {
+                const log = LabRules.readCaptainLog(p);
+                if (log) {
+                  const lt = MestoLaboratorium.textFor(code);
+                  const moonLabel = lt?.moonPhases?.[log.moonIdx] || String(log.moonIdx);
+                  const planetLabel = lt?.planets?.[log.planetId]?.[0] || log.planetId;
+                  const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+                  card.dataset.storySouvenir = "kapitan";
+                  card.append(el("p", "⚓ " + t.kapitanSavedNote.replace("{moon}", moonLabel).replace("{planet}", planetLabel), "obyvatel-uvod"));
+                  out.card = card;
+                }
+                const btn = el("button", log ? t.kapitanEditLab : t.kapitanOpenLab, "stavba-akcia hlavne");
+                btn.type = "button";
+                btn.dataset.storyOpenLab = "kapitan";
+                btn.addEventListener("click", () => {
+                  box.close();
+                  MestoLaboratorium.open("observatory", "moon", "kapitan");
+                });
+                out.ctaBtn = btn;
+              } else {
+                const tip = el("p", t.kapitanLabTeaser, "obyvatel-poznamka");
+                tip.dataset.storyLabTeaser = "kapitan";
+                out.teaser = tip;
+              }
+              return out;
+            }
+            return out;
+          }
+
+          const bridge = (saved && storyCompleted) ? buildStoryBridge(readState()) : null;
           if (saveFailed || profileBlocked) {
             parts.push(sol, whyNode);
             const retryBtn = el("button", t.retrySaveBtn, "stavba-akcia hlavne");
@@ -850,22 +1025,17 @@ const MestoUlohyObyvatelov = (() => {
             focusBtn = retryBtn;
           } else if (saved && storyCompleted) {
             parts.push(el("p", doneFor(role, code), "obyvatel-uvod obyvatel-hotovo"));
+            if (bridge?.card) parts.push(bridge.card);
+            if (bridge?.teaser) parts.push(bridge.teaser);
             parts.push(sol, whyNode);
-            const backBtn = el("button", t.back, "stavba-akcia" + (role === "dievca" && typeof MestoHudobnaSkola !== "undefined" ? "" : " hlavne"));
+            const backBtn = el("button", t.back, "stavba-akcia" + (bridge?.ctaBtn ? "" : " hlavne"));
             backBtn.type = "button";
             backBtn.addEventListener("click", () => box.close());
-            if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
-              const openMusicBtn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
-              openMusicBtn.type = "button";
-              openMusicBtn.dataset.storyOpenMusic = "dievca";
-              openMusicBtn.addEventListener("click", () => {
-                box.close();
-                MestoHudobnaSkola.open("story");
-              });
+            if (bridge?.ctaBtn) {
               const doneActions = el("div", null, "obyvatel-volby");
-              doneActions.append(openMusicBtn, backBtn);
+              doneActions.append(bridge.ctaBtn, backBtn);
               parts.push(doneActions);
-              focusBtn = openMusicBtn;
+              focusBtn = bridge.ctaBtn;
             } else {
               parts.push(backBtn);
               focusBtn = backBtn;
@@ -929,13 +1099,108 @@ const MestoUlohyObyvatelov = (() => {
       }
     }
 
+    function offerSouvenirCard(curState) {
+      const p = curState?.priebeh;
+      if (role === "pekar" && typeof AtelierRules !== "undefined" && typeof MestoAtelier !== "undefined") {
+        const sign = AtelierRules.readBakerSign(p);
+        if (!sign) return null;
+        const motifLabel = MestoAtelier.textFor(code)?.bakerMotifs?.[sign.motif] || sign.motif;
+        const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        card.dataset.storySouvenir = "pekar";
+        card.style.display = "flex";
+        card.style.alignItems = "center";
+        card.style.gap = "0.65rem";
+        const ic = el("span", null);
+        ic.innerHTML = AtelierRules.bakerSignSvg(sign, 52);
+        ic.style.flex = "0 0 auto";
+        card.append(ic, el("p", t.pekarSavedNote.replace("{motif}", motifLabel), "obyvatel-uvod"));
+        return card;
+      }
+      if (role === "babka" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+        const note = LabRules.readGrandmaNote(p);
+        if (!note) return null;
+        const lt = MestoLaboratorium.textFor(code);
+        const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        card.dataset.storySouvenir = "babka";
+        card.append(el("p", "🌿 " + t.babkaSavedNote.replace("{herb}", lt?.herbs?.[note.herb] || note.herb).replace("{mix}", lt?.mixes?.[note.mix] || note.mix), "obyvatel-uvod"));
+        return card;
+      }
+      if (role === "kapitan" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+        const log = LabRules.readCaptainLog(p);
+        if (!log) return null;
+        const lt = MestoLaboratorium.textFor(code);
+        const card = el("div", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        card.dataset.storySouvenir = "kapitan";
+        card.append(el("p", "⚓ " + t.kapitanSavedNote.replace("{moon}", lt?.moonPhases?.[log.moonIdx] || String(log.moonIdx)).replace("{planet}", lt?.planets?.[log.planetId]?.[0] || log.planetId), "obyvatel-uvod"));
+        return card;
+      }
+      return null;
+    }
+
+    function completedTodayBridge(curState) {
+      const p = curState?.priebeh;
+      const out = { card: offerSouvenirCard(curState), ctaBtn: null, teaser: null };
+      if (role === "dievca" && typeof MestoHudobnaSkola !== "undefined") {
+        const btn = el("button", t.dievcaOpenMusic, "stavba-akcia hlavne");
+        btn.type = "button";
+        btn.dataset.storyOpenMusic = "dievca";
+        btn.addEventListener("click", () => { box.close(); MestoHudobnaSkola.open("story"); });
+        out.ctaBtn = btn;
+      } else if (role === "pekar" && typeof AtelierRules !== "undefined" && typeof MestoAtelier !== "undefined" && MestoAtelier.hasEarlyAccess(curState)) {
+        const hasSign = Boolean(AtelierRules.readBakerSign(p));
+        const btn = el("button", hasSign ? t.pekarEditAtelier : t.pekarOpenAtelier, "stavba-akcia hlavne");
+        btn.type = "button";
+        btn.dataset.storyOpenAtelier = "pekar";
+        btn.addEventListener("click", () => { box.close(); MestoAtelier.open("baker"); });
+        out.ctaBtn = btn;
+      } else if (role === "babka" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+        if (MestoLaboratorium.isUnlocked(curState)) {
+          const hasNote = Boolean(LabRules.readGrandmaNote(p));
+          const btn = el("button", hasNote ? t.babkaEditLab : t.babkaOpenLab, "stavba-akcia hlavne");
+          btn.type = "button";
+          btn.dataset.storyOpenLab = "babka";
+          btn.addEventListener("click", () => { box.close(); MestoLaboratorium.open("density", "mixtures", "babka"); });
+          out.ctaBtn = btn;
+        } else {
+          const tip = el("p", t.babkaLabTeaser, "obyvatel-poznamka");
+          tip.dataset.storyLabTeaser = "babka";
+          out.teaser = tip;
+        }
+      } else if (role === "kapitan" && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+        if (MestoLaboratorium.isUnlocked(curState)) {
+          const hasLog = Boolean(LabRules.readCaptainLog(p));
+          const btn = el("button", hasLog ? t.kapitanEditLab : t.kapitanOpenLab, "stavba-akcia hlavne");
+          btn.type = "button";
+          btn.dataset.storyOpenLab = "kapitan";
+          btn.addEventListener("click", () => { box.close(); MestoLaboratorium.open("observatory", "moon", "kapitan"); });
+          out.ctaBtn = btn;
+        } else {
+          const tip = el("p", t.kapitanLabTeaser, "obyvatel-poznamka");
+          tip.dataset.storyLabTeaser = "kapitan";
+          out.teaser = tip;
+        }
+      }
+      return out;
+    }
+
     if (hasCompletedToday(state.priebeh, role, day)) {
       stage = "result";
       syncStep(STEPS_PER_STORY);
-      const backBtn = el("button", t.back, "stavba-akcia hlavne");
+      const b = completedTodayBridge(state);
+      const backBtn = el("button", t.back, "stavba-akcia" + (b.ctaBtn ? "" : " hlavne"));
       backBtn.type = "button";
       backBtn.addEventListener("click", () => box.close());
-      host.replaceChildren(progressStrip(STEPS_PER_STORY), el("p", t.doneToday), backBtn);
+      const nodes = [progressStrip(STEPS_PER_STORY), el("p", t.doneToday)];
+      if (b.card) nodes.push(b.card);
+      if (b.teaser) nodes.push(b.teaser);
+      if (b.ctaBtn) {
+        const actions = el("div", null, "obyvatel-volby");
+        actions.append(b.ctaBtn, backBtn);
+        nodes.push(actions);
+      } else {
+        nodes.push(backBtn);
+      }
+      host.replaceChildren(...nodes);
     } else {
       const done = stepOf(state.priebeh, role, day);
       syncStep(done);
@@ -957,7 +1222,11 @@ const MestoUlohyObyvatelov = (() => {
       laterBtn.addEventListener("click", finishDismiss);
 
       actions.append(acceptBtn, laterBtn);
-      host.replaceChildren(progressStrip(done), introNode, meta, actions);
+      const offerNodes = [progressStrip(done), introNode];
+      const savedCard = offerSouvenirCard(state);
+      if (savedCard) offerNodes.push(savedCard);
+      offerNodes.push(meta, actions);
+      host.replaceChildren(...offerNodes);
     }
 
     activeDialog = box;

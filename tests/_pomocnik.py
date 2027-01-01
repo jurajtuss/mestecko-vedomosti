@@ -182,12 +182,17 @@ def switch_profile_second_tab(ctx, base: str, target_id: str, *, errors: list[st
 
 
 def check_langs_in_place(page, langs: Iterable[str], on_lang: Callable[[str], None]):
-    """Switch `nastavenia.jazykRozhrania` + reload inside ONE browser context."""
+    """Switch `nastavenia.jazykRozhrania` + `nastavenia.jazyk` + reload inside ONE browser context."""
     for code in langs:
         page.evaluate(
             """([k, c]) => {
               const st = JSON.parse(localStorage.getItem(k));
-              st.nastavenia.jazykRozhrania = c;
+              const mapped = typeof nastavenieJazyka === 'function'
+                ? nastavenieJazyka(c)
+                : { jazyk: c === 'sk' ? 'sk' : 'en', jazykRozhrania: c, zvolenyJazyk: true };
+              st.nastavenia.jazyk = mapped.jazyk;
+              st.nastavenia.jazykRozhrania = mapped.jazykRozhrania;
+              st.nastavenia.zvolenyJazyk = true;
               localStorage.setItem(k, JSON.stringify(st));
             }""",
             [KEY, code],

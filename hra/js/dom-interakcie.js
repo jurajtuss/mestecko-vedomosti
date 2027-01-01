@@ -171,6 +171,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "Mňam! Rybičky sa rýchlo zlietli k bublinkám.",
       },
       parrotSongNote: "Papagáj zaspieval veselú melódiu!",
+      bakerSignTitle: "Pekárova slávnostná výveska",
+      bakerSignEditBtn: "🎨 Upraviť v Ateliéri",
+      bakerSignCreateBtn: "🥖 Vytvoriť pekárovu vývesku",
+      babkaNoteTitle: "Babkina bylinková poznámka",
+      babkaNoteBody: "Bylinka: {herb} · Zmes: {mix}",
+      babkaNoteBtn: "🧪 Otvoriť v Laboratóriu",
+      captainLogTitle: "Kapitánov nočný kurz",
+      captainLogBody: "Mesiac: {moon} · Planéta: {planet}",
+      captainLogBtn: "🔭 Otvoriť v Observatóriu",
+      captainLogCreateBtn: "⚓ Zvoliť nočný kurz",
     },
     en: {
       close: "Close",
@@ -256,6 +266,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "Yum! The fish darted happily to the bubbles.",
       },
       parrotSongNote: "Your parrot sang a joyful melody!",
+      bakerSignTitle: "Baker's festive sign",
+      bakerSignEditBtn: "🎨 Edit in Art Studio",
+      bakerSignCreateBtn: "🥖 Craft baker's sign",
+      babkaNoteTitle: "Grandma's herb note",
+      babkaNoteBody: "Herb: {herb} · Mixture: {mix}",
+      babkaNoteBtn: "🧪 Open in Science Lab",
+      captainLogTitle: "Captain's night course",
+      captainLogBody: "Moon: {moon} · Planet: {planet}",
+      captainLogBtn: "🔭 Open in Observatory",
+      captainLogCreateBtn: "⚓ Choose night course",
     },
     de: {
       close: "Schließen",
@@ -341,6 +361,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "Mmhh! Die Fische schwimmen vergnügt zu den Bläschen.",
       },
       parrotSongNote: "Dein Papagei hat eine frohe Melodie gesungen!",
+      bakerSignTitle: "Festliches Bäckerschild",
+      bakerSignEditBtn: "🎨 Im Atelier bearbeiten",
+      bakerSignCreateBtn: "🥖 Bäckerschild gestalten",
+      babkaNoteTitle: "Omas Kräuternotiz",
+      babkaNoteBody: "Kraut: {herb} · Mischung: {mix}",
+      babkaNoteBtn: "🧪 Im Labor öffnen",
+      captainLogTitle: "Nachtkurs des Kapitäns",
+      captainLogBody: "Mond: {moon} · Planet: {planet}",
+      captainLogBtn: "🔭 In der Sternwarte öffnen",
+      captainLogCreateBtn: "⚓ Nachtkurs wählen",
     },
     ru: {
       close: "Закрыть",
@@ -426,6 +456,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "Ням! Рыбки радостно подплыли к пузырькам.",
       },
       parrotSongNote: "Попугай спел весёлую мелодию!",
+      bakerSignTitle: "Праздничная вывеска пекаря",
+      bakerSignEditBtn: "🎨 Изменить в мастерской",
+      bakerSignCreateBtn: "🥖 Сделать вывеску пекаря",
+      babkaNoteTitle: "Травяная заметка бабушки",
+      babkaNoteBody: "Трава: {herb} · Смесь: {mix}",
+      babkaNoteBtn: "🧪 Открыть в лаборатории",
+      captainLogTitle: "Ночной курс капитана",
+      captainLogBody: "Луна: {moon} · Планета: {planet}",
+      captainLogBtn: "🔭 Открыть в обсерватории",
+      captainLogCreateBtn: "⚓ Выбрать ночной курс",
     },
     "zh-Hans": {
       close: "关闭",
@@ -511,6 +551,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "真香！小鱼欢快游向小气泡。",
       },
       parrotSongNote: "鹦鹉唱了一段欢快的旋律！",
+      bakerSignTitle: "面包师的庆典招牌",
+      bakerSignEditBtn: "🎨 去工坊修改",
+      bakerSignCreateBtn: "🥖 制作面包师招牌",
+      babkaNoteTitle: "奶奶的香草实验记录",
+      babkaNoteBody: "香草：{herb} · 实验：{mix}",
+      babkaNoteBtn: "🧪 在实验室查看",
+      captainLogTitle: "船长的夜间航线",
+      captainLogBody: "月相：{moon} · 行星：{planet}",
+      captainLogBtn: "🔭 在天文台查看",
+      captainLogCreateBtn: "⚓ 选择夜间航线",
     },
     ja: {
       close: "とじる",
@@ -596,6 +646,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "おいしい！あわの近くへ元気にあつまったよ。",
       },
       parrotSongNote: "オウムがたのしいメロディをうたったよ！",
+      bakerSignTitle: "パン屋さんのお祝い看板",
+      bakerSignEditBtn: "🎨 アート工房でかえる",
+      bakerSignCreateBtn: "🥖 パン屋の看板を作る",
+      babkaNoteTitle: "おばあちゃんのハーブメモ",
+      babkaNoteBody: "ハーブ：{herb} · 実験：{mix}",
+      babkaNoteBtn: "🧪 研究室でひらく",
+      captainLogTitle: "船長の夜の航路",
+      captainLogBody: "月：{moon} · わく星：{planet}",
+      captainLogBtn: "🔭 天文台でひらく",
+      captainLogCreateBtn: "⚓ 夜の航路をえらぶ",
     },
     hi: {
       close: "बंद करें",
@@ -681,6 +741,16 @@ const MestoDomInterakcie = (() => {
         rybicky: "यम्मी! मछलियाँ बुलबुलों के पास जमा हो गईं।",
       },
       parrotSongNote: "तोते ने एक प्यारी धुन गाई!",
+      bakerSignTitle: "नानबाई का उत्सव चिह्न",
+      bakerSignEditBtn: "🎨 कला स्टूडियो में बदलें",
+      bakerSignCreateBtn: "🥖 नानबाई का चिह्न बनाएँ",
+      babkaNoteTitle: "दादी का जड़ी-बूटी नोट",
+      babkaNoteBody: "जड़ी-बूटी: {herb} · मिश्रण: {mix}",
+      babkaNoteBtn: "🧪 प्रयोगशाला में खोलें",
+      captainLogTitle: "कप्तान का रात्रि मार्ग",
+      captainLogBody: "चाँद: {moon} · ग्रह: {planet}",
+      captainLogBtn: "🔭 वेधशाला में खोलें",
+      captainLogCreateBtn: "⚓ रात्रि मार्ग चुनें",
     },
   };
 
@@ -1007,7 +1077,45 @@ const MestoDomInterakcie = (() => {
           current = COUNTRY_CODES[(COUNTRY_CODES.indexOf(current) + 1) % COUNTRY_CODES.length];
           renderGlobe();
         });
-        body.replaceChildren(el("p", t.globeIntro, "kronika-uvod"), pills, card, nextBtn);
+        const globeNodes = [el("p", t.globeIntro, "kronika-uvod"), pills, card];
+        const gState = deps.read();
+        if (typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+          const capLog = LabRules.readCaptainLog(gState?.priebeh);
+          const labOpen = MestoLaboratorium.isUnlocked(gState);
+          if (capLog) {
+            const lt = MestoLaboratorium.textFor(code);
+            const moonLbl = lt?.moonPhases?.[capLog.moonIdx] || String(capLog.moonIdx);
+            const planetLbl = lt?.planets?.[capLog.planetId]?.[0] || capLog.planetId;
+            const logCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+            logCard.dataset.domCaptainLog = "1";
+            logCard.append(
+              el("h3", "⚓ " + t.captainLogTitle),
+              el("p", t.captainLogBody.replace("{moon}", moonLbl).replace("{planet}", planetLbl), "kronika-vysvetlenie")
+            );
+            if (labOpen) {
+              const obBtn = el("button", t.captainLogBtn, "stavba-akcia kronika-kviz-btn");
+              obBtn.type = "button";
+              obBtn.dataset.domOpenKapitanLab = "1";
+              obBtn.addEventListener("click", () => {
+                box.close();
+                MestoLaboratorium.open("observatory", "moon", "kapitan");
+              });
+              logCard.append(obBtn);
+            }
+            globeNodes.push(logCard);
+          } else if (labOpen && LabRules.hasKapitanStoryDone(gState?.priebeh)) {
+            const addLogBtn = el("button", t.captainLogCreateBtn, "stavba-akcia kronika-kviz-btn");
+            addLogBtn.type = "button";
+            addLogBtn.dataset.domOpenKapitanLab = "1";
+            addLogBtn.addEventListener("click", () => {
+              box.close();
+              MestoLaboratorium.open("observatory", "moon", "kapitan");
+            });
+            globeNodes.push(addLogBtn);
+          }
+        }
+        globeNodes.push(nextBtn);
+        body.replaceChildren(...globeNodes);
       };
       renderGlobe();
       return true;
@@ -1081,6 +1189,81 @@ const MestoDomInterakcie = (() => {
         : stepsEl);
       const nodes = [el("p", t.recipesIntro, "kronika-uvod"), pills, card];
       const curState = deps.read();
+      if (rIdx === 0 && typeof AtelierRules !== "undefined" && typeof MestoAtelier !== "undefined") {
+        const sign = AtelierRules.readBakerSign(curState?.priebeh);
+        const canAt = MestoAtelier.hasEarlyAccess(curState);
+        if (sign) {
+          const motifLbl = MestoAtelier.textFor(code)?.bakerMotifs?.[sign.motif] || sign.motif;
+          const bCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+          bCard.dataset.domBakerSign = "1";
+          const row = el("div", null);
+          row.style.display = "flex";
+          row.style.alignItems = "center";
+          row.style.gap = "0.7rem";
+          const svgBox = el("span", null);
+          svgBox.innerHTML = AtelierRules.bakerSignSvg(sign, 64);
+          svgBox.style.flex = "0 0 auto";
+          const infoCol = el("div", null);
+          infoCol.style.minWidth = "0";
+          infoCol.append(el("h3", "🥖 " + t.bakerSignTitle), el("p", motifLbl, "kronika-vysvetlenie"));
+          row.append(svgBox, infoCol);
+          bCard.append(row);
+          if (canAt) {
+            const editBtn = el("button", t.bakerSignEditBtn, "stavba-akcia kronika-kviz-btn");
+            editBtn.type = "button";
+            editBtn.dataset.domOpenBakerAtelier = "1";
+            editBtn.addEventListener("click", () => {
+              box.close();
+              MestoAtelier.open("baker");
+            });
+            bCard.append(editBtn);
+          }
+          nodes.push(bCard);
+        } else if (canAt && AtelierRules.hasBakerStoryDone(curState?.priebeh)) {
+          const addBtn = el("button", t.bakerSignCreateBtn, "stavba-akcia kronika-kviz-btn");
+          addBtn.type = "button";
+          addBtn.dataset.domOpenBakerAtelier = "1";
+          addBtn.addEventListener("click", () => {
+            box.close();
+            MestoAtelier.open("baker");
+          });
+          nodes.push(addBtn);
+        }
+      } else if (rIdx === 1 && typeof LabRules !== "undefined" && typeof MestoLaboratorium !== "undefined") {
+        const gNote = LabRules.readGrandmaNote(curState?.priebeh);
+        const labOpen = MestoLaboratorium.isUnlocked(curState);
+        if (gNote) {
+          const lt = MestoLaboratorium.textFor(code);
+          const herbLbl = lt?.herbs?.[gNote.herb] || gNote.herb;
+          const mixLbl = lt?.mixes?.[gNote.mix] || gNote.mix;
+          const gCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+          gCard.dataset.domGrandmaNote = "1";
+          gCard.append(
+            el("h3", "🌿 " + t.babkaNoteTitle),
+            el("p", t.babkaNoteBody.replace("{herb}", herbLbl).replace("{mix}", mixLbl), "kronika-vysvetlenie")
+          );
+          if (labOpen) {
+            const labBtn = el("button", t.babkaNoteBtn, "stavba-akcia kronika-kviz-btn");
+            labBtn.type = "button";
+            labBtn.dataset.domOpenBabkaLab = "1";
+            labBtn.addEventListener("click", () => {
+              box.close();
+              MestoLaboratorium.open("density", "mixtures", "babka");
+            });
+            gCard.append(labBtn);
+          }
+          nodes.push(gCard);
+        } else if (labOpen && LabRules.hasBabkaStoryDone(curState?.priebeh)) {
+          const addLabBtn = el("button", t.babkaNoteBtn, "stavba-akcia kronika-kviz-btn");
+          addLabBtn.type = "button";
+          addLabBtn.dataset.domOpenBabkaLab = "1";
+          addLabBtn.addEventListener("click", () => {
+            box.close();
+            MestoLaboratorium.open("density", "mixtures", "babka");
+          });
+          nodes.push(addLabBtn);
+        }
+      }
       if (typeof MestoUlohyObyvatelov !== "undefined" && MestoUlohyObyvatelov.isAvailable?.(curState, "pekar")) {
         const bakerBtn = el("button", "🥖 " + t.helpBaker, "stavba-akcia kronika-kviz-btn");
         bakerBtn.type = "button";

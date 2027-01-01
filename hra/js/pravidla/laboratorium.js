@@ -116,6 +116,16 @@ const LabRules = (() => {
     Object.freeze({ id: "dawn", hour: 6, lit: "twilight" }),
   ]);
 
+  const HERB_KINDS = Object.freeze([
+    Object.freeze({ id: "lavender", icon: "💜", color: "#9b7cc4" }),
+    Object.freeze({ id: "rosemary", icon: "🌿", color: "#4f8f5c" }),
+    Object.freeze({ id: "mint", icon: "🍃", color: "#3ea683" }),
+    Object.freeze({ id: "chamomile", icon: "🌼", color: "#e5b63b" }),
+  ]);
+  const HERB_IDS = Object.freeze(HERB_KINDS.map((h) => h.id));
+  const MIX_IDS = Object.freeze(MIXTURES.map((m) => m.id));
+  const PLANET_IDS = Object.freeze(PLANETS.map((p) => p.id));
+
   function unwrapPriebeh(stateOrPriebeh) {
     if (!stateOrPriebeh || typeof stateOrPriebeh !== "object") return null;
     if (stateOrPriebeh.priebeh && typeof stateOrPriebeh.priebeh === "object") return stateOrPriebeh.priebeh;
@@ -203,6 +213,76 @@ const LabRules = (() => {
     return Math.floor(n) & ALL_BITS_MASK;
   }
 
+  function hasStoryDone(stateOrPriebeh, role) {
+    const p = unwrapPriebeh(stateOrPriebeh);
+    if (!p || !role) return false;
+    const u = p.ulohyObyvatelov;
+    if (u && typeof u === "object") {
+      if ((Number(u.hotove?.[role]) || 0) > 0) return true;
+      if (u[role] === true) return true;
+    }
+    const m = p.kronika?.milniky;
+    const key = "story:" + role;
+    if (Array.isArray(m) && m.some((e) => e && e.k === key)) return true;
+    if (m && !Array.isArray(m) && typeof m === "object" && m[key]) return true;
+    return false;
+  }
+
+  function hasBabkaStoryDone(stateOrPriebeh) {
+    return hasStoryDone(stateOrPriebeh, "babka");
+  }
+
+  function hasKapitanStoryDone(stateOrPriebeh) {
+    return hasStoryDone(stateOrPriebeh, "kapitan");
+  }
+
+  function unpackGrandmaNote(raw) {
+    if (!raw) return null;
+    let herb;
+    let mix;
+    if (typeof raw === "string") {
+      const parts = raw.split("|");
+      if (parts.length !== 2) return null;
+      [herb, mix] = parts;
+    } else if (typeof raw === "object") {
+      herb = raw.herb;
+      mix = raw.mix;
+    } else {
+      return null;
+    }
+    if (!HERB_IDS.includes(herb) || !MIX_IDS.includes(mix)) return null;
+    return { herb, mix };
+  }
+
+  function packGrandmaNote(note) {
+    return `${note.herb}|${note.mix}`;
+  }
+
+  function unpackCaptainLog(raw) {
+    if (!raw) return null;
+    let moonRaw;
+    let planetId;
+    if (typeof raw === "string") {
+      const parts = raw.split("|");
+      if (parts.length !== 2) return null;
+      if (!/^[0-7]$/.test(parts[0])) return null;
+      moonRaw = Number(parts[0]);
+      planetId = parts[1];
+    } else if (typeof raw === "object") {
+      moonRaw = raw.moonIdx;
+      planetId = raw.planetId;
+    } else {
+      return null;
+    }
+    if (!Number.isInteger(moonRaw) || moonRaw < 0 || moonRaw > 7) return null;
+    if (!PLANET_IDS.includes(planetId)) return null;
+    return { moonIdx: moonRaw, planetId };
+  }
+
+  function packCaptainLog(log) {
+    return `${log.moonIdx}|${log.planetId}`;
+  }
+
   function readState(stateOrPriebeh) {
     const p = unwrapPriebeh(stateOrPriebeh);
     const raw = p?.lab && typeof p.lab === "object" ? p.lab : {};
@@ -234,6 +314,8 @@ const LabRules = (() => {
       unlockedIds,
       unlockedCount: unlockedIds.length,
       totalCount: MAX_DISCOVERIES,
+      grandmaNote: unpackGrandmaNote(raw.g ?? raw.grandmaNote),
+      captainLog: unpackCaptainLog(raw.c ?? raw.captainLog),
     };
   }
 
@@ -250,8 +332,46 @@ const LabRules = (() => {
       first: cur.first === 1 || cur.first === true ? 1 : 0,
       tab: VALID_TABS.includes(cur.tab) ? cur.tab : "circuit",
     };
+    const g = unpackGrandmaNote(cur.g ?? cur.grandmaNote);
+    if (g) next.g = packGrandmaNote(g);
+    const c = unpackCaptainLog(cur.c ?? cur.captainLog);
+    if (c) next.c = packCaptainLog(c);
     priebeh.lab = next;
     return next;
+  }
+
+  function readGrandmaNote(stateOrPriebeh) {
+    const p = unwrapPriebeh(stateOrPriebeh);
+    if (!p || !p.lab || typeof p.lab !== "object") return null;
+    return unpackGrandmaNote(p.lab.g ?? p.lab.grandmaNote);
+  }
+
+  function saveGrandmaNote(priebeh, raw) {
+    if (!priebeh || typeof priebeh !== "object" || !hasDomeTower(priebeh) || !hasBabkaStoryDone(priebeh)) {
+      return false;
+    }
+    const clean = unpackGrandmaNote(raw);
+    if (!clean) return false;
+    const rec = ensureLabRecord(priebeh);
+    rec.g = packGrandmaNote(clean);
+    return true;
+  }
+
+  function readCaptainLog(stateOrPriebeh) {
+    const p = unwrapPriebeh(stateOrPriebeh);
+    if (!p || !p.lab || typeof p.lab !== "object") return null;
+    return unpackCaptainLog(p.lab.c ?? p.lab.captainLog);
+  }
+
+  function saveCaptainLog(priebeh, raw) {
+    if (!priebeh || typeof priebeh !== "object" || !hasDomeTower(priebeh) || !hasKapitanStoryDone(priebeh)) {
+      return false;
+    }
+    const clean = unpackCaptainLog(raw);
+    if (!clean) return false;
+    const rec = ensureLabRecord(priebeh);
+    rec.c = packCaptainLog(clean);
+    return true;
   }
 
   function migrateScienceCount(priebeh) {
@@ -707,15 +827,26 @@ const LabRules = (() => {
     MOON_PHASES,
     SEASONS,
     DAY_SLOTS,
+    HERB_KINDS,
+    HERB_IDS,
+    MIX_IDS,
+    PLANET_IDS,
     hasDomeTower,
     isUnlocked,
     housesUntilDome,
     gradeTier,
     ageBand,
+    hasStoryDone,
+    hasBabkaStoryDone,
+    hasKapitanStoryDone,
     legacyScienceCount,
     scienceAnswerCount,
     migrateScienceCount,
     readState,
+    readGrandmaNote,
+    saveGrandmaNote,
+    readCaptainLog,
+    saveCaptainLog,
     recordScienceAnswer,
     recordDiscovery,
     setLastTab,

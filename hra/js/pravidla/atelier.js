@@ -128,6 +128,23 @@ const AtelierRules = (() => {
     frame: "wood",
   });
 
+  const BAKER_SHAPES = Object.freeze(["round", "shield", "banner"]);
+  const BAKER_COLORS = Object.freeze(["coral", "gold", "teal", "sky", "meadow", "berry"]);
+  const BAKER_MOTIFS = Object.freeze([
+    Object.freeze({ id: "bread", icon: "🥖" }),
+    Object.freeze({ id: "pretzel", icon: "🥨" }),
+    Object.freeze({ id: "croissant", icon: "🥐" }),
+    Object.freeze({ id: "wheat", icon: "🌾" }),
+    Object.freeze({ id: "cake", icon: "🧁" }),
+  ]);
+  const BAKER_MOTIF_IDS = Object.freeze(BAKER_MOTIFS.map((m) => m.id));
+  const DEFAULT_BAKER_SIGN = Object.freeze({
+    shape: "round",
+    c1: "gold",
+    c2: "coral",
+    motif: "bread",
+  });
+
   // 16 visual zero-penalty challenges across 4 educational categories
   const CHALLENGES = Object.freeze([
     { id: "mix_orange", type: "mix", a: "#e0483e", b: "#f5c83d", options: ["#ef8528", "#4f8ed8", "#50a353"], correct: 0 },
@@ -247,6 +264,56 @@ const AtelierRules = (() => {
     return [a.id, a.sky, a.land, a.motif, a.extra, a.c1, a.c2, a.frame].join("|");
   }
 
+  function hasBakerStoryDone(stateOrPriebeh) {
+    const p = stateOrPriebeh && typeof stateOrPriebeh === "object" && stateOrPriebeh.priebeh && typeof stateOrPriebeh.priebeh === "object"
+      ? stateOrPriebeh.priebeh
+      : stateOrPriebeh;
+    if (!p || typeof p !== "object") return false;
+    const u = p.ulohyObyvatelov;
+    if (u && typeof u === "object") {
+      if ((Number(u.hotove?.pekar) || 0) > 0) return true;
+      if (u.pekar === true) return true;
+    }
+    const m = p.kronika?.milniky;
+    if (Array.isArray(m) && m.some((e) => e && e.k === "story:pekar")) return true;
+    if (m && !Array.isArray(m) && typeof m === "object" && m["story:pekar"]) return true;
+    return false;
+  }
+
+  function normalizeBakerSign(raw) {
+    const s = raw && typeof raw === "object" ? raw : {};
+    const shape = BAKER_SHAPES.includes(s.shape) ? s.shape : DEFAULT_BAKER_SIGN.shape;
+    const c1 = BAKER_COLORS.includes(s.c1) ? s.c1 : DEFAULT_BAKER_SIGN.c1;
+    const c2 = BAKER_COLORS.includes(s.c2) ? s.c2 : DEFAULT_BAKER_SIGN.c2;
+    const motif = BAKER_MOTIF_IDS.includes(s.motif) ? s.motif : DEFAULT_BAKER_SIGN.motif;
+    return { shape, c1, c2, motif };
+  }
+
+  function unpackBakerSign(raw) {
+    if (!raw) return null;
+    if (typeof raw === "string") {
+      const parts = raw.split("|");
+      if (parts.length !== 4) return null;
+      const [shape, c1, c2, motif] = parts;
+      if (!BAKER_SHAPES.includes(shape) || !BAKER_COLORS.includes(c1) || !BAKER_COLORS.includes(c2) || !BAKER_MOTIF_IDS.includes(motif)) {
+        return null;
+      }
+      return { shape, c1, c2, motif };
+    }
+    if (typeof raw === "object") {
+      if (!BAKER_SHAPES.includes(raw.shape) || !BAKER_COLORS.includes(raw.c1) || !BAKER_COLORS.includes(raw.c2) || !BAKER_MOTIF_IDS.includes(raw.motif)) {
+        return null;
+      }
+      return { shape: raw.shape, c1: raw.c1, c2: raw.c2, motif: raw.motif };
+    }
+    return null;
+  }
+
+  function packBakerSign(sign) {
+    const s = normalizeBakerSign(sign);
+    return [s.shape, s.c1, s.c2, s.motif].join("|");
+  }
+
   function readState(priebeh) {
     const tier = unlockTier(priebeh);
     const raw = priebeh?.atelier && typeof priebeh.atelier === "object" ? priebeh.atelier : null;
@@ -282,6 +349,7 @@ const AtelierRules = (() => {
       challengesDone,
       nextChallengeIdx,
       solvedTypes,
+      bakerSign: unpackBakerSign(raw?.b ?? raw?.bakerSign),
     };
   }
 
@@ -300,7 +368,27 @@ const AtelierRules = (() => {
       ? st.nextChallengeIdx
       : 0;
     if (out.challengesDone > 0 || nextIdx > 0) out.c = nextIdx;
+    if (st.bakerSign) out.b = packBakerSign(st.bakerSign);
     return out;
+  }
+
+  function readBakerSign(stateOrPriebeh) {
+    const p = stateOrPriebeh && typeof stateOrPriebeh === "object" && stateOrPriebeh.priebeh && typeof stateOrPriebeh.priebeh === "object"
+      ? stateOrPriebeh.priebeh
+      : stateOrPriebeh;
+    if (!p || typeof p !== "object") return null;
+    const raw = p.atelier && typeof p.atelier === "object" ? p.atelier : null;
+    return unpackBakerSign(raw?.b ?? raw?.bakerSign);
+  }
+
+  function saveBakerSign(priebeh, raw) {
+    if (!priebeh || typeof priebeh !== "object" || priebeh.prvyDom != null || !hasBakerStoryDone(priebeh)) {
+      return false;
+    }
+    const st = ensure(priebeh);
+    st.bakerSign = normalizeBakerSign(raw);
+    priebeh.atelier = packForSave(st);
+    return true;
   }
 
   function ensure(priebeh) {
@@ -837,6 +925,62 @@ const AtelierRules = (() => {
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="flex:0 0 auto;"><path d="${d}" fill="#e5a93b" stroke="#173c39" stroke-width="7" stroke-linejoin="round"/></svg>`;
   }
 
+  function bakerMotifSvg(motifId, cx = 50, cy = 50, size = 40) {
+    const s = size / 40;
+    const tr = `translate(${cx},${cy}) scale(${s.toFixed(3)})`;
+    switch (motifId) {
+      case "pretzel":
+        return `<g transform="${tr}" fill="none" stroke="#9b5c24" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">` +
+          `<path d="M-13-4C-16-14-3-16 0-5C3-16 16-14 13-4C10 6-6 12-13-4Z"/>` +
+          `<path d="M-10 8L10-4M10 8L-10-4" stroke="#7e4515" stroke-width="3.2"/>` +
+          `<circle cx="-6" cy="-7" r="1.1" fill="#fff6df" stroke="none"/><circle cx="6" cy="-7" r="1.1" fill="#fff6df" stroke="none"/><circle cx="0" cy="4" r="1.1" fill="#fff6df" stroke="none"/></g>`;
+      case "croissant":
+        return `<g transform="${tr}">` +
+          `<path d="M-16 5C-15-9-5-13 0-13C5-13 15-9 16 5C12 2 9 4 7 9C4 5-4 5-7 9C-9 4-12 2-16 5Z" fill="#d98b34" stroke="#7f4615" stroke-width="1.8" stroke-linejoin="round"/>` +
+          `<path d="M-6-10L-7 6M0-13V5M6-10L7 6" stroke="#9c581c" stroke-width="1.6" stroke-linecap="round"/>` +
+          `<path d="M-10-5C-6-9 6-9 10-5" fill="none" stroke="#f7cf86" stroke-width="1.8" stroke-linecap="round"/></g>`;
+      case "wheat":
+        return `<g transform="${tr}" stroke="#8f5d14" stroke-width="1.8" stroke-linecap="round">` +
+          `<path d="M0 16V-14" fill="none" stroke="#7f5112" stroke-width="2.2"/>` +
+          `<ellipse cx="-6" cy="5" rx="3.4" ry="5.5" transform="rotate(-36 -6 5)" fill="#e8b84b"/>` +
+          `<ellipse cx="6" cy="5" rx="3.4" ry="5.5" transform="rotate(36 6 5)" fill="#e8b84b"/>` +
+          `<ellipse cx="-5.5" cy="-4" rx="3.2" ry="5.2" transform="rotate(-32 -5.5 -4)" fill="#f0c75e"/>` +
+          `<ellipse cx="5.5" cy="-4" rx="3.2" ry="5.2" transform="rotate(32 5.5 -4)" fill="#f0c75e"/>` +
+          `<ellipse cx="0" cy="-12" rx="3" ry="5.4" fill="#f6d67a"/></g>`;
+      case "cake":
+        return `<g transform="${tr}">` +
+          `<polygon points="-10,2 10,2 7.5,14 -7.5,14" fill="#c97d42" stroke="#73421c" stroke-width="1.6" stroke-linejoin="round"/>` +
+          `<path d="M-12 2C-13-5-6-7-4-9C-2-13 2-13 4-9C6-7 13-5 12 2Z" fill="#f28fa3" stroke="#9e4358" stroke-width="1.6"/>` +
+          `<circle cx="0" cy="-11" r="3.4" fill="#d94444" stroke="#7c1d1d" stroke-width="1.1"/>` +
+          `<path d="M-4 4V12M0 4V12M4 4V12" stroke="#9e5c2c" stroke-width="1.2"/></g>`;
+      case "bread":
+      default:
+        return `<g transform="${tr}">` +
+          `<path d="M-15 6C-15-8-9-11 0-11C9-11 15-8 15 6C15 11 11 13 0 13C-11 13-15 11-15 6Z" fill="#d88f3b" stroke="#7f4818" stroke-width="1.8" stroke-linejoin="round"/>` +
+          `<path d="M-8-8L-5-2M-1-9L1.5-2M6-8L8.5-2" stroke="#f8d89c" stroke-width="2.1" stroke-linecap="round"/>` +
+          `<path d="M-10 8H10" stroke="#a66220" stroke-width="1.4" stroke-linecap="round"/></g>`;
+    }
+  }
+
+  function bakerSignSvg(rawSign, size = 84) {
+    const s = normalizeBakerSign(rawSign);
+    const p = shapePath(s.shape);
+    const h1 = colorHex(s.c1, "#e5a93b");
+    const h2 = colorHex(s.c2, "#dc6954");
+    const clipId = `bsign_${s.shape}_${s.c1}_${s.c2}_${s.motif}`;
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" class="atelier-erb-svg atelier-pekar-svg">` +
+      `<defs><clipPath id="${clipId}"><path d="${p}"/></clipPath></defs>` +
+      `<g clip-path="url(#${clipId})">` +
+      `<rect width="100" height="100" fill="${h1}"/>` +
+      `<rect y="64" width="100" height="36" fill="${h2}" opacity="0.88"/>` +
+      `<circle cx="50" cy="48" r="28" fill="#fff8e7" stroke="${h2}" stroke-width="3.2"/>` +
+      `</g>` +
+      `<path d="${p}" fill="none" stroke="#b97f21" stroke-width="4" stroke-linejoin="round"/>` +
+      `<path d="${p}" fill="none" stroke="#fff4d8" stroke-width="1.2" transform="translate(50,50) scale(0.89) translate(-50,-50)"/>` +
+      bakerMotifSvg(s.motif, 50, 49, 36) +
+      `</svg>`;
+  }
+
   return Object.freeze({
     MAX_GALLERY,
     GALLERY_SLOTS,
@@ -853,15 +997,21 @@ const AtelierRules = (() => {
     FRAMES,
     DEFAULT_CREST,
     DEFAULT_ART,
+    BAKER_SHAPES,
+    BAKER_COLORS,
+    BAKER_MOTIFS,
+    DEFAULT_BAKER_SIGN,
     CHALLENGES,
     colorHex,
     hasEarlyAccess,
     hasArtHouse,
+    hasBakerStoryDone,
     unlockTier,
     nextUnlockInfo,
     allowed,
     normalizeCrest,
     normalizeArt,
+    normalizeBakerSign,
     readState,
     ensure,
     hasSavedCrest,
@@ -869,6 +1019,8 @@ const AtelierRules = (() => {
     crestSignature,
     activePicture,
     homePictureSignature,
+    readBakerSign,
+    saveBakerSign,
     saveCrest,
     savePicture,
     selectPicture,
@@ -878,6 +1030,8 @@ const AtelierRules = (() => {
     pictureSvg,
     patternMiniSvg,
     shapeMiniSvg,
+    bakerMotifSvg,
+    bakerSignSvg,
     drawFlagCanvas,
     drawPictureCanvas,
   });

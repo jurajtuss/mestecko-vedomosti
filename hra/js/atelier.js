@@ -89,6 +89,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "Obraz",
       wallVerb: "Maľovať",
+      bakerTab: "🥖 Pekár",
+      bakerIntro: "Vďaka za pomoc pekárovi! Vytvor pre pekáreň slávnostnú vývesku — mestský erb a vlajka zostanú bez zmeny.",
+      bakerTarget: "Pekárova výveska",
+      saveBaker: "🥖 Uložiť vývesku pekára",
+      savedBaker: "Výveska pekára je uložená! Uvidíš ju v Knihe receptov aj v Kronike.",
+      bakerKronikaBtn: "📖 Pozrieť v Kronike",
+      bakerMotifLabel: "Pekársky motív",
+      bakerMotifs: { bread: "Chlieb", pretzel: "Praclík", croissant: "Maslový rožok", wheat: "Klas", cake: "Koláčik" },
     },
     en: {
       title: "Art Studio",
@@ -171,6 +179,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "Picture",
       wallVerb: "Paint",
+      bakerTab: "🥖 Baker",
+      bakerIntro: "Thanks for helping the baker! Craft a festive bakery sign — your town flag stays unchanged.",
+      bakerTarget: "Baker's sign",
+      saveBaker: "🥖 Save baker's sign",
+      savedBaker: "Baker's sign saved! You can now see it in the Cookbook and the Chronicle.",
+      bakerKronikaBtn: "📖 Open Chronicle",
+      bakerMotifLabel: "Bakery motif",
+      bakerMotifs: { bread: "Bread", pretzel: "Pretzel", croissant: "Croissant", wheat: "Wheat", cake: "Cupcake" },
     },
     de: {
       title: "Malatelier",
@@ -253,6 +269,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "Bild",
       wallVerb: "Malen",
+      bakerTab: "🥖 Bäcker",
+      bakerIntro: "Danke für deine Hilfe beim Bäcker! Gestalte ein Fest-Schild für die Bäckerei — die Stadtflagge bleibt gleich.",
+      bakerTarget: "Bäckerschild",
+      saveBaker: "🥖 Bäckerschild speichern",
+      savedBaker: "Bäckerschild gespeichert! Es erscheint jetzt im Kochbuch und in der Chronik.",
+      bakerKronikaBtn: "📖 Zur Chronik",
+      bakerMotifLabel: "Backmotiv",
+      bakerMotifs: { bread: "Brot", pretzel: "Brezel", croissant: "Hörnchen", wheat: "Ähre", cake: "Küchlein" },
     },
     ru: {
       title: "Мастерская",
@@ -335,6 +359,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "Картина",
       wallVerb: "Рисовать",
+      bakerTab: "🥖 Пекарь",
+      bakerIntro: "Спасибо за помощь пекарю! Создай праздничную вывеску для пекарни — флаг города не изменится.",
+      bakerTarget: "Вывеска пекаря",
+      saveBaker: "🥖 Сохранить вывеску",
+      savedBaker: "Вывеска сохранена! Теперь она есть в Книге рецептов и в Хронике.",
+      bakerKronikaBtn: "📖 Открыть Хронику",
+      bakerMotifLabel: "Знак пекарни",
+      bakerMotifs: { bread: "Хлеб", pretzel: "Крендель", croissant: "Круассан", wheat: "Колос", cake: "Кекс" },
     },
     "zh-Hans": {
       title: "美术工坊",
@@ -417,6 +449,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "画作",
       wallVerb: "创作",
+      bakerTab: "🥖 面包师",
+      bakerIntro: "谢谢帮了面包师！为他的面包店做一块庆典招牌吧——不会改变小镇的旗帜。",
+      bakerTarget: "面包师招牌",
+      saveBaker: "🥖 保存面包师招牌",
+      savedBaker: "招牌已保存！已展示在食谱书和编年史中。",
+      bakerKronikaBtn: "📖 查看编年史",
+      bakerMotifLabel: "烘焙图案",
+      bakerMotifs: { bread: "面包", pretzel: "椒盐卷饼", croissant: "可颂", wheat: "麦穗", cake: "纸杯蛋糕" },
     },
     ja: {
       title: "アート工房",
@@ -499,6 +539,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "絵",
       wallVerb: "えがく",
+      bakerTab: "🥖 パン屋",
+      bakerIntro: "パン屋さんのお手伝いありがとう！お祝いの看板を作ろう。町の旗は変わりません。",
+      bakerTarget: "パン屋の看板",
+      saveBaker: "🥖 看板をほぞん",
+      savedBaker: "ほぞんできたよ！レシピ帳と年代記にのったよ。",
+      bakerKronikaBtn: "📖 年代記をみる",
+      bakerMotifLabel: "パンのマーク",
+      bakerMotifs: { bread: "パン", pretzel: "プレッツェル", croissant: "クロワッサン", wheat: "麦のほ", cake: "カップケーキ" },
     },
     hi: {
       title: "कला स्टूडियो",
@@ -581,6 +629,14 @@ const MestoAtelier = (() => {
       },
       wallAction: "चित्र",
       wallVerb: "बनाओ",
+      bakerTab: "🥖 नानबाई",
+      bakerIntro: "नानबाई की मदद के लिए शुक्रिया! उसकी दुकान के लिए एक उत्सव चिह्न बनाओ — यह नगर के झंडे को नहीं बदलेगा।",
+      bakerTarget: "नानबाई का चिह्न",
+      saveBaker: "🥖 नानबाई का चिह्न सहेजो",
+      savedBaker: "नानबाई का चिह्न सहेजा गया! अब यह व्यंजन पुस्तक और नगर कथा में दिख रहा है।",
+      bakerKronikaBtn: "📖 नगर कथा में देखो",
+      bakerMotifLabel: "रोटी-बेकरी का प्रतीक",
+      bakerMotifs: { bread: "रोटी", pretzel: "ब्रेज़ेल", croissant: "क्रोइसैन", wheat: "गेहूँ", cake: "कपकेक" },
     },
   };
 
@@ -664,6 +720,22 @@ const MestoAtelier = (() => {
       `</svg>`;
   }
 
+  function sessionOwnerId() {
+    try {
+      const sid = typeof window !== "undefined" ? window.sessionStorage?.getItem("mestecko-profil-vybrany") : null;
+      if (typeof sid === "string" && sid.trim().length > 0) {
+        const trimmed = sid.trim();
+        if (typeof MestoProfily !== "undefined" && typeof MestoProfily.list === "function") {
+          const idx = MestoProfily.list();
+          if (idx && Array.isArray(idx.profily) && idx.profily.some((p) => p && p.id === trimmed)) {
+            return trimmed;
+          }
+        }
+      }
+    } catch (_) {}
+    return typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+  }
+
   function open(initialTab = "crest") {
     if (activeDialog?.open) return false;
     const initState = deps.read();
@@ -672,17 +744,21 @@ const MestoAtelier = (() => {
     const t = textFor(code);
     const initA = AtelierRules.readState(initState.priebeh);
 
-    let tab = ["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest";
+    const bakerUnlocked = AtelierRules.hasBakerStoryDone(initState.priebeh);
+    let tab = (initialTab === "baker" && bakerUnlocked)
+      ? "baker"
+      : (["crest", "picture", "challenge"].includes(initialTab) ? initialTab : "crest");
     let crestStep = "shape";
     let picStep = "scene";
     let crestDraft = { ...initA.crest };
+    let bakerDraft = initA.bakerSign ? { ...initA.bakerSign } : { ...AtelierRules.DEFAULT_BAKER_SIGN };
     let artSlotId = initA.activeArtId;
     const artDrafts = {};
     for (const sid of AtelierRules.GALLERY_SLOTS) {
       const found = initA.gallery.find((g) => g.id === sid);
       artDrafts[sid] = found ? { ...found } : { ...AtelierRules.DEFAULT_ART, id: sid };
     }
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
+    const ownerProfileId = sessionOwnerId();
     const writeQueue = typeof MestoZapis !== "undefined" ? MestoZapis.createRetryQueue({ ownerProfileId }) : null;
     let lastErrorReason = "";
     let statusMsg = "";
@@ -749,13 +825,13 @@ const MestoAtelier = (() => {
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
         onOk?.(info);
         notifySaved();
-        render();
+        if (box.open) render();
         return true;
       }
       if (wr.reason === "noop") {
         writeQueue?.remove(safeKey);
         if (!writeQueue || writeQueue.size() === 0) lastErrorReason = "";
-        render();
+        if (box.open) render();
         return false;
       }
       writeQueue?.set({
@@ -769,7 +845,7 @@ const MestoAtelier = (() => {
         },
       });
       lastErrorReason = wr.reason;
-      render();
+      if (box.open) render();
       return false;
     }
 
@@ -796,12 +872,13 @@ const MestoAtelier = (() => {
         } finally {
           saving = false;
         }
-        render();
+        if (box.open) render();
       });
       const c = el("button", t.cancelRetry, "stavba-akcia");
       c.type = "button";
       c.dataset.atelierCancelRetry = "1";
       c.addEventListener("click", () => {
+        if (saving) return;
         writeQueue.clear();
         lastErrorReason = "";
         render();
@@ -842,7 +919,7 @@ const MestoAtelier = (() => {
           b.title = t.colors[it.id] || it.id;
           b.setAttribute("aria-label", t.colors[it.id] || it.id);
         }
-        b.addEventListener("click", () => { onPick(it.id); render(); });
+        b.addEventListener("click", () => { if (it.id === currentId) return; onPick(it.id); render(); });
         row.append(b);
       }
       sec.append(row);
@@ -863,10 +940,24 @@ const MestoAtelier = (() => {
       chipsBar.replaceChildren(c1, c2);
     }
 
-    function renderTabs() {
+    function syncTabsGrid(count) {
+      if (count === 4) {
+        tabsBar.style.gridTemplateColumns = window.innerWidth >= 560
+          ? "repeat(4, minmax(0, 1fr))"
+          : "repeat(2, minmax(0, 1fr))";
+      } else {
+        tabsBar.style.gridTemplateColumns = "";
+      }
+    }
+
+    function renderTabs(cur) {
+      const ids = ["crest", "picture", "challenge"];
+      if (AtelierRules.hasBakerStoryDone(cur?.priebeh)) ids.push("baker");
+      syncTabsGrid(ids.length);
       const out = [];
-      for (const id of ["crest", "picture", "challenge"]) {
-        const b = el("button", t.tabs[id], "kronika-tab");
+      for (const id of ids) {
+        const label = id === "baker" ? (t.bakerTab || "🥖 Pekár") : t.tabs[id];
+        const b = el("button", label, "kronika-tab");
         b.type = "button";
         b.setAttribute("role", "tab");
         b.dataset.atelierTab = id;
@@ -896,9 +987,107 @@ const MestoAtelier = (() => {
       const aState = AtelierRules.readState(cur.priebeh);
       const tier = aState.tier;
       renderChips(cur);
-      renderTabs();
+      renderTabs(cur);
 
       const err = renderErrBanner();
+      if (tab === "baker" && AtelierRules.hasBakerStoryDone(cur.priebeh)) {
+        const wrap = el("div", null, "atelier-layout");
+        const prevCol = el("div", null, "atelier-nahlad-stlpec");
+        prevCol.append(makeIntro(t.bakerIntro));
+        if (err) prevCol.append(err);
+
+        const stage = el("div", null, "atelier-scena");
+        const svgBox = el("div", null, "atelier-svg-obal");
+        svgBox.dataset.atelierBakerPreview = "1";
+        svgBox.innerHTML = AtelierRules.bakerSignSvg(bakerDraft, 126);
+        stage.append(svgBox);
+        prevCol.append(stage);
+
+        const actRow = el("div", null, "atelier-akcie");
+        const saveBtn = el("button", t.saveBaker, "stavba-akcia hlavne");
+        saveBtn.type = "button";
+        saveBtn.dataset.atelierSaveBaker = "1";
+        saveBtn.addEventListener("click", () => {
+          const signSnap = MestoZapis.deepFreeze({ ...bakerDraft });
+          persistQueued({
+            key: "story:pekar",
+            label: t.bakerTarget,
+            apply: (st) => (AtelierRules.saveBakerSign(st.priebeh, signSnap) ? st.priebeh : null),
+            onOk: () => { statusMsg = t.savedBaker; },
+          });
+        });
+        const randBtn = el("button", t.random, "stavba-akcia");
+        randBtn.type = "button";
+        randBtn.dataset.atelierRandomBaker = "1";
+        randBtn.addEventListener("click", () => {
+          bakerDraft = {
+            shape: AtelierRules.BAKER_SHAPES[Math.floor(Math.random() * AtelierRules.BAKER_SHAPES.length)],
+            c1: AtelierRules.BAKER_COLORS[Math.floor(Math.random() * AtelierRules.BAKER_COLORS.length)],
+            c2: AtelierRules.BAKER_COLORS[Math.floor(Math.random() * AtelierRules.BAKER_COLORS.length)],
+            motif: pickRandom(AtelierRules.BAKER_MOTIFS),
+          };
+          statusMsg = "";
+          render();
+        });
+        actRow.append(saveBtn, randBtn);
+        if (aState.bakerSign && typeof MestoKronika !== "undefined") {
+          const krBtn = el("button", t.bakerKronikaBtn, "stavba-akcia");
+          krBtn.type = "button";
+          krBtn.dataset.atelierBakerKronika = "1";
+          krBtn.addEventListener("click", () => {
+            box.close();
+            MestoKronika.open("timeline");
+          });
+          actRow.append(krBtn);
+        }
+        prevCol.append(actRow);
+        if (statusMsg) {
+          const okP = el("p", statusMsg, "atelier-sprava");
+          okP.dataset.atelierStatus = "1";
+          okP.setAttribute("role", "status");
+          prevCol.append(okP);
+        }
+
+        const ctrlCol = el("div", null, "atelier-ovladanie-stlpec");
+        const bakerShapes = AtelierRules.BAKER_SHAPES.map((id) => ({ id }));
+        const bakerColors = AtelierRules.COLORS.filter((c) => AtelierRules.BAKER_COLORS.includes(c.id));
+        ctrlCol.append(
+          chipGroup(
+            t.bakerMotifLabel,
+            AtelierRules.BAKER_MOTIFS,
+            bakerDraft.motif,
+            (v) => { bakerDraft.motif = v; statusMsg = ""; },
+            (it) => it.icon + " " + (t.bakerMotifs[it.id] || it.id)
+          ),
+          chipGroup(
+            t.labels.shape,
+            bakerShapes,
+            bakerDraft.shape,
+            (v) => { bakerDraft.shape = v; statusMsg = ""; },
+            (it) => ({ html: AtelierRules.shapeMiniSvg ? AtelierRules.shapeMiniSvg(it.id, 20) : "", label: t.shapes[it.id] || it.id })
+          ),
+          chipGroup(
+            t.labels.c1,
+            bakerColors,
+            bakerDraft.c1,
+            (v) => { bakerDraft.c1 = v; statusMsg = ""; },
+            null,
+            true
+          ),
+          chipGroup(
+            t.labels.c2,
+            bakerColors,
+            bakerDraft.c2,
+            (v) => { bakerDraft.c2 = v; statusMsg = ""; },
+            null,
+            true
+          )
+        );
+        wrap.append(prevCol, ctrlCol);
+        body.replaceChildren(wrap);
+        return;
+      }
+
       if (tab === "crest") {
         const wrap = el("div", null, "atelier-layout");
         const prevCol = el("div", null, "atelier-nahlad-stlpec");
@@ -1259,12 +1448,19 @@ const MestoAtelier = (() => {
         render();
       }
     };
+    const onResize = () => {
+      if (box.open) {
+        syncTabsGrid(tabsBar.children.length);
+      }
+    };
     document.addEventListener("mesto:profil-zmeneny", onProfileChanged);
+    window.addEventListener("resize", onResize);
 
     closeX.addEventListener("click", () => box.close());
     backBtn.addEventListener("click", () => box.close());
     box.addEventListener("close", () => {
       document.removeEventListener("mesto:profil-zmeneny", onProfileChanged);
+      window.removeEventListener("resize", onResize);
       stopVoice();
       if (activeDialog === box) activeDialog = null;
       box.remove();

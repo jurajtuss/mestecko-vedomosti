@@ -173,6 +173,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["Prečo sa strieda leto a zima?", ["Slnko mení farbu", "Os Zeme je naklonená 23,5°", "Mesiac chladí more"]],
         sea_daylen: ["Kedy je u nás najdlhší deň?", ["V zime", "Na jar", "V lete"]],
       },
+      saveErrTarget: "Nepodarilo sa uložiť ({target}). Úložisko môže byť plné.",
+      herbs: { lavender: "Levanduľa", rosemary: "Rozmarín", mint: "Mäta", chamomile: "Rumanček" },
+      babkaTitle: "Babkin bylinkový pokus",
+      babkaIntro: "Vyber si bylinku a ulož svoj pokus spolu s vybranou kuchynskou zmesou!",
+      babkaHerbLabel: "Vyber bylinku",
+      babkaMixSummary: "Zmes: {mix}",
+      babkaSaveBtn: "🌿 Uložiť babkin pokus",
+      babkaSavedMsg: "Uložené! Teraz ho vidíš v Knihe receptov aj v Kronike.",
+      babkaTarget: "Babkin pokus",
+      kapitanTitle: "Kapitánova nočná navigácia",
+      kapitanIntro: "Vyber fázu Mesiaca a planétu na oblohe pre bezpečnú nočnú plavbu.",
+      kapitanSummary: "Zvolený kurz: {moon} · {planet}",
+      kapitanPlanetLabel: "Navigačná planéta",
+      kapitanSaveBtn: "⚓ Uložiť kapitánov záznam",
+      kapitanSavedMsg: "Uložené! Teraz ho vidíš pri Glóbuse aj v Kronike.",
+      kapitanTarget: "Kapitánov záznam",
+      storyKronikaBtn: "📖 Pozrieť v Kronike",
     },
     en: {
       title: "Science Lab",
@@ -337,6 +354,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["Why do seasons change?", ["The Sun changes colour", "Earth's axis tilts 23.5°", "The Moon cools the sea"]],
         sea_daylen: ["When is the longest day?", ["Winter", "Spring", "Summer"]],
       },
+      saveErrTarget: "Could not save ({target}). Storage may be full.",
+      herbs: { lavender: "Lavender", rosemary: "Rosemary", mint: "Mint", chamomile: "Chamomile" },
+      babkaTitle: "Grandma's herb experiment",
+      babkaIntro: "Pick a herb and save your experiment together with your chosen kitchen mixture!",
+      babkaHerbLabel: "Choose a herb",
+      babkaMixSummary: "Mixture: {mix}",
+      babkaSaveBtn: "🌿 Save Grandma's note",
+      babkaSavedMsg: "Saved! You can now see it in the Cookbook and the Chronicle.",
+      babkaTarget: "Grandma's experiment",
+      kapitanTitle: "Captain's night navigation",
+      kapitanIntro: "Choose a Moon phase and a guide planet for a safe night voyage.",
+      kapitanSummary: "Chosen course: {moon} · {planet}",
+      kapitanPlanetLabel: "Guide planet",
+      kapitanSaveBtn: "⚓ Save captain's log",
+      kapitanSavedMsg: "Saved! You can now see it on the Globe and in the Chronicle.",
+      kapitanTarget: "Captain's log",
+      storyKronikaBtn: "📖 Open Chronicle",
     },
     de: {
       title: "Forschungslabor",
@@ -492,6 +526,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["Warum wechseln Jahreszeiten?", ["Sonne ändert Farbe", "Erdachse 23,5° geneigt", "Mond kühlt das Meer"]],
         sea_daylen: ["Wann ist der längste Tag?", ["Winter", "Frühling", "Sommer"]],
       },
+      saveErrTarget: "Speichern fehlgeschlagen ({target}). Der Speicher ist vielleicht voll.",
+      herbs: { lavender: "Lavendel", rosemary: "Rosmarin", mint: "Minze", chamomile: "Kamille" },
+      babkaTitle: "Omas Kräuterversuch",
+      babkaIntro: "Wähle ein Kraut und speichere deinen Versuch zusammen mit der gewählten Küchenmischung!",
+      babkaHerbLabel: "Kraut wählen",
+      babkaMixSummary: "Mischung: {mix}",
+      babkaSaveBtn: "🌿 Omas Versuch speichern",
+      babkaSavedMsg: "Gespeichert! Jetzt im Kochbuch und in der Chronik zu sehen.",
+      babkaTarget: "Omas Versuch",
+      kapitanTitle: "Nachtnavigation des Kapitäns",
+      kapitanIntro: "Wähle eine Mondphase und einen Leitplaneten für eine sichere Nachtfahrt.",
+      kapitanSummary: "Gewählter Kurs: {moon} · {planet}",
+      kapitanPlanetLabel: "Leitplanet",
+      kapitanSaveBtn: "⚓ Logbuch speichern",
+      kapitanSavedMsg: "Gespeichert! Jetzt auf dem Globus und in der Chronik zu sehen.",
+      kapitanTarget: "Kurs des Kapitäns",
+      storyKronikaBtn: "📖 Zur Chronik",
     },
     ru: {
       title: "Научная лаборатория",
@@ -647,6 +698,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["Почему сменяются сезоны?", ["Цвет Солнца", "Наклон оси 23,5°", "Луна"]],
         sea_daylen: ["Когда самый длинный день?", ["Зимой", "Весной", "Летом"]],
       },
+      saveErrTarget: "Не удалось сохранить ({target}). Память может быть заполнена.",
+      herbs: { lavender: "Лаванда", rosemary: "Розмарин", mint: "Мята", chamomile: "Ромашка" },
+      babkaTitle: "Травяной опыт бабушки",
+      babkaIntro: "Выбери траву и сохрани свой опыт вместе с выбранной кухонной смесью!",
+      babkaHerbLabel: "Выбери траву",
+      babkaMixSummary: "Смесь: {mix}",
+      babkaSaveBtn: "🌿 Сохранить опыт бабушки",
+      babkaSavedMsg: "Сохранено! Теперь опыт виден в Книге рецептов и в Хронике.",
+      babkaTarget: "Опыт бабушки",
+      kapitanTitle: "Ночная навигация капитана",
+      kapitanIntro: "Выбери фазу Луны и планету-ориентир для безопасного ночного плавания.",
+      kapitanSummary: "Выбранный курс: {moon} · {planet}",
+      kapitanPlanetLabel: "Планета-ориентир",
+      kapitanSaveBtn: "⚓ Сохранить журнал капитана",
+      kapitanSavedMsg: "Сохранено! Теперь курс виден на Глобусе и в Хронике.",
+      kapitanTarget: "Курс капитана",
+      storyKronikaBtn: "📖 Открыть Хронику",
     },
     "zh-Hans": {
       title: "科学实验室",
@@ -802,6 +870,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["为什么会有四季？", ["太阳变色", "地轴倾斜23.5°", "月亮吹风"]],
         sea_daylen: ["哪个季节白天最长？", ["冬天", "春天", "夏天"]],
       },
+      saveErrTarget: "保存失败（{target}），存储空间可能已满。",
+      herbs: { lavender: "薰衣草", rosemary: "迷迭香", mint: "薄荷", chamomile: "洋甘菊" },
+      babkaTitle: "奶奶的香草实验",
+      babkaIntro: "选一种香草，结合选中的厨房小实验保存下来！",
+      babkaHerbLabel: "选择香草",
+      babkaMixSummary: "实验：{mix}",
+      babkaSaveBtn: "🌿 保存奶奶的实验",
+      babkaSavedMsg: "已保存！现在可以在食谱书和编年史里看到啦。",
+      babkaTarget: "奶奶的实验",
+      kapitanTitle: "船长夜间导航",
+      kapitanIntro: "为安全航行选一个星夜月相和一颗指引行星。",
+      kapitanSummary: "已选航线：{moon} · {planet}",
+      kapitanPlanetLabel: "指引行星",
+      kapitanSaveBtn: "⚓ 保存船长记录",
+      kapitanSavedMsg: "已保存！现在可以在地球仪和编年史里看到啦。",
+      kapitanTarget: "船长记录",
+      storyKronikaBtn: "📖 查看编年史",
     },
     ja: {
       title: "かがく研究室",
@@ -957,6 +1042,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["きせつがある理由は？", ["太陽の色", "地軸が23.5°傾く", "月"]],
         sea_daylen: ["いちばん昼が長いのは？", ["冬", "春", "夏"]],
       },
+      saveErrTarget: "ほぞんできませんでした（{target}）。容量がいっぱいかもしれません。",
+      herbs: { lavender: "ラベンダー", rosemary: "ローズマリー", mint: "ミント", chamomile: "カモミール" },
+      babkaTitle: "おばあちゃんのハーブ実験",
+      babkaIntro: "ハーブを1つえらんで、えらんだ台所実験といっしょにほぞんしよう！",
+      babkaHerbLabel: "ハーブをえらぶ",
+      babkaMixSummary: "実験：{mix}",
+      babkaSaveBtn: "🌿 おばあちゃんの実験をほぞん",
+      babkaSavedMsg: "ほぞんできたよ！レシピ帳と年代記にのったよ。",
+      babkaTarget: "おばあちゃんの実験",
+      kapitanTitle: "船長の夜のナビ",
+      kapitanIntro: "安全な航海のために、月の形とめじるしのわく星をえらぼう。",
+      kapitanSummary: "えらんだ航路：{moon} · {planet}",
+      kapitanPlanetLabel: "めじるしのわく星",
+      kapitanSaveBtn: "⚓ 船長の記録をほぞん",
+      kapitanSavedMsg: "ほぞんできたよ！地球儀と年代記にのったよ。",
+      kapitanTarget: "船長の記録",
+      storyKronikaBtn: "📖 年代記をみる",
     },
     hi: {
       title: "विज्ञान प्रयोगशाला",
@@ -1112,6 +1214,23 @@ const MestoLaboratorium = (() => {
         sea_tilt: ["मौसम क्यों बदलते हैं?", ["सूरज का रंग", "धुरी 23.5° झुकी", "चाँद"]],
         sea_daylen: ["सबसे बड़ा दिन कब है?", ["सर्दी", "वसंत", "गर्मी"]],
       },
+      saveErrTarget: "सहेजा नहीं जा सका ({target})। स्टोरेज भरा हो सकता है।",
+      herbs: { lavender: "लैवेंडर", rosemary: "रोज़मेरी", mint: "पुदीना", chamomile: "कैमोमाइल" },
+      babkaTitle: "दादी का जड़ी-बूटी प्रयोग",
+      babkaIntro: "एक जड़ी-बूटी चुनो और चुने गए रसोई मिश्रण के साथ अपना प्रयोग सहेजो!",
+      babkaHerbLabel: "जड़ी-बूटी चुनो",
+      babkaMixSummary: "मिश्रण: {mix}",
+      babkaSaveBtn: "🌿 दादी का प्रयोग सहेजो",
+      babkaSavedMsg: "सहेजा गया! अब यह व्यंजन पुस्तक और नगर कथा में दिख रहा है।",
+      babkaTarget: "दादी का प्रयोग",
+      kapitanTitle: "कप्तान की रात्रि दिशा",
+      kapitanIntro: "सुरक्षित समुद्री यात्रा के लिए एक चंद्र कला और एक मार्गदर्शक ग्रह चुनो।",
+      kapitanSummary: "चयनित मार्ग: {moon} · {planet}",
+      kapitanPlanetLabel: "मार्गदर्शक ग्रह",
+      kapitanSaveBtn: "⚓ कप्तान का लॉग सहेजो",
+      kapitanSavedMsg: "सहेजा गया! अब यह ग्लोब और नगर कथा में दिख रहा है।",
+      kapitanTarget: "कप्तान का लॉग",
+      storyKronikaBtn: "📖 नगर कथा में देखो",
     },
   };
 
@@ -1126,6 +1245,8 @@ const MestoLaboratorium = (() => {
   let cirState = { closed: true, mode: "single", material: "copper" };
   let denState = { liquid: "fresh", object: "egg" };
   let mixState = { id: "sugar", mixed: false };
+  let babkaHerb = "lavender";
+  let storyFocus = null;
   let planetId = "earth";
   let moonIdx = 4;
   let seasonId = "summer";
@@ -1140,6 +1261,7 @@ const MestoLaboratorium = (() => {
   let triedHyp = {};
   let hypFeedback = {};
   const pendingByProfile = new Map();
+  const storyQueueByProfile = new Map();
   let lastErrorReason = "";
   let saving = false;
 
@@ -1166,9 +1288,20 @@ const MestoLaboratorium = (() => {
     return m;
   }
 
+  function storyQueueFor(pKey, ownerProfileId) {
+    let q = storyQueueByProfile.get(pKey);
+    if (!q) {
+      if (typeof MestoZapis === "undefined") return null;
+      q = MestoZapis.createRetryQueue({ ownerProfileId });
+      storyQueueByProfile.set(pKey, q);
+    }
+    return q;
+  }
+
   function hasPending(pKey) {
     const m = pendingByProfile.get(pKey);
-    return Boolean(m && m.size > 0);
+    const q = storyQueueByProfile.get(pKey);
+    return Boolean((m && m.size > 0) || (q && q.size() > 0));
   }
 
   function currentProfileKey() {
@@ -1181,6 +1314,22 @@ const MestoLaboratorium = (() => {
     } catch (_) {}
     const s = deps.read?.();
     return `${s?.nastavenia?.jazyk || ""}:${s?.nastavenia?.rocnik || ""}`;
+  }
+
+  function sessionOwnerId() {
+    try {
+      const sid = typeof window !== "undefined" ? window.sessionStorage?.getItem("mestecko-profil-vybrany") : null;
+      if (typeof sid === "string" && sid.trim().length > 0) {
+        const trimmed = sid.trim();
+        if (typeof MestoProfily !== "undefined" && typeof MestoProfily.list === "function") {
+          const idx = MestoProfily.list();
+          if (idx && Array.isArray(idx.profily) && idx.profily.some((p) => p && p.id === trimmed)) {
+            return trimmed;
+          }
+        }
+      }
+    } catch (_) {}
+    return typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
   }
 
   function uiCode(state) {
@@ -1264,35 +1413,18 @@ const MestoLaboratorium = (() => {
     return false;
   }
 
-  async function flushPendingDiscoveries(pKey, ownerProfileId) {
+  async function persistStoryNote(pKey, ownerProfileId, { key, label, apply, onOk }) {
     if (!deps.write || saving) return false;
-    const map = pendingByProfile.get(pKey);
-    if (!map || map.size === 0) return true;
-    const activeId = MestoZapis.readActiveProfileId();
-    if (ownerProfileId && activeId && activeId !== ownerProfileId) {
-      lastErrorReason = "profile_mismatch";
-      return false;
-    }
     saving = true;
-    const batch = Array.from(map.values());
-    const milestoneIds = new Set();
-    let lastTab = batch[batch.length - 1]?.tabSnap || activeTab;
+    let info = null;
     let wr;
     try {
       wr = await MestoZapis.runStrictWrite(
         deps.write,
         (s) => {
-          milestoneIds.clear();
-          let anySaved = false;
-          for (const item of batch) {
-            const res = LabRules.recordDiscovery(s.priebeh, item.id);
-            if (res.saved) {
-              anySaved = true;
-              if (res.milestoneAdded) milestoneIds.add(item.id);
-            }
-          }
-          if (!anySaved) return null;
-          LabRules.setLastTab(s.priebeh, lastTab);
+          const res = apply(s);
+          if (res === false || res === null) return null;
+          info = res;
           return s.priebeh;
         },
         ownerProfileId
@@ -1301,22 +1433,108 @@ const MestoLaboratorium = (() => {
       saving = false;
     }
     if (wr.ok || wr.reason === "noop") {
-      for (const item of batch) {
-        map.delete(item.id);
-        hypFeedback[item.id] = {
-          chosen: item.chosenIdx,
-          ok: true,
-          saved: true,
-          failed: false,
-          milestone: wr.ok && milestoneIds.has(item.id),
-        };
+      const existingQ = storyQueueByProfile.get(pKey);
+      if (existingQ) {
+        existingQ.remove(key);
+        if (existingQ.size() === 0) storyQueueByProfile.delete(pKey);
       }
-      if (map.size === 0) pendingByProfile.delete(pKey);
       if (!hasPending(pKey)) lastErrorReason = "";
-      return true;
+      if (wr.ok) {
+        onOk?.(info);
+        return true;
+      }
+      return false;
     }
+    const q = storyQueueFor(pKey, ownerProfileId);
+    q?.set({
+      key,
+      label: label || key,
+      ownerProfileId,
+      apply,
+      onSuccess: (resInfo) => { onOk?.(resInfo); },
+    });
     lastErrorReason = wr.reason;
     return false;
+  }
+
+  async function flushPendingDiscoveries(pKey, ownerProfileId, onStorySaved) {
+    if (!deps.write || saving) return false;
+    const map = pendingByProfile.get(pKey);
+    const sq = storyQueueByProfile.get(pKey);
+    const hasDisc = Boolean(map && map.size > 0);
+    const hasStory = Boolean(sq && sq.size() > 0);
+    if (!hasDisc && !hasStory) return true;
+    const activeId = MestoZapis.readActiveProfileId();
+    if (ownerProfileId && activeId && activeId !== ownerProfileId) {
+      lastErrorReason = "profile_mismatch";
+      return false;
+    }
+    let ok = true;
+    if (hasDisc) {
+      saving = true;
+      const batch = Array.from(map.values());
+      const milestoneIds = new Set();
+      let lastTab = batch[batch.length - 1]?.tabSnap || activeTab;
+      let wr;
+      try {
+        wr = await MestoZapis.runStrictWrite(
+          deps.write,
+          (s) => {
+            milestoneIds.clear();
+            let anySaved = false;
+            for (const item of batch) {
+              const res = LabRules.recordDiscovery(s.priebeh, item.id);
+              if (res.saved) {
+                anySaved = true;
+                if (res.milestoneAdded) milestoneIds.add(item.id);
+              }
+            }
+            if (!anySaved) return null;
+            LabRules.setLastTab(s.priebeh, lastTab);
+            return s.priebeh;
+          },
+          ownerProfileId
+        );
+      } finally {
+        saving = false;
+      }
+      if (wr.ok || wr.reason === "noop") {
+        for (const item of batch) {
+          map.delete(item.id);
+          hypFeedback[item.id] = {
+            chosen: item.chosenIdx,
+            ok: true,
+            saved: true,
+            failed: false,
+            milestone: wr.ok && milestoneIds.has(item.id),
+          };
+        }
+        if (map.size === 0) pendingByProfile.delete(pKey);
+      } else {
+        lastErrorReason = wr.reason;
+        ok = false;
+      }
+    }
+    if (ok && sq && sq.size() > 0) {
+      saving = true;
+      let sRes;
+      try {
+        sRes = await sq.flush(deps.write, { atomic: false });
+      } finally {
+        saving = false;
+      }
+      if (Array.isArray(sRes.savedKeys) && typeof onStorySaved === "function") {
+        for (const k of sRes.savedKeys) onStorySaved(k);
+      }
+      if (!sRes.ok) {
+        lastErrorReason = sRes.reason;
+        ok = false;
+      } else if (sq.size() === 0) {
+        storyQueueByProfile.delete(pKey);
+      }
+    }
+    if (ok && !hasPending(pKey)) lastErrorReason = "";
+    return ok;
   }
 
   function renderHypothesisBox(areaIds, code, t, tier, band, rerender, pKey, ownerProfileId) {
@@ -1382,6 +1600,7 @@ const MestoLaboratorium = (() => {
         btn.classList.add("spravne");
       }
       btn.addEventListener("click", async () => {
+        if (saving) return;
         const ok = idx === hyp.correct;
         if (!ok) {
           const isPending = Boolean(pendingByProfile.get(pKey)?.has(activeId));
@@ -1456,7 +1675,7 @@ const MestoLaboratorium = (() => {
     return det;
   }
 
-  function open(initialTab, initialSub) {
+  function open(initialTab, initialSub, initialStoryFocus = null) {
     if (!deps.read) return false;
     const init = deps.read();
     if (!isUnlocked(init)) return false;
@@ -1470,8 +1689,18 @@ const MestoLaboratorium = (() => {
     activeTab = LabRules.VALID_TABS.includes(initialTab) ? initialTab : saved.tab;
     if (activeTab === "density" && (initialSub === "density" || initialSub === "mixtures")) denSub = initialSub;
     if (activeTab === "observatory" && (initialSub === "planets" || initialSub === "moon" || initialSub === "seasons")) obsSub = initialSub;
-    const ownerProfileId = typeof MestoZapis !== "undefined" ? MestoZapis.readActiveProfileId() : null;
-    const pKey = currentProfileKey();
+    storyFocus = (initialStoryFocus === "babka" || initialStoryFocus === "kapitan") ? initialStoryFocus : null;
+    const storyStatusMsg = { babka: "", kapitan: "" };
+    babkaHerb = saved.grandmaNote?.herb || "lavender";
+    if (storyFocus === "babka" && saved.grandmaNote?.mix) {
+      mixState = { id: saved.grandmaNote.mix, mixed: true };
+    }
+    if (storyFocus === "kapitan" && saved.captainLog) {
+      moonIdx = saved.captainLog.moonIdx;
+      planetId = saved.captainLog.planetId;
+    }
+    const ownerProfileId = sessionOwnerId();
+    const pKey = ownerProfileId || currentProfileKey();
     const existingPending = pendingByProfile.get(pKey);
     const nextFb = {};
     if (existingPending && existingPending.size > 0) {
@@ -1515,6 +1744,7 @@ const MestoLaboratorium = (() => {
       b.setAttribute("role", "tab");
       b.addEventListener("click", () => {
         stopVoice();
+        storyFocus = null;
         activeTab = key;
         render();
       });
@@ -1552,25 +1782,36 @@ const MestoLaboratorium = (() => {
     function renderErr() {
       const showErr = hasPending(pKey);
       errBox.hidden = !showErr;
+      errBox.dataset.labSaveError = showErr ? "1" : "0";
       if (!showErr) {
         errBox.replaceChildren();
         return;
       }
-      const msgText = lastErrorReason === "profile_mismatch" ? t.profileErr : t.saveErr;
+      const sqLabels = storyQueueByProfile.get(pKey)?.labels() || [];
+      const msgText = lastErrorReason === "profile_mismatch"
+        ? t.profileErr
+        : (sqLabels.length && t.saveErrTarget
+          ? t.saveErrTarget.replace("{target}", sqLabels.join(", "))
+          : t.saveErr);
       const msg = el("span", msgText);
       const retry = el("button", t.retryBtn, "stavba-akcia hlavne");
       retry.type = "button";
       retry.dataset.labRetry = "1";
       retry.addEventListener("click", async () => {
-        if (retry.disabled) return;
+        if (saving || retry.disabled) return;
         retry.disabled = true;
-        await flushPendingDiscoveries(pKey, ownerProfileId);
+        await flushPendingDiscoveries(pKey, ownerProfileId, (savedKey) => {
+          if (savedKey === "story:babka") storyStatusMsg.babka = t.babkaSavedMsg;
+          if (savedKey === "story:kapitan") storyStatusMsg.kapitan = t.kapitanSavedMsg;
+        });
+        if (!dlg.open) return;
         render();
       });
       const cancel = el("button", t.cancelRetry, "stavba-akcia");
       cancel.type = "button";
       cancel.dataset.labCancelRetry = "1";
       cancel.addEventListener("click", () => {
+        if (saving) return;
         const map = pendingByProfile.get(pKey);
         if (map) {
           for (const dropId of map.keys()) {
@@ -1578,6 +1819,9 @@ const MestoLaboratorium = (() => {
           }
           pendingByProfile.delete(pKey);
         }
+        storyQueueByProfile.delete(pKey);
+        storyStatusMsg.babka = "";
+        storyStatusMsg.kapitan = "";
         lastErrorReason = "";
         render();
       });
@@ -1700,7 +1944,7 @@ const MestoLaboratorium = (() => {
           mb.type = "button";
           mb.dataset.labMixture = m.id;
           mb.setAttribute("aria-pressed", String(mixState.id === m.id));
-          mb.addEventListener("click", () => { if (mixState.id !== m.id || mixState.mixed) { mixState = { id: m.id, mixed: false }; markTried(HYP_GROUPS.density); render(); } });
+          mb.addEventListener("click", () => { if (mixState.id !== m.id || mixState.mixed) { mixState = { id: m.id, mixed: false }; storyStatusMsg.babka = ""; markTried(HYP_GROUPS.density); render(); } });
           mr.append(mb);
         }
         ctrl.append(mr);
@@ -1764,7 +2008,71 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      const nodes = [subBar, renderHypothesisBox(HYP_GROUPS.density, code, t, tier, band, render, pKey, ownerProfileId), layout];
+      let babkaCard = null;
+      if (denSub === "mixtures" && LabRules.hasBabkaStoryDone(state.priebeh)) {
+        babkaCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        babkaCard.dataset.babkaStoryCard = "1";
+        babkaCard.append(el("h3", "🌿 " + t.babkaTitle));
+        babkaCard.append(attachTts(el("p", t.babkaIntro, "kronika-vysvetlenie"), t.babkaIntro, code));
+        babkaCard.append(el("span", t.babkaHerbLabel, "lab-sekcia-label"));
+        const hRow = el("div", null, "lab-cip-riadok");
+        for (const h of LabRules.HERB_KINDS) {
+          const hb = el("button", `${h.icon} ${t.herbs?.[h.id] || h.id}`, "kronika-filter lab-cip");
+          hb.type = "button";
+          hb.dataset.babkaHerb = h.id;
+          hb.setAttribute("aria-pressed", String(babkaHerb === h.id));
+          hb.addEventListener("click", () => {
+            if (babkaHerb !== h.id) {
+              babkaHerb = h.id;
+              storyStatusMsg.babka = "";
+              render();
+            }
+          });
+          hRow.append(hb);
+        }
+        babkaCard.append(hRow);
+        const mixSum = el("p", t.babkaMixSummary.replace("{mix}", t.mixes[mixState.id] || mixState.id), "kronika-poznamka");
+        mixSum.dataset.babkaMixSummary = mixState.id;
+        babkaCard.append(mixSum);
+        const actRow = el("div", null, "hudba-akcie");
+        const saveBtn = el("button", t.babkaSaveBtn, "stavba-akcia hlavne");
+        saveBtn.type = "button";
+        saveBtn.dataset.babkaSave = "1";
+        saveBtn.addEventListener("click", async () => {
+          if (saving) return;
+          const snap = MestoZapis.deepFreeze({ herb: babkaHerb, mix: mixState.id });
+          await persistStoryNote(pKey, ownerProfileId, {
+            key: "story:babka",
+            label: t.babkaTarget,
+            apply: (s) => (LabRules.saveGrandmaNote(s.priebeh, snap) ? s.priebeh : null),
+            onOk: () => { storyStatusMsg.babka = t.babkaSavedMsg; },
+          });
+          if (!dlg.open) return;
+          render();
+        });
+        actRow.append(saveBtn);
+        if (LabRules.readGrandmaNote(state.priebeh) && typeof MestoKronika !== "undefined") {
+          const krBtn = el("button", t.storyKronikaBtn, "stavba-akcia kronika-kviz-btn");
+          krBtn.type = "button";
+          krBtn.dataset.babkaKronika = "1";
+          krBtn.addEventListener("click", () => {
+            dlg.close();
+            MestoKronika.open("timeline");
+          });
+          actRow.append(krBtn);
+        }
+        babkaCard.append(actRow);
+        if (storyStatusMsg.babka) {
+          const okP = el("p", storyStatusMsg.babka, "lab-hyp-fb ok");
+          okP.dataset.babkaSaved = "1";
+          okP.setAttribute("role", "status");
+          babkaCard.append(okP);
+        }
+      }
+      const nodes = [subBar];
+      if (babkaCard && storyFocus === "babka") nodes.push(babkaCard);
+      nodes.push(renderHypothesisBox(HYP_GROUPS.density, code, t, tier, band, render, pKey, ownerProfileId), layout);
+      if (babkaCard && storyFocus !== "babka") nodes.push(babkaCard);
       const deep = buildDeepBox("density", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1838,7 +2146,7 @@ const MestoLaboratorium = (() => {
           pb.type = "button";
           pb.dataset.labMoon = String(idx);
           pb.setAttribute("aria-pressed", String(idx === moonIdx));
-          pb.addEventListener("click", () => { if (moonIdx !== idx) { moonIdx = idx; markTried(HYP_GROUPS.observatory); render(); } });
+          pb.addEventListener("click", () => { if (moonIdx !== idx) { moonIdx = idx; storyStatusMsg.kapitan = ""; markTried(HYP_GROUPS.observatory); render(); } });
           pr.append(pb);
         });
         ctrl.append(pr);
@@ -1863,7 +2171,7 @@ const MestoLaboratorium = (() => {
           pb.type = "button";
           pb.dataset.labPlanet = entry.id;
           pb.setAttribute("aria-pressed", String(entry.id === pl.id));
-          pb.addEventListener("click", () => { if (planetId !== entry.id) { planetId = entry.id; markTried(HYP_GROUPS.observatory); render(); } });
+          pb.addEventListener("click", () => { if (planetId !== entry.id) { planetId = entry.id; storyStatusMsg.kapitan = ""; markTried(HYP_GROUPS.observatory); render(); } });
           pr.append(pb);
         }
         ctrl.append(pr);
@@ -1876,7 +2184,75 @@ const MestoLaboratorium = (() => {
       }
 
       layout.append(stage, ctrl);
-      const nodes = [subBar, renderHypothesisBox(hypIds, code, t, tier, band, render, pKey, ownerProfileId), layout];
+      let kapitanCard = null;
+      if ((obsSub === "moon" || obsSub === "planets") && LabRules.hasKapitanStoryDone(state.priebeh)) {
+        kapitanCard = el("article", null, "dom-zaujimavost-karta hudba-pribeh-karta");
+        kapitanCard.dataset.kapitanStoryCard = "1";
+        kapitanCard.append(el("h3", "⚓ " + t.kapitanTitle));
+        kapitanCard.append(attachTts(el("p", t.kapitanIntro, "kronika-vysvetlenie"), t.kapitanIntro, code));
+        const moonLbl = t.moonPhases[moonIdx] || String(moonIdx);
+        const planetLbl = t.planets[planetId]?.[0] || planetId;
+        const sum = el("p", t.kapitanSummary.replace("{moon}", moonLbl).replace("{planet}", planetLbl), "kronika-poznamka");
+        sum.dataset.kapitanSummary = `${moonIdx}:${planetId}`;
+        kapitanCard.append(sum);
+        if (obsSub === "moon") {
+          kapitanCard.append(el("span", t.kapitanPlanetLabel, "lab-sekcia-label"));
+          const kpRow = el("div", null, "lab-cip-riadok");
+          for (const pid of ["venus", "mars", "jupiter", "saturn"]) {
+            const kb = el("button", t.planets[pid]?.[0] || pid, "kronika-filter lab-cip");
+            kb.type = "button";
+            kb.dataset.kapitanPlanet = pid;
+            kb.setAttribute("aria-pressed", String(planetId === pid));
+            kb.addEventListener("click", () => {
+              if (planetId !== pid) {
+                planetId = pid;
+                storyStatusMsg.kapitan = "";
+                render();
+              }
+            });
+            kpRow.append(kb);
+          }
+          kapitanCard.append(kpRow);
+        }
+        const actRow = el("div", null, "hudba-akcie");
+        const saveBtn = el("button", t.kapitanSaveBtn, "stavba-akcia hlavne");
+        saveBtn.type = "button";
+        saveBtn.dataset.kapitanSave = "1";
+        saveBtn.addEventListener("click", async () => {
+          if (saving) return;
+          const snap = MestoZapis.deepFreeze({ moonIdx, planetId });
+          await persistStoryNote(pKey, ownerProfileId, {
+            key: "story:kapitan",
+            label: t.kapitanTarget,
+            apply: (s) => (LabRules.saveCaptainLog(s.priebeh, snap) ? s.priebeh : null),
+            onOk: () => { storyStatusMsg.kapitan = t.kapitanSavedMsg; },
+          });
+          if (!dlg.open) return;
+          render();
+        });
+        actRow.append(saveBtn);
+        if (LabRules.readCaptainLog(state.priebeh) && typeof MestoKronika !== "undefined") {
+          const krBtn = el("button", t.storyKronikaBtn, "stavba-akcia kronika-kviz-btn");
+          krBtn.type = "button";
+          krBtn.dataset.kapitanKronika = "1";
+          krBtn.addEventListener("click", () => {
+            dlg.close();
+            MestoKronika.open("timeline");
+          });
+          actRow.append(krBtn);
+        }
+        kapitanCard.append(actRow);
+        if (storyStatusMsg.kapitan) {
+          const okP = el("p", storyStatusMsg.kapitan, "lab-hyp-fb ok");
+          okP.dataset.kapitanSaved = "1";
+          okP.setAttribute("role", "status");
+          kapitanCard.append(okP);
+        }
+      }
+      const nodes = [subBar];
+      if (kapitanCard && storyFocus === "kapitan") nodes.push(kapitanCard);
+      nodes.push(renderHypothesisBox(hypIds, code, t, tier, band, render, pKey, ownerProfileId), layout);
+      if (kapitanCard && storyFocus !== "kapitan") nodes.push(kapitanCard);
       const deep = buildDeepBox("observatory", t, code, band);
       if (deep) nodes.push(deep);
       body.replaceChildren(...nodes);
@@ -1945,6 +2321,7 @@ const MestoLaboratorium = (() => {
     }
 
     function render() {
+      if (!dlg.open) return;
       const state = deps.read();
       if (!state) return;
       const tier = LabRules.gradeTier(state);
